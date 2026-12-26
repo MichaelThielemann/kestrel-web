@@ -138,7 +138,7 @@ const recordRoot = ref<HTMLElement | null>(null)
 const { present } = usePresence({ collection, id, root: recordRoot })
 
 const publicUrl = computed(() => {
-  const siteUrl = String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, '')
+  const siteUrl = String(useRuntimeConfig().public.siteUrl ?? '').replace(/(?<!\/)\/+$/, '')
   if (!siteUrl) return ''
   const served = editorRef.value?.delivery?.find((entry) => entry.locale === currentLocale.value)
   if (served?.path && served.failedPath && served.path !== served.failedPath) return `${siteUrl}${served.path}`

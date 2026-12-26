@@ -1,4 +1,5 @@
 import { editableHtml } from './richtext/stored-html'
+import { withoutTags } from './without-tags'
 
 export type WordOpKind = 'same' | 'added' | 'removed'
 
@@ -129,7 +130,7 @@ export function foldWords(ops: readonly WordOp[], context = 8, minFolded = 12): 
       result.push(op)
       return
     }
-    const chunks = op.text.match(/\s*\S+\s*/g) ?? [op.text]
+    const chunks = op.text.match(/^\s*\S+\s*|\S+\s*/g) ?? [op.text]
     const keepHead = index > 0 ? context : 0
     const keepTail = index < ops.length - 1 ? context : 0
     const hidden = chunks.length - keepHead - keepTail
@@ -146,8 +147,9 @@ export function foldWords(ops: readonly WordOp[], context = 8, minFolded = 12): 
 
 /** Splits the whitespace at both ends of a marked run off, so it can be shown outside the mark. */
 export function splitEdges(text: string): { lead: string; core: string; trail: string } {
-  const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(text)
-  return { lead: match?.[1] ?? '', core: match?.[2] ?? text, trail: match?.[3] ?? '' }
+  const core = text.trim()
+  const start = core === '' ? text.length : text.length - text.trimStart().length
+  return { lead: text.slice(0, start), core, trail: text.slice(start + core.length) }
 }
 
 const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
@@ -157,10 +159,7 @@ const BLOCK_EDGE = new RegExp(`</(?:${BLOCK_NAMES})>|<(?=(?:${BLOCK_NAMES})\\b)`
 
 /** The text of richtext markup: tags dropped, entities decoded, a line break where a paragraph, list item or line ends, and tables as the rows of text the editor opens them as. */
 export function richtextPlainText(html: string): string {
-  return editableHtml(html)
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(BLOCK_EDGE, (edge) => (edge === '<' ? '\n<' : '\n'))
-    .replace(/<[^>]*>/g, '')
+  return withoutTags(editableHtml(html).replace(/<br\s*\/?>/gi, '\n').replace(BLOCK_EDGE, (edge) => (edge === '<' ? '\n<' : '\n')))
     .replace(/&(#\d+|#x[0-9a-f]+|[a-z]+);/gi, (match, name: string) => {
       if (name.startsWith('#')) {
         const code = name[1] === 'x' || name[1] === 'X' ? Number.parseInt(name.slice(2), 16) : Number.parseInt(name.slice(1), 10)

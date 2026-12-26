@@ -183,18 +183,20 @@ const ALLOWED_SVG_ATTRS = new Set([
 ])
 
 export function sanitizeIconSvg(svg: string): string {
-  return svg.replace(/<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>])*?)(\/?)>/g, (_m: string, close: string, tag: string, attrs: string, selfClose: string) => {
+  return svg.replace(/<(\/?)([a-zA-Z][\w:-]*)((?:"[^"]*"?|'[^']*'?|[^>"'])*)>?/g, (_m: string, close: string, tag: string, rest: string) => {
     if (!ALLOWED_SVG_TAGS.has(tag.toLowerCase())) return ''
     if (close) return `</${tag}>`
+    const closesItself = rest.endsWith('/')
+    const attrs = closesItself ? rest.slice(0, -1) : rest
     const kept: string[] = []
-    const attrRe = /([a-zA-Z_:][\w:.-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/g
+    const attrRe = /(?<![\w:.-])([a-zA-Z_:][\w:.-]*)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/g
     let a: RegExpExecArray | null
     while ((a = attrRe.exec(attrs))) {
       const [, attrName, attrValue] = a
       if (attrName === undefined || attrValue === undefined) continue
       if (ALLOWED_SVG_ATTRS.has(attrName.toLowerCase())) kept.push(`${attrName}=${attrValue}`)
     }
-    return `<${tag}${kept.length ? ' ' + kept.join(' ') : ''}${selfClose ? '/' : ''}>`
+    return `<${tag}${kept.length ? ' ' + kept.join(' ') : ''}${closesItself ? '/' : ''}>`
   })
 }
 

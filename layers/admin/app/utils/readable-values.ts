@@ -8,6 +8,7 @@ import { fieldLabel } from './field-label'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { subFieldsOf } from './sub-fields'
+import { withoutTags } from './without-tags'
 
 /** What `readableValues` needs to name fields, blocks and related things as the editor shows them. */
 export interface ReadableContext {
@@ -36,10 +37,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function plainLines(html: string): string {
-  return html
-    .replace(/<li[^>]*>/g, '- ')
-    .replace(/<\/(p|h[1-6]|li|blockquote)>|<br\s*\/?>/g, '\n')
-    .replace(/<[^>]*>/g, '')
+  return withoutTags(html.replace(/<li(?=[\s>])/g, '- <li').replace(/<\/(p|h[1-6]|li|blockquote)>|<br\s*\/?>/g, '\n'))
     .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/\n{2,}/g, '\n')
     .trim()

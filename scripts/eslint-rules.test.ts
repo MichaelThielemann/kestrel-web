@@ -58,6 +58,17 @@ describe("project-specific eslint rules have a violating fixture", () => {
     expectMessage(await lintVirtual(code, "layers/admin/app/probe.ts"), rule, "shared confirm dialog");
   });
 
+  it("kestrel/linear-expressions: bans an expression whose time grows with the square of the text, in a layer and in a package", async () => {
+    const trimmed = 'export const trimmed = (path: string) => path.replace(/\\/+$/, "");\n';
+    for (const file of ["layers/public/app/utils/probe.ts", "layers/core/server/utils/probe.ts", "packages/renderer-nuxt/probe.ts"]) {
+      expectMessage(await lintVirtual(trimmed, file), "regexp/no-super-linear-move", "quadratic");
+    }
+    const edges = 'export const edges = (text: string) => /^\\s*(.*?)\\s*$/.exec(text);\n';
+    expectMessage(await lintVirtual(edges, "layers/admin/app/utils/probe.ts"), "regexp/no-super-linear-backtracking", "exchange");
+    const linear = await lintVirtual('export const trimmed = (path: string) => path.replace(/(?<!\\/)\\/+$/, "");\n', "layers/admin/app/utils/probe.ts");
+    expect(linear.filter(({ ruleId }) => ruleId?.startsWith("regexp/"))).toEqual([]);
+  });
+
   it("kestrel/layer-boundaries: bans `as unknown as T`", async () => {
     const messages = await lintVirtual("const x = 1 as unknown as string;\n", "layers/admin/app/probe.ts");
     expectMessage(messages, "no-restricted-syntax", "as unknown as T` is banned");

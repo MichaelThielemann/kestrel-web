@@ -1,5 +1,6 @@
 // @ts-check
 import { fileURLToPath } from 'node:url'
+import { rules as regexpRules } from 'eslint-plugin-regexp'
 import withNuxt from './.nuxt/eslint.config.mjs'
 import { explicitLayerImportsPlugin } from '../scripts/explicit-layer-imports-rule.mjs'
 
@@ -253,6 +254,16 @@ export default withNuxt(
     files: ['layers/**/*.{ts,vue}', 'packages/renderer-nuxt/**/*.ts'],
     ignores: ['**/*.d.ts', '**/*.test.ts', '**/__fixtures__/**'],
     rules: { '@typescript-eslint/no-base-to-string': 'error' },
+  },
+  {
+    name: 'kestrel/linear-expressions',
+    files: ['layers/**/*.{ts,vue,mjs}', 'packages/**/*.{ts,mjs}'],
+    ignores: ['**/*.test.ts', '**/__fixtures__/**', 'layers/core/upgrade/**'],
+    plugins: { regexp: /** @type {import('eslint').ESLint.Plugin} */ ({ rules: regexpRules }) },
+    rules: {
+      'regexp/no-super-linear-backtracking': ['error', { report: 'certain' }],
+      'regexp/no-super-linear-move': ['error', { report: 'certain' }],
+    },
   },
   {
     name: 'kestrel/type-aware-project-server',

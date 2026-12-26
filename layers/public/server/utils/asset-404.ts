@@ -15,7 +15,7 @@ function configuredPrefixes(value: unknown): string[] {
   const prefixes: string[] = [];
   for (const entry of entries) {
     if (typeof entry !== "string") continue;
-    const prefix = entry.trim().replace(/\/+$/, "");
+    const prefix = entry.trim().replace(/(?<!\/)\/+$/, "");
     if (prefix !== "") prefixes.push(prefix);
   }
   return prefixes;

@@ -3,6 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { isIconName, resolveIconBody, sanitizeIconSvg } from './icons'
 
 describe('sanitizeIconSvg', () => {
+  it('keeps nothing of a tag that does not end, or of a quote that does not close, but what is allowed', () => {
+    expect(sanitizeIconSvg('<path d="M0 0" onload="alert(1)" fill="red')).toBe('<path d="M0 0">')
+    expect(sanitizeIconSvg('<path d="M0 0><script>alert(1)</script>')).toBe('<path>')
+    expect(sanitizeIconSvg('<script src="a"')).toBe('')
+    expect(sanitizeIconSvg('<path 1d=a onload=b d=c/>')).toBe('<path d=c/>')
+  })
+
   it('removes script tags', () => {
     expect(sanitizeIconSvg('<path d="M0 0"/><script>alert(1)</script>')).not.toContain('<script')
     expect(sanitizeIconSvg('<script>alert(1)</script>')).not.toContain('</script>')

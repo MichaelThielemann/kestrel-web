@@ -3,6 +3,7 @@ import MiniSearch from 'minisearch'
 import { describe, expect, it } from 'vitest'
 import {
   createSiteSearchIndex,
+  markHtml,
   normalizeSearchToken,
   parseSiteSearchFile,
   runSiteSearch,
@@ -197,5 +198,23 @@ describe('highlighting', () => {
   it('keeps markup in the file as text', async () => {
     expect(joined((await search('Anhänge'))[0]!.excerpt)).toContain('<script>')
     expect(marked((await search('script'))[0]!.excerpt)).toEqual(['script'])
+  })
+})
+
+describe('markHtml', () => {
+  const terms = new Set([normalizeSearchToken('Gebäude', 'de')])
+
+  it('marks a word of the text, and nothing inside of a tag', async () => {
+    const index = await createSiteSearchIndex(MiniSearch, [entry('/', 'Gebäude', '')], 'de', normalizeSearchToken)
+    expect(markHtml(index, '<p title="Gebäude > Gebäude">Gebäude &amp; mehr</p>', terms)).toBe('<p title="Gebäude > Gebäude"><mark>Gebäude</mark> &amp; mehr</p>')
+    expect(markHtml(index, 'Gebäude <a title="Gebäude', terms)).toBe('<mark>Gebäude</mark> <a title="Gebäude')
+  })
+
+  it('reads a text of many tags that do not end in the time its length takes', async () => {
+    const index = await createSiteSearchIndex(MiniSearch, [entry('/', 'Gebäude', '')], 'de', normalizeSearchToken)
+    const before = process.cpuUsage()
+    markHtml(index, '<'.repeat(1 << 16), terms)
+    const { user, system } = process.cpuUsage(before)
+    expect((user + system) / 1000).toBeLessThan(500)
   })
 })

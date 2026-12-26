@@ -333,7 +333,7 @@ export function markTerms(index: SiteSearchIndex, text: string, terms: ReadonlyS
   return segments(text, matchedSpans(index, text, terms), 0, text.length)
 }
 
-const MARKUP = /(<(?:"[^"]*"|'[^']*'|[^'">])*>|&[^\s;&]{1,31};)/
+const MARKUP = /(<(?:"[^"]*"?|'[^']*'?|[^'">])*>?|&[^\s;&]{1,31};)/
 
 /** The rich text `html` with the words among `terms` in `<mark>`. It is as safe as `html` was: only text outside of tags is touched. */
 export function markHtml(index: SiteSearchIndex, html: string, terms: ReadonlySet<string>): string {

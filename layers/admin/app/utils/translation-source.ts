@@ -3,17 +3,16 @@ import { boundaryCast } from '#kestrel/cast'
 import type { Translate } from '../actions/types'
 import { conflictValueText } from './conflict-values'
 import { humanizeFieldName } from './humanize'
+import { withoutTags } from './without-tags'
 
 const BLOCK_END = /<\/(?:p|div|li|h[1-6]|blockquote|tr)>|<br\s*\/?>/gi
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
 
 /** The text of an HTML string without markup; the end of a paragraph, heading, list item or line break becomes a line break. */
 export function htmlToText(html: string): string {
-  return html
-    .replace(BLOCK_END, '\n')
-    .replace(/<[^>]*>/g, '')
+  return withoutTags(html.replace(BLOCK_END, '\n'))
     .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
-    .replace(/[ \t]+\n/g, '\n')
+    .replace(/(?<![ \t])[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 }

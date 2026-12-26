@@ -126,7 +126,7 @@ export function codeSegments(text: string): { text: string, code: boolean }[] {
 
 /** A line's name split so the file names in it are code and the words joining them, such as "and", are not. */
 export function fileNameSegments(text: string): { text: string, code: boolean }[] {
-  return text.split(/([\w-]+(?:\.[\w-]+)*\.(?:xml|txt))/).map((part, index) => ({ text: part, code: index % 2 === 1 })).filter((segment) => segment.text !== '')
+  return text.split(/(?<![\w.-])([\w-]+(?:\.[\w-]+)*\.(?:xml|txt))/).map((part, index) => ({ text: part, code: index % 2 === 1 })).filter((segment) => segment.text !== '')
 }
 
 const ROBOTS_SOURCE_KEYS: Record<AdminRobotsPolicy['source'], string> = {

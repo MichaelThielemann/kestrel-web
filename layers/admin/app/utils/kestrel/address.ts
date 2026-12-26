@@ -5,7 +5,7 @@ import { slugify } from './slugify'
 export function fitAddress(address: string, max = SLUG_MAX_LENGTH): string {
   if (address.length <= max) return address
   const hyphen = address.lastIndexOf('-', max)
-  return address.slice(0, hyphen >= max / 2 ? hyphen : max).replace(/-+$/, '')
+  return address.slice(0, hyphen >= max / 2 ? hyphen : max).replace(/(?<!-)-+$/, '')
 }
 
 /** The address a title gives, within the bound of an address field. */

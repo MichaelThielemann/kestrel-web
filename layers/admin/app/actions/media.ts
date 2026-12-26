@@ -268,7 +268,7 @@ function provenanceField(p: Provenance | undefined): string {
   return JSON.stringify({ origin: p?.origin ?? 'human', ...(p?.tool ? { tool: p.tool } : {}), ...(p?.model ? { model: p.model } : {}) })
 }
 
-const humanizeByteCounts = (message: string, lang?: string) => message.replace(/(\d+) bytes/g, (_, n: string) => humanizeSize(Number(n), lang))
+const humanizeByteCounts = (message: string, lang?: string) => message.replace(/(?<!\d)(\d+) bytes/g, (_, n: string) => humanizeSize(Number(n), lang))
 
 function upstreamMessage(t: Translate, e: UploadTransportError, outcome: OutcomeWords): DisplayText {
   if (e.status === 413) return { ...partsOf(failureDisplay(t, '', e)), message: t('media.upload.rejectedTooLarge'), fix: t('media.upload.rejectedTooLarge.fix') }

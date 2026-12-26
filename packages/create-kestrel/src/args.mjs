@@ -64,7 +64,7 @@ export function toPackageName(input) {
     .toLowerCase()
     .replace(/[^a-z0-9._-]+/g, "-")
     .replace(/^[-_.]+/, "")
-    .replace(/[-_.]+$/, "")
+    .replace(/(?<![-_.])[-_.]+$/, "")
     .replace(/-{2,}/g, "-");
   return slug.length === 0 ? "kestrel-site" : slug;
 }

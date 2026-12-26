@@ -3589,6 +3589,8 @@
 
 ### Fixed
 
+- `renderer-nuxt`: the check that an exported page can hydrate takes the time of its length. Before, 256 KiB of `<script` without an
+  end, as a block may put out from a field that keeps raw HTML, kept the server busy for 8 seconds at each export of the page.
 - The admin no longer misses entries where a list it reads in several requests changes meanwhile, such as the files of a
   folder in the warning before a delete. It reads the list again, and where the files of a folder keep changing, the
   warning says that they could not be read.

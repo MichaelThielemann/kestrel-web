@@ -28,7 +28,7 @@ export function createIndexFileHandler(kestrel: Pick<Kestrel, "run" | "triggers"
     { mountPath, inlineTypes: INDEX_FILE_INLINE_TYPES, ...clientIpOptions(policy), ...(logger === undefined ? {} : { logger }) },
   );
   const atRoot = served("");
-  const base = baseURL.replace(/\/+$/, "");
+  const base = baseURL.replace(/(?<!\/)\/+$/, "");
   if (base === "") return atRoot;
   const below = served(base);
   const prefixes = [SEARCH_INDEX_PATH, DATA_FILE_PATH].map((path) => `${base}${path}/`);

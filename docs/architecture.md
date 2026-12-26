@@ -145,6 +145,11 @@ something other than a string (`restrict-template-expressions`). A new directory
 change to the config; `scripts/eslint-rules.test.ts` fails when a tracked file outside the exclusion list does
 not get `no-floating-promises` as an error.
 
+`kestrel/linear-expressions` refuses a regular expression in shipped code of the layers and packages that takes time by the
+square of its text, such as `/\/+$/` on a path of slashes that ends in a letter: the text is often one somebody else sent or
+stored. Start the match only where the run starts (`/(?<!\/)\/+$/`), or count from the end where the code runs in the browsers of
+visitors, some of which know no lookbehind. `layers/core/upgrade` is left out, since it reads the files of its own project.
+
 The block's `parserOptions.project` is `playground/.nuxt/tsconfig.app.json` with `playground/tsconfig.json` as
 the fallback for files the app project does not include, and `extraFileExtensions: ['.vue']` lets it read `.vue`
 files. Two blocks without rules only change the project: `kestrel/type-aware-project-server` uses

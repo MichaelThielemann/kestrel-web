@@ -44,7 +44,7 @@ function significant(written: string): string {
   const all = whole + fraction
   const leading = all.replace(/^0+/, '')
   if (leading === '') return '0'
-  return `${leading.replace(/0+$/, '')}@${whole.length - (all.length - leading.length) + Number(exponent)}`
+  return `${leading.replace(/(?<!0)0+$/, '')}@${whole.length - (all.length - leading.length) + Number(exponent)}`
 }
 
 const keepsDigits = (written: string, value: number): boolean => Number.isFinite(value) && significant(written) === significant(String(value))

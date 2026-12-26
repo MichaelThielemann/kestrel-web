@@ -791,7 +791,7 @@ function warnWithoutSiteUrl(): void {
 }
 
 function requireBuildAssetsPath(value: string): string {
-  const path = value.replace(/\/+$/, "");
+  const path = value.replace(/(?<!\/)\/+$/, "");
   if (!path.startsWith("/") || path === "") throw new Error(`presetModuleConfig: buildAssetsPath must be a URL path below the root, such as "/_nuxt", not ${JSON.stringify(value)}`);
   return path;
 }

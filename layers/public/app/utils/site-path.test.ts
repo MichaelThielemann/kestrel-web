@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sitePath } from './site-path'
+import { sitePath, withoutTrailingSlashes } from './site-path'
 
 const cpuMs = (run: () => void): number => {
   const before = process.cpuUsage()
@@ -24,6 +24,10 @@ describe('sitePath', () => {
 
   it.each(['/about/index.html', '/index.html', '/en/about/index.html'])('keeps %s, which is a file path and no page path', (input) => {
     expect(sitePath(input)).toBe(input)
+  })
+
+  it('leaves the empty string of the root where the slashes alone are taken off', () => {
+    expect(['/', '', '/base/', '/base//', '/base'].map(withoutTrailingSlashes)).toEqual(['', '', '/base', '/base', '/base'])
   })
 
   it('reads a path with a long run of slashes inside in the time its length takes', () => {

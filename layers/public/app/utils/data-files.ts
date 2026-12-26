@@ -1,6 +1,7 @@
 import type { DataFile } from '@michaelthielemann/kestrel-delivery-static/data-format'
 import { parseDataFile } from './collection-items'
 import { exportedFileAt, isFreshFile, jsonObject, loadExportedFile, releaseExportedFile, renewExportedFile, type ExportedFile } from './exported-file'
+import { withoutTrailingSlashes } from './site-path'
 
 const heldFiles = new WeakMap<object, Map<string, ExportedFile<DataFile>>>()
 
@@ -20,7 +21,7 @@ export function dataFileReader(app: object, baseURL: string): DataFileReader {
   const used = new Set<ExportedFile<DataFile>>()
   return {
     async read(path, renew = false) {
-      const url = `${baseURL.replace(/\/+$/, '')}${path}`
+      const url = `${withoutTrailingSlashes(baseURL)}${path}`
       const file = exportedFileAt(files, url)
       used.add(file)
       const load = renew === true ? renewExportedFile : loadExportedFile

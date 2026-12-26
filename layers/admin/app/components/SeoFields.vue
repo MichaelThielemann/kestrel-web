@@ -51,7 +51,7 @@ const previewPending = computed(() => !ownDescription.value && siteStatus.value 
 const previewFailed = computed(() => !ownDescription.value && siteStatus.value === 'failed')
 const descPlaceholder = computed(() => siteDescription.value || undefined)
 
-const siteUrl = computed(() => String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, ''))
+const siteUrl = computed(() => String(useRuntimeConfig().public.siteUrl ?? '').replace(/(?<!\/)\/+$/, ''))
 const previewUrl = computed(() => {
   if (props.unaddressed) return ''
   const slug = props.slug?.trim() ?? ''

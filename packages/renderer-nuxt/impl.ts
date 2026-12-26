@@ -23,7 +23,7 @@ const DEV_MARKUP = /\/@vite\/client|\/@fs\/|\/@id\//;
 
 const HTML_TAG = /<html(?=[\s>])/i;
 
-const PAYLOAD_TAG = /<script\b[^>]*\bid="__NUXT_DATA__"[^>]*>/;
+const PAYLOAD_TAG = /<script\b(?:(?!\bid="__NUXT_DATA__")[^<>])*\bid="__NUXT_DATA__"[^<>]*>/;
 
 const FETCH_CONCURRENCY = 16;
 

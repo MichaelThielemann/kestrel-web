@@ -69,7 +69,7 @@ function keptRow(translate: Translate, lang: string, defs: Record<string, Serial
   const note = t(KEPT_NOTES[entry.reason][entry.editedBy])
   if (!entry.removed.length) return { id: entry.id, label, note }
   const blocks = entry.removed
-    .map((child) => t('editor.conflictBlockQuoted', { block: displayName(defs, lang, child.node, child.alias).replace(/[.!?;:,]+$/, '') }))
+    .map((child) => t('editor.conflictBlockQuoted', { block: displayName(defs, lang, child.node, child.alias).replace(/(?<![.!?;:,])[.!?;:,]+$/, '') }))
     .join(', ')
   const removed = t(entry.editedBy === 'mine' ? 'editor.conflictBlockRemovedMine' : 'editor.conflictBlockRemovedStored', { blocks })
   if (!hasRevisions) return { id: entry.id, label, note: `${note} ${removed}`, loss: t('editor.conflictBlockRemovedNoHistory') }

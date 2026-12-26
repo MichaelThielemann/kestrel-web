@@ -4,4 +4,4 @@ import type { InjectionKey, Ref } from 'vue'
 export const pasteNoteKey: InjectionKey<Ref<string | null | undefined>> = Symbol('kestrel-paste-note')
 
 /** Whether a one-line input replaces line breaks of `text` with spaces; it drops those at the end without a trace. */
-export const breaksInside = (text: string): boolean => /[\r\n]/.test(text.replace(/[\r\n]+$/, ''))
+export const breaksInside = (text: string): boolean => /[\r\n][^\r\n]/.test(text)

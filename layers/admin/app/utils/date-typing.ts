@@ -67,7 +67,7 @@ export function pastedDate(text: string, order: readonly DatePart[]): TypedDate 
 
 /** The parts of a pasted date with the text of the time behind it, which starts with a digit; `undefined` for any other text. */
 export function pastedClock(text: string, order: readonly DatePart[]): { date: TypedDate, time: string } | undefined {
-  const [, before = '', time = ''] = /^(.*?\d)(?:T|\s*,\s*|\s+)(\d.*)$/.exec(text.trim()) ?? []
+  const [, before = '', time = ''] = /^(\d{1,4}\s*[-./]\s*\d{1,2}\s*[-./]\s*\d{1,4})(?:T|\s*,\s*|\s+)(\d.*)$/.exec(text.trim()) ?? []
   const date = pastedDate(before, order)
   return date && { date, time }
 }

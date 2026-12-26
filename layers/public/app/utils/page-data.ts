@@ -1,6 +1,6 @@
 import { unflatten } from 'devalue'
 import { BUILD_ATTRIBUTE, DELIVERY_ATTRIBUTE, STATIC_DELIVERY } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { sitePath } from './site-path'
+import { sitePath, withoutTrailingSlashes } from './site-path'
 
 /** The `useAsyncData` results an exported page was rendered with, keyed as on the server. */
 export interface PageData {
@@ -30,7 +30,7 @@ function rejected(reason: string): PageDataResult {
 }
 
 function withoutBase(path: string, baseURL: string): string {
-  const base = baseURL.replace(/\/+$/, '')
+  const base = withoutTrailingSlashes(baseURL)
   if (base === '') return path
   if (path === base) return '/'
   return path.startsWith(`${base}/`) ? path.slice(base.length) : path
@@ -45,7 +45,7 @@ const ISLAND_REVIVER = 'Island'
 
 /** The URL of a site path's exported document under the app's base URL. */
 export function pageDataUrl(baseURL: string, path: string): string {
-  return `${baseURL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
+  return `${withoutTrailingSlashes(baseURL)}/${path.replace(/^\/+/, '')}`
 }
 
 function revive(text: string, revivers: PageDataContext['revivers']): { ok: true, value: unknown } | { ok: false, reason: string } {
