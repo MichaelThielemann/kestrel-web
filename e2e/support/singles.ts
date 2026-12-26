@@ -4,7 +4,7 @@ import { isRecord } from "./api.ts";
 /** A single collection with the block editor and one without, which no model of the playground declares. */
 export const SINGLES = { blocks: "greeting", flat: "imprint", system: "banner" } as const;
 
-const NOTES = ["note1", "note2", "note3", "note4", "note5", "note6"];
+const NOTES = Array.from({ length: 16 }, (_, index) => `note${index + 1}`);
 
 const STORED: Record<string, Record<string, unknown>> = {
   [SINGLES.blocks]: { body: [{ id: "g1", type: "hero", props: { heading: "Willkommen" } }, { id: "g2", type: "prose", props: { body: "<p>Ein Absatz.</p>" } }] },

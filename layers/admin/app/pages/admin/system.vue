@@ -199,7 +199,9 @@ async function setTab(value: unknown) {
     }
 
     &__presence-lists {
-      margin: var(--k-space-12);
+      margin: 0;
+      padding: var(--k-space-12);
+      border-block-start: var(--k-line) solid var(--k-border);
     }
 
     &__presence-hint {

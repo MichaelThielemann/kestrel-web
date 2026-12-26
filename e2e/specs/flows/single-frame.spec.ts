@@ -124,6 +124,19 @@ for (const view of ENDS) {
   }
 }
 
+test("the presence line of the settings stands under a line of the full width", async ({ page }) => {
+  await declareSingles(page, { settingsBlocks: true });
+  await page.goto("/admin/system?tab=settings");
+  await expect(page.locator(".editor3")).toBeVisible();
+  const line = page.locator(".system__presence-lists");
+  await expect(line).toBeAttached();
+  await quiet(page);
+  const panel = await box(page.locator("#system-panel-settings"));
+  const own = await box(line);
+  expect([own.x - panel.x, panel.width - own.width]).toEqual([0, 0]);
+  await expect(line).toHaveCSS("border-top-width", "1px");
+});
+
 test("the block editor of a single is not cut off in a window of 320 px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 320 });
   await declareSingles(page);
