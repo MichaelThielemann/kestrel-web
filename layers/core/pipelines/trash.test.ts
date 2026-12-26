@@ -2,7 +2,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { goldenCases } from "./__fixtures__/golden-cases";
-import { checkPreset, definePreset } from "./index";
+import { checkPreset, definePreset, presetSchemas } from "./index";
 import { DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel } from "./collections";
 import type { Feature, Preset, PresetOptions, PresetStep } from "./index";
@@ -91,7 +91,9 @@ describe("trash feature", () => {
   });
 
   it("cleans what the trash holds as stored content, so that no link address in it is corrected", () => {
-    const preset = presetOf(["trash"], { collections: { ...DEFAULT_COLLECTIONS, notes: { kind: "multi", fields: { text: { type: "richtext" } } } } });
+    const withNotes: Record<string, CollectionModel> = { ...DEFAULT_COLLECTIONS, notes: { kind: "multi", fields: { text: { type: "richtext" } } } };
+    const modules = modulesFor().map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { ...entry, config: { schemas: presetSchemas({ features: ["trash"], collections: withNotes }) } } : entry));
+    const preset = presetOf(["trash"], { collections: withNotes, modules });
     const cleaning = (name: string) => pipelineSteps(preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).filter((step) => step.startsWith("validate.sanitize"));
     expect(cleaning("restorePageFromTrash")).toEqual(["validate.sanitize:pages.body?origin=trash"]);
     expect(cleaning("restoreNotesFromTrash")).toEqual(["validate.sanitizeHtml:text?origin=trash"]);
