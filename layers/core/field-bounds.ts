@@ -1,6 +1,8 @@
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
+import { hasBodySchema } from "./body-schema";
+import { BODY_FIELD } from "./collections-ui/serialize";
 import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, serializedFields } from "./block-schema";
 import { declaredPart, declaredSchema, holdsProtected, HTML_TEXT, marksHtml, marksReferences, orNull, shownSchema } from "./declared-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
@@ -203,7 +205,7 @@ export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collec
       const override = overrideOf(collectionsUi, collection, field);
       const key = `${collection}.${field}`;
       const shown = shownAs(raw, override);
-      if (shown?.stored === "richtext" && field === "body" && model.kind === "multi") continue;
+      if (shown?.stored === "richtext" && field === BODY_FIELD && hasBodySchema(model, collectionsUi?.[collection])) continue;
       const schema = shown === undefined ? overriddenSchema(raw, override, fieldTypes, key) : boundsOf(shown, fieldTypes, key);
       if (schema !== undefined) schemas[key] = schema;
     }
