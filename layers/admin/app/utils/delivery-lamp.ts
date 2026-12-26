@@ -4,7 +4,7 @@ import { nextStepText } from '../actions/steps/delivery'
 import type { Translate } from '../actions/types'
 import { deliveryReference } from './delivery-reference'
 import { leftAddress, type EditedDelivery } from './kept-address'
-import { failureTarget, offersRender, recordedCause, renderFailureView, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
+import { failureTarget, offersRender, recordedCause, renderFailureView, staysFailed, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
 
 /** The colour a delivery status is shown in. */
 export type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
@@ -71,9 +71,9 @@ function noteOf(t: Translate, entry: EditedDelivery): Pick<DeliveryLamp, 'note'>
   return note === undefined ? {} : { note }
 }
 
-/** The lamp of a page whose failed render is tried again by itself. */
+/** The lamp of a page whose failed render is tried again by itself, which it says only where that can help. */
 export function retryingLamp(t: Translate, entry: EditedDelivery, known: KnownFailure, rights: RenderRights): DeliveryLamp {
-  const detail = t(failedReason(entry) === 'storage-name-too-long' ? 'editorStatus.live.error' : 'editorStatus.delivery.retrying')
+  const detail = t(staysFailed(entry) ? 'editorStatus.live.error' : 'editorStatus.delivery.retrying')
   return { tone: 'red', word: t('editorStatus.word.error'), detail, ...noteOf(t, entry), ...causeLines(t, entry, false, rights), ...known }
 }
 

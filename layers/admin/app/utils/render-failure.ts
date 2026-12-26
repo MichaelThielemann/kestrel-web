@@ -102,7 +102,7 @@ const REQUEST_NAMES: Readonly<Record<string, string>> = {
 }
 const COLLECTION_DATA = 'data'
 
-const failureOf = (entry: FailedEntry): RenderFailure | undefined => renderFailureOf(entry.staleError ?? entry.error)
+const failureOf = (entry: Pick<FailedEntry, 'error' | 'staleError'>): RenderFailure | undefined => renderFailureOf(entry.staleError ?? entry.error)
 
 /** The cause and fix of the reason the server records for the last failure, `null` where it records none or the failure names the parts of the page itself. */
 export function recordedCause(t: Translate, entry: FailedEntry): ReasonText | null {
@@ -133,12 +133,17 @@ export function repairStep(form: { canWrite: boolean, savesCopy: boolean, copy: 
   return form.copy?.mayApply === false || (form.copy?.blocked ?? null) !== null ? 'handOver' : 'publishCopy'
 }
 
+/** Whether a failed render fails each time until the page or the website changes, so trying it again does not help. */
+export function staysFailed(entry: Pick<FailedEntry, 'error' | 'staleError' | 'reason' | 'staleReason'>): boolean {
+  const failure = failureOf(entry)
+  if (failure === undefined) return (entry.staleError === null ? entry.reason : entry.staleReason) === 'storage-name-too-long'
+  return failure.outside === 'layout' || failure.texts !== undefined || failure.blocks.some(({ kind }) => kind === 'unknown' || kind === 'text') || failure.requests.some(isMissingData)
+}
+
 /** Whether the editor offers to render the page again: to a person who may, once no attempt is left, unless a part failed that only a change of the page or of the website repairs. */
 export function offersRender(entry: FailedEntry, may: boolean): boolean {
   if (!may || isRetried(entry)) return false
-  const failure = failureOf(entry)
-  if (failure === undefined) return entry.staleFailed
-  return failure.outside !== 'layout' && failure.texts === undefined && !failure.blocks.some(({ kind }) => kind === 'unknown' || kind === 'text') && !failure.requests.some(isMissingData)
+  return failureOf(entry) === undefined ? entry.staleFailed : !staysFailed(entry)
 }
 
 function changeFix(t: Translate, key: string, step: RepairStep): string {

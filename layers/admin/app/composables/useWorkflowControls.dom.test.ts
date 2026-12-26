@@ -371,11 +371,46 @@ describe('useWorkflowControls', () => {
     expect(controls?.blocked.value?.cause).toContain('Title')
 
     await vi.waitFor(() => expect(controls?.blocked.value).toEqual({
+      lead: en['workflow.scheduleNotLive'],
       cause: en['workflow.scheduleGaps'].replace('{places}', 'Teaser, Days › Row 1 › Label (EN)'),
       fix: en['workflow.scheduleGaps.fix'],
     }))
     expect(controls?.request.value).toBe(request)
     expect(asked).toEqual(['de', 'en'])
+    wrapper.unmount()
+    useSchema().clear()
+  })
+
+  it('names the block of a text the server does not read from the stored entry in the language of the text', async () => {
+    registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [{ name: 'blog', capabilities: { readAny: { method: 'GET', path: '/admin/blog/:id' } } }], features: [], capabilities: {} }) })
+    registerEndpoint('/api/admin/blog/b7/workflow', {
+      method: 'GET',
+      handler: () => ({ collection: 'blog', documentId: 'b7', locale: 'de', state: 'draft', schedules: [], options: [{ transition: 'publish', to: 'published', blocked: { code: 'markup-too-deep', details: { field: 'body', path: '/body/0/props/body', locale: 'en' } } }] }),
+    })
+    const asked: unknown[] = []
+    registerEndpoint('/api/admin/blog/b7', {
+      method: 'GET',
+      handler: (event) => {
+        asked.push(getQuery(event).locale)
+        return { id: 'b7', updatedAt: 1, body: [{ id: 'x', type: 'proseText', props: { body: '' } }] }
+      },
+    })
+    await useSchema().load()
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(boundaryCast<AdminCollection>({ ...collection, translatable: true, fields: {} }, 'json')), id: 'b7', locale: () => 'de', editor: () => null })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    await controls?.reload()
+
+    controls?.schedule('publish')
+
+    await vi.waitFor(() => expect(controls?.blocked.value?.cause).toBe(`Prose Text (position 1) › Body (EN): ${en['reason.markup.markup-too-deep']}`))
+    expect(controls?.blocked.value?.lead).toBe(en['workflow.scheduleBlocked'])
+    expect(asked).toEqual(['en'])
     wrapper.unmount()
     useSchema().clear()
   })

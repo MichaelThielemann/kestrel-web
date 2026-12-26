@@ -202,7 +202,7 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   const taken = onlyTaken && conflicts.length === 1 ? conflicts[0] : undefined
   const address = problems.fix ?? (problems.languageFix !== undefined && item.kind === 'translation' && hasState ? t('trash.refusal.languageFix') : onlyTaken ? t('trash.refusal.path.fix') : undefined)
   const values = unsaid ? [] : valueFixes(linkRefused, otherRefused).map((key) => t(key))
-  const fix = [address, ...values].filter(Boolean).join(' ') || undefined
+  const fix = [address, ...values, unread && t(`trash.unreadFix.${unread.reason}`)].filter(Boolean).join(' ') || undefined
   return { lines, unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(fix === undefined ? {} : { fix }), ...(taken === undefined ? {} : { taken }) }
 }
 

@@ -2,10 +2,9 @@ import type { Ref } from 'vue'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { EditorExpose } from '../utils/editor-expose'
-import { gapGroups } from '../utils/gap-places'
 import { runTransition, scheduleTransition, unscheduleTransition } from '../actions/workflow'
 import { toastFailureText, toastUnexpected } from '../actions/steps/notify'
-import { builtInVerb, scheduleBlock, stateLabel, transitionLabel, transitionViews, type ScheduleReason, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
+import { blockedLocales, builtInVerb, scheduleBlock, stateLabel, transitionLabel, transitionViews, type ScheduleReason, type TransitionView, type WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useActionDeps } from './useActionDeps'
 import { useAdminFormat } from './useAdminFormat'
 import { useBlocks } from './useBlocks'
@@ -181,9 +180,9 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const block = blockOf(name)
     const collection = opts.collection.value
     const documents: Record<string, Record<string, unknown>> = {}
-    if (block?.code !== 'incomplete' || collection === null || !deps.capabilities.hasVerb(collection.name, 'readAny')) return documents
-    const locales = collection.translatable ? [...new Set(gapGroups(block.details?.gaps).map((group) => group.locale ?? opts.locale()))] : ['']
-    for (const locale of locales) {
+    const locales = block ? blockedLocales(block, opts.locale()) : []
+    if (locales.length === 0 || collection === null || !deps.capabilities.hasVerb(collection.name, 'readAny')) return documents
+    for (const locale of collection.translatable ? locales : ['']) {
       try {
         documents[locale] = await deps.api<Record<string, unknown>>(deps.capabilities.verbRoute(collection.name, 'readAny', { id: opts.id }), locale === '' ? undefined : { query: { locale } })
       } catch {

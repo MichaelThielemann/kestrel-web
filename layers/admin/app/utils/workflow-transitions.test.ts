@@ -83,10 +83,11 @@ describe('transitionViews', () => {
     const schema = { fields: { intro: { type: 'richtext', label: 'Introduction', required: false, unique: false } }, blocks: [] }
     const block = { code: 'markup-too-deep', details: { field: 'intro', path: '/intro', locale: 'de' } }
     expect(scheduleBlock(block, {}, schema, 'en', t, 'en')).toEqual({
-      cause: 'As things stand the step would not run. Introduction (DE): The text has more HTML elements inside each other than allowed.',
+      lead: 'As things stand the step would not run.',
+      cause: 'Introduction (DE): The text has more HTML elements inside each other than allowed.',
       fix: 'Paste the text again without its formatting and save before the planned time.',
     })
-    expect(scheduleBlock(block, {}, schema, 'en', t, 'de').cause).toContain('run. Introduction: The text')
+    expect(scheduleBlock(block, {}, schema, 'en', t, 'de').cause).toBe('Introduction: The text has more HTML elements inside each other than allowed.')
   })
 
   it('treats a transition the status read does not list as not possible from the state', () => {

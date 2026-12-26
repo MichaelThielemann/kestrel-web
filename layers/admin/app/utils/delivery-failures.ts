@@ -1,7 +1,7 @@
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import { leftAddress, type KeptAddress } from './kept-address'
 import { reasonText, wordedFailure } from './reason-text'
-import { failureTarget, renderFailureView, repairStep, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
+import { failureTarget, renderFailureView, repairStep, staysFailed, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
 import { counted, entryLink, type WithheldRow } from './withheld-messages'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -24,7 +24,7 @@ export interface DeliveryNote {
   failure?: RenderFailureView
   rows: WithheldRow[]
   more: number
-  /** Says pages whose render failed, so rendering them again belongs after it. */
+  /** Says pages whose render failed and may succeed when tried again, so rendering them again belongs after it. */
   renders?: true
 }
 
@@ -44,6 +44,8 @@ export interface DeliveryReader {
   /** Names a text of an entry of the type or of a block in it. */
   textName?: (type: string) => FailureOptions['textName']
 }
+
+const cannotRecover = ({ what, error, reason }: FailedOutput): boolean => what === 'render' && staysFailed({ error, reason, staleError: null })
 
 function refusedRender(t: Translate, output: FailedOutput, reader: DeliveryReader): RenderFailureView | undefined {
   if (output.what !== 'render') return undefined
@@ -88,12 +90,12 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
       key,
       tone: 'failed',
       text: counted(t, outputs[0]?.what === 'removal' ? 'delivery.removalFailed' : 'delivery.renderFailed', outputs.length),
-      ...(outputs[0]?.what === 'removal' ? {} : { renders: true }),
+      ...(outputs.some((output) => output.what === 'render' && !cannotRecover(output)) ? { renders: true } : {}),
       ...(visitors.all === undefined ? {} : { visitors: visitors.all }),
       ...(failure ? { failure } : said),
       rows: outputs.map((output, i): WithheldRow => {
         const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.failedPath ?? output.path ?? `${reader.typeLabel(output.type)} ${output.docId}`, to: entryLink(output, reader.canOpen) }
-        if (output.attemptsLeft === 0) row.note = t('delivery.noRetry')
+        if (output.attemptsLeft === 0 && !cannotRecover(output)) row.note = t('delivery.noRetry')
         if (visitors.each[i] !== undefined) row.visitors = visitors.each[i]
         return row
       }),
@@ -104,7 +106,7 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
 
 /** `status` with the `listed` renders no retry can repair counted as failed instead of waiting. */
 export function settledCounts(status: StaleStatus, listed: readonly FailedOutput[]): StaleStatus {
-  const stuck = listed.filter((output) => output.what === 'render' && output.reason === 'storage-name-too-long' && output.attemptsLeft > 0).length
+  const stuck = listed.filter((output) => output.attemptsLeft > 0 && cannotRecover(output)).length
   const moved = Math.min(stuck, status.stale)
   return moved === 0 ? status : { ...status, stale: status.stale - moved, failed: status.failed + moved }
 }

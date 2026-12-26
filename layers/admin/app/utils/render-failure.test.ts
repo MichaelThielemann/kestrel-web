@@ -3,7 +3,7 @@ import { MISSING_DATA_CODES, renderProblemsReason, type RenderProblem } from '@m
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { BlockRow } from './block-tree'
-import { failedBlockName, failedBlockTexts, offersRender, renderFailedText, renderFailureView, repairStep, unmarkedFailures, type FailureOptions } from './render-failure'
+import { failedBlockName, failedBlockTexts, offersRender, renderFailedText, renderFailureView, repairStep, staysFailed, unmarkedFailures, type FailureOptions } from './render-failure'
 
 const t = catalogTranslate('en')
 
@@ -217,6 +217,27 @@ describe('whether the editor offers to render the page again', () => {
     expect(offersRender(failed([threw('b', '1'), UNKNOWN]), true)).toBe(false)
     expect(offersRender(failed([LAYOUT]), true)).toBe(false)
     expect(offersRender(entryOf([threw('b', '1')], true), true)).toBe(false)
+  })
+})
+
+describe('whether a failed render fails each time until the page or the website changes', () => {
+  it.each([
+    ['a text over a limit in a block', [TEXT], true],
+    ['one outside the blocks, beside an error', [threw('b', '1'), PAGE_TEXT], true],
+    ['a block type without a component', [UNKNOWN], true],
+    ['the layout', [LAYOUT], true],
+    ['data the site does not have', [{ kind: 'request', type: 'collection "news"', code: MISSING_DATA_CODES[0] } satisfies RenderProblem], true],
+    ['an error of a block', [threw('b', '1')], false],
+    ['a data source that does not answer', [unreached('d', '2.left.1'), MEDIA], false],
+    ['the head', [HEAD], false],
+  ])('%s', (_case, problems, stays) => {
+    expect(staysFailed(entryOf(problems, true))).toBe(stays)
+  })
+
+  it('does for a name too long for the storage, by the reason of the last attempt', () => {
+    expect(staysFailed({ error: 'x', reason: 'storage-name-too-long', staleError: null })).toBe(true)
+    expect(staysFailed({ error: 'x', reason: 'storage-name-too-long', staleError: 'busy', staleReason: 'storage-busy' })).toBe(false)
+    expect(staysFailed({ error: 'render timed out', staleError: null })).toBe(false)
   })
 })
 

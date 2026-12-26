@@ -139,7 +139,7 @@ export function restoreProblems(details: ApiErrorDetails | undefined, labels: Re
     lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${wording.missing(ref.to)}`)
   }
   const { unread } = wording
-  if (unread !== undefined && unread.field !== '') lines.push(placedLine(unread.field, asLocation(unread.segments.join('/')), unread.cause, labels, wording))
+  if (unread !== undefined && unread.field !== '') lines.push(`${wording.position(unread.pointer.split('/').slice(2), unread.field)}: ${unread.cause}`)
   return [...new Set(lines)]
 }
 

@@ -242,6 +242,15 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     expect(lamp.label).toContain(en['editorStatus.delivery.retrying'])
   })
 
+  it('promises no other attempt for a text over a limit, which only a change of the text repairs', async () => {
+    const error = '/about: Block "prose" (position 1, id b1) has a text at "/body" that is not read: markup-too-deep'
+    const { word, label } = await liveLamp(entry({ state: 'error', error, stale: true }))
+
+    expect(word).toBe(en['editorStatus.word.error'])
+    expect(label).toContain(en['editorStatus.live.error'])
+    expect(label).not.toContain(en['editorStatus.delivery.retrying'])
+  })
+
   it('says the same while the editor follows that render', async () => {
     const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', deliveryWait: 'retrying', delivery: [entry({ state: 'error', error: 'x', stale: true, staleError: 'x' })] } })
     expect(wrapper.get('.editor-status-live').attributes('data-tone')).toBe('red')

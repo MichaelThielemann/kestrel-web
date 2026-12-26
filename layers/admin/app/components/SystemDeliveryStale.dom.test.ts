@@ -136,6 +136,19 @@ describe('SystemDeliveryStale', () => {
     wrapper.unmount()
   })
 
+  it('counts a page with a text over a limit as failed only, without a retry that cannot repair it', async () => {
+    const error = '/a: Block "prose" (position 1, id b1) has a text at "/body" that is not read: markup-too-deep'
+    listedFailures = [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error, since: 1, attemptsLeft: 2 }]
+
+    const wrapper = await mountWith(staleStatus({ stale: 1, failures: { total: 1, retrying: 1, withoutType: 0 } }))
+
+    await vi.waitFor(() => expect(wrapper.find('.delivery-note:has(li)').exists()).toBe(true))
+    expect(wrapper.text()).not.toContain(text('delivery.waitingOne', { n: 1 }))
+    expect(wrapper.find('.delivery-stale__progress-text').exists()).toBe(false)
+    expect(wrapper.findAll('button').map((button) => button.text())).not.toContain(en['delivery.retryFailed'])
+    wrapper.unmount()
+  })
+
   it('shows a failed status load as cause and fix line', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/publish-status/pages', { method: 'GET', handler: (event) => { setResponseStatus(event, 503); return { error: 'the disk is full', code: 'TRANSIENT', step: 'content.list', details: { reason: 'storage-full' } } } }))

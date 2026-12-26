@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { renderProblemsReason } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { boundaryCast } from '#kestrel/cast'
 import type { StaleStatus } from '#kestrel-admin/types/api'
-import { deliveryNotes, failuresSaidByNotes, type FailedOutput } from './delivery-failures'
+import { deliveryNotes, failuresSaidByNotes, settledCounts, type FailedOutput } from './delivery-failures'
 
 const t = (key: string, params?: Record<string, unknown>) => `${key}${params ? JSON.stringify(params) : ''}`
 const status = (failures: { total: number, withoutType: number }, orphans = 0) => boundaryCast<StaleStatus>({ failures: { retrying: 0, ...failures }, orphans: orphans > 0 ? { at: 1, count: orphans } : null }, 'json')
@@ -115,6 +115,23 @@ describe('deliveryNotes', () => {
     expect(notes[0]).not.toHaveProperty('cause')
     expect(notes[0]?.failure?.rows.map((row) => [row.name, row.cause])).toEqual([['editor.conflictBlockQuoted{"block":"Hero"}', 'editorStatus.failure.block']])
     expect(notes[0]?.failure?.fix).toBe('editorStatus.failure.fixBlockError{"step":"editorStatus.failure.step.save"}')
+  })
+})
+
+describe('failures that rendering the page again does not repair', () => {
+  const TEXT = '/a: Block "prose" (position 1, id b1) has a text at "/body" that is not read: markup-too-deep'
+  const THREW = '/b: Block "hero" (position 1, id b1) failed to render: TypeError; the server log has the message'
+
+  it('count as failed while the server still tries them, not as waiting', () => {
+    const counts = boundaryCast<StaleStatus>({ stale: 3, failed: 1 }, 'json')
+
+    expect(settledCounts(counts, [output('a', TEXT, 'render', 2), output('b', THREW, 'render', 2), output('c', TEXT, 'render', 0), output('d', TEXT, 'removal', 2)])).toMatchObject({ stale: 2, failed: 2 })
+  })
+
+  it('leave the retry and the word on the attempts to the notes they mean something for', () => {
+    const notes = deliveryNotes(t, status({ total: 2, withoutType: 0 }), [output('b', THREW, 'render', 0), output('a', TEXT, 'render', 0)], reader(true))
+
+    expect(notes.map((note) => [note.renders, note.rows[0]?.note])).toEqual([[true, 'delivery.noRetry'], [undefined, undefined]])
   })
 })
 

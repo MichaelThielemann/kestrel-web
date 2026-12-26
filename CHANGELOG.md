@@ -1004,6 +1004,12 @@
 - Admin: System → Delivery names a block a render failed on by the label of its type, as the editor does, and not by its technical name.
 - Admin: System → Delivery says at llms-full.txt how many pages it lists without their text, why and what to do, and links them.
   The badge of the index files then reads "Incomplete". New texts: `delivery.withoutText*` and `delivery.statusIncomplete`.
+- Admin: a page whose failed render no other attempt can repair (a text over a limit, a block type without a component, data the site
+  does not have) counts as failed and not as waiting too, no message says that it is tried again, and System → Delivery offers
+  "Retry failed re-renders" only where that can help.
+- Admin: a refused restore from the trash and a step that cannot be planned name the place of such a text as the editor does ("Text
+  (position 2) › Body") and give the fix; why a step cannot be planned stands in a line of its own. New texts:
+  `workflow.scheduleNotLive` and `trash.unreadFix.*`.
 - `kestrel-renderer-nuxt`: a `RenderProblem` can have the kind `text`, for a text in HTML that is left out, with `field`, the JSON
   Pointer to it, and as `code` the reason a write with it is refused with. `renderFailureOf()` reads both back, in `blocks` or, for a
   text outside the blocks, in `texts`.

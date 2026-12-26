@@ -138,22 +138,28 @@ function unreadBlock({ code, details }: Block, t: Translate): UnreadText | undef
   return unreadText(t, { reason: code, ...(typeof path === 'string' ? { path } : {}), ...(typeof locale === 'string' ? { locale } : {}) })
 }
 
-/** Why the planned step would not run on the stored entry as it is today, and what to do about it. */
-export interface ScheduleReason { cause: string, fix?: string }
+/** That the planned step would not run on the stored entry as it is today, why, and what to do about it. */
+export interface ScheduleReason { lead: string, cause: string, fix?: string }
 
-/** Why a step to be planned is blocked today, with the places of empty required fields named from the stored entry. */
+/** The languages of the stored entry `scheduleBlock` names places from for `block`: those with an empty required field, or the one with a text the server does not read. */
+export function blockedLocales(block: Block, shown: string): string[] {
+  if (block.code === 'incomplete') return [...new Set(gapGroups(block.details?.gaps).map((group) => group.locale ?? shown))]
+  if (!isMarkupReason(block.code)) return []
+  return [typeof block.details?.locale === 'string' ? block.details.locale : shown]
+}
+
+/** Why a step to be planned is blocked today, with the places of empty required fields and of a text the server does not read named from the stored entry. */
 export function scheduleBlock(block: Block, documents: Readonly<Record<string, Record<string, unknown>>>, schema: GapSchema, lang: string, t: Translate, shown: string): ScheduleReason {
+  const lead = t('workflow.scheduleBlocked')
   const unread = unreadBlock(block, t)
   if (unread !== undefined && unread.pointer !== '') {
-    const document = documents[unread.locale ?? ''] ?? documents[''] ?? null
+    const document = documents[unread.locale ?? shown] ?? documents[''] ?? null
     const language = unread.locale === undefined || unread.locale === shown ? '' : ` (${unread.locale.toUpperCase()})`
-    const reason = `${placeName(unread.pointer, document, schema, lang, t)}${language}: ${unread.cause}`
-    return { cause: t('workflow.scheduleBlocked', { reason }), fix: t(`workflow.scheduleFix.${block.code}`) }
+    return { lead, cause: `${placeName(unread.pointer, document, schema, lang, t)}${language}: ${unread.cause}`, fix: t(`workflow.scheduleFix.${block.code}`) }
   }
   const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps).map((group) => ({ ...group, document: documents[group.locale ?? ''] ?? documents[''] ?? null })) : []
-  if (groups.length === 0) return { cause: t('workflow.scheduleBlocked', { reason: blockText(block, t) }) }
-  const cause = t('workflow.scheduleGaps', { places: gapPlaces(groups, null, schema, lang, t, shown) })
-  return { cause, fix: t('workflow.scheduleGaps.fix') }
+  if (groups.length === 0) return { lead, cause: blockText(block, t) }
+  return { lead: t('workflow.scheduleNotLive'), cause: t('workflow.scheduleGaps', { places: gapPlaces(groups, null, schema, lang, t, shown) }), fix: t('workflow.scheduleGaps.fix') }
 }
 
 /** Why a planned step was not run, and what to do about it where something is likely to help. */

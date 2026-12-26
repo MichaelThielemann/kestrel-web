@@ -4,6 +4,8 @@ import { isMarkupReason, reasonText } from './reason-text'
 
 /** A text in HTML the server refused to read, from the `details` of its answer or of what blocks a step. */
 export interface UnreadText {
+  /** The reason the server gives, which the fixes of the places it is refused at are worded by. */
+  reason: string
   /** The field of the entry the text stands in. */
   field: string
   /** The way from the value of the field to the text; empty where it is the value itself. */
@@ -24,5 +26,5 @@ export function unreadText(t: Translate, details: Pick<ApiErrorDetails, 'reason'
   if (reason === undefined || !isMarkupReason(reason)) return undefined
   const { message: cause = '', fix = '' } = reasonText(t, { details: { reason } }) ?? {}
   const [field = '', ...segments] = (pointer ?? '').split('/').slice(1).map(unescaped)
-  return { field, segments, pointer: pointer ?? '', cause, fix, ...(locale === undefined ? {} : { locale }) }
+  return { reason, field, segments, pointer: pointer ?? '', cause, fix, ...(locale === undefined ? {} : { locale }) }
 }
