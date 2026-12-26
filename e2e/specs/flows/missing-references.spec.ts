@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
+import { violations } from "../../support/axe.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { blankPng } from "../../support/png.ts";
@@ -27,6 +28,8 @@ test("files a page points at that do not exist any more are listed above it, and
     await expect(notice).toHaveCount(1);
     await expect(notice).toContainText("An 2 Stellen gibt es die gewählte Datei nicht mehr");
     await expect(notice.getByRole("link")).toHaveText(["Hero (Position 1) › Bild", "Galerie (Position 2) › Bilder"]);
+    await expect(page.frameLocator(".block-preview iframe").getByRole("button", { name: "Galerie, Position 2", exact: true })).toBeAttached();
+    expect(await violations(page)).toEqual([]);
 
     await notice.getByRole("link").nth(1).click();
     const row = page.locator(".ui-sort-row").filter({ hasText: "Datei nicht gefunden" });
@@ -34,6 +37,7 @@ test("files a page points at that do not exist any more are listed above it, and
     await expect(cause).toBeFocused();
     await expect(cause).toHaveText("Diese Datei gibt es nicht mehr. Eine andere wählen oder sie entfernen.");
     await expect.poll(() => outline(row)).toBe("solid");
+    expect(await violations(page)).toEqual([]);
 
     await notice.getByRole("link").nth(0).focus();
     await page.keyboard.press("Enter");
