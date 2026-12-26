@@ -168,7 +168,7 @@ describe('what the editor says about a page its render left parts out of', () =>
   it('names the text a block or the page shows without, why it is left out and what to change, and nothing to look up in the log', () => {
     const textName = (pointer: string, type?: string) => `${type ?? 'page'} ${pointer}`
     expect(view([TEXT], { textName })).toEqual({ rows: [{ key: 'block-0', id: 'b', name: '“Text” (position 2)', cause: 'prose /body: The text has more HTML elements inside each other than allowed.' }], fix: 'Paste the text again without its formatting, then save.' })
-    expect(view([PAGE_TEXT], { textName, step: 'publishCopy' })).toEqual({ rows: [{ key: 'text-0', name: 'page /intro', cause: 'The text has more iframe elements and pieces of text in them than allowed.' }], fix: 'Take the iframe elements out of the text, then save and publish the working copy.' })
+    expect(view([PAGE_TEXT], { textName, step: 'publishCopy' })).toEqual({ rows: [{ key: 'text-0', name: 'page /intro', place: '/intro', cause: 'The text has more iframe elements and pieces of text in them than allowed.' }], fix: 'Paste the text again, then save and publish the working copy.' })
     expect(view([TEXT], { step: 'none' })?.fix).toBe('Inform an administrator.')
     expect(view([TEXT])?.rows[0]?.cause).toMatch(/^Body: /)
   })
@@ -276,8 +276,47 @@ describe('what the editor says at a block a render failed on', () => {
   })
 })
 
+describe('a page that failed while the form shows its working copy', () => {
+  const rows: BlockRow[] = [
+    { id: 'b', type: 'prose', props: { body: '<p>Written in the copy</p>' } },
+    { id: 'c', type: 'columns', props: {}, slots: { left: [{ id: 'd', type: 'prose', props: { body: '<p>Nested in the copy</p>' } }] } },
+  ]
+  const named = failedBlockName(t, 'en', rows, DEFS)
+  const ofLive = (problems: RenderProblem[], step: FailureOptions['step']) => renderFailureView(t, entryOf(problems, false), optionsOf({ step }), named)
+  const nested: RenderProblem = { ...TEXT, id: 'd', position: '2.left.1', code: 'frames-too-complex' }
+
+  it('names a block without the text the copy has there', () => {
+    expect(ofLive([TEXT], 'save')?.rows[0]?.name).toBe('“Text – Written in the copy” (position 1)')
+    expect(ofLive([TEXT, nested], 'applyCopy')?.rows.map(({ name, id }) => [name, id])).toEqual([['“Text” (position 1)', 'b'], ['“Text” (position 1 in “Columns”, Left)', 'd']])
+  })
+
+  it('names the live version in the cause, and the copy in the fix, which may hold the repair already', () => {
+    expect(ofLive([TEXT, nested, PAGE_TEXT, UNKNOWN, LAYOUT, threw('b', '1')], 'applyCopy')?.rows.map(({ cause, fix }) => [cause, fix])).toEqual([
+      ['Body: The text of the live version has more HTML elements inside each other than allowed.', 'Paste the text again without its formatting in the working copy, if not done yet, then publish the working copy.'],
+      ['Body: The text of the live version has more iframe elements and pieces of text in them than allowed.', 'Paste the text again in the working copy, if not done yet, then publish the working copy.'],
+      ['Unknown block type in the live version.', 'Hide the block in the working copy (the page then shows without it), if not done yet, then publish the working copy.'],
+      ['Error in the block of the live version.', 'Hide the block in the working copy (the page then shows without it) or correct its content, if not done yet, then publish the working copy.'],
+      ['The text of the live version has more iframe elements and pieces of text in them than allowed.', 'Paste the text again in the working copy, if not done yet, then publish the working copy.'],
+      ['The layout of the live version could not be rendered.', 'Choose another layout in the working copy, if not done yet, then publish the working copy.'],
+    ])
+    expect(ofLive([{ ...TEXT, code: 'text-too-odd' }], 'handOverCopy')).toMatchObject({
+      rows: [{ cause: 'Body: A text of the live version is over a limit of the server and missing on the page.' }],
+      fix: 'Paste the text again without its formatting in the working copy, if not done yet, then have another person publish the working copy.',
+    })
+    expect(ofLive([TEXT], 'askCopy')).toMatchObject({ rows: [{ name: '“Text” (position 1)' }], fix: 'Inform an administrator.' })
+  })
+
+  it('says the same at the block', () => {
+    expect(failedBlockTexts(t, entryOf([TEXT], false), optionsOf({ step: 'applyCopy' })).get('b')).toEqual({
+      mark: 'A text could not be rendered.',
+      message: '“Body” could not be rendered: The text of the live version has more HTML elements inside each other than allowed.',
+      fix: 'Paste the text again without its formatting in the working copy, if not done yet, then publish the working copy.',
+    })
+  })
+})
+
 describe('the step that puts a repaired page online', () => {
-  const copy = { blocked: null, mayApply: true } as const
+  const copy = { blocked: null, mayApply: true, pending: false } as const
 
   it('is saving, or publishing the working copy a save goes into', () => {
     expect(repairStep({ canWrite: true, savesCopy: false, copy: undefined })).toBe('save')
@@ -288,6 +327,14 @@ describe('the step that puts a repaired page online', () => {
     expect(repairStep({ canWrite: true, savesCopy: true, copy: { ...copy, mayApply: false } })).toBe('handOver')
     expect(repairStep({ canWrite: true, savesCopy: true, copy: { ...copy, blocked: 'sameActor' } })).toBe('handOver')
     expect(repairStep({ canWrite: false, savesCopy: false, copy: undefined })).toBe('none')
+  })
+
+  it('is publishing alone once a copy is stored, since the live version is the one that failed', () => {
+    const stored = { ...copy, pending: true }
+    expect(repairStep({ canWrite: true, savesCopy: true, copy: stored })).toBe('applyCopy')
+    expect(repairStep({ canWrite: true, savesCopy: true, copy: { ...stored, blocked: 'sameActor' } })).toBe('handOverCopy')
+    expect(repairStep({ canWrite: false, savesCopy: false, copy: stored })).toBe('askCopy')
+    expect(repairStep({ canWrite: true, savesCopy: false, copy: stored })).toBe('save')
   })
 })
 

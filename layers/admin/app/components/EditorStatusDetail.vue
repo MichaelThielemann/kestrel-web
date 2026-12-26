@@ -5,7 +5,7 @@ import type { RenderFailureView } from '../utils/render-failure'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{ detail: string; when?: string; cause?: string; note?: string; fix?: string; reference?: string; failure?: RenderFailureView }>()
-const emit = defineEmits<{ jump: [id: string] }>()
+const emit = defineEmits<{ jump: [id: string]; place: [pointer: string] }>()
 
 const { t } = useT()
 const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorStatus.live.referenceCopyFailed')
@@ -15,7 +15,7 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
   <div class="editor-status-detail">
     <strong class="editor-status-detail__text">{{ detail }}</strong>
     <span v-if="when" class="editor-status-detail__when">{{ when }}</span>
-    <RenderFailureList v-if="failure" :failure="failure" @jump="emit('jump', $event)">
+    <RenderFailureList v-if="failure" :failure="failure" leads-to-fields @jump="emit('jump', $event)" @place="emit('place', $event)">
       <p v-if="note" class="editor-status-detail__visitors">{{ note }}</p>
     </RenderFailureList>
     <KestrelUiFailureLines v-if="cause || fix || (note && !failure)" :cause="cause" :fix="fix" class="editor-status-detail__note">

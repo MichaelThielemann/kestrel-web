@@ -1010,6 +1010,11 @@
 - Admin: a refused restore from the trash and a step that cannot be planned name the place of such a text as the editor does ("Text
   (position 2) › Body") and give the fix; why a step cannot be planned stands in a line of its own. New texts:
   `workflow.scheduleNotLive` and `trash.unreadFix.*`.
+- Admin: while a page has a working copy, the texts on its failed render are about the live version, which is the one that failed: a
+  block is named by its type and position without the text the copy has there, and the fix is made in the copy, which may hold it
+  already, and online once the copy is published. A field of the page a render left out is a link that leads to it, as a block is.
+  New texts: `editorStatus.failure.live.*`, `editorStatus.failure.copy.*`, `editorStatus.failure.step.applyCopy` and
+  `editorStatus.failure.step.handOverCopy`.
 - `kestrel-renderer-nuxt`: a `RenderProblem` can have the kind `text`, for a text in HTML that is left out, with `field`, the JSON
   Pointer to it, and as `code` the reason a write with it is refused with. `renderFailureOf()` reads both back, in `blocks` or, for a
   text outside the blocks, in `texts`.

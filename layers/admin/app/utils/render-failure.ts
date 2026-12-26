@@ -20,7 +20,7 @@ export interface NamedBlock {
 }
 
 /** Names a block a render left out. */
-export type FailedBlockName = (block: FailedBlock) => NamedBlock
+export type FailedBlockName = (block: FailedBlock, step: RepairStep) => NamedBlock
 
 /** Why a part of a page failed and, where one is known, what repairs it. */
 export interface FailureText {
@@ -43,6 +43,8 @@ export interface FailedBlockText extends Pick<FailureText, 'fix'> {
 /** One part a render failed on; `fix` only where the parts of a failure do not share one. */
 export interface RenderFailureRow extends Partial<NamedBlock>, FailureText {
   key: string
+  /** The JSON Pointer of the field of the page the part is in. */
+  place?: string
 }
 
 /** What the editor says about a page refused for parts its render left out; `fix` when one holds for every part. */
@@ -55,8 +57,18 @@ export interface RenderFailureView {
   fix?: string
 }
 
-/** The step that puts a repaired page online: saving, publishing the working copy the save goes into, leaving that to another person, or none for a person who may not change the page. */
-export type RepairStep = 'save' | 'publishCopy' | 'handOver' | 'none'
+type PlainStep = 'save' | 'publishCopy' | 'handOver' | 'none'
+
+const COPY_STEPS = { publishCopy: 'applyCopy', handOver: 'handOverCopy', none: 'askCopy' } as const
+
+/**
+ * The step that puts a repaired page online: saving, publishing the working copy the save goes into, leaving that to another person, or none for a person who may not change the page.
+ * `applyCopy`, `handOverCopy` and `askCopy` are the last three while a working copy is stored: the live version failed, and the form shows the copy, which may be repaired already.
+ */
+export type RepairStep = PlainStep | (typeof COPY_STEPS)[keyof typeof COPY_STEPS]
+
+const isOfLive = (step: RepairStep): boolean => Object.values<RepairStep>(COPY_STEPS).includes(step)
+const mayChange = (step: RepairStep): boolean => step !== 'none' && step !== 'askCopy'
 
 /** What the text about a failed render depends on: what the signed-in person may do, and how the admin calls a collection. */
 export interface FailureOptions {
@@ -79,14 +91,15 @@ export function failureTarget({ failedPath, failedAsset }: Pick<DeliveryEntry, '
   return failedPath ? 'address' : undefined
 }
 
-/** The name of a failed block by its type's label and, while the form still holds the block, its place there. */
+/** The name of a failed block by its type's label and, while the form still holds the block, its place there; the start of its text only where the form shows the version that failed. */
 export function failedBlockName(t: Translate, lang: string, rows: readonly BlockRow[], defs: Record<string, SerializedBlock>): FailedBlockName {
   const tree = [...rows]
   const quoted = (block: string): string => t('editor.conflictBlockQuoted', { block })
-  const nameOf = (row: BlockRow): string => quoted(blockDisplayName(row, defs[row.type], lang))
-  return (failed) => {
+  const typeName = (type: string): string => quoted(resolveLocalized(defs[type]?.label, lang) ?? humanizeFieldName(type))
+  return (failed, step) => {
+    const nameOf = (row: BlockRow): string => (isOfLive(step) ? typeName(row.type) : quoted(blockDisplayName(row, defs[row.type], lang)))
     const found = failed.id === undefined ? null : findInTree(tree, failed.id)
-    if (found === null) return { name: quoted(resolveLocalized(defs[failed.type]?.label, lang) ?? humanizeFieldName(failed.type)) }
+    if (found === null) return { name: typeName(failed.type) }
     const { id } = found.block
     const place = { block: nameOf(found.block), position: found.index + 1 }
     const parent = found.parentId === null ? null : findInTree(tree, found.parentId)
@@ -126,11 +139,16 @@ const requestKey = ({ subject, name }: FailedRequest): string => (subject === CO
 
 const isRetried = (entry: Omit<FailedEntry, 'error' | 'staleError'>): boolean => entry.stale && !entry.staleFailed
 
-/** The step of {@link RepairStep} the header offers for the form as it is. */
-export function repairStep(form: { canWrite: boolean, savesCopy: boolean, copy: Pick<WorkingCopyState, 'blocked' | 'mayApply'> | undefined }): RepairStep {
+function plainStep(form: { canWrite: boolean, savesCopy: boolean, copy: Pick<WorkingCopyState, 'blocked' | 'mayApply'> | undefined }): PlainStep {
   if (!form.canWrite) return 'none'
   if (!form.savesCopy) return 'save'
   return form.copy?.mayApply === false || (form.copy?.blocked ?? null) !== null ? 'handOver' : 'publishCopy'
+}
+
+/** The step of {@link RepairStep} the header offers for the form as it is. */
+export function repairStep(form: { canWrite: boolean, savesCopy: boolean, copy: Pick<WorkingCopyState, 'blocked' | 'mayApply' | 'pending'> | undefined }): RepairStep {
+  const step = plainStep(form)
+  return form.copy?.pending === true && step !== 'save' ? COPY_STEPS[step] : step
 }
 
 /** Whether a failed render fails each time until the page or the website changes, so trying it again does not help. */
@@ -146,9 +164,14 @@ export function offersRender(entry: FailedEntry, may: boolean): boolean {
   return failureOf(entry) === undefined ? entry.staleFailed : !staysFailed(entry)
 }
 
-function changeFix(t: Translate, key: string, step: RepairStep): string {
-  return step === 'none' ? t('editorStatus.delivery.askAdmin') : t(key, { step: t(`editorStatus.failure.step.${step}`) })
+type Repair = 'fixBlock' | 'fixHide' | 'fixBlockSource' | 'fixBlockError' | 'fixText' | 'fixFrames' | 'fixLayout'
+
+function changeFix(t: Translate, repair: Repair, step: RepairStep): string {
+  if (!mayChange(step)) return t('editorStatus.delivery.askAdmin')
+  return t(`editorStatus.failure.${isOfLive(step) ? 'copy.' : ''}${repair}`, { step: t(`editorStatus.failure.step.${step}`) })
 }
+
+const causeOf = (t: Translate, cause: 'block' | 'unknown' | 'text' | 'layout', step: RepairStep): string => t(`editorStatus.failure.${isOfLive(step) ? 'live.' : ''}${cause}`)
 
 function sourceText(t: Translate, entry: FailedEntry, options: FailureOptions): FailureText {
   const cause = t('editorStatus.failure.source')
@@ -180,22 +203,23 @@ function requestRows(t: Translate, entry: FailedEntry, requests: readonly Failed
 function blockSourceText(t: Translate, entry: FailedEntry, options: FailureOptions): FailureText {
   const cause = t('editorStatus.failure.source')
   if (isRetried(entry)) return { cause }
-  if (!offersRender(entry, options.retry)) return { cause, fix: changeFix(t, 'editorStatus.failure.fixHide', options.step) }
-  return { cause, fix: options.step === 'none' ? t('editorStatus.failure.fixSource') : changeFix(t, 'editorStatus.failure.fixBlockSource', options.step) }
+  if (!offersRender(entry, options.retry)) return { cause, fix: changeFix(t, 'fixHide', options.step) }
+  return { cause, fix: mayChange(options.step) ? changeFix(t, 'fixBlockSource', options.step) : t('editorStatus.failure.fixSource') }
 }
 
 const namedText = (t: Translate, pointer: string, type: string | undefined, { textName }: FailureOptions): string =>
   textName?.(pointer, type) ?? placeName(pointer, null, { fields: {}, blocks: [] }, 'en', t)
 
-const textCause = (t: Translate, code: string | undefined): string =>
-  (code !== undefined && isMarkupReason(code) ? reasonText(t, { details: { reason: code } })?.message : undefined) ?? t('editorStatus.failure.text')
+function textCause(t: Translate, code: string | undefined, step: RepairStep): string {
+  if (code === undefined || !isMarkupReason(code)) return causeOf(t, 'text', step)
+  return isOfLive(step) ? t(`editorStatus.failure.live.${code}`) : reasonText(t, { details: { reason: code } })?.message ?? causeOf(t, 'text', step)
+}
 
-const textFix = (t: Translate, code: string | undefined, step: RepairStep): string =>
-  changeFix(t, code === 'frames-too-complex' ? 'editorStatus.failure.fixFrames' : 'editorStatus.failure.fixText', step)
+const textFix = (t: Translate, code: string | undefined, step: RepairStep): string => changeFix(t, code === 'frames-too-complex' ? 'fixFrames' : 'fixText', step)
 
 function pageTextRow(t: Translate, { field, code }: FailedText, options: FailureOptions): Omit<RenderFailureRow, 'key'> {
   const name = field === undefined ? t('editorStatus.failure.page') : namedText(t, field, undefined, options)
-  return { name, cause: textCause(t, code), fix: textFix(t, code, options.step) }
+  return { name, ...(field === undefined ? {} : { place: field }), cause: textCause(t, code, options.step), fix: textFix(t, code, options.step) }
 }
 
 /** Names the field of a text in a block of `type` or in a page with `fields`, for {@link FailureOptions.textName}. */
@@ -209,18 +233,18 @@ export function textNameIn(t: Translate, lang: string, fields: Record<string, Se
 function markText(t: Translate, { kind, type, field, code }: FailedBlock, cause: string, options: FailureOptions): Pick<FailedBlockText, 'mark' | 'message'> {
   if (kind !== 'text') return { mark: t('blocks.renderFailed'), message: t('blocks.renderFailedCause', { cause }) }
   const mark = t('blocks.textFailed')
-  const said = textCause(t, code)
+  const said = textCause(t, code, options.step)
   return { mark, message: field === undefined ? `${mark} ${said}` : t('blocks.textFailedCause', { field: namedText(t, field, type, options), cause: said }) }
 }
 
 function blockText(t: Translate, entry: FailedEntry, block: FailedBlock, options: FailureOptions): FailureText {
   const { kind, type, field, code } = block
-  if (kind === 'text') return { cause: `${field === undefined ? '' : `${namedText(t, field, type, options)}: `}${textCause(t, code)}`, fix: textFix(t, code, options.step) }
+  if (kind === 'text') return { cause: `${field === undefined ? '' : `${namedText(t, field, type, options)}: `}${textCause(t, code, options.step)}`, fix: textFix(t, code, options.step) }
   if (kind === 'source') return blockSourceText(t, entry, options)
-  if (kind === 'unknown') return { cause: t('editorStatus.failure.unknown'), fix: changeFix(t, 'editorStatus.failure.fixHide', options.step) }
-  const cause = t('editorStatus.failure.block')
-  if (!offersRender(entry, options.retry)) return { cause, fix: changeFix(t, 'editorStatus.failure.fixBlock', options.step) }
-  return { cause, fix: options.step === 'none' ? t('editorStatus.failure.fixError') : changeFix(t, 'editorStatus.failure.fixBlockError', options.step) }
+  if (kind === 'unknown') return { cause: causeOf(t, 'unknown', options.step), fix: changeFix(t, 'fixHide', options.step) }
+  const cause = causeOf(t, 'block', options.step)
+  if (!offersRender(entry, options.retry)) return { cause, fix: changeFix(t, 'fixBlock', options.step) }
+  return { cause, fix: mayChange(options.step) ? changeFix(t, 'fixBlockError', options.step) : t('editorStatus.failure.fixError') }
 }
 
 type ErrorOutside = Exclude<RenderFailure['outside'], 'source' | undefined>
@@ -244,9 +268,9 @@ export function renderFailureView(t: Translate, entry: FailedEntry, options: Fai
   if (failure === undefined) return undefined
   const source = sourceText(t, entry, options)
   const unnamedFix = offersRender(entry, options.retry) ? t('editorStatus.failure.fixError') : undefined
-  const parts: RenderFailureRow[] = failure.blocks.map((block, index) => ({ key: `block-${index}`, ...nameOf(block), ...blockText(t, entry, block, options) }))
+  const parts: RenderFailureRow[] = failure.blocks.map((block, index) => ({ key: `block-${index}`, ...nameOf(block, options.step), ...blockText(t, entry, block, options) }))
   parts.push(...(failure.texts ?? []).map((text, index) => ({ key: `text-${index}`, ...pageTextRow(t, text, options) })))
-  if (failure.outside === 'layout') parts.push({ key: 'layout', cause: t('editorStatus.failure.layout'), fix: changeFix(t, 'editorStatus.failure.fixLayout', options.step) })
+  if (failure.outside === 'layout') parts.push({ key: 'layout', cause: causeOf(t, 'layout', options.step), fix: changeFix(t, 'fixLayout', options.step) })
   if (failure.outside === 'head' || failure.outside === 'page') {
     const name = failure.outside === 'head' && options.log ? { name: t('editorStatus.failure.head') } : {}
     parts.push({ key: 'page', ...name, cause: t('editorStatus.failure.outside'), ...(unnamedFix === undefined ? {} : { fix: unnamedFix }) })

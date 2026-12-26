@@ -1,4 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { renderProblemsReason } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
@@ -543,6 +544,15 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       row?.click()
       await vi.waitFor(() => expect(wrapper.emitted('showBlock')).toEqual([['b1']]))
       expect(document.body.querySelector('.render-failure')).toBeNull()
+      wrapper.unmount()
+    })
+
+    it('leads to a field of the page left out of the render like to a block', async () => {
+      const error = renderProblemsReason('/about', [{ kind: 'text', type: '', field: '/intro', code: 'markup-too-deep' }])
+      const wrapper = await shownPopover(entry({ state: 'error', error }))
+      document.body.querySelector<HTMLButtonElement>('.render-failure__jump')?.click()
+      await vi.waitFor(() => expect(wrapper.emitted('showPlace')).toEqual([['/intro']]))
+      expect(wrapper.emitted('showBlock')).toBeUndefined()
       wrapper.unmount()
     })
 

@@ -25,6 +25,14 @@ describe('RenderFailureList', () => {
     expect(wrapper.findAll('.fix-line').map((line) => line.text())).toEqual([`${en['fix.label']}: Hide the block. ${failure.where}`])
   })
 
+  it('leads to a field of the page only where the page is open', async () => {
+    const text = { ...failure, rows: [{ key: 'text-0', name: 'SEO', place: '/seo/intro', cause: 'Too deep.' }] }
+    expect((await mountSuspended(RenderFailureList, { props: { failure: text } })).find('.render-failure__jump').exists()).toBe(false)
+    const wrapper = await mountSuspended(RenderFailureList, { props: { failure: text, leadsToFields: true } })
+    await wrapper.get('.render-failure__jump').trigger('click')
+    expect(wrapper.emitted('place')).toEqual([['/seo/intro']])
+  })
+
   it('keeps it a plain sentence for who may manage the system', async () => {
     account.manages = true
     const wrapper = await mountSuspended(RenderFailureList, { props: { failure } })

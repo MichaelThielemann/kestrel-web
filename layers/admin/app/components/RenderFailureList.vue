@@ -6,11 +6,16 @@ import { elementOf } from '../utils/element-of'
 import { noticeIcon } from '../utils/notice-icon'
 import type { RenderFailureView } from '../utils/render-failure'
 
-const props = defineProps<{ failure: RenderFailureView }>()
-const emit = defineEmits<{ jump: [id: string] }>()
+const props = defineProps<{ failure: RenderFailureView; leadsToFields?: boolean }>()
+const emit = defineEmits<{ jump: [id: string]; place: [pointer: string] }>()
 
 const list = useTemplateRef<ComponentPublicInstance>('list')
 const more = useMoreBelow(computed(() => elementOf(list.value)))
+
+const rows = computed(() => props.failure.rows.map(({ id, place, ...row }) => {
+  if (id !== undefined) return { ...row, go: () => emit('jump', id) }
+  return props.leadsToFields && place !== undefined ? { ...row, go: () => emit('place', place) } : { ...row, go: undefined }
+}))
 
 const capabilities = useCapabilities()
 const looksUp = computed(() => capabilities.has('eventsDeliveryStatus'))
@@ -23,11 +28,11 @@ const closing = computed(() => {
 
 <template>
   <div class="render-failure">
-    <KestrelUiRowList v-if="failure.rows.length" ref="list" class="render-failure__list" :data-more="more || undefined">
-      <li v-for="row in failure.rows" :key="row.key" class="render-failure__row" :class="{ 'render-failure__row--jump': row.id }">
+    <KestrelUiRowList v-if="rows.length" ref="list" class="render-failure__list" :data-more="more || undefined">
+      <li v-for="row in rows" :key="row.key" class="render-failure__row" :class="{ 'render-failure__row--jump': row.go }">
         <KestrelUiIcon :name="noticeIcon.error" :size="14" class="render-failure__icon" />
         <div class="render-failure__text">
-          <KestrelUiButton v-if="row.id" variant="bare" class="render-failure__jump" @click="emit('jump', row.id)">{{ row.name }}</KestrelUiButton>
+          <KestrelUiButton v-if="row.go" variant="bare" class="render-failure__jump" @click="row.go()">{{ row.name }}</KestrelUiButton>
           <strong v-else-if="row.name" class="render-failure__name">{{ row.name }}</strong>
           <KestrelUiFailureLines :cause="row.cause" :fix="row.fix" />
         </div>
@@ -52,7 +57,7 @@ const closing = computed(() => {
     gap: var(--k-space-8);
 
     &__list {
-      max-block-size: min(21.5rem, 45vh);
+      max-block-size: min(28rem, 45vh);
       margin: 0 calc(-1 * var(--k-space-4));
       padding-inline: var(--k-space-4);
       overflow-y: auto;

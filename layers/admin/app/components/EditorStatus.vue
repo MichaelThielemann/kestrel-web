@@ -125,7 +125,7 @@ function onClosed(event: Event): void {
         </template>
         <div class="editor-status-details">
           <EditorStatusDetail v-if="!lamp" :detail="detail" :when="when" />
-          <EditorStatusDetail v-if="live" :detail="live.detail" :when="live.when" :cause="live.cause" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="id => leaveFor(() => emit('showBlock', id))">
+          <EditorStatusDetail v-if="live" :detail="live.detail" :when="live.when" :cause="live.cause" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="id => leaveFor(() => emit('showBlock', id))" @place="pointer => leaveFor(() => emit('showPlace', pointer))">
             <KestrelUiButton v-if="live.address && addressField" type="button" variant="secondary" size="sm" class="editor-status-to-address" @click="leaveFor(() => emit('showPlace', `/${addressField}`))">{{ t('editorStatus.failure.toAddress') }}</KestrelUiButton>
             <DeliveryRetry v-if="live.retry && collection && recordId" :collection="collection" :record-id="recordId" @retried="emit('retried')" @focus-lost="button?.focus()" />
           </EditorStatusDetail>
