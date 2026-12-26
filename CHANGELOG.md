@@ -75,7 +75,7 @@
   list, a row or a `json` field shown as media, each naming the field. Before, any text was stored there. Such a save writes every field, so it is
   refused until each field whose target was deleted meanwhile names another one or is empty; a page is refused only when
   the save sends the field. The document stays readable, and the editor lists the place above the form with a link that
-  leads there. Fix: before the update, open System, "Broken references" (the pipeline `brokenReferences`),
+  leads there; for a field that `editorOwned` keeps out of the form it says so and offers to empty it. Fix: before the update, open System, "Broken references" (the pipeline `brokenReferences`),
   which lists these fields, and correct them. An override of `setSettings` or `set<Name>` needs the new step
   `references.check:settings` or `references.check:<name>` where the content is written, or the start stops with
   `preset/override-drops-guard`. Fix: add the step the message names. Upgrade rule: `kestrel upgrade data` lists stored
@@ -3573,6 +3573,10 @@
   blocks, also where a condition hides the field. A link above the form leads to each and marks it. The media field and the
   relation field say so too, and the mark on a file in a list names its cause. A save refused for such a field words a file
   as a file, not as an entry, and names what to do in the field and in the notice.
+- A file or an entry in a `ref` field that `editorOwned` keeps out of the form, and that does not exist or has a type the
+  field does not take, is named above the form with a button that empties the field and gives its content back until the next
+  save. Before, every save of a single collection was refused for it and nothing in the editor could correct it. A required
+  field cannot be emptied there; the notice says so and whom to ask.
 - A refusal for an empty required field that a condition hides in a block or repeater row names the fields that hide
   it, as it does for a field of the page.
 - After a save that kept a working copy or a discard that was refused, the editor no longer says the copy has the same

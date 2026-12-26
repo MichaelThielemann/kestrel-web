@@ -3574,7 +3574,9 @@ block and in a `json` field the id stays as it is and does not stop a save. A `r
 `DANGLING_REF` by a write that carries it; in a single collection and in the settings every write does, since it replaces the
 whole document. The editor lists each such place above the form, on pages too, with a link that
 leads there and marks it. A field that a condition hides is listed as well; its link leads to the field the condition
-depends on, in the same row or block. A file in the trash still exists here, an entry in the trash does
+depends on, in the same row or block. A `ref` field that `editorOwned` keeps out of the form has no place to lead to: the notice
+names it and offers to empty it, and to give the content back until the next save. It does the same for a file whose type the
+field does not take. A required field is not offered: take it out of `editorOwned`, so that the form shows it. A file in the trash still exists here, an entry in the trash does
 not. The editor searches the 1,000 files trashed last; in a longer trash a file it does not find may be an older one, so it
 is not listed. `kestrel upgrade data` lists these places in the stored content of every document as
 `data/missing-reference`. Neither lists a link to an entry that does not exist, in a link field or in rich text, although

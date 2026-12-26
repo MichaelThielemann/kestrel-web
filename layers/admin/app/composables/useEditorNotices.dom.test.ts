@@ -25,6 +25,21 @@ describe('useEditorNotices focusFirstInvalid', () => {
     expect(document.activeElement).toBe(wrapper.get('.ui-repeater__toggle').element)
     wrapper.unmount()
   })
+
+  it('focuses the button that empties a field the form does not show where only that field stops the save', async () => {
+    let focus: (() => Promise<void>) | undefined
+    const Host = defineComponent({
+      setup() {
+        const { formEl, focusFirstInvalid } = useEditorNotices({ places: ref([]), blocked: ref(true), revealBlock: () => {}, form: () => ({ blocksField: '', values: {} }) })
+        focus = focusFirstInvalid
+        return () => h('form', { ref: formEl }, [h('ul', [h('li', { class: 'editor__unshown-field' }, [h('button', { type: 'button' }, 'Clear')])]), h('input')])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    await focus!()
+    expect(document.activeElement).toBe(wrapper.get('button').element)
+    wrapper.unmount()
+  })
 })
 
 describe('useEditorNotices focusFirstInvalid on a refused group', () => {

@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { useMissingReferences, type MissingPlace } from '../composables/useMissingReferences'
 import { useEditorFormContext } from '../utils/editor-form-context'
+import type { LimitPlace } from '../composables/useEditFormValidation'
 import { hiddenFix, missingKind } from '../utils/notice-place'
 import { pluralRule } from '../utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ namedInRefusal: readonly string[] }>()
+const props = defineProps<{ namedInRefusal: readonly string[], unshown: readonly string[], limits: readonly LimitPlace[] }>()
 const emit = defineEmits<{ jump: [place: MissingPlace] }>()
 
 const { t, lang } = useT()
-const places = useMissingReferences(useEditorFormContext())
+const form = useEditorFormContext()
+const missing = useMissingReferences(form)
+const places = computed(() => missing.value.filter(({ key }) => !props.unshown.some((name) => key === `/${name}`)))
 const own = computed(() => places.value.filter(({ key }) => !props.namedInRefusal.includes(key)))
 const refused = computed(() => own.value.filter((place) => place.blocking))
 const shown = computed(() => (refused.value.length > 0 ? refused.value : own.value))
@@ -20,4 +23,5 @@ const fix = computed(() => [t(`editor.missing.fix.${kind.value}`), hiddenFix(t, 
 
 <template>
   <KestrelEditorPlacesNotice :places="shown" :open="places.length" :lead="lead" :fix="fix" :cleared="t('editor.missing.cleared')" @jump="emit('jump', $event)" />
+  <KestrelEditorUnshownFields :names="unshown" :places="missing" :limits="limits" />
 </template>

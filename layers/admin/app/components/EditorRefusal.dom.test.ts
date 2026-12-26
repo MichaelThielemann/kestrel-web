@@ -1,9 +1,16 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, provide, ref } from 'vue'
+import { computed, defineComponent, h, provide, reactive, ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { LimitPlace } from '../composables/useEditFormValidation'
 import { editorFormContextKey, type EditorFormContext } from '../utils/editor-form-context'
 import EditorRefusal from './EditorRefusal.vue'
+
+vi.mock('../composables/useMissingReferences', async () => {
+  const { ref: held } = await import('vue')
+  return { useMissingReferences: () => held([]) }
+})
 
 describe('EditorRefusal', () => {
   it('offers the jump to the first marked block where the notice names no place', async () => {
@@ -20,7 +27,7 @@ describe('EditorRefusal', () => {
     const cell = (name: string) => h('div', { 'data-field-key': name }, [h('input', { id: name })])
     const Host = defineComponent({
       setup() {
-        provide(editorFormContextKey, boundaryCast<EditorFormContext>({ blocksField: ref(''), values: {}, canWrite: ref(false) }, 'host'))
+        provide(editorFormContextKey, boundaryCast<EditorFormContext>({ blocksField: ref(''), fields: ref({}), renderable: ref({}), values: {}, canWrite: ref(false) }, 'host'))
         return () => h('form', [h(EditorRefusal, { places: [], blocked: false, error, jumps: true }), cell('first'), cell('title')])
       },
     })
@@ -29,6 +36,18 @@ describe('EditorRefusal', () => {
     await wrapper.findAll('.editor__error-text a').find((link) => link.text() === 'Circle')!.trigger('click')
 
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('title'), 3000)
+    wrapper.unmount()
+  })
+
+  it('links only to the places the form shows, and offers to empty the other', async () => {
+    const field = (label: string): SerializedField => ({ type: 'media', single: true, required: false, unique: false, label })
+    const fields = { photo: field('Photo'), cover: field('Cover') }
+    const wrong = (name: string, where: string): LimitPlace => ({ key: `/${name}/type`, where, message: 'Not an image.', field: name, fieldLabel: where, place: `/${name}`, pointer: `/${name}`, hiddenBy: [], kind: 'type', blocking: true })
+    const context = boundaryCast<EditorFormContext>({ fields: ref(fields), renderable: computed(() => ({ photo: fields.photo })), values: reactive({ photo: 'plan', cover: 'plan' }), errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => ''), canWrite: ref(true) }, 'host')
+    const wrapper = await mountSuspended(EditorRefusal, { props: { places: [wrong('photo', 'Photo'), wrong('cover', 'Cover')], blocked: true, jumps: false }, global: { provide: { [editorFormContextKey]: context } } })
+
+    expect(wrapper.findAll('a.ui-place-link').map((link) => link.text())).toEqual(['Photo'])
+    expect(wrapper.findAll('.editor__unshown-text').map((row) => row.text())).toEqual(['Cover: Not an image.'])
     wrapper.unmount()
   })
 })

@@ -36,7 +36,7 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     await nextTick()
     if (formEl.value && await goToReachable(formEl.value, pointersOf(opts.notice?.() ?? ''), placeForm(), { marks: false })) return
     if (opts.blocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
-      formEl.value?.querySelector<HTMLElement>('.editor__limits-places a')?.focus()
+      formEl.value?.querySelector<HTMLElement>('.editor__limits-places a, .editor__unshown-field button')?.focus()
       return
     }
     const target = (formEl.value && refusedControl(formEl.value))

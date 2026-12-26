@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { idOf } from "../../support/api.ts";
+import { idOf, isRecord } from "../../support/api.ts";
 import { violations } from "../../support/axe.ts";
 import { saveButton } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
@@ -150,5 +150,59 @@ test("a save refused by mouse puts the focus ring on the button that replaces th
   } finally {
     await adminApi.raw("DELETE", `/team/${person}`);
     await adminApi.raw("DELETE", `/media/${picture}`);
+  }
+});
+
+test("a field the form leaves out and that points at nothing is named above it, and emptied there, given back and emptied again it lets the save through", async ({ page, adminApi }) => {
+  const department = idOf(await adminApi.call("POST", "/departments", { locale: "de", name: "Netzboden" }));
+  const person = idOf(await adminApi.call("POST", "/team", { locale: "de", name: "Merle Netz", status: "draft", department }));
+  await page.route("**/api/admin/schema*", async (route) => {
+    const response = await route.fetch();
+    const schema: unknown = await response.json();
+    const collections = isRecord(schema) && Array.isArray(schema.collections) ? schema.collections.filter(isRecord) : [];
+    const reshaped = collections.map((entry) => (entry.name === "team" ? { ...entry, editorOwned: ["department"] } : entry));
+    await route.fulfill({ response, json: { ...(isRecord(schema) ? schema : {}), collections: reshaped } });
+  });
+  let recreated: string | undefined;
+  try {
+    await page.goto(`/admin/team/${person}?locale=de`);
+    await page.locator('[data-field-key="name"] input').fill("Merle Netzer");
+    await expect(page.locator('[data-field-key="department"]')).toHaveCount(0);
+    await adminApi.call("DELETE", `/team/${person}`);
+    await adminApi.call("DELETE", `/departments/${department}`);
+    await saveButton(page).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Neu anlegen" }).click();
+
+    const refusal = page.locator(".editor__error");
+    await expect(refusal.getByRole("listitem")).toHaveText(["Abteilung: Den gewählten Eintrag gibt es nicht mehr."]);
+    const notice = page.locator(".editor__unshown");
+    await expect(notice).toContainText("Speichern wird wegen eines Felds abgelehnt, das dieses Formular nicht zeigt:");
+    await expect(notice.getByRole("listitem")).toContainText("Abteilung: Den gewählten Eintrag gibt es nicht mehr.");
+    expect(await violations(page)).toEqual([]);
+
+    await refusal.getByRole("link", { name: "Abteilung" }).click();
+    await expect(notice.getByRole("button", { name: "„Abteilung“ leeren" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(notice.getByRole("listitem")).toContainText("Abteilung: Geleert, gilt mit dem nächsten Speichern.");
+    await expect(refusal).toHaveCount(0);
+    await expect(notice.getByRole("button", { name: "„Abteilung“ wiederherstellen" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(notice.getByRole("listitem")).toContainText("Abteilung: Den gewählten Eintrag gibt es nicht mehr.");
+    await page.keyboard.press("Enter");
+    expect(await violations(page)).toEqual([]);
+
+    const answered = page.waitForResponse((response) => response.request().method() === "POST" && new URL(response.url()).pathname === "/api/team");
+    await page.getByRole("button", { name: "Neu anlegen" }).click();
+    const response = await answered;
+    expect(response.status()).toBe(200);
+    const body: unknown = await response.json();
+    if (!isRecord(body)) throw new Error("expected the created entry");
+    recreated = idOf(body);
+    expect((await adminApi.call("GET", `/admin/team/${recreated}?locale=de`)).department).toBeNull();
+    await expect(notice).toHaveCount(0);
+  } finally {
+    if (recreated !== undefined) await adminApi.raw("DELETE", `/team/${recreated}`);
+    await adminApi.raw("DELETE", `/team/${person}`);
+    await adminApi.raw("DELETE", `/departments/${department}`);
   }
 });

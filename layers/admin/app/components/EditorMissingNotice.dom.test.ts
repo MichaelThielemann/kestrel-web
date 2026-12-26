@@ -54,11 +54,11 @@ mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { 
   return stored.offices.has(id) ? Promise.resolve({ id }) : Promise.reject(new ApiError(404, 'NOT_FOUND', 'not found', false))
 })
 
-interface Opened { fields?: Record<string, SerializedField>, order?: string[], written?: string[], blocksField?: string, namedInRefusal?: string[] }
+interface Opened { fields?: Record<string, SerializedField>, order?: string[], unshown?: string[], written?: string[], blocksField?: string, namedInRefusal?: string[] }
 
-async function opened(values: Record<string, unknown>, { fields = { panels }, order, written = [], blocksField = '', namedInRefusal = [] }: Opened = {}) {
-  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, blocksField: computed(() => blocksField), writtenKeys: computed(() => written), placeSchema: () => ({ fields, blocks: [hero], ...(order ? { order } : {}) }) }, 'host')
-  const wrapper = await mountSuspended(EditorMissingNotice, { props: { namedInRefusal }, global: { provide: { [editorFormContextKey]: context } } })
+async function opened(values: Record<string, unknown>, { fields = { panels }, order, unshown = [], written = [], blocksField = '', namedInRefusal = [] }: Opened = {}) {
+  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => blocksField), writtenKeys: computed(() => written), placeSchema: () => ({ fields, blocks: [hero], ...(order ? { order } : {}) }) }, 'host')
+  const wrapper = await mountSuspended(EditorMissingNotice, { props: { namedInRefusal, unshown, limits: [] }, global: { provide: { [editorFormContextKey]: context } } })
   await flushPromises()
   return wrapper
 }
@@ -141,6 +141,16 @@ describe('EditorMissingNotice', () => {
     expect(leadOf(wrapper)).toBe(interpolate(en['editor.missing.lead_other'], { count: 3, target: en['editor.missing.target.any'] }))
     for (const link of wrapper.findAll('a.ui-place-link')) await link.trigger('click')
     expect(wrapper.emitted('jump')).toMatchObject([[{ pointer: '/gallery/1' }], [{ pointer: '/office' }], [{ pointer: '/body/0/props/image' }]])
+    wrapper.unmount()
+  })
+
+  it('leaves a reference the form does not show to the notice that empties it, and leads to the others', async () => {
+    const office = (label: string) => field('relation', { label, single: true, relation: { collection: 'offices', many: false } })
+    const wrapper = await opened({ office: 'closed', contact: 'closed too' }, { fields: { office: office('Office'), contact: office('Contact') }, unshown: ['contact'], written: ['office', 'contact'] })
+    expect(linksOf(wrapper)).toEqual(['Office'])
+    expect(leadOf(wrapper)).toBe(interpolate(en['editor.missing.refused_one'], { count: 1, target: en['editor.missing.target.entry'] }))
+    expect(wrapper.get('.editor__unshown').text()).toContain(`Contact: ${en['field.relation.missing']}`)
+    expect(wrapper.get('.editor__unshown button').text()).toBe(interpolate(en['editor.unshown.empty'], { field: 'Contact' }))
     wrapper.unmount()
   })
 

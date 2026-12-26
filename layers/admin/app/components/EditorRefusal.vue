@@ -4,6 +4,7 @@ import type { LimitPlace } from '../composables/useEditFormValidation'
 import { useT } from '#kestrel-admin/composables/useT'
 import { placesOf, pointersOf, type DisplayText } from '../utils/display-text'
 import { goToReachable } from '../utils/go-to-place'
+import { unshownReferences } from '../utils/notice-place'
 import { useHeldHeight } from '../composables/useHeldHeight'
 import { editorFormContextKey } from '../utils/editor-form-context'
 
@@ -30,6 +31,8 @@ const height = useHeldHeight(box, () => props.error)
 const reloadPage = () => reloadNuxtApp({ force: true })
 
 const form = inject(editorFormContextKey, null)
+const unshown = computed(() => (form ? unshownReferences(form.fields.value, form.renderable.value) : []))
+const shownPlaces = computed(() => props.places.filter(({ pointer }) => !unshown.value.some((name) => pointer === `/${name}`)))
 const alert = useTemplateRef<ComponentPublicInstance>('alert')
 function lead(pointer: string) {
   const root = alert.value?.$el instanceof Element ? alert.value.$el.closest('form') : null
@@ -38,8 +41,8 @@ function lead(pointer: string) {
 </script>
 
 <template>
-  <KestrelEditorLimitNotice :places="places" :blocked="blocked" :named-in-refusal="named" @jump="emit('jump', $event)" />
-  <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="named" @jump="emit('lead', $event.pointer)" />
+  <KestrelEditorLimitNotice :places="shownPlaces" :blocked="blocked" :named-in-refusal="named" @jump="emit('jump', $event)" />
+  <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="named" :unshown="unshown" :limits="places" @jump="emit('lead', $event.pointer)" />
   <div v-if="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
     <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
       <KestrelUiMessageLines class="editor__error-text" :text="error" link-places :locale-href="form?.localeHref" @place="lead" />
