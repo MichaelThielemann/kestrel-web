@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
 import type { User } from '#kestrel-admin/types/api'
 import type { CapabilityResolver } from './capabilities'
 import { userRowMenu } from './user-row-menu'
@@ -63,5 +64,16 @@ describe('userRowMenu', () => {
   it('offers neither without the factor list or without the reset capability', () => {
     expect(userRowMenu(user, { self: false, capabilities: resolverWith(['resetSecondFactor']), t })).toEqual([])
     expect(userRowMenu(user, { self: false, capabilities: resolverWith([]), t, secondFactor: false })).toEqual([])
+  })
+
+  it('offers only a view of an account the server says the caller may not change, and says why', () => {
+    const items = userRowMenu({ ...user, _changeable: false }, { self: false, secondFactor: true, capabilities: resolverWith(['updateUser', 'deactivateUser', 'deleteUser', 'resetSecondFactor']), t })
+    expect(items).toEqual([{ value: 'edit', icon: 'eye', label: 'users.viewShort', hint: 'users.beyondRightsHint' }])
+  })
+
+  it('offers every action where the answer does not say whether the account may be changed', () => {
+    const { _changeable, ...older } = user
+    const items = userRowMenu(boundaryCast<User>(older, 'json'), { self: false, capabilities: resolverWith(['updateUser', 'deactivateUser', 'deleteUser']), t })
+    expect(items.map((i) => i.value)).toEqual(['edit', 'toggle', 'delete'])
   })
 })

@@ -18,6 +18,7 @@ const deps = useActionDeps()
 const { seesUserField } = useSeenFields()
 
 const busy = ref(false)
+const errorTone = ref<'warning'>()
 const error = ref<DisplayText | null>(null)
 const mode = ref<string | null>('anonymize')
 const target = ref<string | null>(null)
@@ -64,7 +65,7 @@ async function confirm() {
     userId: props.user?.id ?? '',
     reassignTo: transferring.value ? target.value : null,
     confirmed: props.user !== null && props.self !== true && canConfirm.value,
-    ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m) => { error.value = m } },
+    ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m, tone) => { error.value = m; errorTone.value = tone } },
     refresh: () => emit('deleted'),
   })
   toastUnexpected(deps, result)
@@ -105,7 +106,7 @@ async function confirm() {
         </KestrelUiField>
       </template>
 
-      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     </div>
     <template #footer>
       <KestrelUiDialogCancel ref="cancel" :disabled="busy" @cancel="close" />

@@ -121,6 +121,8 @@ export interface ApiErrorDetails {
   pot?: 'files' | 'json'
   /** The size of the snapshot a restore found missing: the version was too large to store. */
   bytes?: number
+  /** The roles a refusal names: beside `reason: "role-beyond-rights"` those with rights the caller does not have, beside `LAST_GRANTOR` those no active account could give afterwards. */
+  roles?: string[]
   /** The role names a save carried that are not among the roles the backend is configured with. */
   unknown?: string[]
   /** The newer generation a refused snapshot would take the place of (`NEWER_GENERATION`), with when it last changed and where it comes from. */

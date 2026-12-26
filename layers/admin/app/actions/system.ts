@@ -1,8 +1,8 @@
 import type { ApiErrorDetails, EventRelayStatus, EventsAbandonResult, EventsRetryAllResult, EventsRetryResult, ImagesJob, ImagesPruneResult, ImagesRetryFailedResult, ImagesStatus, MediaExportReport, MediaReconcileReport, MediaRepairPublicReport, MigrationsApplyResult, MigrationsDryRunResult, PublishAllReport, RebuildReport, ReplicationRestoreResult, ReplicationSnapshotRequest, ReplicationSnapshotResult, RetryStaleReport, UserDeleteResponse, UserReassignTarget } from '#kestrel-admin/types/api'
-import { messageOf, withFix, withMessage, type DisplayText } from '../utils/display-text'
+import { isUnworded, messageOf, withFix, withMessage, type DisplayText } from '../utils/display-text'
 import { reasonText } from '../utils/reason-text'
 import { defineAction, type ActionContext, type ActionStep } from '#kestrel-core/app/utils/actions'
-import { answeredMessage, failureDisplay, isAnsweredRefusal, outcomeWords } from '../utils/api-failure'
+import { answeredMessage, failureDisplay, isAnsweredRefusal, outcomeWords, type FailureTrace } from '../utils/api-failure'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { humanizeSize } from '../utils/library'
 import { pluralRule } from '../utils/validation-text'
@@ -90,7 +90,7 @@ export interface UserCreateInput extends WithDeps, UsernameFieldPort, CorrectedU
   username: string
   password: string
   passwordConfirm: string
-  /** Absent for an account that may not set the roles. */
+  /** Absent for an account that may not set the roles, and with none chosen. */
   roles?: string[]
   /** The shortest accepted password; 12 when absent. */
   minPasswordLength?: number
@@ -453,7 +453,8 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
           showUsernameError(ctx.input, t('users.nameTaken'))
           ctx.fail('users.nameTaken')
         }
-        ctx.input.ops.setError?.(failureDisplay(t, unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed')), err))
+        const message = unknownRolesMessage(t, err, ctx.input.deps.lang?.()) ?? answeredMessage(t, err, t('users.createFailed'))
+        ctx.input.ops.setError?.(failureDisplay(t, message, err), refusalTone(err, message))
         ctx.fail(err.message || 'users.createFailed')
       },
     }),
@@ -480,6 +481,8 @@ export const userToggle = defineAction<UserToggleInput, undefined>({
   always: [opsBusy<UserToggleInput, undefined>(false)],
 })
 
+const refusalTone = (trace: FailureTrace, text: DisplayText): 'warning' | undefined => (isAnsweredRefusal(trace) && !isUnworded(text) ? 'warning' : undefined)
+
 function showUsernameError(input: UsernameFieldPort & { ops: BusyPort }, message: string): void {
   if (input.fieldError) input.fieldError('username', message)
   else input.ops.setError?.(message)
@@ -493,7 +496,7 @@ async function callUser<I extends WithDeps & UsernameFieldPort & { ops: BusyPort
     const err = toApiError(e)
     const message = userErrorMessage(ctx.input.deps.t, operation, err, ctx.input.deps.lang?.())
     if (operation === 'update' && isNameTaken(err)) showUsernameError(ctx.input, messageOf(message))
-    else ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, { ...err, ...(call.outcome ? { outcome: call.outcome } : {}) }))
+    else ctx.input.ops.setError?.(failureDisplay(ctx.input.deps.t, message, { ...err, ...(call.outcome ? { outcome: call.outcome } : {}) }), refusalTone(err, message))
     ctx.fail(messageOf(message))
   }
 }
@@ -553,7 +556,7 @@ const userDeleteRequest: ActionStep<UserDeleteInput, UserDeleteOutcome> = define
   } catch (e) {
     const err = toApiError(e)
     const message = userErrorMessage(deps.t, reassignTo === null ? 'delete' : 'reassign', err, deps.lang?.())
-    ops.setError?.(failureDisplay(deps.t, message, { ...err, outcome: outcomeWords(deps.t, 'userDelete') }))
+    ops.setError?.(failureDisplay(deps.t, message, { ...err, outcome: outcomeWords(deps.t, 'userDelete') }), refusalTone(err, message))
     ctx.fail(messageOf(message))
   }
 })

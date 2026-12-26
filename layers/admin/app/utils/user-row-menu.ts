@@ -3,7 +3,7 @@ import type { IconName } from './icons'
 import type { Translate } from '../actions/types'
 import type { CapabilityResolver } from './capabilities'
 
-export interface UserRowMenuItem { label: string; value: string; icon: IconName; danger?: boolean; disabled?: boolean }
+export interface UserRowMenuItem { label: string; value: string; icon: IconName; danger?: boolean; disabled?: boolean; hint?: string }
 
 export interface UserRowMenuContext {
   self: boolean
@@ -13,7 +13,7 @@ export interface UserRowMenuContext {
   t: Translate
 }
 
-/** The row action menu of one user, restricted to what the caller's capabilities allow. */
+/** The row action menu of one user, restricted to what the caller's capabilities allow; an account the server says the caller may not change gets only the view of it. */
 export function userRowMenu(user: User, ctx: UserRowMenuContext): UserRowMenuItem[] {
   const items: UserRowMenuItem[] = []
   if (ctx.capabilities.has('updateUser')) {
@@ -28,5 +28,6 @@ export function userRowMenu(user: User, ctx: UserRowMenuContext): UserRowMenuIte
   if (ctx.capabilities.has('deleteUser')) {
     items.push({ value: 'delete', icon: 'trash', label: ctx.t('common.delete'), danger: true, disabled: ctx.self })
   }
+  if (items.length > 0 && user._changeable === false) return [{ value: 'edit', icon: 'eye', label: ctx.t('users.viewShort'), hint: ctx.t('users.beyondRightsHint') }]
   return items
 }

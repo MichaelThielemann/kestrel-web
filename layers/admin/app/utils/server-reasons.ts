@@ -83,6 +83,9 @@ const REASONS = {
   authn: {
     exists: { cause: 'reason.authn.exists', fix: 'reason.authn.exists.fix' },
     username: { cause: 'reason.authn.username', fix: 'reason.authn.username.fix' },
+    'account-beyond-rights': { cause: 'reason.authn.account-beyond-rights', fix: 'reason.authn.account-beyond-rights.fix' },
+    'role-beyond-rights': { cause: 'reason.authn.role-beyond-rights', fix: 'reason.authn.role-beyond-rights.fix' },
+    'roles-fixed': { cause: 'reason.authn.roles-fixed', adminFix: 'reason.authn.roles-fixed.adminFix' },
     unknown: { cause: 'reason.authn.unknown' },
   },
   authz: {

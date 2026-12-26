@@ -33,10 +33,12 @@ const { note: usernameNote, leave: leaveUsername, settle: settleUsername, clear:
 const { counter: usernameCounter, error: usernameTooLong } = useLengthLimit({ kind: 'username', value: () => correctName(username.value).value })
 const confirmError = ref<string | null>(null)
 const busy = ref(false)
+const errorTone = ref<'warning'>()
 
-const { roles: assignableRoles, status: rolesStatus, load: loadRoles } = useAssignableRoles()
+const { roles: assignableRoles, grantable: grantableRoles, status: rolesStatus, load: loadRoles } = useAssignableRoles()
 const { minPasswordLength, settled: limitsSettled, ensure: ensureMinPasswordLength } = useMinPasswordLength()
-const roleOptions = computed(() => (assignableRoles.value ?? []).map((value) => ({ value, label: value })))
+const roleOptions = computed(() => (grantableRoles.value ?? []).map((value) => ({ value, label: value })))
+const rolesWithheld = computed(() => assignableRoles.value?.filter((role) => !grantableRoles.value?.includes(role)) ?? [])
 
 function reset() {
   username.value = ''
@@ -71,10 +73,10 @@ const submit = guard(async () => {
     ...(corrected === undefined ? {} : { corrected }),
     password: password.value,
     passwordConfirm: passwordConfirm.value,
-    ...(seesUserField('roles') ? { roles: roles.value } : {}),
+    ...(seesUserField('roles') && roles.value.length > 0 ? { roles: roles.value } : {}),
     minPasswordLength: minPasswordLength.value,
     fieldError: (_field, message) => { usernameError.value = message; focusUsername() },
-    ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m) => { error.value = m } },
+    ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m, tone) => { error.value = m; errorTone.value = tone } },
     refresh: () => emit('created'),
   })
   toastUnexpected(deps, r)
@@ -90,7 +92,7 @@ async function close(): Promise<void> {
 <template>
   <KestrelUiDialog :open="open" :title="t('users.new')" :locked="busy" @update:open="(v) => (v ? (open = v) : close())">
     <form :id="formId" class="user-new" novalidate @submit.prevent="submit">
-      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameTooLong ?? usernameError" :note="usernameNote" :counter="usernameCounter" :counter-warning="usernameTooLong !== null" required>
         <template #default="f">
           <KestrelUiTextInput v-model="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" v-bind="f" @change="leaveUsername" />
@@ -106,7 +108,7 @@ async function close(): Promise<void> {
           <KestrelUiTextInput v-model="passwordConfirm" type="password" autocomplete="new-password" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUserRolesField v-if="seesUserField('roles')" v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailableNew')" />
+      <KestrelUserRolesField v-if="seesUserField('roles')" v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailableNew')" :withheld="rolesWithheld" />
     </form>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="close" />

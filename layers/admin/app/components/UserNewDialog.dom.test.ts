@@ -338,7 +338,7 @@ describe('UserNewDialog', () => {
     submit()
 
     await vi.waitFor(() => expect(received).not.toBeNull())
-    expect(received).toEqual({ username: 'carla', password: 'long-enough-phrase', roles: [] })
+    expect(received).toEqual({ username: 'carla', password: 'long-enough-phrase' })
   })
 
   it('rejects a password one character short of the server minimum and names that minimum', async () => {
@@ -475,6 +475,35 @@ describe('UserNewDialog', () => {
     setInputValue(name, 'carla2')
     await nextTick()
     expect(document.body.querySelector('.ui-field[data-invalid="true"]')).toBeNull()
+  })
+
+  it('offers only the roles the caller can give and says that others are left out', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'writer'], grantableRoles: ['writer'] }) }))
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(roleBox('writer')).toBeDefined())
+
+    expect(roleBox('admin')).toBeUndefined()
+    expect(document.body.textContent).toContain(en['users.rolesBeyondHint_one'].replace('{roles}', 'admin'))
+  })
+  it('says in place of an empty role choice that no role can be given', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'chef'], grantableRoles: [] }) }))
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.rolesNoneGrantable']))
+    expect(document.body.textContent).toContain(en['users.rolesBeyondHint_other'].replace('{roles}', 'admin, chef'))
+  })
+
+  it('shows a refusal of the server as a warning', async () => {
+    unregisterAll.push(registerEndpoint('/api/users', { method: 'POST', handler: (event) => { setResponseStatus(event, 403); return { error: 'x', code: 'FORBIDDEN', retryable: false, step: 'authn.createUser', details: { reason: 'account-beyond-rights' } } } }))
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await fillNewUser('long-enough-phrase')
+    submit()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--warning')).not.toBeNull())
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
   })
 })
 

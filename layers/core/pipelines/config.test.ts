@@ -661,6 +661,12 @@ describe("emergency access after a lockout", () => {
     expect(fieldOf(configFor(off, "mfa-totp"), "recovery")).toBeUndefined();
   });
 
+  it("passes the roles of the recovery option to authn-multi alone", () => {
+    const given = presetModuleConfig({ ...withMfa(), recovery: { username: "editor", passwordHash: PASSWORD_HASH, roles: ["admin"] } });
+    expect(fieldOf(configFor(given, "authn-multi"), "recovery")).toEqual({ username: "editor", passwordHash: PASSWORD_HASH, roles: ["admin"] });
+    expect(fieldOf(configFor(given, "mfa-totp"), "recovery")).toEqual({ username: "editor", passwordHash: PASSWORD_HASH });
+  });
+
   it("refuses one variable without the other while the config loads", () => {
     vi.stubEnv("KESTREL_RECOVERY_USERNAME", "owner");
     expect(() => presetModuleConfig(withMfa())).toThrow("kestrel.config: KESTREL_RECOVERY_PASSWORD_HASH must be set together with KESTREL_RECOVERY_USERNAME");

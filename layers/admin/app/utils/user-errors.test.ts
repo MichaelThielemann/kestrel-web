@@ -50,4 +50,11 @@ describe('userErrorMessage', () => {
     const failure = { status: 400, code: 'VALIDATION', message: 'authz.validateRoles:roles: unknown role name(s)', step: 'authz.validateRoles:roles', details: { unknown: ['typo', 'guest'] } }
     expect(userErrorMessage(t, 'update', failure)).toBe('users.unknownRoles_other:{"names":"typo, guest"}')
   })
+
+  it('says which roles nobody could give any more, with a fix of its own', () => {
+    const refused = (roles: string[]) => ({ status: 409, code: 'LAST_GRANTOR', message: 'x', details: { roles } })
+    const lead = (operation: string, detail: string) => `error.detail:${JSON.stringify({ lead: operation, detail })}`
+    expect(userErrorMessage(t, 'delete', refused(['admin']))).toEqual({ message: lead('users.deleteFailed', 'users.lastGrantor_one:{"roles":"admin"}'), fix: 'users.lastGrantor.fix_one' })
+    expect(userErrorMessage(t, 'deactivate', refused(['admin', 'chef']))).toEqual({ message: lead('users.toggleFailed', 'users.lastGrantor_other:{"roles":"admin, chef"}'), fix: 'users.lastGrantor.fix_other' })
+  })
 })

@@ -6,7 +6,7 @@ import { LONG_NAME_REASONS, serverReasonKeys, type ReasonArea, type ServerReason
 /** What a failed answer states about its cause. */
 export interface ReasonSource {
   step?: string
-  details?: Pick<ApiErrorDetails, 'reason' | 'field' | 'path' | 'limit' | 'total' | 'unhidden'>
+  details?: Pick<ApiErrorDetails, 'reason' | 'field' | 'path' | 'roles' | 'limit' | 'total' | 'unhidden'>
   /** What of a failed render carries the name, for a reason about one that is too long. */
   target?: keyof typeof LONG_NAME_REASONS
 }
@@ -60,6 +60,7 @@ function areaOf(reason: string, step: string): ReasonArea | null {
   if (isMarkupReason(reason)) return 'markup'
   if (serverReasonKeys('references', reason).cause !== 'reason.unrecognised') return 'references'
   const module = step.split(/[.:-]/)[0] ?? ''
+  if (module === 'mfa' && serverReasonKeys('authn', reason).cause !== 'reason.unrecognised') return 'authn'
   return isArea(module) ? module : null
 }
 
@@ -100,6 +101,12 @@ function undeclaredReason(t: Translate, { reason, total, unhidden }: NonNullable
   return { message: `${counted} ${shown}`, fix: t('reason.content.undeclared.fix') }
 }
 
+function rolesReason(t: Translate, { reason, roles }: NonNullable<ReasonSource['details']>): ReasonText | null {
+  if (reason !== 'role-beyond-rights' || !roles?.length) return null
+  const message = t(`reason.authn.role-beyond-rights.counted_${roles.length === 1 ? 'one' : 'other'}`, { roles: roles.join(', ') })
+  return { message, fix: t('reason.authn.role-beyond-rights.fix') }
+}
+
 /** Whether the catalog has a sentence of its own for the `details.reason` of a failed answer. */
 export function hasReasonText(source: ReasonSource): boolean {
   const reason = source.details?.reason
@@ -122,6 +129,8 @@ export function reasonText(t: Translate, source: ReasonSource): ReasonText | nul
   if (long !== null) return long
   const lost = undeclaredReason(t, details)
   if (lost !== null) return lost
+  const beyond = rolesReason(t, details)
+  if (beyond !== null) return beyond
   const step = source.step ?? ''
   const area = areaOf(reason, step)
   if (area === null) return null

@@ -53,6 +53,8 @@ export function mfaKey(): string {
 export interface Recovery {
   username: string;
   passwordHash: string;
+  /** The roles the start gives the account in place of its own; authn-multi takes them, the second factor does not. */
+  roles?: string[];
 }
 
 /**

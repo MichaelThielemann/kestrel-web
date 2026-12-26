@@ -20,7 +20,7 @@ export const fieldGrants = ({ workingCopy }: { workingCopy: boolean }) => ({
       blog: ANSWERED,
       team: ANSWERED,
       media: ["updatedAt", "_corrected", "folder"],
-      users: ["id", "username"],
+      users: ["id", "username", "_changeable"],
     },
     proofreader: {
       pages: [...TOLD, "parent", "seo", "accent", "blockAliases", ...(workingCopy ? ["_workingCopy", "_appliedCopy"] : [])],

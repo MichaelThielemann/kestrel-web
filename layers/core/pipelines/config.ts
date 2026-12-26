@@ -805,6 +805,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   const bootstrap = requireOption(options.bootstrap, "bootstrap");
   const recovery = options.recovery === undefined ? envRecovery() : options.recovery;
   const recoveryConfig = recovery === undefined || recovery === null ? {} : { recovery: { username: recovery.username, passwordHash: recovery.passwordHash } };
+  const accountRecovery = recovery?.roles === undefined ? recoveryConfig : { recovery: { username: recovery.username, passwordHash: recovery.passwordHash, roles: recovery.roles } };
   const declaredTypes = requireOption(model.types, "model.types");
   const fieldTypes = options.fieldTypes ?? {};
   const types: Record<string, CollectionModel> = withDerivedBlockAliases(resolveStorageTypes(declaredTypes, fieldTypes, "presetModuleConfig"), options.collectionsUi);
@@ -895,7 +896,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
     secureCookie: session.secureCookie,
     bootstrap: { username: bootstrap.username, passwordHash: bootstrap.passwordHash, roles: bootstrap.roles ?? ["admin"] },
     storageMigrations,
-    ...recoveryConfig,
+    ...accountRecovery,
   }, { ...options.session }));
   modules.push(preset("@michaelthielemann/kestrel-authz-roles", {
     roles: transferred ? withTransferRights(withMediaListing(roles.roles), bootstrap.roles ?? ["admin"]) : withMediaListing(roles.roles),

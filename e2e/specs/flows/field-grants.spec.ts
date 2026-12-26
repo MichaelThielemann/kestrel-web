@@ -213,3 +213,10 @@ test("the schema leaves out what the account does not see for a browser that sen
   expect(byCookie).toEqual(await contributor.call("GET", "/admin/schema"));
   expect(JSON.stringify(byCookie)).not.toContain("Interne Telefonnummer");
 });
+
+test("an account with more rights can only be viewed, although the account list is shown in part", async ({ page }) => {
+  await page.goto("/admin/system?tab=users");
+  await page.getByRole("button", { name: `Aktionen für ${ADMIN.username}` }).click();
+  await expect(page.getByRole("menuitem")).toHaveCount(1);
+  await expect(page.getByRole("menuitem", { name: /^Ansehen/ })).toBeVisible();
+});

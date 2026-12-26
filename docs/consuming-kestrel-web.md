@@ -1451,7 +1451,8 @@ For `media` a grant needs `id`, `filename`, `path`, `contentType` and `size`, wh
 filter by a field the role does not see (400 with `unreadable-field`). `alt`, `title`, `description`, `provenance` and
 `framing` belong in it where the role changes them, and `textOrigin` with the texts. Without `createdAt` the library shows
 no upload date and lists files by name, and without `trashedAt` and `expiresAt` its trash shows no dates. For `users` name
-at least `id` and `username`.
+at least `id`, `username` and `_changeable`: without `_changeable` the admin cannot tell which accounts the role may change,
+and offers actions the server refuses.
 
 Where a role sees neither the title nor another text field of a collection, the admin names its entries by their address.
 
@@ -1487,10 +1488,15 @@ and the step. A project without `roles.fields` needs neither.
 The preset wires the whole user lifecycle to `authn-multi` and guards every route with
 `authz.require:users.manage`:
 
+Nobody changes an account that has a right they lack, nor gives a role that does (`@michaelthielemann/kestrel-authn-multi`,
+"Accounts with more rights"). `listUsers` and `getUser` answer `_changeable` per account; for one that is `false`
+the admin offers only a read-only view with the reason. A role for user administration therefore needs the rights of
+the accounts it looks after.
+
 | route | pipeline | answer |
 |---|---|---|
 | `GET /users`, `POST /users`, `GET /users/:id` | `listUsers`, `createUser`, `getUser` | the user(s) |
-| `GET /users/roles` | `listAssignableRoles` | `{ roles: string[] }`, the role names `presetModuleConfig`'s `roles` defines, in configuration order; the admin's user dialogs offer exactly these |
+| `GET /users/roles` | `listAssignableRoles` | `{ roles: string[], grantableRoles: string[] }`: the role names `presetModuleConfig`'s `roles` defines, in configuration order, and those the caller may give; the admin's user dialogs offer the latter and keep the roles an account holds |
 | `PATCH /users/:id` | `updateUser` | the user; `{ username?, roles? }`, emits `user.updated` |
 | `PUT /users/:id/password` | `setPassword` | `{ ok: true }`, emits `user.passwordSet` |
 | `POST /users/:id/deactivate` / `/activate` | `deactivateUser`, `activateUser` | `{ ok: true }`, emits `user.deactivated` / `user.activated` |

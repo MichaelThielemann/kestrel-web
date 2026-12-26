@@ -279,12 +279,25 @@ describe('UserEditDialog', () => {
     submitForm()
 
     const banner = await vi.waitFor(() => {
-      const alert = document.body.querySelector('.ui-alert--error')
+      const alert = document.body.querySelector('.ui-alert--warning')
       if (!alert) throw new Error('the error banner is not shown yet')
       return alert
     })
     expect(banner.textContent).toContain(en['users.unknownRoles_one'].replace('{names}', 'typo').replace(/\.$/, ''))
     expect(banner.textContent).not.toContain('authz.validateRoles')
+  })
+
+  it('shows a refusal of the server as a warning', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/u1', { method: 'PATCH', handler: (event) => { setResponseStatus(event, 409); return { error: 'x', code: 'LAST_GRANTOR', retryable: false, step: 'authn.updateUser', details: { roles: ['editor'] } } } }))
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(roleBox('editor')).toBeDefined())
+    setInputValue(document.body.querySelector<HTMLInputElement>('form.user-edit input')!, 'bobby')
+    await nextTick()
+    submitForm()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(en['users.lastGrantor_one'].replace('{roles}', 'editor')))
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
   })
 
   it('keeps the active checkbox disabled for the signed-in user and names the reason', async () => {
@@ -356,6 +369,37 @@ describe('UserEditDialog', () => {
     await vi.waitFor(() => expect(patches).toBe(1))
     await new Promise((resolve) => setTimeout(resolve, 30))
     expect(patches).toBe(1)
+  })
+
+  it('shows an account the caller may not change without a way to change it, and says why', async () => {
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user: { ...user, _changeable: false } }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect([...document.body.querySelectorAll('.ui-value-chips__item')].map((chip) => chip.textContent?.trim())).toEqual(['editor', en['field.boolean.yes']]))
+
+    expect(document.body.textContent).toContain(en['users.view'])
+    expect(document.body.textContent).toContain(en['users.viewOnly'])
+    const controls = [...document.body.querySelectorAll<HTMLInputElement>('form.user-edit input')]
+    expect(controls.map((control) => [control.value, control.readOnly, control.disabled])).toEqual([['bob', true, false]])
+    expect(document.body.querySelector('.ui-field__counter')).toBeNull()
+    expect(document.body.querySelector('form.user-edit input[type="password"]')).toBeNull()
+    expect(document.body.querySelector('button[type="submit"]')).toBeNull()
+  })
+
+  it('offers only the roles the caller can give and keeps a held one it cannot, which it marks', async () => {
+    let sent: unknown
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'editor', 'writer'], grantableRoles: ['writer'] }) }))
+    unregisterAll.push(registerEndpoint('/api/users/u1', { method: 'PATCH', handler: async (event) => { sent = await readBody(event); return {} } }))
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(roleLabels()).toEqual([`editor${en['users.roleNotGrantable']}`, 'writer']))
+    expect(document.body.textContent).toContain(en['users.rolesBeyondHint_one'].replace('{roles}', 'admin'))
+    expect(document.body.textContent).toContain(en['users.roleNotGrantableHint'])
+    expect(roleBox('editor').checked).toBe(true)
+
+    roleBox('writer').click()
+    await nextTick()
+    submitForm()
+    await vi.waitFor(() => expect(sent).toEqual({ roles: ['editor', 'writer'] }))
   })
 })
 

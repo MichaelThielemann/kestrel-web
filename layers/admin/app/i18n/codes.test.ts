@@ -46,7 +46,7 @@ const skipKeys = (reason: string): string[] => [SKIP_REASON_KEYS[reason], ...(re
 const TOO_LONG_KEYS: Partial<Record<ReasonArea, LengthKind[]>> = { media: ['folder', 'subfolder', 'fileName', 'tool', 'model'], authn: ['username', 'role', 'code'], bulk: ['folder'] }
 const tooLongKeys = (area: ReasonArea) => [...TOO_LONG_KEYS[area] ?? [], 'other'].flatMap((kind) => [`tooLong.${kind}`, `tooLong.${kind}.fix`])
 
-const COUNTED_KEYS: Readonly<Record<string, string[]>> = { 'reason.content.undeclared': ['counted', 'unhidden'].flatMap((form) => ['one', 'other'].map((number) => `reason.content.undeclared.${form}_${number}`)) }
+const COUNTED_KEYS: Readonly<Record<string, string[]>> = { 'reason.authn.role-beyond-rights': ['one', 'other'].map((number) => `reason.authn.role-beyond-rights.counted_${number}`), 'reason.content.undeclared': ['counted', 'unhidden'].flatMap((form) => ['one', 'other'].map((number) => `reason.content.undeclared.${form}_${number}`)) }
 
 const reasons = (area: ReasonArea): Wording => ({
   keysOf: (code) => {

@@ -1,5 +1,5 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { readBody } from 'h3'
+import { readBody, setResponseStatus } from 'h3'
 import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
@@ -151,6 +151,16 @@ describe('UserDeleteDialog', () => {
 
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['users.selfDelete']))
     expect(selects()).toHaveLength(0)
+  })
+  it('shows a refusal of the server as a warning', async () => {
+    unregisterAll.push(registerEndpoint('/api/users/u1', { method: 'DELETE', handler: (event) => { setResponseStatus(event, 403); return { error: 'x', code: 'FORBIDDEN', retryable: false, step: 'authn.deleteUser', details: { reason: 'account-beyond-rights' } } } }))
+    const wrapper = await mountSuspended(UserDeleteDialog, { props: { user: doomed, users }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(selects().length).toBe(1))
+    clickDelete()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(en['reason.authn.account-beyond-rights']))
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
   })
 })
 

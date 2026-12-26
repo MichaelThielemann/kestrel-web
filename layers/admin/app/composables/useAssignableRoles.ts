@@ -8,24 +8,28 @@ function isRoleList(value: unknown): value is string[] {
 export type AssignableRolesStatus = 'loading' | 'ready' | 'unavailable'
 
 /**
- * The role names the server lets a user dialog assign. `roles` stays `null` and `status` becomes
- * `unavailable` when the caller's schema has no `listAssignableRoles` capability or the request fails.
+ * The configured role names, and in `grantable` those the caller may give to an account; an answer that does not
+ * say counts every configured role as grantable. Both stay `null` and `status` becomes `unavailable` when the
+ * caller's schema has no `listAssignableRoles` capability or the request fails.
  */
 export function useAssignableRoles() {
   const deps = useActionDeps()
   const roles = ref<string[] | null>(null)
+  const grantable = ref<string[] | null>(null)
   const status = ref<AssignableRolesStatus>('loading')
 
   async function load(): Promise<void> {
     roles.value = null
+    grantable.value = null
     status.value = 'loading'
     if (!deps.capabilities.has('listAssignableRoles')) {
       status.value = 'unavailable'
       return
     }
     try {
-      const answer = await deps.api<{ roles?: unknown }>(deps.capabilities.route('listAssignableRoles'))
+      const answer = await deps.api<{ roles?: unknown, grantableRoles?: unknown }>(deps.capabilities.route('listAssignableRoles'))
       roles.value = isRoleList(answer.roles) ? answer.roles : null
+      grantable.value = isRoleList(answer.grantableRoles) ? answer.grantableRoles : roles.value
     }
     catch {
       roles.value = null
@@ -33,5 +37,5 @@ export function useAssignableRoles() {
     status.value = roles.value === null ? 'unavailable' : 'ready'
   }
 
-  return { roles, status, load }
+  return { roles, grantable, status, load }
 }

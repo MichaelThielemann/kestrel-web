@@ -271,6 +271,28 @@ describe('UserResetFactorDialog', () => {
       await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain(en['users.enrollmentCodeCopyFailed']))
     })
   })
+  it('shows a refusal of the server over account rights as a warning', async () => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/users/u1/second-factor', { method: 'DELETE', handler: (event) => { setResponseStatus(event, 403); return { error: 'x', code: 'FORBIDDEN', retryable: false, step: 'mfa.reset', details: { reason: 'account-beyond-rights' } } } }))
+    const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    button(en['users.resetSecondFactor']).click()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--warning')?.textContent).toContain(en['reason.authn.account-beyond-rights']))
+    expect(document.body.querySelector('.ui-alert--error')).toBeNull()
+  })
+
+  it('shows a refusal without a known cause as an error', async () => {
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/users/u1/second-factor', { method: 'DELETE', handler: (event) => { setResponseStatus(event, 422); return { error: 'x', code: 'NOT_KNOWN_HERE', retryable: false } } }))
+    const wrapper = await mountSuspended(UserResetFactorDialog, { props: { user: bob, enrolled: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    button(en['users.resetSecondFactor']).click()
+
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert--error')?.textContent).toContain(en['users.resetSecondFactorFailed']))
+  })
 })
 
 describe('UserResetFactorDialog and leaving', () => {

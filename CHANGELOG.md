@@ -3667,6 +3667,15 @@
 
 ### Security
 
+- Admin: whoever manages users is offered only what the server takes from them. An account with rights your own lacks
+  can be viewed, with the reason, but not edited, deactivated or deleted, and its second factor not reset. The new-user
+  and edit-user dialogs offer only the roles you may give; a role an account already holds and you cannot give is marked
+  and kept unless you untick it. The refusals of the server over account rights read in the admin's words, with what to
+  do.
+  A project with a field grant of its own on `users` (`roles.fields`) names `_changeable` in it beside `id` and
+  `username`; without it the admin offers actions that the server refuses.
+- The `recovery` option of `presetModuleConfig` takes `roles`, which the next start gives the account, for a declared
+  role that no active account can give.
 - A role with a field grant (`roles.fields`) no longer gets or changes the fields the grant leaves out. Before, the reads of
   the admin, the answer to a save and the versions of an entry held them, and a request that named one stored the value. Affected are 3.0.0 and
   3.0.1 in projects that set `roles.fields`; the preset itself sets none. See "Breaking" for what a grant has to name now.

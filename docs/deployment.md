@@ -912,6 +912,12 @@ password without echo and `printf` is built in, so it appears in no process list
 
 The hash is not the password, but keep it as private as the database.
 
+**A role nobody can give.** Only an account with all rights of a role gives it, and `kestrel check` reports a declared
+role that no active account can give as `role-not-grantable`, for example after a role got a new permission. The two
+variables set no roles. Pass `recovery` to `presetModuleConfig` with `roles` instead:
+`recovery: { username: "admin", passwordHash, roles: ["admin"] }`. The next start gives that account these roles in
+place of its own, with the password and everything described above, once per value. Remove the option afterwards.
+
 **On Cloud Foundry**, with the app `mysite` and the account `admin`:
 
 1. Make the hash as above.

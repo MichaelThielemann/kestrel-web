@@ -13,6 +13,15 @@ const storage = { step: 'content.update', details: { reason: 'storage-io-failed'
 afterEach(() => holdSystemManager(false))
 
 describe('reasonText', () => {
+  it('words the refusals over account rights, the second factor too, and names the roles that cannot be given', () => {
+    const beyond = { message: en['reason.authn.account-beyond-rights'], fix: en['reason.authn.account-beyond-rights.fix'] }
+    for (const step of ['authn.updateUser', 'authn.setPassword', 'mfa.reset', 'mfa.forget']) {
+      expect(reasonText(t, { step, details: { reason: 'account-beyond-rights' } }), step).toEqual(beyond)
+    }
+    expect(reasonText(t, { step: 'authn.createUser', details: { reason: 'role-beyond-rights', roles: ['admin', 'chef'] } })?.message).toBe(en['reason.authn.role-beyond-rights.counted_other'].replace('{roles}', 'admin, chef'))
+    expect(reasonText(t, { step: 'authn.createUser', details: { reason: 'role-beyond-rights', roles: ['admin'] } })?.message).toBe(en['reason.authn.role-beyond-rights.counted_one'].replace('{roles}', 'admin'))
+  })
+
   it('refers somebody who may not manage the system to an administrator', () => {
     expect(reasonText(t, storage)).toEqual({ message: en['reason.storage.storage-io-failed'], fix: en['reason.askAdministrator'] })
   })

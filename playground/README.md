@@ -17,4 +17,5 @@ before an idle session ends; it needs an `authn-multi` that knows the setting.
 `KESTREL_PLAYGROUND_TRANSFER=1` adds the `transfer` feature, and with it `eventsQueue`, which it needs.
 `KESTREL_PLAYGROUND_AUDIT_CHANGES=1` sets `audit: { recordChanges: true }`, so the audit log also records deletions and site-wide changes.
 `KESTREL_PLAYGROUND_FIELD_GRANTS=1` adds the role `contributor`, which sees pages, posts, the team, files and accounts only in part (`shared/field-grants.ts`).
+`KESTREL_PLAYGROUND_USER_MANAGER=1` adds the roles `manager`, which manages users without full rights, and `author`.
 `KESTREL_PLAYGROUND_INPUTS=1` adds the collection `inputs`, one field of every kind the admin edits (`shared/inputs.ts`).
