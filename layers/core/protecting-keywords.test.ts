@@ -196,7 +196,7 @@ function inCollection(collection: Collection, { name, declared: { model } }: Pla
 
 interface Difference {
   reason: string;
-  applies: (place: Place, collection: Collection) => boolean;
+  applies: (place: Place) => boolean;
   lacks: (protection: string) => boolean;
 }
 
@@ -213,11 +213,6 @@ const DIFFERENCES: Difference[] = [
     applies: ({ declared }) => HOLDS[declared.column] === "a text",
     lacks: (protection) => REFERS.test(protection),
   },
-  {
-    reason: "the pipelines that set a single collection and the settings index their references without checking them",
-    applies: (_, collection) => COLLECTIONS[collection] === "single",
-    lacks: (protection) => /^(accepts|checks)/.test(protection),
-  },
 ];
 
 const EACH_COLLECTION: readonly Collection[] = ["exhibits", "cabinet", "settings"];
@@ -231,7 +226,7 @@ describe("what the server protects", () => {
 
   it("is lacking somewhere for each difference listed, and a relation cannot be shown for a field that is no ref", () => {
     for (const { reason, applies, lacks } of DIFFERENCES) {
-      expect(PLACES.some((place) => EACH_COLLECTION.some((collection) => applies(place, collection) && inBlock(place.kind).some(lacks))), reason).toBe(true);
+      expect(PLACES.some((place) => applies(place) && inBlock(place.kind).some(lacks)), reason).toBe(true);
     }
     const ui = { notes: { label: { singular: "Note" }, fieldOverrides: { cell: { type: "relation", options: { collection: "offices" } } } } };
     const { problems } = checkPreset({ modules, features, collections: { ...collections, notes: { kind: "multi", fields: { cell: { type: "json" } } } }, collectionsUi: { ...collectionsUi, ...ui }, fieldTypes });
@@ -256,12 +251,10 @@ describe.each([...KINDS.keys()])("%s", (kind) => {
   });
 
   it.each(places.map((place) => [place.form, place] as const))("is protected in a collection, a single collection and the settings as in a block: %s", (_, place) => {
-    for (const collection of EACH_COLLECTION) {
-      const left = DIFFERENCES.filter(({ applies }) => applies(place, collection));
-      const expected = inBlock(kind).filter((protection) => !left.some(({ lacks }) => lacks(protection)));
-      const own = place.declared.column === "richtext" && !expected.includes("sanitizes HTML") ? ["sanitizes HTML"] : [];
-      expect(inCollection(collection, place), collection).toEqual([...expected, ...own].sort());
-    }
+    const left = DIFFERENCES.filter(({ applies }) => applies(place));
+    const expected = inBlock(kind).filter((protection) => !left.some(({ lacks }) => lacks(protection)));
+    const own = place.declared.column === "richtext" && !expected.includes("sanitizes HTML") ? ["sanitizes HTML"] : [];
+    for (const collection of EACH_COLLECTION) expect(inCollection(collection, place), collection).toEqual([...expected, ...own].sort());
   });
 
   it.each(html === undefined ? [] : [undefined, ...DEPTHS])("loses its scripts in a block, at depth %s", (depth) => {

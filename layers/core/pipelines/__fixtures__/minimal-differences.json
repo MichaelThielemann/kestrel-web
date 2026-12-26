@@ -476,6 +476,7 @@
       "authz.require:settings.write",
       "validate.check:settings.navigation",
       "validate.check:settings.mounts",
+      "references.check:settings",
       "content.complete:settings",
       "content.set:settings?expectedUpdatedAt=required",
       "site.indexMounts",

@@ -17,9 +17,17 @@ function collectionReferences(collections: Record<string, CollectionModel>): { p
   for (const [name, model] of Object.entries(collections)) {
     if (!isGenericCollection(name) || model.kind !== "single") continue;
     const { plural, event } = collectionNames(name);
-    patches.push({ pipeline: `set${plural}`, steps: [`references.index:${name}`], at: "before", anchor: `events.emit:${event}.updated` });
+    patches.push(
+      { pipeline: `set${plural}`, steps: [`references.check:${name}`], at: "before", anchor: `content.set:${name}` },
+      { pipeline: `set${plural}`, steps: [`references.index:${name}`], at: "before", anchor: `events.emit:${event}.updated` },
+    );
   }
-  if ("settings" in collections) patches.push({ pipeline: SETTINGS_PIPELINES.set, steps: ["references.index:settings"], at: "before", anchor: "events.emit:settings.updated" });
+  if ("settings" in collections) {
+    patches.push(
+      { pipeline: SETTINGS_PIPELINES.set, steps: ["references.check:settings"], at: "before", anchor: "content.set:settings" },
+      { pipeline: SETTINGS_PIPELINES.set, steps: ["references.index:settings"], at: "before", anchor: "events.emit:settings.updated" },
+    );
+  }
   for (const [name, model] of Object.entries(collections)) {
     if (!isGenericCollection(name) || name === "pages" || model.kind !== "multi") continue;
     const names = routedPipelineNames(name);

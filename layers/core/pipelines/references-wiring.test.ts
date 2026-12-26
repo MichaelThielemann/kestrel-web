@@ -55,6 +55,11 @@ describe("references wiring of a collection that is not mounted", () => {
 describe("references wiring of single collections", () => {
   const preset = definePreset({ modules, features, collections });
 
+  it("checks the references of settings and of a generic single before each write, in the write's group", () => {
+    expect(stepsOf(preset, "setSettings")).toContainEqual({ atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required"] });
+    expect(stepsOf(preset, "setFooter")).toContainEqual({ atomic: ["references.check:footer", "content.complete:footer", "content.set:footer?expectedUpdatedAt=required"] });
+  });
+
   it("re-indexes settings, redirects and a generic single after each write, outside the write's group", () => {
     const settings = flat(stepsOf(preset, "setSettings"));
     expect(settings.indexOf("references.index:settings")).toBe(settings.indexOf("events.emit:settings.updated") - 1);
@@ -64,7 +69,7 @@ describe("references wiring of single collections", () => {
     const footer = stepsOf(preset, "setFooter") ?? [];
     expect(footer[footer.findIndex((entry) => typeof entry !== "string" && entry.atomic.includes("content.set:footer?expectedUpdatedAt=required")) + 1]).toBe("references.index:footer");
     const queued = definePreset({ modules: [...modules.filter((entry) => !entry.use.endsWith("events-direct")), { use: "@michaelthielemann/kestrel-events-queue" }], features: [...features, "eventsQueue"], collections });
-    expect(stepsOf(queued, "setSettings")).toContainEqual({ atomic: ["content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] });
+    expect(stepsOf(queued, "setSettings")).toContainEqual({ atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] });
     expect(flat(stepsOf(queued, "setSettings"))).toContain("references.index:settings");
   });
 });

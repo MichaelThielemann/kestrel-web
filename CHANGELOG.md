@@ -69,6 +69,16 @@
 - The bounds `collectionsUi` declares for `settings.navigation` and `redirects.rules`, also for the fields of their rows, reach the
   server, which checks them beside the schema of the layer or the file of your own. Before, only the admin did. Upgrade rule:
   `kestrel upgrade data` lists stored lists outside them as `data/field-bounds`.
+- With the `references` feature a save of the settings or of a single collection of your own, and the import of a
+  transfer file, check the `ref` fields as a save of an entry does: a value that is the id of no document is refused
+  with `DANGLING_REF`, and a media file of a type the field does not accept with `MEDIA_TYPE_NOT_ACCEPTED`, also in a
+  list or a row, each naming the field. Before, any text was stored there. Such a save writes every field, so it is
+  refused until each field whose target was deleted meanwhile names another one or is empty; a page is refused only when
+  the save sends the field. Fix: before the update, open System, "Broken references" (the pipeline `brokenReferences`),
+  which lists these fields, and correct them. An override of `setSettings` or `set<Name>` needs the new step
+  `references.check:settings` or `references.check:<name>` where the content is written, or the start stops with
+  `preset/override-drops-guard`. Fix: add the step the message names. Upgrade rule: `kestrel upgrade data` lists stored
+  values that are no id as `data/not-a-reference`, but not the id of a deleted target.
 - The preset refuses at start `fieldOverrides` settings of a collection field that never worked: `relation.many: true`
   on a `ref` to a collection (`preset/relation-many`, a collection field stores one id), and `type: "relation"` on a
   field that is no such `ref` (`preset/relation-without-reference`; `preset/relation-without-target` for a `ref` without

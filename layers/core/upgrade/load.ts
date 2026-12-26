@@ -474,8 +474,13 @@ function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<
     const fields: Record<string, DataContentField> = {};
     for (const [field, def] of Object.entries(type.fields)) {
       const stored = storageTypeOf(def);
-      const slug = declaredStorageType(def, fieldTypes) === "slug";
-      fields[field] = { localized: isRecord(def) && def.localized === true, ...(stored === undefined ? {} : { type: stored }), ...(slug ? { slug } : {}) };
+      const declared = declaredStorageType(def, fieldTypes);
+      fields[field] = {
+        localized: isRecord(def) && def.localized === true,
+        ...(stored === undefined ? {} : { type: stored }),
+        ...(declared === "slug" ? { slug: true } : {}),
+        ...(declared === "ref" ? { reference: true } : {}),
+      };
     }
     types[typeName] = { fields };
   }

@@ -15,7 +15,7 @@ describe("loadDataModel", () => {
     expect(model?.locales).toEqual(["en", "de"]);
     expect(model?.types.pages?.fields.title).toEqual({ localized: true, type: "string" });
     expect(model?.types.pages?.fields.slug).toEqual({ localized: true, type: "string", slug: true });
-    expect(model?.types.pages?.fields.parent).toEqual({ localized: false, type: "string" });
+    expect(model?.types.pages?.fields.parent).toEqual({ localized: false, type: "string", reference: true });
     expect(model?.types.redirects?.fields.rules).toEqual({ localized: false, type: "json" });
   });
 
@@ -33,6 +33,21 @@ describe("loadDataModel", () => {
         notes: { localized: true, type: "string" },
         odd: { localized: false },
       });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("marks every field stored as a reference as one, by shorthand or through a type of the project too", async () => {
+    const root = tempDir("kestrel-data-model-");
+    try {
+      mkdirSync(join(root, "shared"));
+      const types = { settings: { kind: "single", fields: { logo: { type: "ref", to: "media" }, partner: { type: "partner", to: "pages" }, short: "ref", title: { type: "text" } } } };
+      writeFileSync(join(root, "shared", "model.ts"), `export const contentModel = ${JSON.stringify({ locales: ["en"], defaultLocale: "en", types })};\n`);
+      writeFileSync(join(root, "shared", "field-types.ts"), `export default { partner: { storage: "ref", schema: { type: "string" } } };\n`);
+      const model = await loadDataModel(root);
+      for (const field of ["logo", "partner", "short"]) expect(model?.types.settings?.fields[field], field).toMatchObject({ reference: true });
+      expect(model?.types.settings?.fields.title).not.toHaveProperty("reference");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

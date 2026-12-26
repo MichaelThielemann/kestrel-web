@@ -1838,6 +1838,7 @@
       "validate.check:settings.mounts",
       {
         "atomic": [
+          "references.check:settings",
           "content.complete:settings",
           "content.set:settings?expectedUpdatedAt=required",
           "site.indexMounts"
