@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { droppedLinkTexts, isAllowedLinkHref } from './link-url'
+import { droppedLinks, isAllowedLinkHref, notLinkedAgain } from './link-url'
 
 describe('isAllowedLinkHref', () => {
   it.each(['https://example.test', 'http://example.test', 'mailto:a@example.test', 'tel:+4930', 'kestrel:pages:abc', '/about', 'about', '#top', '?q=1'])('accepts %s', (href) => {
@@ -11,8 +11,17 @@ describe('isAllowedLinkHref', () => {
   })
 })
 
-describe('droppedLinkTexts', () => {
+describe('droppedLinks', () => {
   it('names only links with a refused address', () => {
-    expect(droppedLinkTexts('<p><a href="legacy:x:1">a</a><a href="https://example.test">b</a><a href="javascript:void(0)">c</a><a>d</a></p>')).toEqual(['a', 'c'])
+    expect(droppedLinks('<p><a href="legacy:x:1">a</a><a href="https://example.test">b</a><a href="javascript:void(0)">c</a><a>d</a></p>')).toEqual([{ text: 'a', address: 'legacy:x:1' }, { text: 'c', address: 'javascript:void(0)' }])
+  })
+})
+
+describe('notLinkedAgain', () => {
+  const plan = { text: 'Plan', address: 'ftp://example.test/plan' }
+
+  it('leaves out a link whose words have an address again that can be saved', () => {
+    expect(notLinkedAgain([plan, plan], '<p><a href="https://example.test/plan"><strong>Plan</strong></a></p>')).toEqual([plan])
+    expect(notLinkedAgain([plan], '<p><a href="ftp://example.test/plan">Plan</a> <a href="https://example.test">Prices</a></p>')).toEqual([plan])
   })
 })

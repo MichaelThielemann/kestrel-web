@@ -82,18 +82,19 @@ export interface Removal {
 }
 
 /**
- * Before a save that takes stored content out. `before` says what becomes of the version so far: it is among the
+ * Before a save that takes stored content out. `before` says what becomes of the previous version: it is among the
  * versions, it is lost, or it stays public until the working copy is published; null when that is not known.
  */
 export function removalQuestion(t: Translate, removals: readonly Removal[], before: 'versions' | 'lost' | 'copy' | null, publishing = false): Question {
   return {
     title: t('ask.removal.title'),
-    ...(before === null ? {} : { text: t(`ask.removal.${before}`) }),
+    text: t('ask.removal.cause'),
     warning: [
       t(publishing ? 'ask.removal.leadLive' : 'ask.removal.lead'),
       removals.map(({ place, items }) => ({ name: place, text: t('ask.removal.items', { items }) })),
       ...new Set(removals.flatMap(({ effect }) => effect ?? [])),
       ...(removals.every(({ keepsWords }) => keepsWords) ? [t('ask.removal.words')] : []),
+      ...(before === null ? [] : [t(`ask.removal.${before}`)]),
     ],
     confirm: t(publishing ? 'ask.removal.confirmLive' : 'ask.removal.confirm'),
     keep: t('ask.changes.keep'),

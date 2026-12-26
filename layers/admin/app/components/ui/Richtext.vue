@@ -14,7 +14,7 @@ import { editableHtml, PARSE_STORED } from '../../utils/richtext/stored-html'
 import { keepsWords } from '../../utils/richtext/gone-content'
 import type { RemovedText } from '../../utils/richtext/removed-texts'
 import { storedNote } from '../../utils/richtext/stored-note'
-import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss'
+import { detectRichtextLoss, stillLost, type RichtextLoss } from '../../utils/richtext-loss'
 import { CopyAsLines, PasteAsEntered } from '../../utils/richtext/paste-as-entered'
 import { pasteNote } from '../../utils/richtext/paste-note'
 import type { PasteLoss } from '../../utils/richtext/pasted-html'
@@ -50,6 +50,7 @@ let lastDoc: unknown = null
 let opened: { doc: ProseNode, html: string } | null = null
 let shown = ''
 let replaces: RemovedText | undefined
+let lost: RichtextLoss | null = null
 const loss = ref<RichtextLoss | null>(null)
 const edited = ref(false)
 const reworded = ref(false)
@@ -61,7 +62,8 @@ function takeAsStored(e: { schema: Schema, state: { doc: ProseNode } }, html: st
   shown = html ?? ''
   opened = shown === '' ? null : { doc: e.state.doc, html: shown }
   replaces = props.removed?.(shown)
-  loss.value = replaces?.loss ?? detectRichtextLoss(e.schema, html)
+  lost = replaces?.loss ?? detectRichtextLoss(e.schema, html)
+  loss.value = lost
   edited.value = replaces !== undefined
   reworded.value = replaces?.keepsWords === false
 }
@@ -103,7 +105,10 @@ const editor = useEditor({
     edited.value = !unchanged || replaces !== undefined
     syncWords(editor)
     shown = unchanged && opened ? opened.html : valueHtml(editor)
-    if (loss.value) reworded.value = !keepsWords(replaces?.before ?? opened?.html ?? '', shown)
+    if (lost) {
+      loss.value = unchanged ? lost : stillLost(lost, shown)
+      reworded.value = !keepsWords(replaces?.before ?? opened?.html ?? '', shown)
+    }
     model.value = shown
   },
 })

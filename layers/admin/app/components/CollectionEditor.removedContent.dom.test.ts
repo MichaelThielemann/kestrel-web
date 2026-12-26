@@ -135,7 +135,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
 
   it('asks before the first save that removes it, writes nothing on a no and holds the stored text again once the change is taken back', async () => {
     const { exposed, editorOf, notice } = await open()
-    await vi.waitFor(() => expect(notice('bio').text()).toContain('If you edit this text and save it'))
+    await vi.waitFor(() => expect(notice('bio').text()).toContain('Removed when you edit and save'))
     editorOf('bio').commands.insertContentAt(1, 'x')
     await vi.waitFor(() => expect(notice('bio').text()).toContain('Removed when you save: 1\u00a0table.'))
     const saved = exposed.save()
@@ -147,7 +147,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
 
     editorOf('bio').commands.deleteRange({ from: 1, to: 2 })
     await vi.waitFor(() => expect(exposed.dirty).toBe(false))
-    expect(notice('bio').text()).toContain('If you edit this text and save it')
+    expect(notice('bio').text()).toContain('Removed when you edit and save')
   })
 
   it('asks once: neither the save after a refused one nor the next change asks again, the same content stored anew does', async () => {
@@ -225,8 +225,8 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
   })
 
   it.each([
-    ['promises the versions when the newest one holds the stored text', TABLE, 'The version so far is under “Versions” and can be restored from there.'],
-    ['says that the stored text is lost when the newest version holds another one', '<p>Older</p>', 'You cannot restore the version so far afterwards.'],
+    ['promises the versions when the newest one holds the stored text', TABLE, 'The previous version is under “Versions” and can be restored from there.'],
+    ['says that the stored text is lost when the newest version holds another one', '<p>Older</p>', 'The previous version cannot be restored afterwards.'],
   ])('%s', async (_name, bio, promise) => {
     unregister.push(
       registerEndpoint('/api/admin/versioned/e1', { method: 'GET', handler: () => record }),
@@ -244,7 +244,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
   const copyOf = (bio: string) => ({ collection: 'copied', documentId: 'e1', locale: 'de', snapshot: { name: 'One', bio }, updatedAt: 5, baseUpdatedAt: 1, baseRevisionId: null, mine: true })
 
   it.each([
-    ['a table only the working copy holds is lost', '<p>Published</p>', 'You cannot restore the version so far afterwards.'],
+    ['a table only the working copy holds is lost', '<p>Published</p>', 'The previous version cannot be restored afterwards.'],
     ['the published version still holds a table the working copy has as well', TABLE, 'The published version only changes when the working copy is published.'],
   ])('says that %s', async (_name, published, sentence) => {
     record = { ...record, status: 'published', bio: published }

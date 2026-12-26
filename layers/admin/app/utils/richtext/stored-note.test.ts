@@ -7,8 +7,10 @@ import { NO_LOSS } from './gone-content'
 import { removedItems, storedNote, type StoredTextState } from './stored-note'
 
 const t = catalogTranslate('de')
-type Given = Omit<Partial<RichtextLoss>, 'pictures'> & { pictures?: string[] }
-const loss = ({ pictures = [], ...more }: Given): RichtextLoss => ({ ...NO_LOSS, ...more, pictures: pictures.map((alt) => ({ alt })) })
+type Given = Omit<Partial<RichtextLoss>, 'pictures' | 'links'> & { pictures?: string[], links?: string[] }
+const loss = ({ pictures = [], links = [], ...more }: Given): RichtextLoss => ({
+  ...NO_LOSS, ...more, pictures: pictures.map((alt) => ({ alt })), links: links.map((text) => ({ text, address: `ftp://example.test/${text.toLowerCase()}` })),
+})
 const said = (more: Given, state: StoredTextState) => {
   const { title, text } = storedNote(t, loss(more), state)
   const parts = partsOf(text)
@@ -19,7 +21,7 @@ describe('storedNote', () => {
   it('says what goes when the text is changed, how much of it and what stays', () => {
     expect(said({ pictures: ['Hafen'], tables: 1 }, 'stored')).toEqual([
       'Nur Text möglich',
-      'Wenn Sie diesen Text ändern und speichern, entfällt: 1 Bild („Hafen“), 1 Tabelle.',
+      'Nach einer Änderung entfällt beim Speichern: 1 Bild („Hafen“), 1 Tabelle.',
       'Die Wörter der Tabelle bleiben, eine Zeile je Absatz.',
       'fix: Falls es ein Bildfeld gibt, das Bild dort hochladen oder aus der Mediathek wählen.',
     ])
@@ -34,14 +36,14 @@ describe('storedNote', () => {
   it('says how to keep it once the text was changed, and that the words stay only while they do', () => {
     expect(said({ tables: 2 }, 'edited')).toEqual(['Nur Text möglich', 'Beim Speichern entfällt: 2 Tabellen.', 'Die Wörter der Tabellen bleiben, eine Zeile je Absatz.', 'fix: Die Änderung an diesem Text rückgängig machen.'])
     expect(said({ tables: 2 }, 'reworded')).toEqual(['Nur Text möglich', 'Beim Speichern entfällt: 2 Tabellen.', 'fix: Die Änderung an diesem Text rückgängig machen.'])
-    expect(said({ formats: ['richtext.bold'] }, 'edited')[1]).toBe('Beim Speichern entfällt folgende Formatierung: Fett. Die Wörter bleiben erhalten.')
-    expect(said({ formats: ['richtext.bold'] }, 'reworded')[1]).toBe('Beim Speichern entfällt folgende Formatierung: Fett.')
+    expect(said({ formats: ['richtext.bold'] }, 'edited')).toEqual(['Hinweis zur Formatierung', 'Beim Speichern entfällt folgende Formatierung: Fett. Die Wörter bleiben erhalten.', 'fix: Die Änderung an diesem Text rückgängig machen.'])
+    expect(said({ formats: ['richtext.bold'] }, 'reworded')).toEqual(['Hinweis zur Formatierung', 'Beim Speichern entfällt folgende Formatierung: Fett.', 'fix: Die Änderung an diesem Text rückgängig machen.'])
   })
 
   it('names what is not shown to someone who may not change the text, and no save', () => {
     expect(said({ pictures: [''], tables: 1, formats: ['richtext.bold'], links: ['Preise'], anchors: 1 }, 'viewed')).toEqual([
       'Hier nicht zu sehen',
-      'Gespeichert: 1 Bild ohne Alternativtext, 1 Tabelle, Formatierung (Fett), 1 Link („Preise“), 1 Anker.',
+      'Gespeichert: 1 Bild ohne Alternativtext, 1 Tabelle, Formatierung (Fett), 1 Link („Preise“ zu ftp://example.test/preise), 1 Anker.',
       'Die Wörter der Tabelle stehen hier, eine Zeile je Absatz.',
     ])
     expect(said({ alignment: true }, 'viewed')).toEqual(['Hinweis zur Formatierung', expect.stringContaining('Ausrichtungen')])
@@ -49,15 +51,20 @@ describe('storedNote', () => {
 
   it('names an anchor on its own and what follows from it', () => {
     expect(said({ anchors: 1 }, 'edited')).toEqual(['Hinweis zu den Ankern', 'Beim Speichern entfällt: 1 Anker. Links dorthin springen nicht mehr.', 'fix: Die Änderung an diesem Text rückgängig machen.'])
-    expect(said({ anchors: 2, formats: ['richtext.loss.format.look'] }, 'stored')).toEqual(['Hinweis zur Formatierung', 'Wenn Sie diesen Text ändern und speichern, entfällt: Formatierung (Gestaltung), 2 Anker. Links dorthin springen nicht mehr.'])
+    expect(said({ anchors: 2, formats: ['richtext.loss.format.look'] }, 'stored')).toEqual(['Hinweis zur Formatierung', 'Nach einer Änderung entfällt beim Speichern: Formatierung (Gestaltung), 2 Anker. Links dorthin springen nicht mehr.'])
   })
 
-  it('keeps the words about formats, alignment and links', () => {
-    expect(said({ formats: ['richtext.heading3', 'richtext.loss.format.small', 'richtext.heading3'] }, 'stored')).toEqual(['Hinweis zur Formatierung', 'Wenn Sie diesen Text ändern und speichern, entfällt folgende Formatierung: Überschrift 3, Kleine Schrift. Die Wörter bleiben erhalten.'])
-    expect(said({ alignment: true }, 'edited')[0]).toBe('Hinweis zur Formatierung')
-    expect(said({ links: ['Preise'] }, 'stored')).toEqual(['Hinweis zu den Links', 'Dieser Link hat eine Adresse, die nicht gespeichert werden kann: „Preise“. Wenn Sie diesen Text ändern und speichern, entfällt der Link. Die Wörter bleiben erhalten.'])
-    expect(said({ links: ['Preise', 'Plan'] }, 'edited')).toEqual(['Hinweis zu den Links', 'Diese Links haben Adressen, die nicht gespeichert werden können: „Preise“, „Plan“. Beim Speichern entfallen die Links. Die Wörter bleiben erhalten.'])
-    expect(said({ links: ['Preise'] }, 'reworded')).toEqual(['Hinweis zu den Links', 'Dieser Link hat eine Adresse, die nicht gespeichert werden kann: „Preise“. Beim Speichern entfällt der Link.'])
+  it('names formats alone without a fix while nothing was changed, and says that alignment stays', () => {
+    expect(said({ formats: ['richtext.heading3', 'richtext.loss.format.small', 'richtext.heading3'] }, 'stored')).toEqual(['Hinweis zur Formatierung', 'Nach einer Änderung entfällt beim Speichern folgende Formatierung: Überschrift 3, Kleine Schrift. Die Wörter bleiben erhalten.'])
+    expect(said({ alignment: true }, 'edited')).toEqual(['Hinweis zur Formatierung', expect.stringContaining('Ausrichtungen')])
+  })
+
+  it('names a link by its words and its address before it says why it goes and what to do', () => {
+    const fix = 'fix: Den Link mit einer Adresse neu setzen, die mit https:// beginnt.'
+    expect(said({ links: ['Preise'] }, 'stored')).toEqual(['Hinweis zu den Links', 'Nach einer Änderung entfällt beim Speichern: 1 Link („Preise“ zu ftp://example.test/preise).', 'Die Adresse kann nicht gespeichert werden. Die Wörter bleiben erhalten.', fix])
+    expect(said({ links: ['Preise', 'Plan'] }, 'edited')).toEqual(['Hinweis zu den Links', 'Beim Speichern entfällt: 2 Links („Preise“ zu ftp://example.test/preise, „Plan“ zu ftp://example.test/plan).', 'Die Adressen können nicht gespeichert werden. Die Wörter bleiben erhalten.', 'fix: Die Links mit Adressen neu setzen, die mit https:// beginnen.'])
+    expect(said({ links: ['Preise'] }, 'reworded')).toEqual(['Hinweis zu den Links', 'Beim Speichern entfällt: 1 Link („Preise“ zu ftp://example.test/preise).', 'Die Adresse kann nicht gespeichert werden.', fix])
+    expect(said({ pictures: ['Hafen'], links: ['Preise'] }, 'stored').at(-1)).toBe(`fix: Falls es ein Bildfeld gibt, das Bild dort hochladen oder aus der Mediathek wählen. ${fix.slice(5)}`)
   })
 })
 
@@ -67,8 +74,8 @@ describe('removedItems', () => {
     [{ pictures: ['', ''] }, '2 Bilder ohne Alternativtext'],
     [{ pictures: ['a', 'b', 'c', 'd', 'e', 'f'] }, '6 Bilder („a“, „b“, „c“, „d“, „e“, …)'],
     [{ pictures: ['Ein sehr langer Alternativtext, der alles beschreibt'] }, '1 Bild („Ein sehr langer Alternativtext, der alle…“)'],
-    [{ tables: 1, formats: ['richtext.bold', 'richtext.italic', 'richtext.bold'], links: ['Preise', ''], anchors: 1 }, '1 Tabelle, Formatierung (Fett, Kursiv), 2 Links („Preise“), 1 Anker'],
-    [{ links: [''] }, '1 Link'],
+    [{ tables: 1, formats: ['richtext.bold', 'richtext.italic', 'richtext.bold'], links: ['Preise', ''], anchors: 1 }, '1 Tabelle, Formatierung (Fett, Kursiv), 2 Links („Preise“ zu ftp://example.test/preise, ohne Text zu ftp://example.test/), 1 Anker'],
+    [{ links: ['a', 'b', 'c', 'd', 'e', 'f'] }, '6 Links („a“ zu ftp://example.test/a, „b“ zu ftp://example.test/b, „c“ zu ftp://example.test/c, „d“ zu ftp://example.test/d, „e“ zu ftp://example.test/e, …)'],
   ])('names %o', (more, text) => {
     expect(removedItems(t, loss(more))).toBe(text.replace(/(\d) (?=Bild|Tabelle|Link|Anker)/g, '$1\u00a0'))
   })
@@ -85,22 +92,20 @@ describe('removedItems', () => {
 describe('removalQuestion', () => {
   const table = (n: number): Removal => ({ place: `Text ${n}`, items: '1 Tabelle', keepsWords: true })
 
-  it('names every place in a list, below what happens', () => {
+  it('names the cause, then every place in a list, then what becomes of the previous version', () => {
     const { title, text, warning, confirm, keep, harmless } = removalQuestion(t, Array.from({ length: 7 }, (_, i) => table(i + 1)), 'versions')
     expect([title, confirm, keep, harmless]).toEqual(['Gespeicherte Inhalte entfernen?', 'Entfernen und speichern', 'Weiter bearbeiten', undefined])
-    expect(text).toBe('Die bisherige Fassung steht unter „Versionen“ und lässt sich von dort wiederherstellen.')
-    expect(warning).toEqual(['Beim Speichern entfällt:', [1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `Text ${n}`, text: ': 1 Tabelle.' })), 'Dabei entfallen keine Wörter.'])
+    expect(text).toBe('Der Editor kann diese Inhalte nicht behalten.')
+    expect(warning).toEqual(['Beim Speichern entfällt:', [1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `Text ${n}`, text: ': 1 Tabelle.' })), 'Dabei entfallen keine Wörter.', 'Die bisherige Fassung steht unter „Versionen“ und lässt sich von dort wiederherstellen.'])
   })
 
   it('says that no words go only where that is true of every place', () => {
-    const { warning, text } = removalQuestion(t, [table(1), { place: 'Text 2', items: '1 Bild' }], 'lost')
-    expect(warning).toEqual(['Beim Speichern entfällt:', [{ name: 'Text 1', text: ': 1 Tabelle.' }, { name: 'Text 2', text: ': 1 Bild.' }]])
-    expect(text).toBe('Sie können die bisherige Fassung danach nicht wiederherstellen.')
+    const { warning } = removalQuestion(t, [table(1), { place: 'Text 2', items: '1 Bild' }], 'lost')
+    expect(warning).toEqual(['Beim Speichern entfällt:', [{ name: 'Text 1', text: ': 1 Tabelle.' }, { name: 'Text 2', text: ': 1 Bild.' }], 'Die bisherige Fassung lässt sich danach nicht wiederherstellen.'])
   })
 
   it('speaks of publishing, says once what follows and promises nothing it does not know', () => {
-    const { text, warning, confirm } = removalQuestion(t, [{ place: 'Text 1', items: '1 Anker', effect: 'Links entfallen.' }, { place: 'Text 2', items: '1 Bild' }, { place: 'Text 3', items: '1 Anker', effect: 'Links entfallen.' }], null, true)
-    expect(text).toBeUndefined()
+    const { warning, confirm } = removalQuestion(t, [{ place: 'Text 1', items: '1 Anker', effect: 'Links entfallen.' }, { place: 'Text 2', items: '1 Bild' }, { place: 'Text 3', items: '1 Anker', effect: 'Links entfallen.' }], null, true)
     expect(warning).toEqual(['Beim Veröffentlichen entfällt:', [{ name: 'Text 1', text: ': 1 Anker.' }, { name: 'Text 2', text: ': 1 Bild.' }, { name: 'Text 3', text: ': 1 Anker.' }], 'Links entfallen.'])
     expect(confirm).toBe('Entfernen und veröffentlichen')
   })

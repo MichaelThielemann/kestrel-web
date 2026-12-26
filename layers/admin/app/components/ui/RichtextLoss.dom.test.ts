@@ -43,7 +43,7 @@ describe('ui/Richtext warning about formatting the field does not allow', () => 
   it('says what a save removes once the field was edited', async () => {
     const { wrapper, editor } = await mountEditor('<p><strong>bold</strong></p>', { formats: [] })
     await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
-    expect(notice(wrapper).text()).toContain('If you edit this text and save it')
+    expect(notice(wrapper).text()).toContain('Formatting is removed when you edit and save: Bold.')
     editor.commands.insertContentAt(1, 'x')
     await vi.waitFor(() => expect(notice(wrapper).text()).toContain('removed when you save'))
   })
@@ -117,21 +117,36 @@ describe('ui/Richtext opening stored content', () => {
 })
 
 describe('ui/Richtext warning about links a save would drop', () => {
-  it('uses the plural form for several links and names their words', async () => {
+  it('uses the plural form for several links and names their words and addresses', async () => {
     const { wrapper } = await mountEditor('<p><a href="legacy:a:1">first</a> <a href="javascript:void(0)">second</a></p>')
     await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
-    expect(notice(wrapper).text()).toContain('These links have addresses that cannot be saved: “first”, “second”')
+    expect(notice(wrapper).text()).toContain('2\u00a0links (“first” to legacy:a:1, “second” to javascript:void(0)).The addresses cannot be saved.')
   })
 
   it('names links with an address the sanitizer refuses, and stays quiet for allowed ones', async () => {
     const refused = await mountEditor('<p><a href="legacy:page:7">old</a> and <a href="https://example.test/">new</a></p>')
     await vi.waitFor(() => expect(notice(refused.wrapper).exists()).toBe(true))
-    expect(notice(refused.wrapper).text()).toContain('This link has an address that cannot be saved: “old”')
+    expect(notice(refused.wrapper).text()).toContain('1\u00a0link (“old” to legacy:page:7).The address cannot be saved.')
     expect(notice(refused.wrapper).text()).toContain('About the links')
     expect(notice(refused.wrapper).text()).not.toContain('formatting')
 
     const allowed = await mountEditor('<p><a href="https://example.test/">a</a> <a href="/about">b</a> <a href="mailto:a@example.test">c</a> <a href="kestrel:pages:abc">d</a></p>')
     await nextTick()
     expect(notice(allowed.wrapper).exists()).toBe(false)
+  })
+
+  it('goes away once the words have an address again that can be saved', async () => {
+    const { wrapper, editor } = await mountEditor('<p><a href="legacy:page:7">old</a> gate</p>')
+    await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
+    editor.chain().setTextSelection({ from: 1, to: 4 }).setLink({ href: 'https://example.test/' }).run()
+    await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(false))
+    editor.chain().setTextSelection({ from: 1, to: 4 }).unsetLink().run()
+    await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
+  })
+
+  it('takes a link for a format where the field offers none, so that no new address is asked for', async () => {
+    const { wrapper } = await mountEditor('<p><a href="legacy:page:7">old</a></p>', { formats: ['italic'] })
+    await vi.waitFor(() => expect(notice(wrapper).exists()).toBe(true))
+    expect(notice(wrapper).text()).toBe('About the formattingFormatting is removed when you edit and save: Link. The words stay.')
   })
 })

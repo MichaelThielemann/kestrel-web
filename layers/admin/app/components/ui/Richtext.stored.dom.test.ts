@@ -25,7 +25,7 @@ describe('ui/Richtext with stored content the editor cannot keep', () => {
   it('shows a table as rows of text, says so and writes nothing', async () => {
     const { wrapper, editor, notice } = await mountEditor(TABLE)
     expect(editor().getHTML()).toBe(AS_TEXT)
-    expect(notice()).toContain('If you edit this text and save it, this is removed: 1\u00a0table.')
+    expect(notice()).toContain('Removed when you edit and save: 1\u00a0table.')
     expect(notice()).toContain('The words of the table stay, one row per paragraph.')
     editor().commands.focus(null, { scrollIntoView: false })
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
@@ -47,7 +47,7 @@ describe('ui/Richtext with stored content the editor cannot keep', () => {
     await vi.waitFor(() => expect(notice()).toContain('Removed when you save: 1\u00a0table.'))
     editor().commands.deleteRange({ from: 1, to: 2 })
     expect(written()).toBe(TABLE)
-    await vi.waitFor(() => expect(notice()).toContain('If you edit this text and save it'))
+    await vi.waitFor(() => expect(notice()).toContain('Removed when you edit and save'))
   })
 
   it('no longer says that the words stay once some of them are gone', async () => {

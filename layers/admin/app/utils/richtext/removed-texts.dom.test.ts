@@ -25,6 +25,12 @@ describe('removedTexts', () => {
     expect(compare({ bio: '<p>One</p>' }, { bio: '<p>Two</p>' })).toEqual([])
   })
 
+  it('leaves out a refused link whose words were given a new address', () => {
+    const before = { bio: '<p><a href="ftp://example.test/plan">Plan</a></p>' }
+    expect(read(before, { bio: '<p>Plan here</p>' })).toMatchObject([{ loss: { links: [{ text: 'Plan', address: 'ftp://example.test/plan' }] } }])
+    expect(read(before, { bio: '<p><a href="https://example.test/plan">Plan</a> here</p>' })).toEqual([])
+  })
+
   it('finds a text that was emptied', () => {
     expect(compare({ bio: PICTURE }, { bio: null })).toHaveLength(1)
   })

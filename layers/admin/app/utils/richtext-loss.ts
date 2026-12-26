@@ -1,7 +1,7 @@
 import { createDocument, getHTMLFromFragment } from '@tiptap/vue-3'
 import type { Schema } from '@tiptap/pm/model'
 import { bodyOf, goneFrom, removesAnything } from './richtext/gone-content'
-import { droppedLinkTexts } from './richtext/link-url'
+import { droppedLinks, notLinkedAgain, type TextLink } from './richtext/link-url'
 import { editableHtml, PARSE_STORED } from './richtext/stored-html'
 
 /** A picture a save removes, by its alternative text, `''` for none, and the address it links to. */
@@ -20,8 +20,8 @@ export interface RichtextLoss {
   /** The i18n key of the format for each place that loses one, whether the field does not offer it or cannot have it there; the words are kept. */
   formats: string[]
   alignment: boolean
-  /** The words of links whose address has a scheme the sanitizer refuses; a save drops the address and keeps the words. */
-  links: string[]
+  /** Links whose address has a scheme the sanitizer refuses, in a field that offers links; a save drops the address and keeps the words. */
+  links: TextLink[]
 }
 
 /** The HTML the editor with this `schema` writes for stored HTML nobody changed. */
@@ -37,6 +37,14 @@ function isAligned(body: HTMLElement): boolean {
 export function detectRichtextLoss(schema: Schema, html: string | null | undefined): RichtextLoss | null {
   if (!html) return null
   const written = bodyOf(writtenHtml(schema, html))
-  const loss = { ...goneFrom(bodyOf(html), written), alignment: isAligned(written), links: droppedLinkTexts(html) }
+  const gone = goneFrom(bodyOf(html), written)
+  const dropped = droppedLinks(html)
+  const loss = { ...gone, alignment: isAligned(written), ...(schema.marks.link ? { links: dropped } : { formats: [...gone.formats, ...dropped.map(() => 'richtext.link')] }) }
   return loss.alignment || removesAnything(loss) ? loss : null
+}
+
+/** What stays lost of `loss` once the text reads `html`: a link whose words were given an address the sanitizer keeps is not. */
+export function stillLost(loss: RichtextLoss, html: string): RichtextLoss | null {
+  const left = { ...loss, links: notLinkedAgain(loss.links, html) }
+  return left.alignment || removesAnything(left) ? left : null
 }

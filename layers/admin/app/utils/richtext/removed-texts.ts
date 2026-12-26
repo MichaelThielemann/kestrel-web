@@ -5,7 +5,7 @@ import { fieldIs, type SerializedField } from '#kestrel-admin/types/kestrel'
 import { asFieldDef } from '../edit-form'
 import type { GapSchema } from '../gap-places'
 import { asBlocks } from '../revision-normalize'
-import { detectRichtextLoss, type RichtextLoss } from '../richtext-loss'
+import { detectRichtextLoss, stillLost, type RichtextLoss } from '../richtext-loss'
 import { buildRichtextExtensions } from '../richtext-extensions'
 import { resolveRichtextConfig } from '../richtext-options'
 import type { RowMemory } from '../row-memory'
@@ -84,8 +84,8 @@ export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[
     const lost = stored.has(key) ? stored.get(key) : detectRichtextLoss(editorOf(field), before)
     stored.set(key, lost ?? null)
     if (!lost || !removesAnything(lost)) return null
-    const removed = beyond(lost, detectRichtextLoss(editorOf(field), after) ?? NO_LOSS)
-    return removesAnything(removed) ? removed : null
+    const removed = stillLost(beyond(lost, detectRichtextLoss(editorOf(field), after) ?? NO_LOSS), after)
+    return removed && removesAnything(removed) ? removed : null
   }
 
   return ({ before, after, keys, blocksField, schema, rowMemory }) => {
