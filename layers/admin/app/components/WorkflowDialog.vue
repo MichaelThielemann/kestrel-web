@@ -55,7 +55,7 @@ const whenProblem = computed(() => {
 })
 const commentProblem = computed(() => (attempted.value && props.request?.comment === 'required' && comment.value.trim() === '' ? t('workflow.commentMissing') : null))
 
-const result = computed(() => (at.value === null || past.value ? '' : t('workflow.scheduleResult', { when: formatMoment(at.value) })))
+const result = computed(() => (at.value === null || past.value || incomplete.value ? '' : t('workflow.scheduleResult', { when: formatMoment(at.value) })))
 const existingWords = computed(() => (props.request?.existingAt === undefined ? '' : formatMoment(props.request.existingAt)))
 
 const title = computed(() => {
@@ -98,7 +98,7 @@ function confirm(): void {
 }
 
 
-const mayClose = useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !== null), { guard: true, updateDrops: leavesContent })
+const mayClose = useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !== null || incomplete.value), { guard: true, updateDrops: leavesContent })
 async function close(): Promise<void> {
   if (!props.busy && await mayClose()) emit('cancel')
 }

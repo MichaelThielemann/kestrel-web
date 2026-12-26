@@ -39,6 +39,7 @@ const snapshotChecking = ref(false)
 const restoreBusy = ref<string | null>(null)
 const restoreResult = ref<ReplicationRestoreResult | null>(null)
 const restoreAt = ref<string | null>(null)
+const restoreAtHeld = ref(false)
 const confirmPoint = ref<ReplicationPoint | null>(null)
 const confirmTime = ref<number | null>(null)
 const resultAlert = ref<{ $el: Element } | null>(null)
@@ -232,7 +233,7 @@ const pill = computed<{ variant: 'success' | 'warning' | 'danger', text: string 
 })
 function absoluteWithZone(ms: number | null): string { return ms === null ? '—' : formatDateTimeZone(ms) }
 
-useUnsavedInput(() => restoreAt.value !== null)
+useUnsavedInput(() => restoreAt.value !== null || restoreAtHeld.value)
 </script>
 
 <template>
@@ -303,14 +304,14 @@ useUnsavedInput(() => restoreAt.value !== null)
         <div class="replication__restore-time">
           <span id="replication-restore-at-label" class="replication__restore-time-label">{{ t('replication.restoreToTimeShort') }}</span>
           <KestrelUiControlRow class="replication__restore-row">
-            <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" labelledby="replication-restore-at-label" />
+            <KestrelUiDatePicker v-model="restoreAt" precision="datetime" :locale="lang" labelledby="replication-restore-at-label" @incomplete="restoreAtHeld = $event" />
             <KestrelUiButton
               class="replication__restore"
               type="button"
               variant="secondary"
               size="sm"
               icon="rotate-ccw"
-              :disabled="!restoreAt"
+              :disabled="!restoreAt || restoreAtHeld"
               :loading="restoreBusy === 'time'"
               @click="askRestoreToTime"
             >

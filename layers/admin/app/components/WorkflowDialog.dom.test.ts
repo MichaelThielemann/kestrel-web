@@ -128,6 +128,39 @@ describe('WorkflowDialog', () => {
     expect(document.body.textContent).toContain(en['workflow.scheduleEmpty'])
   })
 
+  it('does not schedule the date from before when the typed one does not exist, and says why', async () => {
+    const wrapper = await open({ kind: 'schedule', action: 'Publish', comment: 'none' })
+    const type = async (part: string, digits: string) => {
+      document.body.querySelector<HTMLElement>(`[data-reka-date-field-segment="${part}"]`)?.focus()
+      for (const key of digits) {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        await nextTick()
+      }
+    }
+    await type('month', '02292028')
+    const time = document.body.querySelector<HTMLInputElement>('.ui-datepicker__clock input')!
+    time.value = '09:30'
+    time.dispatchEvent(new Event('input'))
+    time.dispatchEvent(new Event('blur'))
+    await nextTick()
+    expect(document.body.querySelector('.workflow-dialog__result')).not.toBeNull()
+
+    await type('year', '2027')
+    await nextTick()
+    button(en['workflow.scheduleConfirm'])?.click()
+    await nextTick()
+    expect(wrapper.emitted('schedule')).toBeUndefined()
+    expect(document.body.querySelector('.workflow-dialog__result')).toBeNull()
+    expect(document.body.textContent).toContain('02/29/2027 does not exist. The month has 28 days.')
+    expect(document.body.querySelector('.ui-datepicker__field')?.getAttribute('aria-invalid')).toBe('true')
+    expect(document.body.querySelector('.ui-datepicker__clock input')?.getAttribute('aria-invalid')).toBeNull()
+
+    await type('day', '28')
+    button(en['workflow.scheduleConfirm'])?.click()
+    await nextTick()
+    expect(wrapper.emitted('schedule')).toEqual([[new Date(2027, 1, 28, 9, 30).getTime()]])
+  })
+
   it('warns that the unsaved changes are not part of what is scheduled', async () => {
     await open({ kind: 'schedule', action: 'Publish', comment: 'none' }, { dirty: true })
     expect(document.body.textContent).toContain(en['workflow.scheduleDirty'])

@@ -1442,7 +1442,12 @@ Kit inventory:
   end of a range); a read-only picker has no footer. A date with a time (and each end of a range of mode `datetime`) is
   two fields side by side: the date with its calendar button, and a `TimeInput` with a Now button that fills both in
   the zone. Picking a day in the calendar keeps the time, or puts 00:00 (range From) or 23:59 (range To) there; the
-  single picker moves the focus to an empty time field instead. A day without a time, or a time without a day, is not a
+  single picker moves the focus to an empty time field instead. The parts of the date stay as they were typed
+  (`utils/date-typing.ts`, `useTypedDate()`; `DateSegments.vue` draws them and takes the keys and a pasted date in place of
+  Reka UI, whose field moves an impossible day to the last one of the month). Parts that make no date (one is missing, the
+  year has fewer than four digits, the month has no such day) leave the date the value had, are reported with `incomplete`
+  and its second argument, the cause, and are named with cause and fix under the field that was left. A consumer of the
+  picker must not use its value while `incomplete` is `true`. A day without a time, or a time without a day, is not a
   value: the picker writes `null`, emits `incomplete` (a typed time that is no time of day counts too) and names the
   missing part in the error tone once the focus has left the pair or the `reveal` prop is set, with `invalid` on both
   fields; the field components (`field/Datetime.vue`, `field/DateRange.vue`) report it to the form through

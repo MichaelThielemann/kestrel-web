@@ -6,8 +6,10 @@ import UiNoteLine from './NoteLine.vue'
 import UiButton from './Button.vue'
 import UiTimeInput from './TimeInput.vue'
 import UiTextInput from './TextInput.vue'
+import UiDateSegments from './DateSegments.vue'
+import UiMessageLines from './MessageLines.vue'
 import {
-  DatePickerRoot, DatePickerField, DatePickerInput, DatePickerTrigger,
+  DatePickerRoot, DatePickerField, DatePickerTrigger,
   DatePickerContent,
   CalendarRoot, CalendarHeader, CalendarPrev, CalendarHeading, CalendarNext,
   CalendarGrid, CalendarGridHead, CalendarGridBody, CalendarGridRow,
@@ -17,10 +19,12 @@ import { getLocalTimeZone, now, parseDate, today, toCalendarDate, type DateValue
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
 import { timeTextOf } from '../../utils/time-text'
 import { heldClockText, type HeldClock } from '../../utils/date-range'
-import { segmentNames, segmentText } from '../../utils/date-segment'
+import { focusStays } from '../../utils/focus-stays'
+import type { DisplayText } from '../../utils/display-text'
 import { shownDate } from '../../utils/date-shown'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useTypedDate } from '#kestrel-admin/composables/useTypedDate'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const { t } = useT()
@@ -49,7 +53,7 @@ const props = withDefaults(
   { precision: 'datetime', disabled: false, readonly: false },
 )
 const model = defineModel<string | null>()
-const emit = defineEmits<{ incomplete: [incomplete: boolean] }>()
+const emit = defineEmits<{ incomplete: [incomplete: boolean, cause?: string] }>()
 
 const displayLocale = computed(() => props.locale ?? (typeof navigator !== 'undefined' ? navigator.language : 'en'))
 const zone = computed(() => props.timeZone ?? getLocalTimeZone())
@@ -118,40 +122,55 @@ function setNowInline() {
   inlineDate.value = toCalendarDate(current)
   inlineTime.value = timeTextOf(current.toString().slice(11))
   commit()
+  typed.show(value.value)
   void nextTick(() => inlineTimeInput.value?.showModel())
 }
 
+const typed = useTypedDate({
+  date: () => value.value,
+  take: (date) => { value.value = date },
+  locale: () => displayLocale.value,
+  reveal: () => props.reveal === true,
+  held: restored?.typed,
+})
+
 const inlineMissing = computed<'time' | 'date' | null>(() => {
-  if (!withTime.value) return null
+  if (!withTime.value || typed.problem.value) return null
   if (inlineDate.value && !inlineTime.value && !inlineTimeInvalid.value) return 'time'
   if (!inlineDate.value && inlineTime.value) return 'date'
   return null
 })
-const incomplete = computed(() => withTime.value && (inlineMissing.value !== null || inlineTimeInvalid.value))
-watch(incomplete, (value) => emit('incomplete', value), { immediate: true, flush: 'sync' })
-const inlineMissingId = useId()
+const incomplete = computed(() => typed.problem.value !== null || (withTime.value && (inlineMissing.value !== null || inlineTimeInvalid.value)))
+watch([incomplete, () => typed.problem.value?.message], ([held, cause]) => {
+  if (cause === undefined) emit('incomplete', held)
+  else emit('incomplete', held, cause)
+}, { immediate: true, flush: 'sync' })
+const saidId = useId()
 const inlineTimeId = useId()
 const inlineTimeName = computed(() => (props.ariaLabel ? `${props.ariaLabel}: ${t('datePicker.time')}` : t('datePicker.time')))
 const inlineTimeLabelledby = computed(() => (props.labelledby ? `${props.labelledby} ${inlineTimeId}` : undefined))
 const leftPair = ref(restored !== null)
 const missingShown = computed(() => inlineMissing.value !== null && (leftPair.value || props.reveal === true))
 const invalidShown = computed(() => props.invalid === true || missingShown.value)
+const said = computed<DisplayText | null>(() => {
+  if (!missingShown.value) return typed.said.value
+  return inlineMissing.value === 'time' ? props.timeMissingText ?? t('datePicker.timeMissing') : props.dateMissingText ?? t('datePicker.dateMissing')
+})
 watch(inlineMissing, (missing) => { if (missing === null) leftPair.value = false })
 
 function onFocusOut(event: FocusEvent) {
-  const next = event.relatedTarget
-  if (next instanceof Node && event.currentTarget instanceof Node && event.currentTarget.contains(next)) return
-  leftPair.value = true
+  if (!focusStays(event)) leftPair.value = true
 }
 
-const inlineDescribedby = computed(() => [props.describedby, missingShown.value ? inlineMissingId : undefined].filter(Boolean).join(' ') || undefined)
+const describedbyWith = (shown: boolean) => [props.describedby, shown ? saidId : undefined].filter(Boolean).join(' ') || undefined
 
 const open = ref(false)
 
 const pickedDay = computed<DateValue | undefined>({
-  get: () => value.value,
+  get: () => (typed.problem.value ? undefined : value.value),
   set: (day) => {
     value.value = day
+    typed.show(day)
     open.value = false
     if (withTime.value && day && !inlineTime.value) void nextTick(() => document.getElementById(inlineTimeId)?.focus())
   },
@@ -160,19 +179,22 @@ const pickedDay = computed<DateValue | undefined>({
 defineExpose({
   held(): { draft: HeldClock, text: string } | null {
     if (!incomplete.value) return null
-    const draft = { date: inlineDate.value?.toString() ?? null, time: inlineTime.value, rejected: inlineTimeInvalid.value ? rejected.value : null }
-    return { draft, text: heldClockText(draft) }
+    const draft = { date: inlineDate.value?.toString() ?? null, typed: typed.problem.value && typed.parts.value, time: inlineTime.value, rejected: inlineTimeInvalid.value ? rejected.value : null }
+    return { draft, text: heldClockText(draft, typed.text.value) }
   },
   reset() {
     rejected.value = null
     inlineTimeInvalid.value = false
     leftPair.value = false
     if (withTime.value) showCurrent(isoToDate(model.value, 'datetime'))
+    typed.reset()
   },
 })
 
 function pickToday() {
-  model.value = today(zone.value).toString()
+  const day = today(zone.value)
+  model.value = day.toString()
+  typed.show(day)
   open.value = false
 }
 
@@ -180,6 +202,7 @@ function clear() {
   inlineDate.value = undefined
   inlineTime.value = null
   model.value = null
+  typed.show(undefined)
   open.value = false
 }
 </script>
@@ -188,8 +211,8 @@ function clear() {
   <UiTextInput v-if="viewOnly" :model-value="shownDate(model, precision, displayLocale)" readonly :aria-label="ariaLabel" :aria-labelledby="labelledby" :aria-describedby="describedby" />
   <DatePickerRoot
     v-else
-    v-model="value"
     v-model:open="open"
+    :model-value="value"
     granularity="day"
     :disabled="disabled"
     :readonly="readonly"
@@ -197,28 +220,19 @@ function clear() {
   >
     <div ref="column" class="ui-datepicker" :class="{ 'ui-datepicker--pair': withTime }" @focusout="onFocusOut" @focusin="leftPair = false">
       <DatePickerField
-        v-slot="{ segments }"
         class="ui-datepicker__field"
         role="group"
         :aria-label="ariaLabel"
         :aria-labelledby="labelledby"
-        :aria-describedby="withTime ? inlineDescribedby : describedby"
-        :aria-invalid="invalidShown || undefined"
+        :aria-describedby="describedbyWith(said !== null)"
+        :aria-invalid="invalidShown || said !== null || undefined"
         :data-warning="warning || undefined"
         :aria-required="required || undefined"
+        @focusin="typed.onFocusin"
+        @focusout="typed.onFocusout"
       >
-        <span class="ui-datepicker__segments">
-          <span v-if="readonly && !value" class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span>
-          <template v-else>
-            <DatePickerInput
-              v-for="item in segments"
-              :key="item.part"
-              :part="item.part"
-              v-bind="segmentNames(item.part, item.value, t)"
-              class="ui-datepicker__segment"
-            >{{ segmentText(item.part, item.value) }}</DatePickerInput>
-          </template>
-        </span>
+        <span v-if="readonly && !value" class="ui-datepicker__segments"><span class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span></span>
+        <UiDateSegments v-else :parts="typed.parts.value" :locale="displayLocale" :time-zone="zone" :locked="disabled || readonly" @type="typed.type" />
         <DatePickerTrigger v-if="!(readonly && !value)" class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
       </DatePickerField>
       <template v-if="withTime">
@@ -232,8 +246,8 @@ function clear() {
             :class="{ 'is-warning': warning }"
             :aria-label="inlineTimeName"
             :aria-labelledby="inlineTimeLabelledby"
-            :aria-describedby="inlineDescribedby"
-            :aria-invalid="invalidShown ? 'true' : undefined"
+            :aria-describedby="describedbyWith(missingShown)"
+            :aria-invalid="invalidShown && !typed.problem.value ? 'true' : undefined"
             :aria-required="required || undefined"
             :rejected="rejected"
             @update:model-value="setInlineTime"
@@ -242,8 +256,8 @@ function clear() {
           />
         </div>
         <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNowInline">{{ t('datePicker.now') }}</UiButton>
-        <UiNoteLine v-if="missingShown" :id="inlineMissingId" tone="error" size="sm" toned class="ui-datepicker__missing">{{ inlineMissing === 'time' ? (timeMissingText ?? t('datePicker.timeMissing')) : (dateMissingText ?? t('datePicker.dateMissing')) }}</UiNoteLine>
       </template>
+      <UiNoteLine v-if="said !== null" :id="saidId" tone="error" size="sm" toned class="ui-datepicker__missing" role="alert"><UiMessageLines :text="said" /></UiNoteLine>
     </div>
 
     <DatePickerContent

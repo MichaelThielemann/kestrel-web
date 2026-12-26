@@ -38,6 +38,7 @@
         min-inline-size: 0;
       }
     }
+    &:not(.ui-datepicker--pair) > .ui-datepicker__missing { margin-block: var(--k-space-4) 0; margin-inline-end: 0; }
     &__clock {
       flex: 1 1 6.5rem;
       min-inline-size: 6.5rem;

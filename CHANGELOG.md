@@ -713,6 +713,10 @@
   and `step` are no longer set on the input (`aria-valuemin`, `aria-valuemax`), and the mouse wheel no longer changes the
   value.
   Upgrade rule: none; add the `reading` handler to own fields by hand.
+- `KestrelUiDatePicker` and `KestrelUiDateRangePicker` keep the bound date while the typed parts make none, and emit
+  `incomplete` for it with `precision="date"` too, with the cause as second argument. Before, they wrote another day or
+  no date. Fix: do not use the value while `incomplete` is `true`, as `field/Datetime.vue` does. Upgrade rule: none; add
+  the handler to own fields by hand.
 - `KestrelUiTimeInput` is a text field with a list of times instead of the browser's time control. A typed time
   (`9`, `930`, `9:30`, `09.30`) is taken as `HH:MM` when the field loses focus or on Enter, only after an edit and
   never while the field is read-only or disabled. A text that is no time of day is marked invalid with a message under
@@ -3448,6 +3452,14 @@
   `numberInput.unreadable`, `numberInput.tooLarge`, `numberInput.tooPrecise` (each with `.fix`), `numberInput.readAs`,
   `numberInput.rounded`, `numberInput.limited`, `numberInput.limitedRange`, `validation.jsonRounded` and
   `validation.jsonRounded.fix`.
+- Date fields of the admin keep the day as typed: `29.02.2028` is stored as 29 February, no longer as the 28th, in whatever
+  order the parts are typed, and in an English admin a day typed after the month no longer loses its first digit. A date
+  that does not exist (`29.02.2027`, `31.04.2027`) or lacks a part stays on screen with cause and fix, and the entry
+  cannot be saved, instead of being stored as another day or as none. The year takes four digits; `28` is no longer the
+  year 28. A copied date can be pasted, and a point, slash or hyphen moves on to the next part. The same goes for dates
+  with a time, both ends of a period, planned publishing and the restore of a point in time. A link to a refused date in
+  the notice of a refused save puts the focus on its first part. New admin strings `datePicker.noSuchDay`,
+  `datePicker.partial` (each with `.fix`) and `datePicker.placeholder_day`, `_month`, `_year`.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line

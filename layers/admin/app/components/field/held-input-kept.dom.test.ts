@@ -81,6 +81,42 @@ describe('input a field holds, after it left the screen', () => {
   })
 })
 
+describe('a typed date that makes none, after it left the screen', () => {
+  const segment = (part: string, at: number) => document.body.querySelectorAll<HTMLElement>(`[data-reka-date-field-segment="${part}"]`)[at]
+  async function typeDate(at: number, day: string, month: string, year: string) {
+    for (const [part, digits] of Object.entries({ day, month, year })) {
+      segment(part, at)?.focus()
+      for (const key of digits === '' ? ['Backspace', 'Backspace', 'Backspace', 'Backspace'] : digits) {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+        await nextTick()
+      }
+    }
+  }
+
+  it.each([
+    ['a date', FieldDatetime, 'datetime', { precision: 'date' }, 0],
+    ['a date with a time', FieldDatetime, 'datetime', {}, 0],
+    ['the end of a period', FieldDateRange, 'dateRange', { mode: 'date' }, 1],
+    ['the end of a period with times', FieldDateRange, 'dateRange', {}, 1],
+  ])('is back, still counts, says why and is named: %s', async (_case, component, fieldType, options, at) => {
+    const { wrapper, kept, toggle, heldNow } = await mountToggled(component, fieldType, options)
+    await typeDate(at, '29', '02', '2027')
+    expect(heldNow()).toBe(1)
+
+    await toggle()
+    expect(heldNow()).toBe(1)
+    expectKept(kept, '02/29/2027')
+
+    await toggle()
+    expect(segment('day', at)?.textContent).toBe('29')
+    expect(wrapper.text()).toContain('02/29/2027 does not exist. The month has 28 days.')
+    expect(heldNow()).toBe(1)
+
+    await typeDate(at, '', '', '')
+    expect(heldNow()).toBe(0)
+  })
+})
+
 describe('a JSON field and a number it cannot store exactly', () => {
   it('keeps the text, says why, and does not take over the rounded value', async () => {
     const { wrapper, heldNow } = await mountToggled(FieldJson, 'json')

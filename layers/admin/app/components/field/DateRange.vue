@@ -10,6 +10,7 @@ import { useDateZone } from '#kestrel-admin/composables/useDateZone'
 import { dateRangeDuration, dateRangeMode, dateRangeProblem, dateRangeToText, isDateRange, textToDateRange, type DateRangeText } from '../../utils/kestrel/date-range-value'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
+import { typedDateProblem } from '#kestrel-admin/composables/useTypedDate'
 import type { HeldClock } from '../../utils/date-range'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
@@ -41,9 +42,11 @@ const notice = computed(() => {
 })
 const typedInvalid = reactive({ from: false, to: false })
 const incomplete = ref(false)
+const cause = ref<string>()
 const picker = useTemplateRef<{ held: () => { draft: Record<'from' | 'to', HeldClock>, text: string } | null, reset: () => void }>('picker')
 const kept = ref<Record<'from' | 'to', HeldClock> | null>(null)
-const holdInput = useHeldInput<Record<'from' | 'to', HeldClock>>(() => props.fieldKey, () => props.name, () => t(mode.value === 'time' ? 'timeInput.invalid' : 'dateRange.incomplete'), {
+const holdInput = useHeldInput<Record<'from' | 'to', HeldClock>>(() => props.fieldKey, () => props.name, () => cause.value ?? t(mode.value === 'time' ? 'timeInput.invalid' : 'dateRange.incomplete'), {
+  listed: true,
   value: () => model.value,
   read: () => picker.value?.held() ?? null,
   restore: (draft) => {
@@ -51,6 +54,8 @@ const holdInput = useHeldInput<Record<'from' | 'to', HeldClock>>(() => props.fie
     typedInvalid.from = draft.from.rejected !== null
     typedInvalid.to = draft.to.rejected !== null
     incomplete.value = mode.value !== 'time'
+    const typed = draft.from.typed ?? draft.to.typed
+    cause.value = typed ? typedDateProblem(typed, lang.value, t)?.message : undefined
   },
   reset: () => {
     picker.value?.reset()
@@ -61,11 +66,12 @@ const holdInput = useHeldInput<Record<'from' | 'to', HeldClock>>(() => props.fie
   },
 })
 const reportHeld = () => holdInput(incomplete.value || typedInvalid.from || typedInvalid.to)
-function onIncomplete(value: boolean) {
+function onIncomplete(value: boolean, why?: string) {
   incomplete.value = value
+  cause.value = why
   reportHeld()
 }
-const duration = computed(() => (zoneBlocks.value || typedInvalid.from || typedInvalid.to ? null : dateRangeDuration(model.value, lang.value, mode.value)))
+const duration = computed(() => (zoneBlocks.value || incomplete.value || typedInvalid.from || typedInvalid.to ? null : dateRangeDuration(model.value, lang.value, mode.value)))
 
 const text = computed<DateRangeText>({
   get: () => (zoneBlocks.value && !showsUtc.value ? { from: null, to: null } : dateRangeToText(model.value, mode.value, shownZone.value)),

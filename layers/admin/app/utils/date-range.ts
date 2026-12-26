@@ -1,4 +1,5 @@
 import { toCalendarDate, type CalendarDate, type DateValue } from '@internationalized/date'
+import type { TypedDate } from './date-typing'
 import { isoToDate, type IsoPrecision } from './iso-date'
 
 /** One end of a date range. */
@@ -48,12 +49,13 @@ export function defaultTime(end: RangeEnd): string {
   return end === 'from' ? '00:00' : '23:59'
 }
 
-/** A date and a time as a picker holds them while they make no value; `rejected` is a typed text that is no time. */
+/** A date and a time as a picker holds them while they make no value; `typed` are the parts of a date that make none, `rejected` is a typed text that is no time. */
 export interface HeldClock {
   date: string | null
+  typed?: TypedDate | null
   time: string | null
   rejected: string | null
 }
 
-/** What a held date and time read as, to be shown to the person who typed them. */
-export const heldClockText = ({ date, time, rejected }: HeldClock): string => [date, rejected ?? time].filter(Boolean).join(' ')
+/** What a held date and time read as, to be shown to the person who typed them; `typed` is the text of parts that make no date. */
+export const heldClockText = ({ date, time, rejected }: HeldClock, typed: string | null = null): string => [typed ?? date, rejected ?? time].filter(Boolean).join(' ')

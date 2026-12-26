@@ -358,6 +358,19 @@ const { error, note, rejected, onReading } = useNumberField({
 </template>
 ```
 
+### The date field
+
+Day, month and year are typed in any order and stay as typed; the order on screen follows the admin language. A digit that
+completes a part moves on to the next one, as do a point, a slash and a hyphen. The arrow keys count up and down, the day
+within its month. A date is pasted into any part, written as `2028-02-29` or in the order of the language (`29.02.2028`,
+`02/29/2028`); any other text changes nothing. A date needs day, month and a year of four digits. While one is missing, or
+the month has no such day (29 February 2027, 31 April), the entry keeps the date from before the edit, the field names
+cause and fix once it is left, and the entry cannot be saved until the date is corrected, emptied or discarded. This goes
+for dates with a time and for both ends of a period too.
+
+A field of a site's own around `KestrelUiDatePicker` or `KestrelUiDateRangePicker` listens to `incomplete` and does not use
+the value while it is `true`; `field/Datetime.vue` shows how the form holds the save.
+
 ### The date range field
 
 `dateRange` (from `dateRangeField`, or a collection field `{ type: "dateRange" }`) shows two fields, From and To. In the

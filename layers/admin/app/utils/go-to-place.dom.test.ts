@@ -57,6 +57,18 @@ describe('going to a place a notice names', () => {
     expect(document.activeElement).toBe(fifth().findAll('input')[1]!.element)
   })
 
+  it('focuses the first control of a refused group, which takes no focus itself', async () => {
+    const wrapper = await mountForm()
+    const fifth = () => wrapper.findAll('.ui-repeater__row')[4]!
+    const field = fifth().findAll('input')[1]!.element
+    field.parentElement!.setAttribute('aria-invalid', 'true')
+
+    await goToPlace(wrapper.get('form').element, '/rules/4/to', { blocksField: '', values: {}, showBlock: () => {} })
+    await flushPromises()
+
+    expect(document.activeElement).toBe(field)
+  })
+
   it('goes to a refused list itself and to a refused field inside it, each by its own place', async () => {
     const steps: FieldDef = { type: 'repeater', options: { fields: { title: { type: 'text' } } } }
     const links: FieldDef = { type: 'repeater', options: { fields: { steps } } }

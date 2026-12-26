@@ -38,6 +38,9 @@ export const DateOnly: Story = {
     template: '<div style="max-width: 20rem"><DatePicker v-bind="args" v-model="value" /></div>',
   }),
 };
+export const NoSuchDay: Story = {
+  args: { precision: "date", locale: "de", held: { date: null, typed: { day: "29", month: "02", year: "2027" }, time: null, rejected: null } },
+};
 export const Open: Story = {
   play: ({ canvasElement }) => {
     canvasElement.querySelector<HTMLElement>(".ui-datepicker__trigger")?.click();

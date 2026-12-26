@@ -9,6 +9,7 @@ import { useDateZone } from '#kestrel-admin/composables/useDateZone'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
+import { typedDateProblem } from '#kestrel-admin/composables/useTypedDate'
 import type { HeldClock } from '../../utils/date-range'
 
 const { t, lang } = useT()
@@ -37,14 +38,17 @@ function clearStored() {
 }
 const typedInvalid = ref(false)
 const incomplete = ref(false)
+const cause = ref<string>()
 const picker = useTemplateRef<{ held: () => { draft: HeldClock, text: string } | null, reset: () => void }>('picker')
 const kept = ref<HeldClock | null>(null)
-const holdInput = useHeldInput<HeldClock>(() => props.fieldKey, () => props.name, () => t('datePicker.incomplete'), {
+const holdInput = useHeldInput<HeldClock>(() => props.fieldKey, () => props.name, () => cause.value ?? t('datePicker.incomplete'), {
+  listed: true,
   value: () => model.value,
   read: () => picker.value?.held() ?? null,
   restore: (draft) => {
     kept.value = draft
     incomplete.value = true
+    cause.value = draft.typed ? typedDateProblem(draft.typed, lang.value, t)?.message : undefined
   },
   reset: () => {
     picker.value?.reset()
@@ -52,8 +56,9 @@ const holdInput = useHeldInput<HeldClock>(() => props.fieldKey, () => props.name
     incomplete.value = false
   },
 })
-function onIncomplete(value: boolean) {
+function onIncomplete(value: boolean, why?: string) {
   incomplete.value = value
+  cause.value = why
   holdInput(value)
 }
 

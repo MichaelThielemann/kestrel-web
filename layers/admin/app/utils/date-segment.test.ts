@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { segmentText } from './date-segment'
+import { dateSegments, segmentAttributes, segmentText } from './date-segment'
+
+const t = (key: string) => key
+const text = (parts: Parameters<typeof dateSegments>[0], locale: string) => dateSegments(parts, locale, t).map((segment) => segment.text).join('')
 
 describe('segmentText', () => {
   it('shows day and month with two digits', () => {
@@ -8,10 +11,37 @@ describe('segmentText', () => {
     expect(segmentText('day', '24')).toBe('24')
   })
 
-  it('leaves the other parts and placeholders as they are', () => {
+  it('leaves a leading zero and the year as they were typed', () => {
+    expect(segmentText('day', '0')).toBe('0')
+    expect(segmentText('month', '05')).toBe('05')
+    expect(segmentText('year', '2')).toBe('2')
     expect(segmentText('year', '2026')).toBe('2026')
-    expect(segmentText('hour', '9')).toBe('9')
-    expect(segmentText('literal', '.')).toBe('.')
-    expect(segmentText('day', 'tt')).toBe('tt')
+  })
+})
+
+describe('dateSegments', () => {
+  it.each([['de', '31.04.2027'], ['en', '04/31/2027'], ['en-GB', '31/04/2027']])('shows a day the month does not have in the order of %s', (locale, shown) => {
+    expect(text({ day: '31', month: '4', year: '2027' }, locale)).toBe(shown)
+  })
+
+  it('shows an empty part with its placeholder', () => {
+    expect(dateSegments({ day: '29', month: '', year: '' }, 'de', t).filter(({ part }) => part !== 'literal')).toEqual([
+      { part: 'day', text: '29', empty: false },
+      { part: 'month', text: 'datePicker.placeholder_month', empty: true },
+      { part: 'year', text: 'datePicker.placeholder_year', empty: true },
+    ])
+  })
+})
+
+describe('segmentAttributes', () => {
+  const parts = { day: '31', month: '02', year: '' }
+
+  it('tell a screen reader what was typed, a month with its name', () => {
+    expect(segmentAttributes('day', parts, 'de', t)).toMatchObject({ 'aria-valuenow': 31, 'aria-valuetext': '31' })
+    expect(segmentAttributes('month', parts, 'de', t)).toMatchObject({ 'aria-valuenow': 2, 'aria-valuetext': '2 - Februar' })
+  })
+
+  it('name an empty part as empty', () => {
+    expect(segmentAttributes('year', parts, 'de', t)).toMatchObject({ 'aria-label': 'datePicker.segment_year', 'aria-valuenow': undefined, 'aria-valuetext': 'datePicker.empty', 'data-placeholder': '' })
   })
 })
