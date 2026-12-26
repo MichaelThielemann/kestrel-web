@@ -27,7 +27,7 @@ const refusalKeys = (code: string) => [
   ...(FIXED_REFUSALS.has(code) ? [`transfer.refused.${code}.fix`] : []),
   ...(code === 'forbidden' ? ['transfer.refused.forbidden.fix.area'] : []),
 ]
-const FIXED_REFUSALS = new Set(['limit', 'forbidden', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference'])
+const FIXED_REFUSALS = new Set(['limit', 'forbidden', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference', 'kept-changing', 'media-file-missing'])
 const CORRECTED_KEYS: Readonly<Record<string, string[]>> = { corrected: ['corrections.importLead'], 'corrected-more': ['corrections.counts', ...CORRECTION_CHANGES.map((change) => `corrections.count.${change}`)] }
 const ENTRY_FAILURES: Readonly<Record<string, string[]>> = { 'invalid-entry': ['transfer.failure.VALIDATION', 'transfer.failure.VALIDATION.fields'] }
 const ENTRY_ALIASES: Record<string, string> = { differs: 'changed', unknown: 'unknownCheck' }
@@ -87,7 +87,7 @@ const wordings: Record<string, Wording> = {
     belongs: () => false,
   },
   TRANSFER_ENTRY_REASONS: {
-    keysOf: (code) => CORRECTED_KEYS[code] ?? ENTRY_FAILURES[code] ?? [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`, ...(code === 'no-outcome' ? ['transfer.reason.no-outcome.check', 'transfer.reason.no-outcome.fix'] : []), ...(code === 'links-no-outcome' ? ['transfer.reason.links-no-outcome.fix'] : [])],
+    keysOf: (code) => CORRECTED_KEYS[code] ?? ENTRY_FAILURES[code] ?? [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`, ...(code === 'no-outcome' ? ['transfer.reason.no-outcome.check', 'transfer.reason.no-outcome.fix'] : []), ...(code === 'links-no-outcome' ? ['transfer.reason.links-no-outcome.fix'] : []), ...(code === 'media-file-missing' ? ['transfer.reason.media-file-missing.fix'] : [])],
     belongs: (key) => key.startsWith('transfer.reason.') && key !== 'transfer.reason.other' && key !== 'transfer.reason.replacing' && key !== 'transfer.reason.matches',
   },
   TRANSFER_LIMITS: {

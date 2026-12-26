@@ -3,7 +3,7 @@ import { en } from '../i18n/en'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, countsUnder, plannedOut, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferServerText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
+import { listsRefusedEntries, isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, countsUnder, plannedOut, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferServerText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
 import { boundaryCast } from '#kestrel/cast'
 import type { TransferReportItem } from '../types/api'
 
@@ -282,5 +282,43 @@ describe('transferEntryReason for a run that ended without a result', () => {
 
   it('says that the entry may be written when an import was lost, also after an earlier try', () => {
     expect(transferEntryReason(lost('no-outcome'), t, 'Pages')).toBe('transfer.reason.no-outcome')
+  })
+})
+
+describe('an export that stops', () => {
+  const de = catalogTranslate('de')
+  const lost = { code: 'VALIDATION', reason: 'media-file-missing', message: 'file: logo.png is missing in the store', fields: [{ field: 'file', message: 'logo.png is missing in the store', reason: 'media-file-missing' }] }
+  const entry = (failure: TransferReportItem['failure']) => item({ area: 'media', collection: null, check: null, outcome: 'failed', passes: [], failure })
+
+  it('because entries kept changing says in which area, that nothing was written and when to start again', () => {
+    expect(transferFailureText({ reason: 'kept-changing', member: 'content/pages.jsonl' }, de, () => 'Seiten', 'export')).toEqual({
+      message: 'Der Export wurde abgebrochen, weil sich die Einträge in „Seiten“ während des Lesens immer wieder geändert haben. Es wurde keine Datei erstellt.',
+      fix: 'Den Export erneut starten, wenn weniger gespeichert und gelöscht wird.',
+    })
+    expect(isExpectedRefusal({ reason: 'kept-changing' })).toBe(true)
+  })
+
+  it('because media files are missing says what to do and lists the items', () => {
+    expect(transferFailureText({ reason: 'media-file-missing', member: 'media.jsonl' }, de, () => 'Medien', 'export')).toEqual({
+      message: 'Der Export wurde abgebrochen, weil im Bereich „Medien“ Dateien im Dateispeicher fehlen. Es wurde keine Datei erstellt.',
+      fix: 'Bei jedem aufgeführten Eintrag die Datei ersetzen oder den Eintrag löschen und den Export erneut starten.',
+    })
+    expect(listsRefusedEntries('media-file-missing')).toBe(true)
+    expect(isExpectedRefusal({ reason: 'media-file-missing' })).toBe(true)
+  })
+
+  it('words the line of a media item whose file is missing, without the server text', () => {
+    expect(transferEntryReason(entry(lost), de, 'Medien')).toEqual({
+      message: 'Die Datei dieses Eintrags fehlt im Dateispeicher.',
+      fix: 'Die Datei ersetzen oder den Eintrag löschen und den Export erneut starten.',
+    })
+  })
+
+  it('words a missing file beside another problem of the same item', () => {
+    const both = { ...lost, reason: 'invalid-entry', fields: [...lost.fields, { field: 'alt', message: 'must be string' }] }
+    const said = JSON.stringify(transferEntryReason(entry(both), de, 'Medien'))
+    expect(said).toContain('Die Datei dieses Eintrags fehlt im Dateispeicher.')
+    expect(said).not.toContain('is missing in the store')
+    expect(transferServerText(entry(both))).not.toContain('is missing in the store')
   })
 })

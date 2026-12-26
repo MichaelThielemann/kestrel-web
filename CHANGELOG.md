@@ -3711,6 +3711,8 @@
 - `<KestrelRichtext>`, `useLinkHref()` and `KestrelBlockRenderer` show nothing for a stored value that is no text, such as a list in
   place of a rich text, of a link address or of the type of a block. Before, the first two failed, so the block was left out with an
   error, and a type in a list of its own was taken for the type.
+- An export that stops because entries kept changing while it read them, or because media files are missing from the
+  file storage, says so with what to do; the media items concerned are listed below the message.
 - A page that got a new address no longer becomes unreachable on a static host while its render there waits or fails.
   In 3.0.0 and 3.0.1 `redirects.json` redirected the old address as soon as the page was saved, to one without a page,
   although the previous version still lay at the old one.

@@ -56,7 +56,7 @@ export function summaryTotal(summary: Record<string, Record<string, number>> | n
 
 const KNOWN_REASONS = new Set([
   'missing-target', 'required-cycle', 'path-duplicate', 'conflict', 'changed', 'broken-reference', 'hidden-blocks', 'undeclared-content', 'no-route', 'not-checked', 'stopped',
-  'own-account', 'not-a-reference', 'parent-not-imported', 'attempts', 'check-failed', 'no-outcome', 'links-no-outcome', 'relink-not-run', 'exists-possibly-written-by-this-job', 'written-before-lost-outcome', 'invalid',
+  'own-account', 'not-a-reference', 'media-file-missing', 'parent-not-imported', 'attempts', 'check-failed', 'no-outcome', 'links-no-outcome', 'relink-not-run', 'exists-possibly-written-by-this-job', 'written-before-lost-outcome', 'invalid',
   'username', 'unique', 'exists', 'location', 'path', 'same-file', 'references-not-rewritten',
   'changed-since-check', 'version-not-noted', 'target-not-imported', 'incomplete', 'state-not-kept', 'text-kept', 'framing-kept',
 ])
@@ -187,13 +187,17 @@ function fieldLabel(field: string, labelOf: (field: string) => string | undefine
   return locale === undefined ? label : `${label} (${locale.toUpperCase()})`
 }
 
+const isLostFile = ({ reason }: ApiFieldError) => reason === 'media-file-missing'
+
 function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) => string | undefined): string[] {
-  return fieldEntries(fields).map(({ field, message }) => `${fieldLabel(field, labelOf)}: ${validationParts(t, humanizeSchemaMessage(t, undefined, message)).cause}`)
+  return fieldEntries(fields).map((entry) => (isLostFile(entry)
+    ? t('transfer.reason.media-file-missing')
+    : `${fieldLabel(entry.field, labelOf)}: ${validationParts(t, humanizeSchemaMessage(t, undefined, entry.message)).cause}`))
 }
 
 /** The field messages of an entry's failure the admin has no words for, as the server wrote them; empty without one. */
 export function transferServerText(item: TransferReportItem): string {
-  return unwordedEntries(fieldEntries(item.failure?.fields).filter(({ reason }) => !isLanguageRefusal(reason)), [], '').join('; ')
+  return unwordedEntries(fieldEntries(item.failure?.fields).filter((entry) => !isLanguageRefusal(entry.reason) && !isLostFile(entry)), [], '').join('; ')
 }
 
 /** The reason the check's plan gives for an entry that an import with this choice leaves out, where the entry names none of its own; its empty fields have a line of their own. */
@@ -227,6 +231,7 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   if (item.failure !== null && (item.outcome === 'failed' || item.reason === 'check-failed' || item.reason === null)) {
     const code = FAILURE_CODES.has(item.failure.code) ? item.failure.code : 'OTHER'
     const { reason, fields: refused } = item.failure
+    if (reason === 'media-file-missing') return { message: t('transfer.reason.media-file-missing'), fix: t('transfer.reason.media-file-missing.fix') }
     if (reason === 'not-a-reference') return { message: t('transfer.reason.not-a-reference'), lines: fieldEntries(refused).map(({ field }) => fieldLabel(field, labelOf)) }
     const language = code === 'VALIDATION' ? languageRefusal(t, { fields: fieldEntries(refused), ...(reason === undefined ? {} : { reason }) }) : undefined
     if (language !== undefined) return { message: withDetail(t, t('transfer.failure.VALIDATION'), language.message), fix: language.fix }
@@ -255,13 +260,13 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   return t(unknown)
 }
 
-const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'model', 'plan', 'not-a-reference', 'file-missing'])
+const EXPECTED_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'model', 'plan', 'not-a-reference', 'file-missing', 'kept-changing', 'media-file-missing'])
 
 /** Whether a job stopped for a reason the editor can act on (what the file holds, its size, the account's rights), rather than because the server could not go on. */
 export const isExpectedRefusal = (refusal: Pick<TransferRefusal, 'reason'>): boolean => EXPECTED_REFUSALS.has(refusal.reason)
 
-const JOB_REFUSALS: readonly string[] = ['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference']
-const EXPORT_ONLY_REFUSALS = new Set(['forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan', 'not-a-reference'])
+const JOB_REFUSALS: readonly string[] = ['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference', 'kept-changing', 'media-file-missing']
+const EXPORT_ONLY_REFUSALS = new Set(['forbidden', 'unauthenticated', 'read', 'expired', 'model', 'route', 'plan', 'not-a-reference', 'kept-changing', 'media-file-missing'])
 
 /** Why a file was refused or an export stopped, as a sentence that names the area, never the member or the server text; a reason only an export gives reads as unknown on an import. */
 export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export'): string {
@@ -273,7 +278,7 @@ export function transferRefusalText(refusal: Pick<TransferRefusal, 'reason' | 'm
 /** What to do about a stopped export, where its reason says so. */
 export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'member'>, t: Translate, areaOf: (area: string) => string): string | undefined {
   if (seesServerDetail() && ['route', 'attempts'].includes(refusal.reason)) return t(`transfer.refused.${refusal.reason}.adminFix`)
-  if (['limit', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference'].includes(refusal.reason)) return t(`transfer.refused.${refusal.reason}.fix`)
+  if (['limit', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference', 'kept-changing', 'media-file-missing'].includes(refusal.reason)) return t(`transfer.refused.${refusal.reason}.fix`)
   if (refusal.reason !== 'forbidden') return undefined
   const area = refusal.member === undefined ? '' : areaOf(memberArea(refusal.member))
   return t(area === '' ? 'transfer.refused.forbidden.fix' : 'transfer.refused.forbidden.fix.area', { area })
@@ -297,7 +302,7 @@ function limitText(t: Translate, refusal: LimitedEntry, areaOf: (area: string) =
 }
 
 /** Whether the report of an export that ended for `reason` lists the entries it was refused for. */
-export const listsRefusedEntries = (reason: string | undefined): boolean => reason === 'invalid-entry' || reason === 'not-a-reference'
+export const listsRefusedEntries = (reason: string | undefined): boolean => reason === 'invalid-entry' || reason === 'not-a-reference' || reason === 'media-file-missing'
 
 /** Why a job ended and what to do, with the limit, the cause of a failed read and the last progress where the server names them. */
 export function transferFailureText(
