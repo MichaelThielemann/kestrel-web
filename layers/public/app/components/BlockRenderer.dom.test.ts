@@ -69,6 +69,13 @@ describe('BlockRenderer', () => {
     expect(wrapper.findAll('.block-marker__select').map((button) => button.attributes('aria-label'))).toEqual(['Rahmen, Position 1', 'Text, Position 1, in Rahmen, Position 1'])
   })
 
+  it('marks a name the editor sent with its language, and not one made from the type', async () => {
+    const mark = ref({ label: '', names: { lang: 'de', byType: {}, markers: { a: 'Text, Position 1' } } })
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!, { id: 'z', type: 'plain', props: {} }], editable: true }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+
+    expect(wrapper.findAll('.block-marker__select').map((button) => button.attributes('lang'))).toEqual(['de', undefined])
+  })
+
   it('names a block the editor sent no name for by its type', async () => {
     const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!], editable: true } })
 

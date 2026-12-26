@@ -50,9 +50,15 @@ describe('the name of the button that selects a block in the preview', () => {
     const nodes: BlockNode[] = [{ id: 'h', type: 'hero', props: {}, slots: { default: [{ id: 'c', type: 'columns', props: {}, slots: { left: [gallery('l')], right: [gallery('r')] } }] } }]
     expect((await namesOf(nodes, 'en')).markers).toMatchObject({
       c: 'Columns, position 1, in Hero, position 1',
-      l: 'Gallery, position 1, in Columns, position 1, in Hero, position 1, Left column',
-      r: 'Gallery, position 1, in Columns, position 1, in Hero, position 1, Right column',
+      l: 'Gallery, position 1, in Columns, position 1, Left column, in Hero, position 1',
+      r: 'Gallery, position 1, in Columns, position 1, Right column, in Hero, position 1',
     })
+  })
+
+  it('puts each slot behind the block it belongs to', async () => {
+    const columns = (id: string, slots: Record<string, BlockNode[]>): BlockNode => ({ id, type: 'columns', props: {}, slots })
+    const nodes = [columns('o', { right: [columns('i', { left: [{ id: 'g', type: 'gallery', props: {} }] })] })]
+    expect((await namesOf(nodes, 'en')).markers?.g).toBe('Gallery, position 1, in Columns, position 1, Left column, in Columns, position 1, Right column')
   })
 
   it('says that a block is hidden, itself or with a block around it', async () => {

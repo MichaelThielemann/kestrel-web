@@ -1,5 +1,6 @@
 import type { FrameLocator, Page } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
+import { violations } from "../../support/axe.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { readProbes } from "../../support/pixels.ts";
@@ -59,6 +60,22 @@ test("puts the name tab inside a tall block, on top of a low one and below a low
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
 });
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`has no WCAG 2.2 AA violation with text and a hidden block in the preview, ${scheme}`, async ({ page, adminApi }) => {
+    const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: `pruefung-${scheme}`, title: "Prüfung", status: "draft", body: BODY }));
+    try {
+      await page.emulateMedia({ colorScheme: scheme });
+      const frame = await openPreview(page, id);
+      expect(await violations(page)).toEqual([]);
+      await select(page, "off");
+      await expect(frame.locator(".block-marker__name")).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    } finally {
+      await adminApi.raw("DELETE", `/pages/${id}`);
+    }
+  });
+}
 
 test("moves nothing when a hidden block is selected", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "ausgeblendet", title: "Ausgeblendet", status: "draft", body: BODY }));

@@ -33,9 +33,10 @@ if (import.meta.server) reportUnknownBlocks(useNuxtApp(), shown.value, blockComp
 
 const previewNames = inject(BLOCK_ERROR_MARK, null)
 const namesOf = computed(() => previewNames?.value.names)
-const buttonName = (node: BlockNode): string => {
+const buttonAttrs = (node: BlockNode) => {
   const markers = namesOf.value?.markers
-  return (node.id !== undefined && markers !== undefined && Object.hasOwn(markers, node.id) ? markers[node.id] : undefined) ?? humanizeName(node.type)
+  const sent = node.id !== undefined && markers !== undefined && Object.hasOwn(markers, node.id) ? markers[node.id] : undefined
+  return blockSelectAttrs(isSelected(node), sent ?? humanizeName(node.type), sent === undefined ? undefined : namesOf.value?.lang)
 }
 const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const slotsOf = (node: BlockNode): Record<string, BlockNode[]> => node.slots ?? {}
@@ -65,7 +66,7 @@ const onClick = (event: MouseEvent, node: BlockNode): void => {
     :data-type="node.type"
     @click="onClick($event, node)"
   >
-    <button v-if="editable" class="block-marker__select" v-bind="blockSelectAttrs(isSelected(node), buttonName(node))" />
+    <button v-if="editable" class="block-marker__select" v-bind="buttonAttrs(node)" />
     <span v-if="isSelected(node) && selectedLabel" :ref="nameTab" class="block-marker__name" aria-hidden="true">{{ selectedLabel }}</span>
     <p v-if="isHidden(node) && hiddenLabel" class="block-marker__hidden" :lang="hiddenLang"><span class="block-marker__hidden-chip">{{ hiddenLabel }}</span></p>
     <BlockBoundary v-if="componentOf(node.type)" :node-props="node.props" :type="node.type" :node-id="node.id" :position="blockPosition(i, within)" :editable="editable" :label="errorLabel ?? ''" :label-lang="errorLang">
@@ -137,7 +138,10 @@ const onClick = (event: MouseEvent, node: BlockNode): void => {
     }
   }
   &--selected,
-  &--selected:hover,
+  &--selected:hover {
+    outline: var(--_line) solid var(--kestrel-selection);
+    outline-offset: max(-12px, calc(-2px / var(--kestrel-preview-zoom, 1)));
+  }
   &--selected:has(> .block-marker__select:focus-visible) {
     outline: var(--_line) solid var(--kestrel-selection);
     outline-offset: max(-12px, calc(-2px / var(--kestrel-preview-zoom, 1)));
@@ -168,12 +172,9 @@ const onClick = (event: MouseEvent, node: BlockNode): void => {
       outline-offset: max(-12px, calc(-2px / var(--kestrel-preview-zoom, 1)));
     }
 
-    > :not(.block-marker__hidden, .block-marker__name) {
+    :is(img, picture, video, canvas, iframe, svg) {
       opacity: 0.5;
     }
-  }
-  &--hidden &--hidden > :not(.block-marker__hidden) {
-    opacity: 1;
   }
   &--hidden &--hidden > &__hidden {
     display: none;

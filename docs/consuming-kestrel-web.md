@@ -2816,7 +2816,7 @@ is hidden where the collection does not allow hiding, because it was pasted ther
 it, still offers **Show** and the switch, but cannot be hidden again; pasting it says so. The tree
 marks a hidden block with a struck-through eye named "Hidden" and the word "Off"; the blocks inside it are shown
 dimmed and are named "hidden with its parent block" for a screen reader. Hiding or showing is announced to screen readers and is one undo step. The preview next to the
-editor shows a hidden block dimmed, outlined dashed and labelled "Hidden"; the preview tab shows the page as a visitor
+editor shows a hidden block with its pictures and videos dimmed, outlined dashed and labelled "Hidden"; the preview tab shows the page as a visitor
 sees it, without the hidden blocks, and says above it how many it leaves out, whatever `previewBanner` is set to. A
 duplicated or pasted block, a
 duplicated entry and a copy from another language keep every block hidden that was hidden. The revision history names
@@ -3145,7 +3145,7 @@ path.
   that select a block and carries the outlines of the selection, with a tab at the frame's top-left corner that names
   the selected block's type. There the wrapper's first child is an invisible, absolutely positioned
   `button.block-marker__select`, which takes the keyboard focus and the Enter and Space keys; a selector such as
-  `:first-child` on the block's root therefore does not match in the preview. The wrapper cannot be changed from a
+  `:first-child` or `:only-child` on the block's root therefore does not match in the preview, and `* + *` does. The wrapper cannot be changed from a
   block.
 
 ### When a block cannot render

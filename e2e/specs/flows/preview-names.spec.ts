@@ -31,6 +31,11 @@ test("names every selectable block of the preview by type and place, in the admi
     await second.press("Enter");
     await expect(frame.getByRole("button", { name: "Galerie, Position 2", exact: true, pressed: true })).toBeVisible();
     await expect(page.locator("[data-block-id='g2'] > .block-tree__row .block-tree__node-label")).toHaveAttribute("aria-pressed", "true");
+    const first = frame.getByRole("button", { name: "Galerie, Position 1", exact: true });
+    await first.focus();
+    await first.press("Space");
+    await expect(frame.getByRole("button", { name: "Galerie, Position 1", exact: true, pressed: true })).toBeVisible();
+    await expect(page.locator("[data-block-id='g1'] > .block-tree__row .block-tree__node-label")).toHaveAttribute("aria-pressed", "true");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

@@ -22,19 +22,20 @@ function namesById(nodes: readonly BlockNode[], defs: Defs, lang: string): [stri
   })
 }
 
-function markerNames(nodes: readonly BlockNode[], defs: Defs, t: ReturnType<typeof useT>['t'], lang: string, parent?: { name: string, hidden: boolean }): [string, string][] {
+function markerNames(nodes: readonly BlockNode[], defs: Defs, t: ReturnType<typeof useT>['t'], lang: string, parent?: { place: string, hidden: boolean }): [string, string][] {
   return nodes.flatMap((node, index) => {
     const def = defs[node.type]
     const row = rowOf(node, node.id ?? '')
     const label = row.alias?.trim() ? blockDisplayName(row, def, lang) : blockTypeLabel(row, def, lang)
     const placed = t('preview.blockName', { name: label, pos: index + 1 })
-    const name = parent ? t('preview.blockNameIn', { name: placed, parent: parent.name }) : placed
+    const within = (own: string): string => (parent ? t('preview.blockNameIn', { name: own, parent: parent.place }) : own)
+    const name = within(placed)
     const hidden = node.hidden === true
     const state = hidden ? t('blocks.hiddenMarker') : parent?.hidden ? t('blocks.hiddenWithParent') : null
     const own: [string, string][] = node.id === undefined ? [] : [[node.id, state === null ? name : `${name}, ${state}`]]
     const children = Object.entries(node.slots ?? {}).flatMap(([slot, list]) => {
       const title = (def?.slots?.length ?? 0) > 1 ? slotLabel(def, slot, lang) ?? t('blocks.slotDefault') : null
-      return markerNames(list, defs, t, lang, { name: title === null ? name : `${name}, ${title}`, hidden: hidden || (parent?.hidden ?? false) })
+      return markerNames(list, defs, t, lang, { place: title === null ? name : within(`${placed}, ${title}`), hidden: hidden || (parent?.hidden ?? false) })
     })
     return [...own, ...children]
   })

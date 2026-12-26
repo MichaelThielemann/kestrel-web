@@ -1668,7 +1668,7 @@
     content; it is one undo step and announced to screen readers. **Show** stays available for a hidden block where
     the collection does not allow hiding, and pasting a hidden block there says it stays hidden and can be shown. The tree marks a hidden block with a grey line and
     an eye-off icon named "Hidden", and the blocks inside it with a dashed grey line; the selection line wins. The
-    preview next to the editor shows a hidden block dimmed with a "Hidden" label; the preview tab shows the visitor
+    preview next to the editor shows a hidden block with a dashed outline, its pictures dimmed, and a "Hidden" label; the preview tab shows the visitor
     view and says how many hidden blocks it leaves out, independent of `previewBanner`. The new site texts are
     `previewHiddenBlock`, `previewHiddenBlocks` and `previewHiddenBlocksOne`. Duplicating or pasting a block, duplicating an entry and copying from another language
     keep blocks hidden. The revision history names blocks hidden or shown in the editor, and the restore confirmation
@@ -3236,6 +3236,8 @@
   offered every block. Code that reads either member stops compiling: delete the read; the picker's behaviour does
   not change.
 - The admin component `KestrelDashTile`; the dashboard uses `KestrelUiStatStrip` and `KestrelUiStat`.
+- `blockMarkerAttrs()`, which Nuxt auto-imported from the public layer's `utils`; the editor preview's select button
+  takes its attributes from `blockSelectAttrs()`. A call of your own has no replacement.
 - The text keys `error.lateAnswer`, `error.noAnswer`, `media.upload.network`, `media.upload.notReceived`,
   `media.upload.unavailable` and `media.upload.unreached`. A request without an answer reads through `error.unreached`,
   `error.unavailable`, `error.refusedInFront`, `error.notReceived`, `error.outcomeUnknown` and `outcome.*`; an override
@@ -3263,6 +3265,8 @@
   such as a gallery without alt texts or an empty column layout, had none. The content of a block is no longer read
   as its button's name. The button lies over the block instead of containing it, so the content of the block, with the
   blocks nested in it, stays readable and no button holds another one. The public page is unchanged.
+- In the preview a hidden block fades its pictures and videos only; its faded text fell below the contrast of
+  WCAG 2.2 AA.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line

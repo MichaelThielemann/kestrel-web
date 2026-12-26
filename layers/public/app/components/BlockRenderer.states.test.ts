@@ -38,6 +38,11 @@ describe('block preview marker states', () => {
     expect(bodies('.block-marker--selected:has(> .block-marker__select:focus-visible)')).toContain('var(--_line) solid var(--kestrel-selection)')
   })
 
+  it('fades only the pictures of a hidden block, so that its text keeps its contrast', () => {
+    const fading = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /opacity: 0\.5;/.test(m[2] ?? '')).map((m) => (m[1] ?? '').trim())
+    expect(fading).toEqual(['.block-marker--hidden :is(img, picture, video, canvas, iframe, svg)'])
+  })
+
   it('hovers only the innermost block', () => {
     expect(bodies('.block-marker--editable:not(.block-marker--selected):hover:not(:has(.block-marker:hover))')).toContain('outline-color')
     expect(bodies('.block-marker--editable:hover')).toBe('')
