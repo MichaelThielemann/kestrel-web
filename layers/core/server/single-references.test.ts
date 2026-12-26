@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { isBinaryResult, silentLogger } from "@michaelthielemann/kestrel";
@@ -138,6 +139,18 @@ describe("the references of a single collection", () => {
     await start();
     await answered(set(single, { panels: [{ photo: GONE }] }));
     expect((await state(single)).panels).toEqual([{ photo: GONE }]);
+  }, 60_000);
+
+  it.each(SINGLES)("stores nothing in $name when the references cannot be indexed, and keeps the file it held from being deleted", async (single) => {
+    await start();
+    const [held, next] = [await photo(4), await photo(5)];
+    await answered(set(single, { cover: held }));
+    const db = new DatabaseSync(join(appRoot, "kestrel.db"));
+    db.exec("CREATE TRIGGER no_index BEFORE INSERT ON references_index BEGIN SELECT RAISE(ABORT, 'no space left'); END");
+    db.close();
+    expect((await set(single, { cover: next })).status).toBe(500);
+    expect(await state(single)).toMatchObject({ cover: held });
+    expect((await run("deleteMedia", { params: { id: held } })).status).toBe(409);
   }, 60_000);
 
   describe("in an import", () => {

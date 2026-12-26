@@ -1754,11 +1754,11 @@
       {
         "atomic": [
           "content.complete:redirects",
-          "content.set:redirects?expectedUpdatedAt=required"
+          "content.set:redirects?expectedUpdatedAt=required",
+          "references.index:redirects"
         ]
       },
       "delivery.deliveredPaths",
-      "references.index:redirects",
       "redirects.export",
       "events.emit:redirects.updated",
       "events.relay"
@@ -1774,11 +1774,11 @@
           "references.check:settings",
           "content.complete:settings",
           "content.set:settings?expectedUpdatedAt=required",
+          "references.index:settings",
           "site.indexMounts"
         ]
       },
       "site.announcePaths",
-      "references.index:settings",
       "events.emit:settings.updated",
       "events.relay"
     ],

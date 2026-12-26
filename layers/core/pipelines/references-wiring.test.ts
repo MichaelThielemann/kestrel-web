@@ -56,20 +56,20 @@ describe("references wiring of single collections", () => {
   const preset = definePreset({ modules, features, collections });
 
   it("checks the references of settings and of a generic single before each write, in the write's group", () => {
-    expect(stepsOf(preset, "setSettings")).toContainEqual({ atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required"] });
-    expect(stepsOf(preset, "setFooter")).toContainEqual({ atomic: ["references.check:footer", "content.complete:footer", "content.set:footer?expectedUpdatedAt=required"] });
+    expect(stepsOf(preset, "setSettings")).toContainEqual({ atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "references.index:settings"] });
+    expect(stepsOf(preset, "setFooter")).toContainEqual({ atomic: ["references.check:footer", "content.complete:footer", "content.set:footer?expectedUpdatedAt=required", "references.index:footer"] });
   });
 
-  it("re-indexes settings, redirects and a generic single after each write, outside the write's group", () => {
-    const settings = flat(stepsOf(preset, "setSettings"));
-    expect(settings.indexOf("references.index:settings")).toBe(settings.indexOf("events.emit:settings.updated") - 1);
-    expect((stepsOf(preset, "setSettings") ?? []).filter((entry) => typeof entry !== "string").flatMap((entry) => [...entry.atomic])).not.toContain("references.index:settings");
-    const redirects = stepsOf(preset, "setRedirects") ?? [];
-    expect(redirects[redirects.findIndex((entry) => typeof entry !== "string" && entry.atomic.includes("content.set:redirects?expectedUpdatedAt=required")) + 1]).toBe("references.index:redirects");
-    const footer = stepsOf(preset, "setFooter") ?? [];
-    expect(footer[footer.findIndex((entry) => typeof entry !== "string" && entry.atomic.includes("content.set:footer?expectedUpdatedAt=required")) + 1]).toBe("references.index:footer");
+  it("re-indexes settings, redirects and a generic single after the write, inside its group", () => {
     const queued = definePreset({ modules: [...modules.filter((entry) => !entry.use.endsWith("events-direct")), { use: "@michaelthielemann/kestrel-events-queue" }], features: [...features, "eventsQueue"], collections });
-    expect(stepsOf(queued, "setSettings")).toContainEqual({ atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] });
-    expect(flat(stepsOf(queued, "setSettings"))).toContain("references.index:settings");
+    for (const current of [preset, queued]) {
+      for (const [pipeline, name] of [["setSettings", "settings"], ["setRedirects", "redirects"], ["setFooter", "footer"]] as const) {
+        const steps = stepsOf(current, pipeline) ?? [];
+        const [group = []] = steps.filter((entry) => typeof entry !== "string").map(({ atomic }) => [...atomic]);
+        expect(group.indexOf(`references.index:${name}`), pipeline).toBeGreaterThan(group.indexOf(`content.set:${name}?expectedUpdatedAt=required`));
+        expect(flat(steps).filter((step) => step === `references.index:${name}`), pipeline).toHaveLength(1);
+      }
+    }
+    expect(stepsOf(queued, "setSettings")).toContainEqual({ atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "references.index:settings", "events.emit:settings.updated"] });
   });
 });

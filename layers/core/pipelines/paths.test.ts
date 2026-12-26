@@ -288,9 +288,8 @@ describe("mounted collections", () => {
       "authz.require:settings.write",
       "validate.check:settings.navigation",
       "validate.check:settings.mounts",
-      { atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "site.indexMounts"] },
+      { atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "references.index:settings", "site.indexMounts"] },
       "site.announcePaths",
-      "references.index:settings",
       "events.emit:settings.updated",
       "events.relay",
     ]);

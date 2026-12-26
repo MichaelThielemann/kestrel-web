@@ -3,6 +3,7 @@ import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import type { PresetStep } from "../../module-registry";
 import { customFieldChecks, DEFAULT_COLLECTIONS, htmlSanitizeSteps } from "../collections";
 import type { PresetContext, PresetModuleEntry } from "../base";
+import { ATOMIC_END } from "../compose";
 import type { PresetEntry } from "../compose";
 import type { FeatureModule } from "../index";
 import { mountedCollections, pageRules, PATH_PIPELINES, PATHS_MOVED_EVENT } from "../paths";
@@ -97,7 +98,7 @@ export default function redirects({ homeSlug, customFields, htmlFields, collecti
     },
     triggers: [{ http: "POST /admin/redirects/match", pipeline: REDIRECTS_MATCH_PIPELINE }, ...automatic.triggers, ...requeued.triggers],
     patches: [
-      { pipeline: REDIRECTS_PIPELINES.set, steps: ["references.index:redirects"], when: "references", at: "before", anchor: "redirects.export" },
+      { pipeline: REDIRECTS_PIPELINES.set, steps: ["references.index:redirects"], when: "references", at: "before", anchor: ATOMIC_END },
       { pipeline: "resolvePage", steps: ["redirects.lookup"], at: "before", anchor: `${resolveStep}:pages?${pageRules(homeSlug, models, collectionsUi)}` },
       { pipeline: "publishAllPages", steps: [...asking, "redirects.export"], when: "delivery", at: "end" },
     ],

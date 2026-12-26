@@ -3481,6 +3481,12 @@
   every other view, and its notices stand under the head with the same room. The System tabs do the same: settings,
   redirects and a tab with the block editor, also beside the line about who is shown in lists. In a low window, or at a
   high zoom, the last field stays within reach.
+- A save of a single collection, of the settings or of the redirects whose references cannot be indexed, for example on a
+  full disk, stores nothing. Before, it answered 500 and had stored the document all the same, while the index kept the
+  references from before: a file in use could be deleted, and the next save answered `DANGLING_REF`.
+  `references.index:<collection>` runs inside the atomic group of `set<Name>`, `setSettings` and `setRedirects` now, as in
+  every other collection. An override of one of them keeps its own order: move the step into the group, behind
+  `content.set:<collection>`.
 - `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
 - An empty slug field that is not required no longer refuses the save of a block or a row: the server takes the empty text the
   admin writes for it. A required one is a gap, like every other required field.

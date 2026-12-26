@@ -16,16 +16,16 @@ function collectionReferences(collections: Record<string, CollectionModel>): { p
   const triggers: TriggerConfig[] = [];
   for (const [name, model] of Object.entries(collections)) {
     if (!isGenericCollection(name) || model.kind !== "single") continue;
-    const { plural, event } = collectionNames(name);
+    const { plural } = collectionNames(name);
     patches.push(
       { pipeline: `set${plural}`, steps: [`references.check:${name}`], at: "before", anchor: `content.set:${name}` },
-      { pipeline: `set${plural}`, steps: [`references.index:${name}`], at: "before", anchor: `events.emit:${event}.updated` },
+      { pipeline: `set${plural}`, steps: [`references.index:${name}`], at: "before", anchor: ATOMIC_END },
     );
   }
   if ("settings" in collections) {
     patches.push(
       { pipeline: SETTINGS_PIPELINES.set, steps: ["references.check:settings"], at: "before", anchor: "content.set:settings" },
-      { pipeline: SETTINGS_PIPELINES.set, steps: ["references.index:settings"], at: "before", anchor: "events.emit:settings.updated" },
+      { pipeline: SETTINGS_PIPELINES.set, steps: ["references.index:settings"], at: "before", anchor: ATOMIC_END },
     );
   }
   for (const [name, model] of Object.entries(collections)) {
