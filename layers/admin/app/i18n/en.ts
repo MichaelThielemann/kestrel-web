@@ -622,6 +622,7 @@ export const en = {
   'reason.delivery.reserved.fix': 'Give the page another address.',
   'reason.delivery.no-path': 'The entry has no address in this language.',
   'reason.delivery.no-path.fix': 'Enter an address for the language.',
+  'reason.delivery.paths-replaced': 'The page addresses are being recorded anew. The render waits and goes on by itself.',
   'reason.media.metadata-format': 'The metadata of this file type cannot be removed.',
   'reason.media.metadata-format.fix': 'Save the image as JPEG or PNG and upload that.',
   'reason.media.metadata-unreadable': 'The file cannot be read to its end, so its metadata cannot be removed.',

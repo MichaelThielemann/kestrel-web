@@ -28,6 +28,7 @@ const REASONS = {
     'asset-invalid': { cause: 'reason.delivery.asset-invalid', adminFix: 'reason.delivery.asset-invalid.adminFix' },
     reserved: { cause: 'reason.delivery.reserved', fix: 'reason.delivery.reserved.fix' },
     'no-path': { cause: 'reason.delivery.no-path', fix: 'reason.delivery.no-path.fix' },
+    'paths-replaced': { cause: 'reason.delivery.paths-replaced' },
     'paths-building': { cause: 'reason.delivery.paths-building', fix: 'reason.delivery.paths-building.fix' },
     'paths-failed': { cause: 'reason.delivery.paths-failed', adminFix: 'reason.delivery.paths-failed.adminFix' },
     'paths-stopping': { cause: 'reason.delivery.paths-stopping', fix: 'reason.delivery.paths-stopping.fix' },

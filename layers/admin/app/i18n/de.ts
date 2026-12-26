@@ -624,6 +624,7 @@ export const de: Record<CatalogKey, string> = {
   'reason.delivery.reserved.fix': 'Der Seite eine andere Adresse geben.',
   'reason.delivery.no-path': 'Der Eintrag hat in dieser Sprache keine Adresse.',
   'reason.delivery.no-path.fix': 'Eine Adresse für die Sprache eintragen.',
+  'reason.delivery.paths-replaced': 'Die Seitenadressen werden neu erfasst. Das Rendern wartet und läuft von selbst weiter.',
   'reason.media.metadata-format': 'Die Metadaten dieses Dateityps lassen sich nicht entfernen.',
   'reason.media.metadata-format.fix': 'Das Bild als JPEG oder PNG speichern und dieses hochladen.',
   'reason.media.metadata-unreadable': 'Die Datei lässt sich nicht bis zum Ende lesen, ihre Metadaten lassen sich daher nicht entfernen.',

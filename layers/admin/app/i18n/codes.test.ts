@@ -48,6 +48,8 @@ const reasons = (area: ReasonArea): Wording => ({
   belongs: (key) => key.startsWith(`reason.${area}.`),
 })
 
+const RUN_REFUSAL = /^reason\.delivery\.paths-(building|failed|stopping)/
+
 const wordings: Record<string, Wording> = {
   AUTHN_REASONS: reasons('authn'),
   AUTHZ_REASONS: reasons('authz'),
@@ -57,9 +59,9 @@ const wordings: Record<string, Wording> = {
   REVISIONS_REASONS: reasons('revisions'),
   DELIVERY_REASONS: {
     keysOf: (code) => reasons(code.startsWith('storage-') ? 'storage' : 'delivery').keysOf(code),
-    belongs: (key) => reasons('delivery').belongs(key) && !key.startsWith('reason.delivery.paths-'),
+    belongs: (key) => reasons('delivery').belongs(key) && !RUN_REFUSAL.test(key),
   },
-  PUBLISH_ALL_REASONS: { keysOf: reasons('delivery').keysOf, belongs: (key) => key.startsWith('reason.delivery.paths-') },
+  PUBLISH_ALL_REASONS: { keysOf: reasons('delivery').keysOf, belongs: (key) => RUN_REFUSAL.test(key) },
   MEDIA_REASONS: reasons('media'),
   TRANSFER_REQUEST_REASONS: {
     keysOf: (code) => (FILE_REFUSALS.has(code) ? refusalKeys(code) : reasons('transfer').keysOf(code)),
