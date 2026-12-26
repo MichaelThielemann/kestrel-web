@@ -142,7 +142,7 @@ async function seed(base: string, mode: Mode): Promise<Seeded> {
   const photo = await api.upload("landscape.png", gradientPng(1200, 700));
   const archive = await api.upload("archive.png", gradientPng(600, 400), "sentinel-folder");
   await waitForVariants(api, String(photo.id));
-  await api.call("PATCH", `/media/${String(photo.id)}`, {
+  await api.write("PATCH", `/media/${String(photo.id)}`, {
     locale: "de",
     alt: "Ein Farbverlauf",
     provenance: { origin: "mixed", tool: "sentinel-tool", model: "sentinel-model" },
@@ -437,7 +437,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
     it("re-renders only the pages that show a media item after its alt text changes", async () => {
       if (seeded === null) throw new Error("expected the seed to have run");
       const untouchedBefore = mtime(page("/kontakt"));
-      await admin().call("PATCH", `/media/${seeded.photo}`, { locale: "de", alt: "Ein neuer Alternativtext" });
+      await admin().write("PATCH", `/media/${seeded.photo}`, { locale: "de", alt: "Ein neuer Alternativtext" });
       await until("the media re-render", () => readFileSync(page("/ueber-uns"), "utf8").includes("Ein neuer Alternativtext"));
       await settled(admin(), mode);
       expect(mtime(page("/kontakt"))).toBe(untouchedBefore);
