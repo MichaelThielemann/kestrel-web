@@ -114,12 +114,19 @@ function onReading(field: RectField, reading: NumberInputReading): void {
   model.value = entry.rect
 }
 
+function sayShrunk(size: 'w' | 'h', before: MediaRect | null): void {
+  const was = before && percent(before[size])
+  const now = live(size)
+  if (was !== null && now !== null && now < was) readings[size].adjust(was, now, { min: 0, max: 100 }, 'limited')
+}
+
 function commitNumber(field: RectField): void {
   const entry = typed.get(field)
   if (!entry) return
   typed.delete(field)
   const now = live(field)
   if (entry.value !== null && now !== null && now !== entry.value) readings[field].adjust(entry.value, now, { min: 0, max: 100 })
+  if (field === 'x' || field === 'y') sayShrunk(field === 'x' ? 'w' : 'h', entry.rect)
 }
 
 let typedSize: { rect: MediaRect, w: number, h: number } | null = null

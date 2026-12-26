@@ -153,6 +153,15 @@ describe('BlockPreviewBar and a typed size it cannot take as it is', () => {
     expect(wrapper.text()).toMatch(/Width: Limited to \d+, possible are \d+ to \d+\./)
   })
 
+  it('announces a limit through a status that is there beforehand', async () => {
+    const wrapper = await mountBar({ mode: 'free' })
+    const status = wrapper.get('[role="status"].ui-live-status')
+    const [width] = wrapper.findAll<HTMLInputElement>('.block-preview-bar__dim')
+    await type(width!.element, '99999')
+    expect(status.text()).toContain('Width: Limited to')
+    expect(wrapper.get('.block-preview-bar__message').attributes('role')).toBeUndefined()
+  })
+
   it('names both sides while neither can be read', async () => {
     const wrapper = await mountBar({ mode: 'free' })
     const [width, height] = wrapper.findAll<HTMLInputElement>('.block-preview-bar__dim')

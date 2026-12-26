@@ -18,13 +18,13 @@ import UiNumberInput from '../ui/NumberInput.vue'
 const meta = boundaryCast<SerializedField>({ type: 'number', required: false, unique: false, options: { integer: false } }, 'json')
 const rows = boundaryCast<SerializedField>({ type: 'repeater', required: false, unique: false, options: { fields: { amount: meta } } }, 'json')
 
-async function mountForm(component: Component, props: () => Record<string, unknown>, fields: Record<string, SerializedField>, values: Record<string, unknown>, lang: 'de' | 'en' = 'de') {
+async function mountForm(component: Component, props: () => Record<string, unknown>, fields: Record<string, SerializedField>, values: Record<string, unknown>, lang: 'de' | 'en' = 'de', blocksField = '') {
   const adminLang = useAdminLang()
   const before = adminLang.value
   adminLang.value = lang
   onTestFinished(() => { adminLang.value = before })
   const state = reactive(values)
-  const validation = useEditFormValidation({ fields: ref(fields), values: state, blocksField: computed(() => ''), t: catalogTranslate(lang), written: () => Object.keys(fields) })
+  const validation = useEditFormValidation({ fields: ref(fields), values: state, blocksField: computed(() => blocksField), t: catalogTranslate(lang), written: () => Object.keys(fields) })
   const shown = ref(true)
   const Host = defineComponent({ render: () => (shown.value ? h(component, props()) : h('div')) })
   const wrapper = await mountSuspended(Host, {
@@ -284,6 +284,25 @@ describe('a number field in a block', () => {
     expect(errorText()).toContain('Keine lesbare Zahl.')
     expect(validation.holdsInput.value).toBe(true)
     expect(validation.kept.texts()).toEqual([{ label: 'Amount', text: 'abc' }])
+  })
+})
+
+describe('a number field in a block that leaves the screen', () => {
+  it('keeps its mark while away and once it is back', async () => {
+    const def: SerializedBlock = { name: 'probe', label: 'Hero', fields: { amount: { ...meta, label: 'Amount' } } }
+    const block = { id: 'b1', type: 'probe', props: { amount: 1 } }
+    const { validation, toggle } = await mountForm(BlockFields, () => ({ block, def, locale: 'en' }), {}, { body: [block] }, 'de', 'body')
+    await enter('abc')
+    validation.validateBlocksClientSide()
+    const marks = validation.blockErrors.value.get('b1')
+    expect(marks).toEqual([expect.objectContaining({ field: 'amount' })])
+
+    await toggle()
+    expect(validation.blockErrors.value.get('b1')).toEqual(marks)
+
+    await toggle()
+    expect(input().value).toBe('abc')
+    expect(validation.blockErrors.value.get('b1')).toEqual(marks)
   })
 })
 

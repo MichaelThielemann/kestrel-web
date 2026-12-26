@@ -53,10 +53,9 @@ export function useHeldInput<D>(fieldKey: () => string | undefined, label: () =>
   })
   onUnmounted(() => report(false))
 
-  const taken = path === null ? undefined : form?.kept?.take(path, stamp())
-  if (draft && taken !== undefined) {
+  if (draft && path !== null) form?.kept?.take(path, stamp(), (taken) => {
     draft.restore(boundaryCast<D>(taken, 'host'))
     report(true)
-  }
+  })
   return report
 }

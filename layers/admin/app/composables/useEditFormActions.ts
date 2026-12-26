@@ -2,10 +2,11 @@ import { blockPointers } from '../utils/gap-marks'
 import { documentReferences, referencePlace } from '../utils/document-references'
 import type { UploadRef } from './useUploadOutcomes'
 import { findInTree } from '../utils/block-tree'
-import { joinedPlaces, listedPlaces, problemPlaces } from '../utils/gap-places'
+import { listedPlaces, problemPlaces } from '../utils/gap-places'
 import { fieldLabel } from '../utils/field-label'
 import { typeFixApart } from '../utils/media-type-text'
 import { rowProblems } from '../utils/row-errors'
+import { onePerPlace } from '../utils/one-per-place'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { toRaw, type ComputedRef, type Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -36,6 +37,7 @@ function rowLabelOf(field: SerializedField | undefined, rows: unknown, index: nu
 export interface UseEditFormActionsOptions {
   /** The places of the held input in the page's own fields and rows. */
   heldPlaces: () => { pointer: string; cause: string }[]
+  heldCause: (id: string, field: string, path: readonly string[]) => string | undefined
   deps: ActionDeps
   statusShown: boolean
   homeSlug: () => string
@@ -130,10 +132,9 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   function markedFields() {
     const labelOf = (name: string) => (name === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', name, fields.value[name]))
-    const { problems, fix } = typeFixApart(deps.t, Object.entries(errors).flatMap(([name, cause]) => (cause ? [{ label: labelOf(name), pointer: `/${name}`, cause }] : [])))
-    const rows = opts.heldPlaces().filter(({ pointer }) => pointer.lastIndexOf('/') > 0)
-    const held = problemPlaces(rows, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t)
-    return { ...joinedPlaces([listedPlaces(problems), held]), ...(fix === undefined ? {} : { fix }) }
+    const marked = Object.entries(errors).flatMap(([name, cause]) => (cause ? [{ label: labelOf(name), pointer: `/${name}`, cause }] : []))
+    const { problems, fix } = typeFixApart(deps.t, onePerPlace(marked, opts.heldPlaces()))
+    return { ...listedPlaces(problems), ...(fix === undefined ? {} : { fix }) }
   }
 
   let followed: { shown: DisplayText, build: (blocks: number) => DisplayText } | null = null
@@ -158,19 +159,24 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       const block = `/${blocksField.value}${at([id])[0] ?? ''}`
       return marks.map((mark) => {
         if (mark.field === undefined || mark.alias) return { pointer: block, cause: mark.message }
+        const cause = opts.heldCause(id, mark.field, mark.path ?? []) ?? mark.message
         const type = findInTree(blocks, id)?.block.type
         const field = defs.find((def) => def.name === type)?.fields[mark.field]
         const rows = field?.type === 'repeater' ? mark.path ?? [] : []
-        return { pointer: [block, 'props', mark.field, ...rows].join('/'), cause: mark.message }
+        return { pointer: [block, 'props', mark.field, ...rows].join('/'), cause }
       })
     })
-    const { problems: causes, fix } = typeFixApart(deps.t, problems)
+    const { problems: causes, fix } = typeFixApart(deps.t, onePerPlace(problems))
     return { ...problemPlaces(causes, values, { fields: fields.value, blocks: defs }, deps.lang?.() ?? 'en', deps.t), fix }
   }
 
   function markedRows() {
-    const { problems, fix } = typeFixApart(deps.t, Object.entries(rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows)))
-    const count = Object.values(rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0)
+    const held = opts.heldPlaces().filter(({ pointer }) => pointer.lastIndexOf('/') > 0)
+    const marked = Object.entries(rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
+    const unmarked = held.filter(({ pointer }) => !marked.some((problem) => problem.pointer === pointer))
+    const rows = onePerPlace([...marked, ...unmarked], held)
+    const { problems, fix } = typeFixApart(deps.t, rows)
+    const count = new Set(rows.map(({ pointer }) => pointer.split('/').slice(0, 3).join('/'))).size
     return { count, ...problemPlaces(problems, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t), ...(fix === undefined ? {} : { fix }) }
   }
 

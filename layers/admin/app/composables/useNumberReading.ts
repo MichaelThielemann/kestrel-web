@@ -31,10 +31,10 @@ export function useNumberReading() {
     const held = adjusted.value
     if (held && (next.problem !== null || (next.text !== held.typed && next.text !== held.now))) adjusted.value = null
   }
-  const adjust = (typed: number, now: number, range: { min: number, max: number }) => {
+  const adjust = (typed: number, now: number, range: { min: number, max: number }, as?: 'limited') => {
     const written = (value: number) => writeNumberText(value, lang.value)
     const outside = typed < range.min || typed > range.max
-    const key = outside ? 'limitedRange' : Math.abs(typed - now) < 1 ? 'rounded' : 'limited'
+    const key = as ?? (outside ? 'limitedRange' : Math.abs(typed - now) < 1 ? 'rounded' : 'limited')
     adjusted.value = { typed: written(typed), now: written(now), said: t(`numberInput.${key}`, { value: written(now), min: written(range.min), max: written(range.max) }) }
   }
   return { error, note, onReading, messageOf, adjust }

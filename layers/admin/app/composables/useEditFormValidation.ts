@@ -109,7 +109,8 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     else invalidInputs.delete(key)
     holdsInput.value = invalidInputs.size > 0
     const listed = invalid ? place : before?.place
-    if (listed !== undefined && (!invalid || message !== before?.message)) {
+    const changed = invalid ? message !== before?.message : !listedInputs().some((input) => input.place === listed)
+    if (listed !== undefined && changed) {
       restate(listed, before?.message, invalid ? message : undefined)
       opts.heldChanged?.()
     }
@@ -153,6 +154,13 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   }
 
   const listedInputs = () => [...invalidInputs.values()].flatMap((tokens) => [...tokens.values()]).filter((held) => held.place !== undefined)
+
+  function heldCause(id: string, field: string, path: readonly string[]): string | undefined {
+    const scope = blockScopeKey(id)
+    const props = findInTree(blocksOf(values, blocksField.value), id)?.block.props ?? {}
+    const wanted = ['', field, ...path].join('/')
+    return [...(invalidInputs.get(scope)?.values() ?? [])].find((held) => held.place !== undefined && pointerOfSteps(props, held.place.split('/').slice(1), scope, rowMemory) === wanted)?.message
+  }
 
   function heldPlaces(): { pointer: string; cause: string }[] {
     return listedInputs().flatMap(({ place = '', message = '' }) => {
@@ -432,5 +440,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, heldCause, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

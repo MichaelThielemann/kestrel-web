@@ -41,6 +41,7 @@ const dimLines = computed<DimLine[]>(() => (props.mode !== 'free' ? [] : SIDES.f
   if (said) return [{ id, target, tone: 'error' as const, text: typeof said === 'string' ? `${t(name)}: ${said}` : { ...said, message: `${t(name)}: ${said.message}` } }]
   return note ? [{ id, target, tone: 'info' as const, text: `${t(name)}: ${note}` }] : []
 })))
+const notes = computed(() => dimLines.value.flatMap((line) => (line.tone === 'info' && typeof line.text === 'string' ? [line.text] : [])).join(' '))
 const describedBy = (target: 'w' | 'h'): string | undefined => dimLines.value.find((line) => line.target === target)?.id
 
 function commitDim(target: 'w' | 'h', value: number | null): void {
@@ -121,7 +122,8 @@ function onMode(next: string | string[] | null | undefined): void {
       </KestrelUiTooltip>
     </div>
     </div>
-    <KestrelUiNoteLine v-for="line in dimLines" :id="line.id" :key="line.id" :tone="line.tone" size="sm" :toned="line.tone === 'error'" as="div" :role="line.tone === 'error' ? 'alert' : 'status'" class="block-preview-bar__message"><KestrelUiMessageLines :text="line.text" /></KestrelUiNoteLine>
+    <KestrelUiNoteLine v-for="line in dimLines" :id="line.id" :key="line.id" :tone="line.tone" size="sm" :toned="line.tone === 'error'" as="div" :role="line.tone === 'error' ? 'alert' : undefined" class="block-preview-bar__message"><KestrelUiMessageLines :text="line.text" /></KestrelUiNoteLine>
+    <KestrelUiLiveStatus :message="notes" />
   </div>
 </template>
 

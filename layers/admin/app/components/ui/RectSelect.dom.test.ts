@@ -337,3 +337,19 @@ describe('KestrelUiRectSelect and a typed number beyond the image', () => {
     wrapper.unmount()
   })
 })
+
+describe('KestrelUiRectSelect and a position that shrinks the size beside it', () => {
+  it('says so at the size that changed', async () => {
+    const { wrapper } = await mountSelect({ x: 0.1, y: 0.2, w: 0.5, h: 0.4 })
+    const input = wrapper.get<HTMLInputElement>('input[data-field="x"]').element
+    input.value = '150'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+    await nextTick()
+    const width = wrapper.get('input[data-field="w"]').element.closest('.ui-field')
+    expect(width?.textContent).toContain('Limited to 0.')
+    wrapper.unmount()
+  })
+})

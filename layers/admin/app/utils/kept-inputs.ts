@@ -29,8 +29,11 @@ export interface KeptInputs {
   note: (token: symbol, held: NotedInput | null) => void
   /** Keeps the input of the field at `path`; it counts as held until the field takes it back or is gone. */
   keep: (path: string, input: KeptInput) => void
-  /** Hands the draft of the field at `path` back, once, and only while its value is still the same. */
-  take: (path: string, stamp: string) => unknown
+  /**
+   * Hands the draft of the field at `path` back, once, and only while its value is still the same. The input counts
+   * as held until `restore` has returned, so the field can report it first.
+   */
+  take: (path: string, stamp: string, restore?: (draft: unknown) => void) => unknown
   /** Drops the input of fields that are no longer part of the entry. */
   prune: () => void
   /** Drops every held input, on screen or not, for changes the person discards. */
@@ -65,10 +68,12 @@ export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid']
       if (input.place === undefined) opts.markInvalid(input.key, token, true, input.label, input.message)
       else opts.markInvalid(input.key, token, true, input.label, input.message, input.place)
     },
-    take(path, stamp) {
+    take(path, stamp, restore) {
       const entry = kept.get(path)
+      const draft = entry?.stamp === stamp ? entry.draft : undefined
+      if (draft !== undefined) restore?.(draft)
       drop(path)
-      return entry?.stamp === stamp ? entry.draft : undefined
+      return draft
     },
     prune() {
       for (const [path, entry] of kept) if (!opts.shown(entry.key, path)) drop(path)

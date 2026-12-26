@@ -1,11 +1,14 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h } from 'vue'
+import { computed, defineComponent, h, nextTick, provide, type Component } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
-import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import type { FieldDef, SerializedField } from '#kestrel-admin/types/kestrel'
+import FieldRepeater from '../components/field/Repeater.vue'
 import { plainText } from '../utils/display-text'
+import { editorFormContextKey, type EditorFormContext } from '../utils/editor-form-context'
+import { rowMemoryKey } from '../utils/row-memory'
 import { useBlockAliases } from './useBlockAliases'
 import { useBlocks } from './useBlocks'
 import { useBlockTree } from './useBlockTree'
@@ -42,6 +45,7 @@ const { schema } = vi.hoisted(() => {
     collections: [
       collection('plainPages', false),
       collection('aliasedPages', true),
+      { ...collection('numberPages', false), fields: { title: titleField, body: bodyField, links: { type: 'repeater', required: false, unique: false, localized: false, options: { fields: { amount: { type: 'number', required: true, unique: false }, inner: { type: 'repeater', required: false, unique: false, options: { fields: { amount: { type: 'number', required: true, unique: false } } } } } } } } },
       { ...collection('listPages', false), fields: { title: titleField, body: bodyField, links: { type: 'repeater', required: false, unique: false, localized: true, options: { fields: { title: titleField } } } } },
       { ...collection('draftPages', false), workflow: { field: 'status', live: 'published', draft: 'draft' }, fields: { title: titleField, body: bodyField, links: { type: 'repeater', required: false, unique: false, localized: true, options: { fields: { title: titleField } } }, status: { type: 'choice', required: true, unique: false, localized: true, options: { choices: [{ value: 'draft', label: 'draft' }, { value: 'published', label: 'published' }] } } } },
     ],
@@ -462,5 +466,105 @@ describe('the save of a draft with empty required fields', () => {
 
     form.setField('links', [{ title: 'Start' }])
     expect(form.quiet.value.rows).toEqual({})
+  })
+})
+
+describe('the notice of a refused save and a held number in a row', () => {
+  type Row = { amount: number | null, inner?: { amount: number | null }[] }
+
+  const Rows: Component = FieldRepeater
+
+  async function mountNumbers(links: () => Row[]) {
+    let updatedAt = 1
+    unregisterAll.push(registerEndpoint('/api/admin/numberPages/p1', { method: 'GET', handler: () => storedPage({ links: links(), updatedAt: updatedAt++ }) }))
+    let mounted: BlocksForm | null = null
+    const Host = defineComponent({
+      async setup() {
+        const form = useEditForm({ collection: 'numberPages', id: 'p1' })
+        provide(rowMemoryKey, form.rowMemory)
+        provide(editorFormContextKey, boundaryCast<EditorFormContext>({ markInvalid: form.markInvalid, kept: form.kept }, 'host'))
+        await form.ready
+        mounted = form
+        return () => h(Rows, {
+          'field': boundaryCast<FieldDef>({ ...form.fields.value.links, label: 'Links' }, 'json'), 'name': 'Links', 'fieldKey': 'links', 'locale': 'de',
+          'modelValue': form.values.links, 'onUpdate:modelValue': (next: unknown) => form.setField('links', next),
+        })
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    unregisterAll.push(() => wrapper.unmount())
+    if (!mounted) throw new Error('number form did not mount')
+    return boundaryCast<BlocksForm>(mounted, 'host')
+  }
+
+  async function enter(text: string, at = 0) {
+    const input = [...document.body.querySelectorAll<HTMLInputElement>('input[role="spinbutton"]')][at]!
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    input.dispatchEvent(new FocusEvent('blur'))
+    await nextTick()
+  }
+
+  const said = (form: BlocksForm) => plainText(form.formError.value)
+  const count = (text: string, part: string) => text.split(part).length - 1
+
+  it('names one cause for a required row field, the held text', async () => {
+    const form = await mountNumbers(() => [{ amount: null }])
+    await enter('abc')
+    await form.submit()
+
+    expect(count(said(form), 'Not a readable number.')).toBe(1)
+    expect(said(form)).not.toContain('required')
+  })
+
+  it('names one cause for a required field in a nested row', async () => {
+    const form = await mountNumbers(() => [{ amount: 1, inner: [{ amount: null }] }])
+    await enter('abc', 1)
+    await form.submit()
+
+    expect(count(said(form), 'Not a readable number.')).toBe(1)
+    expect(said(form)).not.toContain('required')
+  })
+
+  it('names the held text where the server refuses the same place', async () => {
+    let answer: () => void = () => {}
+    const asked = new Promise<void>((resolve) => { answer = resolve })
+    const patched = vi.fn()
+    unregisterAll.push(registerEndpoint('/api/numberPages/p1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        patched()
+        await asked
+        setResponseStatus(event, 422)
+        return { error: 'invalid', code: 'VALIDATION', retryable: false, step: 'validate.check:numberPages.links', details: { problems: [{ path: '/0/amount', message: 'must be <= 3' }] } }
+      },
+    }))
+    const form = await mountNumbers(() => [{ amount: 5 }])
+    form.setField('title', 'Neu')
+    const saved = form.submit()
+    await vi.waitFor(() => expect(patched).toHaveBeenCalled())
+    await enter('abc')
+    answer()
+    await saved
+
+    expect(count(said(form), 'Not a readable number.')).toBe(1)
+    expect(said(form)).not.toContain('3')
+
+  })
+
+  it('drops the text and the notice once another save changes the value underneath', async () => {
+    let amount = 5
+    const form = await mountNumbers(() => [{ amount }])
+    await enter('abc')
+    await form.submit()
+    expect(said(form)).toContain('Not a readable number.')
+
+    amount = 9
+    await form.reload()
+    await vi.waitFor(() => expect(document.body.querySelector<HTMLInputElement>('input[role="spinbutton"]')!.value).toBe('9'))
+
+    expect(said(form)).not.toContain('Not a readable number.')
+    expect(form.validateAll()).toBe(true)
   })
 })
