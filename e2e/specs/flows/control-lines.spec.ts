@@ -5,6 +5,7 @@ import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { gradientPng } from "../../support/png.ts";
 import { quiet } from "../../support/quiet.ts";
+import { declareSingles, SINGLES } from "../../support/singles.ts";
 import type { Seed } from "../../support/seed.ts";
 import { purgeTrashed } from "../../support/trash.ts";
 
@@ -64,6 +65,8 @@ function viewsOf(seed: Seed, page: string): View[] {
     { name: "blog list", url: "/admin/blog?locale=de", act: (p) => p.getByRole("checkbox").nth(1).check({ force: true }) },
     { name: "new page", url: "/admin/pages/new?locale=de" },
     { name: "new person", url: "/admin/team/new?locale=de" },
+    { name: "single with blocks", url: `/admin/${SINGLES.blocks}` },
+    { name: "single without blocks", url: `/admin/${SINGLES.flat}` },
     { name: "published page", url: `/admin/pages/${seed.about}?locale=de` },
     { name: "versions", url: `/admin/pages/${seed.about}?locale=de`, act: (p) => headerMenu(p, "Versionen") },
     { name: "hero", url: editor, act: (p) => editBlock(p, "Hero") },
@@ -112,6 +115,7 @@ test("controls in one row share their edges, and what stands beside them shares 
   test.setTimeout(720_000);
   page.setDefaultTimeout(15_000);
   await page.addInitScript(() => localStorage.clear());
+  await declareSingles(page);
   const pages: string[] = [];
   const posts: string[] = [];
   const media: string[] = [];

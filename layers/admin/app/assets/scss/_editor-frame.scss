@@ -1,3 +1,10 @@
+@mixin record-view {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--k-bg-surface);
+}
+
 @mixin record-frame {
   gap: 0;
 

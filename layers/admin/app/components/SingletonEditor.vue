@@ -38,10 +38,12 @@ if (props.collection === 'redirects') {
 defineExpose({ editor: editorRef })
 
 useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, props.title), { written: true })
+
+const framed = computed(() => (props.bar && props.collection !== 'redirects') || !!editorRef.value?.blocksField)
 </script>
 
 <template>
-  <section ref="root" class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
+  <section ref="root" class="singleton" :class="{ 'singleton--stacked': collection === 'redirects', 'singleton--record': framed }">
     <KestrelAdminBar v-if="bar && (heading || editorRef?.canWrite !== false)" class="singleton__bar" :title="heading ? title : undefined">
       <template #default="{ primaryFirst }">
         <KestrelSingletonActions :editor="editorRef" :primary-first="primaryFirst" />
@@ -50,6 +52,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, 
     <KestrelCollectionEditor
       id="single"
       ref="editorRef"
+      :class="{ 'editor--record': framed }"
       :collection="collection"
       :form-id="EDITOR_FORM_ID"
       :locale-param="localeParam"
@@ -62,6 +65,7 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, 
 </template>
 
 <style lang="scss">
+@use '../assets/scss/editor-frame';
 @use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
@@ -69,12 +73,19 @@ useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, 
   .singleton {
     display: flex;
     flex-direction: column;
-    gap: var(--k-space-6);
     flex: 1 1 auto;
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    @include mixins.focus-room;
+
+    &:not(.singleton--record) {
+      gap: var(--k-space-6);
+      @include mixins.focus-room;
+    }
+
+    &--record {
+      @include editor-frame.record-view;
+    }
 
     > .editor {
       min-height: 16rem;

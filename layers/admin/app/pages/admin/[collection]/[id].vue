@@ -325,15 +325,13 @@ async function toList() {
 </template>
 
 <style lang="scss">
+@use '../../../assets/scss/editor-frame';
 @use '../../../assets/scss/mixins';
 @use '../../../assets/scss/scope' as *;
 
 #{$root} {
   .record {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    background: var(--k-bg-surface);
+    @include editor-frame.record-view;
 
     &__loading {
       padding: var(--k-space-16) var(--k-space-12);

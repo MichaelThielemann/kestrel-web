@@ -78,11 +78,11 @@ if (def.value?.mode === 'single' && def.value.placement === 'system') {
     min-height: 0;
     overflow: hidden;
 
-    &:has(> .admin-bar, > .list, > .collection-trash) {
+    &:has(> .admin-bar, > .list, > .collection-trash, > .singleton--record) {
       @include mixins.page-frame;
     }
 
-    &:not(:has(> .admin-bar, > .list, > .collection-trash)) {
+    &:not(:has(> .admin-bar, > .list, > .collection-trash, > .singleton--record)) {
       @include mixins.focus-room;
     }
 

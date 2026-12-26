@@ -250,6 +250,10 @@ async function setTab(value: unknown) {
           overflow: visible;
         }
 
+        &:has(> .singleton--record):not(:has(> .system__presence-lists)) {
+          padding: 0;
+        }
+
         &:has(> .singleton--stacked) {
           padding: 0;
 
