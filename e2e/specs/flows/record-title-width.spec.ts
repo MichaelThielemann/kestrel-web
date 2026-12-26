@@ -67,17 +67,17 @@ test("a long title outside the editor is not capped", async ({ page }) => {
   expect(outside.scroll).toBeLessThanOrEqual(outside.client);
 });
 
-test("the translation note sits right after the title", async ({ page, adminApi }) => {
+test("the language of a borrowed title sits right after the title", async ({ page, adminApi }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "ueber-uns-note", title: "Über uns", status: "draft" }));
   try {
     await page.goto(`/admin/pages/${id}?locale=en`);
-    const note = page.locator(".record-title__note");
-    await expect(note).toBeVisible();
+    const badge = page.locator(".record-title .title-locale");
+    await expect(badge).toHaveText("DE");
     const heading = await page.locator(".record-title__heading").boundingBox();
-    const noteBox = await note.boundingBox();
-    expect(noteBox!.x).toBeGreaterThanOrEqual(heading!.x + heading!.width);
-    expect(noteBox!.x - (heading!.x + heading!.width)).toBeLessThan(24);
+    const badgeBox = await badge.boundingBox();
+    expect(badgeBox!.x).toBeGreaterThanOrEqual(heading!.x + heading!.width);
+    expect(badgeBox!.x - (heading!.x + heading!.width)).toBeLessThan(24);
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }
@@ -98,7 +98,7 @@ test("on a wide screen a long title keeps the status and the actions in its row"
   }
 });
 
-test("the translation note leaves the header as high as without it and names the language first", async ({ page, adminApi }) => {
+test("the language of a borrowed title leaves the header as high as without it", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "kopfhoehe-note", title: "Über uns und unsere Arbeit", status: "draft" }));
   try {
     for (const width of [1440, 1100, 390]) {
@@ -108,7 +108,7 @@ test("the translation note leaves the header as high as without it and names the
       await expect(head.locator(".record-title__heading")).toBeVisible();
       const plain = (await head.boundingBox())?.height;
       await page.goto(`/admin/pages/${id}?locale=en`);
-      await expect(page.locator(".record-title__note")).toContainText(/^DE: /);
+      await expect(page.locator(".record-title .title-locale")).toHaveText("DE");
       expect((await head.boundingBox())?.height, `at ${String(width)} px`).toBe(plain);
     }
   } finally {

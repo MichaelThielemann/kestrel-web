@@ -98,7 +98,7 @@ const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node
 const nodeIds = computed(() => rows.value.map((row) => row.node.id))
 const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds, () => quiet.value)
 const staleOf = (row: PageTreeRow): boolean => staleIds.value.has(row.node.id)
-const borrowsTitle = (row: PageTreeRow) => titlesLoaded.value && !titles.value[row.node.id] && !isUntitled(row)
+const lacksTitle = (row: PageTreeRow) => titlesLoaded.value && !titles.value[row.node.id]
 
 async function focusRow(id: string | null | undefined) {
   if (id === null || id === undefined) return
@@ -206,7 +206,7 @@ defineExpose({
             </span>
             <span class="collection-tree__text">
               <KestrelRecordName class="collection-tree__label" :name="labelOf(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitled(row)" />
-              <KestrelTitleLocale v-if="borrowsTitle(row)" :locale="primary" :translated="translatedIn(row)" />
+              <KestrelTitleLocale v-if="lacksTitle(row)" :locale="isUntitled(row) ? undefined : primary" :translated="translatedIn(row)" />
               <KestrelUiTooltip v-if="staleOf(row)" touch>
                 <KestrelUiBadge variant="warning" class="collection-tree__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
                 <template #content>{{ t('list.translationStaleHint') }}</template>

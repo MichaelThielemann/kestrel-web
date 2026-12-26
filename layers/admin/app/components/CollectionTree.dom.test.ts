@@ -144,6 +144,20 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('says in words that a page without a title in any language has no translation', async () => {
+    const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => [{ id, parent: null, label: id, paths: { de: '/leer', en: null }, live: { de: true, en: false } }, tree[0]] }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id, title: null, _translations: { de: true, en: false } }, { id: 'about', title: 'About us', _translations: { de: true, en: true } }], total: 2 }) }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    await vi.waitFor(() => expect(labels(wrapper)).toContain('About us'))
+    const said = wrapper.findAll('[aria-level]').map((row) => [row.get('.collection-tree__label').text(), row.find('.title-locale__missing').exists() && row.get('.title-locale__missing').text()])
+    expect(said).toEqual(expect.arrayContaining([[en['common.untitled'], en['list.noTranslation']], ['About us', false]]))
+    expect(wrapper.find('.title-locale').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('names no language beside a page that has no title in any', async () => {
     const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
@@ -154,6 +168,7 @@ describe('CollectionTree', () => {
     await vi.waitFor(() => expect(labels(wrapper)).toContain('About us'))
     expect(labels(wrapper)).toContain(en['common.untitled'])
     expect(wrapper.find('.title-locale').exists()).toBe(false)
+    expect(wrapper.find('.title-locale__missing').exists()).toBe(false)
     wrapper.unmount()
   })
 

@@ -132,12 +132,12 @@ for (const [[name, kind, type], [size, stored, typed]] of ([["a live entry", "li
   });
 }
 
-test("cuts the note of a translation before the title beside it", async ({ page }) => {
+test("keeps the borrowed title of a missing translation whole beside its language", async ({ page }) => {
   await site.signIn(page);
   await page.setViewportSize({ width: 1100, height: 900 });
   const path = await site.create({ kind: "draft", type: "pages", title: "Sommerfest im Garten" });
   await open(page, path.replace("locale=de", "locale=en"));
-  await expect(page.locator(".record-title__note")).toContainText("Sommerfest im Garten");
+  await expect(page.locator(".record-title .title-locale")).toHaveText("DE");
   for (const width of [1100, 1200, 1280, 1440, 1680]) {
     await page.setViewportSize({ width, height: 900 });
     expect.soft((await settled(page)).cut, `the title is cut at ${String(width)}`).toBe(false);

@@ -2,7 +2,7 @@
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ heading: string; generic?: boolean; untitled?: boolean; listPath: string; plural: string; note?: string; borrowedFrom?: string; focusable?: boolean; fit?: boolean }>()
+const props = defineProps<{ heading: string; generic?: boolean; untitled?: boolean; listPath: string; plural: string; borrowed?: { locale: string; translated: boolean }; focusable?: boolean; fit?: boolean }>()
 
 const { t } = useT()
 const titleEl = ref<HTMLElement | null>(null)
@@ -28,8 +28,7 @@ defineExpose({ element: titleEl })
         >{{ heading }}</h1>
         <template #content>{{ heading }}</template>
       </KestrelUiTooltip>
-      <KestrelTitleLocale v-if="borrowedFrom" :locale="borrowedFrom" translated />
-      <p v-if="note" class="record-title__note"><KestrelUiClipped class="record-title__note-text" :text="note" /></p>
+      <KestrelTitleLocale v-if="borrowed" v-bind="borrowed" />
     </div>
   </div>
 </template>
@@ -95,19 +94,6 @@ defineExpose({ element: titleEl })
       }
     }
 
-    &__note {
-      margin: 0;
-      flex: 0 1 auto;
-      min-width: 0;
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-      color: var(--k-text-secondary);
-    }
-
-    &__note-text {
-      display: block;
-    }
-
     &--fit {
       flex: 1 1 auto;
       min-width: min-content;
@@ -118,19 +104,6 @@ defineExpose({ element: titleEl })
         align-items: center;
         min-width: 12ch;
         contain: inline-size;
-      }
-
-      .record-title__note {
-        container-type: inline-size;
-        flex: 1 1 0;
-      }
-
-      .record-title__note-text {
-        padding-inline-start: var(--k-space-6);
-
-        @container (max-width: 12ch) {
-          @include mixins.sr-only;
-        }
       }
     }
 

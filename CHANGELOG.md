@@ -159,6 +159,8 @@
   Upgrade rule: none, by hand; delete or shorten the override.
 - Menus of `KestrelUiMenu` and `KestrelUiActionMenu` show entries with `danger` last, behind one rule, also the menus a
   site adds itself. Upgrade rule: none, by hand.
+- The admin string `editor.translationOf` is removed: the editor's heading names the language of a borrowed title with a
+  badge instead of the note "Translation of …". Upgrade rule: none, by hand; delete the override.
 - The admin strings `seo.descriptionPlaceholder` and `richtext.linkUrl` are removed: the empty meta description shows
   the website description or nothing, and the address field of a rich text link carries the visible label
   `richtext.linkTarget`. A text of your own for a removed key is not shown any more. Upgrade rule: none, by hand;
@@ -2440,7 +2442,6 @@
   phone.
 - Record editor header: what deviates (changes not live, waiting delivery, older version) stands before the publication
   state from 1100 px and after it below, and delete is a plain destructive button.
-- The note of a translation in the editor header is short (`editor.translationOf` is "{loc}: «{title}»").
 - An empty block tree shows an empty state (`blocks.empty` lost its full stop).
 - The block picker shows its actions without hover and lines up its names.
 - The preview bar has the spacing and type of the other bars.
@@ -3628,8 +3629,10 @@
 - An entry whose title is empty in the chosen language is told apart from one that is not translated. List, page tree and
   the editor's heading show the title of the primary language with a badge naming that language, and its tooltip gives
   the cause. Before, list and tree called such an entry untranslated, and the heading showed the other title unmarked.
+  The heading of an entry that is not translated has the badge in place of the note "Translation of …".
 - The list and the page tree say the same of an untranslated entry: "no path", and a dash for the status. The list called
-  the entry a draft, and the tree said its status was not loaded.
+  the entry a draft, and the tree said its status was not loaded. Below an entry without a title in any language both
+  say in words that it has no translation.
 - The admin no longer misses entries where a list it reads in several requests changes meanwhile, such as the files of a
   folder in the warning before a delete. It reads the list again, and where the files of a folder keep changing, the
   warning says that they could not be read.
@@ -3851,7 +3854,6 @@
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.
 - A block drag begun before a save no longer changes the content while the save runs.
 - The publication state no longer moves when the delivery badge appears after publishing.
-- A translation note no longer makes the editor header taller.
 - Head and toolbar of the block inspector stay in place while its fields scroll.
 - A new entry offers its other languages as missing, and a save changes no size in the language bar.
 - A faulty block keeps the error colour in the tree.
@@ -4827,8 +4829,7 @@
 - Admin: the plus and the three dots of a row in the block tree stand on the centre line of the row, not half a pixel
   above it.
 - Admin: a sorted choice and a gallery without an entry leave no gap above their field.
-- Admin: the note of a translation beside the title of an entry is cut with its full text in a tooltip, and hidden
-  where only a few letters would fit. The arrow back to the list stays in place when the word beside it goes.
+- Admin: the arrow back to the list stays in place when the word beside it goes.
 
 ### Upgrading
 

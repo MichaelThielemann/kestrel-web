@@ -24,7 +24,7 @@ async function settle(): Promise<void> {
   for (let tick = 0; tick < 4; tick += 1) await nextTick()
 }
 
-interface Geometry { bar: number, title: number, actions: (level: number) => number }
+interface Geometry { bar: number, title: number, language?: number, actions: (level: number) => number }
 
 async function mountBar(geometry: Geometry) {
   const resized: (() => void)[] = []
@@ -35,6 +35,7 @@ async function mountBar(geometry: Geometry) {
   })
   onTestFinished(() => { vi.unstubAllGlobals() })
   let level = ref(0)
+  const borrowed = ref(geometry.language !== undefined)
   const Host = defineComponent({
     setup() {
       const root = ref<HTMLElement | null>(null)
@@ -45,7 +46,7 @@ async function mountBar(geometry: Geometry) {
       return () => h('div', { class: 'admin-bar', ref: width('clientWidth', () => geometry.bar) }, [
         h('div', { class: 'record-title' }, [h('div', { class: 'record-title__text', style: 'min-width: 96px' }, [
           h('h1', { class: 'record-title__heading', ref: width('scrollWidth', () => geometry.title) }),
-        ])]),
+        ]), borrowed.value ? h('span', { class: 'title-locale', ref: width('offsetWidth', () => geometry.language ?? 0) }) : null]),
         h('div', { ref: (el: unknown) => {
           root.value = el instanceof HTMLElement ? el : null
           width('scrollWidth', () => geometry.actions(level.value))(el)
@@ -60,7 +61,7 @@ async function mountBar(geometry: Geometry) {
     for (const report of resized) report()
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
-  return { level: () => level.value, heading: () => wrapper.get('h1').element, resize }
+  return { level: () => level.value, heading: () => wrapper.get('h1').element, borrowed, resize }
 }
 
 describe('useHeaderFold', () => {
@@ -88,10 +89,34 @@ describe('useHeaderFold', () => {
     await vi.waitFor(() => expect(level()).toBe(expected))
   })
 
+  it('makes room for the language of a borrowed title beside the title', async () => {
+    const { level } = await mountBar({ bar: 1000, title: 200, language: 45, actions: (step) => 900 - 40 * step })
+
+    await vi.waitFor(() => expect(level()).toBe(4))
+  })
+
+  it('keeps the room of that language when it goes, as it does once a title is typed', async () => {
+    const geometry = { bar: 1000, title: 200, language: 45, actions: (step: number) => 900 - 40 * step }
+    const { level, resize, borrowed } = await mountBar(geometry)
+    await vi.waitFor(() => expect(level()).toBe(4))
+
+    borrowed.value = false
+    await nextTick()
+    await resize()
+
+    expect(level()).toBe(4)
+  })
+
   it('takes no sixth step for the title: from there on its minimum is enough', async () => {
     const { level } = await mountBar({ bar: 1000, title: 400, actions: (step) => 1000 - 20 * step })
 
     await vi.waitFor(() => expect(level()).toBe(5))
+  })
+
+  it('leaves the title its minimum beside that language where it cannot show whole', async () => {
+    const { level } = await mountBar({ bar: 1000, title: 400, language: 45, actions: (step) => 1000 - 21 * step })
+
+    await vi.waitFor(() => expect(level()).toBe(7))
   })
 
   it('keeps what it reserved when the title changes, as it does at a save, while the bar keeps its width', async () => {

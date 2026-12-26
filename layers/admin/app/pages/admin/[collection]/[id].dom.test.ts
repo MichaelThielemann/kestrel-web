@@ -118,22 +118,26 @@ describe('the record page head', () => {
     wrapper.unmount()
   })
 
-  it('names the language of the title it borrows while the title of the edited language is empty, and drops the name once a title is typed', async () => {
+  it.each([
+    ['is empty', '', true, en['list.emptyTitle']],
+    ['is missing with the whole translation', null, false, en['list.missingTranslation']],
+  ])('names the language of the title it borrows while the title of the edited language %s, and drops the name once a title is typed', async (_state, title, translated, cause) => {
     schemaState.locales = ['en', 'de']
     routeQuery.value = { locale: 'de' }
     onTestFinished(() => {
       schemaState.locales = ['en']
       routeQuery.value = {}
     })
-    const translations = { en: true, de: true }
-    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: (event) => ({ ...baseRecord(), title: getQuery(event).locale === 'en' ? 'A widget' : '', _translations: translations }) }))
+    const translations = { en: true, de: translated }
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: (event) => ({ ...baseRecord(), title: getQuery(event).locale === 'en' ? 'A widget' : title, _translations: translations }) }))
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.get('.record-title h1').text()).toBe('A widget'))
     const mark = wrapper.get('.record-title .title-locale')
     expect(mark.text()).toBe('EN')
     await keyboardFocus(mark)
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['list.emptyTitle']))
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(cause))
+    expect(wrapper.get('.record-title__text').text()).toBe('A widgetEN')
 
     await wrapper.get('form input').setValue('Ein Teil')
     await vi.waitFor(() => expect(wrapper.get('.record-title h1').text()).toBe('Ein Teil'))

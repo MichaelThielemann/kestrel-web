@@ -158,8 +158,7 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
         <td v-for="c in columns" :key="c.key" :class="[`list-table__col--${c.key}`, { 'ui-table__cell--meta': META.has(c.key) }]">
           <template v-if="c.key === 'title'">
             <KestrelRecordName :name="rowTitle(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitledRow(row)" />
-            <KestrelTitleLocale v-if="borrowsTitle(row)" :locale="primaryLocale" :translated="!untranslated(row)" />
-            <span v-else-if="untranslated(row)" class="list-table__missing">{{ t('list.noTranslation') }}</span>
+            <KestrelTitleLocale v-if="!ownName(row)" :locale="borrowsTitle(row) ? primaryLocale : undefined" :translated="!untranslated(row)" />
             <KestrelUiTooltip v-if="staleIds?.has(String(row.id))" touch>
               <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
               <template #content>{{ t('list.translationStaleHint') }}</template>
@@ -313,11 +312,5 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
     row-gap: var(--k-space-4);
   }
 
-  .list-table__missing {
-    display: block;
-    color: var(--k-text-secondary);
-    font-size: var(--k-text-sm);
-    line-height: var(--k-leading-sm);
-  }
 }
 </style>
