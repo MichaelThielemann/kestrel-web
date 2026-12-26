@@ -29,7 +29,7 @@ describe('deliveryNotes', () => {
       return [note?.visitors, note?.rows.map((row) => row.visitors)]
     }
 
-    expect(said(output('a', 'boom', 'render'), output('c', 'boom', 'render'))).toEqual(['editorStatus.live.keepsPrevious', [undefined, undefined]])
+    expect(said(output('a', 'boom', 'render'), output('c', 'boom', 'render'))).toEqual(['delivery.keepsPrevious', [undefined, undefined]])
     expect(said(kept)).toEqual(['editorStatus.live.keepsPreviousAt{"path":"/old"}', [undefined]])
     expect(said(output('a', 'boom', 'render'), kept)).toEqual([undefined, ['editorStatus.live.keepsPrevious', 'editorStatus.live.keepsPreviousAt{"path":"/old"}']])
     expect(said({ ...kept, keepsPrevious: undefined })).toEqual([undefined, [undefined]])

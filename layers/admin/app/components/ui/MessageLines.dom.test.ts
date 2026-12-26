@@ -44,13 +44,20 @@ describe('KestrelUiMessageLines', () => {
     expect(without.find('.ui-message-lines__technical button').exists()).toBe(false)
   })
 
-  it('offers break points inside a hyphenated name when asked to', async () => {
-    const wrapper = await mountSuspended(MessageLines, { props: { text: 'Not restored: old-flyer.png and more', keepNames: true } })
+  it('keeps a hyphenated name together on one line and offers break points inside it when asked to', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: 'Not restored: old-flyer.png and more', keepNames: true }, attachTo: document.body })
 
     const names = wrapper.findAll('.ui-message-lines__name')
     expect(names.map((name) => name.text())).toEqual(['old-flyer.png'])
     expect(names[0]!.findAll('wbr')).toHaveLength(2)
+    expect(names[0]!.classes()).not.toContain('ui-message-lines__name--address')
     expect(wrapper.get('.ui-message-lines__message').text()).toBe('Not restored: old-flyer.png and more')
+  })
+
+  it('lets an address run in the text', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: 'Taken: /old-page and „/new-page“ beside old-flyer.png', keepNames: true } })
+
+    expect(wrapper.findAll('.ui-message-lines__name--address').map((name) => name.text())).toEqual(['/old-page', '„/new-page“'])
   })
 
   it('leaves the message as it is without keepNames', async () => {

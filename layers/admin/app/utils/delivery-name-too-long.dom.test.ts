@@ -32,7 +32,7 @@ describe('a name too long for the storage', () => {
     expect(lamp.cause).toBe(`Die Adresse ${LONG} ist länger, als der Speicher zulässt.`)
     expect(lamp.fix).toBe('Adresse dieser oder einer übergeordneten Seite kürzen.')
     expect(lamp.address).toBe(true)
-    expect(lamp.note).toBe(de['editorStatus.live.notOnlineYet'])
+    expect(lamp.note).toBe(de['editorStatus.live.notOnline'])
     expect(JSON.stringify(lamp)).not.toMatch(/Slug|Pfad/)
   })
 
@@ -46,7 +46,7 @@ describe('a name too long for the storage', () => {
 
     expect(deliveredOnline(failed)).toBe(false)
     expect(isOnline(failed)).toBe(false)
-    expect(givenUpLamp(t, failed, {}, rights).note).toBe(de['editorStatus.live.notOnlineYet'])
+    expect(givenUpLamp(t, failed, {}, rights).note).toBe(de['editorStatus.live.notOnline'])
     expect(renderFailedText(t, failed)).not.toContain('bisherige Fassung')
   })
 
@@ -128,7 +128,7 @@ describe('a name too long for the storage', () => {
     expect(others).toEqual([])
     expect(note?.cause).toBe(de['reason.longName.address'])
     expect(note?.rows.map((row) => [row.path, row.visitors])).toEqual([
-      ['/lang/a', 'Die Seite ist noch nicht online.'],
+      ['/lang/a', 'Die Seite ist nicht online.'],
       ['/lang/b', 'In der statischen Auslieferung bleibt die bisherige Fassung unter /alt.'],
     ])
   })
@@ -138,14 +138,37 @@ describe('a name too long for the storage', () => {
 
     expect(note?.visitors).toBeUndefined()
     expect(note?.rows.map((row) => row.visitors)).toEqual(['Die bisherige Fassung bleibt online.', undefined])
+
+    const [covered] = deliveryNotes(t, status, [output('b', { path: '/alt' }), output('a', { path: '/lang/a' })], reader)
+    expect(covered?.visitors).toBeUndefined()
+    expect(covered?.rows.map((row) => row.visitors)).toEqual([undefined, 'Die bisherige Fassung bleibt online.'])
   })
 
-  it('says once what visitors see of pages that kept their address', () => {
-    const [note] = deliveryNotes(t, status, [output('a', { path: '/lang/a' }), output('b', { path: '/lang/b' })], reader)
+  it.each([
+    ['one page without a file', de, 1, null, '1 Seite konnte nicht gerendert werden.', 'Die Seite ist nicht online.'],
+    ['two pages without a file', de, 2, null, '2 Seiten konnten nicht gerendert werden.', 'Die Seiten sind nicht online.'],
+    ['one page that kept its address', de, 1, '/lang/', '1 Seite konnte nicht gerendert werden.', 'Die bisherige Fassung bleibt online.'],
+    ['two pages that kept their address', de, 2, '/lang/', '2 Seiten konnten nicht gerendert werden.', 'Die bisherigen Fassungen bleiben online.'],
+    ['one page without a file, in English', en, 1, null, '1 page could not be rendered.', 'The page is not online.'],
+    ['two pages without a file, in English', en, 2, null, '2 pages could not be rendered.', 'The pages are not online.'],
+    ['one page that kept its address, in English', en, 1, '/lang/', '1 page could not be rendered.', 'The previous version stays online.'],
+    ['two pages that kept their address, in English', en, 2, '/lang/', '2 pages could not be rendered.', 'The previous versions stay online.'],
+  ])('says once what visitors see of %s', (_what, catalog, pages, kept, text, visitors) => {
+    const failed = ['a', 'b'].slice(0, pages).map((id) => output(id, { path: kept === null ? null : `${kept}${id}` }))
+    const [note] = deliveryNotes(fill(catalog), status, failed, reader)
 
-    expect(note?.text).toBe('2 Seiten konnten nicht gerendert werden.')
-    expect(note?.visitors).toBe('Die bisherige Fassung bleibt online.')
-    expect(note?.rows.map((row) => row.visitors)).toEqual([undefined, undefined])
+    expect(note).toMatchObject({ text, visitors })
+    expect(note?.rows.map((row) => row.visitors)).toEqual(failed.map(() => undefined))
+  })
+
+  it('names the previous address of each page in a group, also where the shortened addresses read the same', () => {
+    const left = (part: string) => `/leistungen-fuer-familien-${part}-in-der-naehe-und-ferne-2026`
+    const [note] = deliveryNotes(t, status, ['x', 'y'].map((part) => ({ ...output(part, { path: left(part) }), keepsPrevious: true as const })), reader)
+
+    expect(note?.visitors).toBeUndefined()
+    const sentences = note?.rows.map((row) => row.visitors) ?? []
+    expect(sentences[0]).toContain('bleibt die bisherige Fassung unter /leistungen-fuer-fam')
+    expect(sentences).toEqual([sentences[0], sentences[0]])
   })
 
   it.each(['error', 'live'] as const)('does not count as online while its previous address may show something else, state %s', (state) => {

@@ -440,9 +440,9 @@ describe('EditorStatus while the queue still owes the delivery', () => {
       expect(text).not.toContain('app/blocks')
     })
 
-    it('says a page refused on its first publish is not online yet', async () => {
+    it('says a page refused on its first publish is not online', async () => {
       const { text } = await popoverOf(entry({ state: 'error', error: HERO_THREW, path: null, publishedAt: null }))
-      expect(text).toContain(en['editorStatus.live.notOnlineYet'])
+      expect(text).toContain(en['editorStatus.live.notOnline'])
     })
 
     it.each([
@@ -731,7 +731,7 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
 
   it.each([
     ['a re-render that gave up', entry({ stale: true, staleFailed: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
-    ['a first render that failed', entry({ state: 'error', error: 'x', path: null, publishedAt: null }), 'editorStatus.live.notOnlineYet'],
+    ['a first render that failed', entry({ state: 'error', error: 'x', path: null, publishedAt: null }), 'editorStatus.live.notOnline'],
     ['a render that is tried again', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
   ] as const)('says what visitors see after %s', async (_case, delivered, key) => {
     expect((await open(delivered)).text).toContain(en[key])

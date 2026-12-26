@@ -252,7 +252,7 @@ function failureCause(t: Translate, failure: RenderFailure): string {
 
 /** What visitors see of a page whose render failed; `undefined` when its previous address may show something else. */
 export function visitorsNote(t: Translate, entry: Pick<EditedDelivery, 'path' | 'failedPath' | 'keepsPrevious'>): string | undefined {
-  if (!entry.path) return t('editorStatus.live.notOnlineYet')
+  if (!entry.path) return t('editorStatus.live.notOnline')
   const left = leftAddress(entry)
   if (left === null) return t('editorStatus.live.keepsPrevious')
   return entry.keepsPrevious ? t('editorStatus.live.keepsPreviousAt', { path: middleCut(left) }) : undefined

@@ -464,7 +464,7 @@ describe('useEditFormDelivery: a failed render that is tried again, and a caller
     expect(form.deliveryWait.value).toBe('retrying')
     await vi.advanceTimersByTimeAsync(20_000)
     expect(form.deliveryWait.value).toBe('retrying')
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^editorStatus\.live\.error editorStatus\.live\.(keepsPrevious|notOnlineYet)$/), expect.any(Number))
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^editorStatus\.live\.error editorStatus\.live\.(keepsPrevious|notOnline)$/), expect.any(Number))
     expect(toast.info).not.toHaveBeenCalled()
   })
 
@@ -479,7 +479,7 @@ describe('useEditFormDelivery: a failed render that is tried again, and a caller
     expect(form.deliveryWait.value).toBe('retrying')
     await vi.advanceTimersByTimeAsync(20_000)
     expect(form.deliveryWait.value).toBe('retrying')
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^editorStatus\.live\.error editorStatus\.live\.(keepsPrevious|notOnlineYet)$/), expect.any(Number))
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^editorStatus\.live\.error editorStatus\.live\.(keepsPrevious|notOnline)$/), expect.any(Number))
     expect(toast.info).not.toHaveBeenCalled()
   })
 

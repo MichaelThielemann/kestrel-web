@@ -12,7 +12,7 @@ useSpokenText(() => props.text)
 
 const message = computed(() => (props.text ? messageOf(props.text) : ''))
 const blocks = computed(() => (typeof props.text === 'string' ? [] : props.text?.blocks ?? []))
-const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null })))
+const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null, address: /^[^\p{L}\p{N}]*\//u.test(text) })))
 const lines = computed(() => (props.text ? linesOf(props.text) : []))
 const listed = computed(() => {
   const named = props.linkPlaces ? linePlaces(props.text) : []
@@ -46,7 +46,7 @@ function go(at: number) {
     <template v-else>
       <span v-if="message || !lines.length" class="ui-message-lines__message">
         <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><KestrelUiPlaceLink v-else-if="part.locale && localeHref" class="ui-message-lines__place" :href="localeHref(part.locale)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
-        <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
+        <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name" :class="{ 'ui-message-lines__name--address': segment.address }"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
         <template v-else>{{ message }}</template>
       </span>
       <KestrelUiPlaceList v-if="places.length" :places="places" @go="go" />
@@ -71,7 +71,13 @@ function go(at: number) {
 
 #{$root} {
   .ui-message-lines__name {
+    display: inline-block;
+    max-inline-size: 100%;
     overflow-wrap: anywhere;
+  }
+
+  .ui-message-lines__name--address {
+    display: inline;
   }
 
   .ui-message-lines__line,

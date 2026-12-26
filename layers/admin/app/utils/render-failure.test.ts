@@ -247,7 +247,7 @@ describe('the message after a failed render', () => {
 
   it('names the cause and what visitors see', () => {
     expect(said(Array.from({ length: 6 }, () => threw('b', '1')))).toBe('Rendering the page failed: 6 blocks with errors. The previous version stays online.')
-    expect(said([threw('b', '1')], null)).toBe('Rendering the page failed: 1 block with an error. The page is not online yet.')
+    expect(said([threw('b', '1')], null)).toBe('Rendering the page failed: 1 block with an error. The page is not online.')
     expect(said([unreached('b', '1'), MEDIA])).toBe('Rendering the page failed: data source not reachable. The previous version stays online.')
     expect(said([LAYOUT])).toBe('Rendering the page failed: error in the layout. The previous version stays online.')
     expect(said([HEAD])).toBe('Rendering the page failed: 1 part of the page with an error. The previous version stays online.')

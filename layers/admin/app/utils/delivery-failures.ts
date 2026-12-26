@@ -1,5 +1,5 @@
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
-import type { KeptAddress } from './kept-address'
+import { leftAddress, type KeptAddress } from './kept-address'
 import { reasonText, wordedFailure } from './reason-text'
 import { failedBlockName, failureTarget, renderFailureView, repairStep, visitorsNote, type RenderFailureView } from './render-failure'
 import { counted, entryLink, type WithheldRow } from './withheld-messages'
@@ -61,8 +61,10 @@ function listedFailure(t: Translate, output: FailedOutput, reader: DeliveryReade
 function visitorsNotes(t: Translate, outputs: readonly FailedOutput[]): { all?: string, each: (string | undefined)[] } {
   const each = outputs.map((output) => (output.what === 'render' ? visitorsNote(t, output) : undefined))
   const [first] = each
-  if (each.some((said) => said !== first)) return { each }
-  return { each: [], ...(first === undefined ? {} : { all: first }) }
+  if (outputs.length === 1) return first === undefined ? { each } : { each: [], all: first }
+  const online = new Set(outputs.map(({ path }) => !!path))
+  if (online.size > 1 || outputs.some((output) => output.what !== 'render' || leftAddress(output) !== null)) return { each }
+  return { each: [], all: t(online.has(true) ? 'delivery.keepsPrevious' : 'delivery.notOnline') }
 }
 
 function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: DeliveryReader): DeliveryNote[] {

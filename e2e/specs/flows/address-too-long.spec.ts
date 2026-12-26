@@ -34,7 +34,7 @@ test("a page published again under an address the storage cannot hold is not onl
   await expect(page.locator(".editor-status-pill")).toHaveAttribute("data-variant", "muted");
   await page.locator(".editor-status").click();
   const details = page.locator(".editor-status-details");
-  await expect(details).toContainText("Die Seite ist noch nicht online.");
+  await expect(details).toContainText("Die Seite ist nicht online.");
   await expect(details).not.toContainText("bisherige Fassung");
   await expect(page.locator(".editor-status-open")).toHaveCount(0);
   await page.getByRole("button", { name: "Zum Adressfeld" }).click();
