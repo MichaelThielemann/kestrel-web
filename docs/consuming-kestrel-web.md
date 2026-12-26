@@ -3683,6 +3683,11 @@ In two cases the field of a collection keeps `""`, because `null` says something
 - In the default language, `""` stays in the localized required texts, which decide whether an entry exists in it, and in
   a text a declared condition such as `liveWhen` reads and answers differently for `""` than for `null`.
 
+The admin sends an emptied text as `""` and leaves the decision to the server. A field nobody touched goes back as it was
+read, `null` as `null`, also where a save sends every field: a working copy, a single entry, an entry created again. So
+saving another field never replaces the default language's text by nothing. Creating a translation writes every localized
+text, the empty ones as `""`.
+
 `kestrel upgrade data` counts the stored empty texts per field before an update (`data/empty-texts`).
 
 ### Required fields of live content
@@ -3692,8 +3697,8 @@ and never in live content. Publishing and approving, a planned publish, applying
 saving a single entry or the redirects, restoring a version and importing all check the document as it would stand
 live, at every depth; hidden blocks are skipped. A refusal names the places in `details.gaps`. Saving a draft or a
 working copy, planning, unpublishing, deleting and removing a translation are not refused for an empty required field;
-an emptied field of a draft is saved as `null`. A required field of a collection stays required while a `condition` in
-`collectionsUi` hides it; the preset warns about that as `preset/field-condition-required`, and the way out is to make
+an emptied field of a draft is saved as `null`, a text as described in "Emptied texts". A required field of a collection
+stays required while a `condition` in `collectionsUi` hides it; the preset warns about that as `preset/field-condition-required`, and the way out is to make
 the field optional or to drop the condition. Two things still need a value: a new entry needs every required field of
 its collection (not the required places inside a block or repeater row), and a field without languages that another
 language shows live cannot be emptied from a draft, because it would empty that live page.

@@ -3,6 +3,7 @@ import type { Ref } from 'vue'
 import { beforeAccountLeave, type LeaveItem } from '../utils/account-state'
 import { browserDraftStore, draftKey, noDraftStore, type DraftStore } from '../utils/draft-store'
 import { snapshotValues, valuesEqual } from '../utils/edit-form'
+import type { FieldContentEqual } from '../utils/field-content'
 
 const WRITE_DELAY_MS = 500
 const READ_TIMEOUT_MS = 2000
@@ -20,6 +21,8 @@ export interface UseEditDraftOptions {
   valuesRevision?: Readonly<Ref<number>>
   /** The fields whose value differs from the saved record; only these are kept. */
   dirtyKeys: () => string[]
+  /** Compares two values of a field by what they hold; without it every difference counts. */
+  equal?: FieldContentEqual
   /** The `updatedAt` of the record as loaded or last saved; `null` for a new record. */
   loadedUpdatedAt: () => number | null
   fieldKeys: () => string[]
@@ -50,6 +53,7 @@ export interface DraftOffer {
  */
 export function useEditDraft(opts: UseEditDraftOptions) {
   const { values } = opts
+  const equal: FieldContentEqual = opts.equal ?? ((_, a, b) => valuesEqual(a, b))
   const store = opts.account === null ? noDraftStore : (opts.store ?? browserDraftStore())
   const key = () => draftKey(opts.site, opts.account ?? '', opts.collection, opts.id, opts.locale())
   const offer = ref<DraftOffer | null>(null)
@@ -128,7 +132,7 @@ export function useEditDraft(opts: UseEditDraftOptions) {
     if (stored) {
       const changes: Record<string, unknown> = {}
       for (const name of opts.fieldKeys()) {
-        if (name in stored.values && !valuesEqual(stored.values[name], values[name])) changes[name] = stored.values[name]
+        if (name in stored.values && !equal(name, stored.values[name], values[name])) changes[name] = stored.values[name]
       }
       if (Object.keys(changes).length > 0) offer.value = { changes, savedAt: stored.savedAt, stale: (stored.updatedAt ?? null) !== opts.loadedUpdatedAt() }
       else enqueue(() => store.remove(key()))
@@ -167,7 +171,7 @@ export function useEditDraft(opts: UseEditDraftOptions) {
   const offerMatchesForm = computed(() => {
     void opts.valuesRevision?.value
     const pending = offer.value
-    return pending !== null && Object.entries(pending.changes).every(([name, value]) => valuesEqual(value, values[name]))
+    return pending !== null && Object.entries(pending.changes).every(([name, value]) => equal(name, value, values[name]))
   })
   watch(offerMatchesForm, (matches) => {
     if (!matches) return

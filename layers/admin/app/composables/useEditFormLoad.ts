@@ -3,12 +3,13 @@ import type { ComputedRef, Ref } from 'vue'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { editorOwnedFields, findCollection, startPageOf } from '#kestrel-admin/utils/collections'
-import { mergeInFlightEdits, slugFromWire, snapshotValues } from '../utils/edit-form'
+import { mergeInFlightEdits, slugFromWire, snapshotValues, valuesEqual } from '../utils/edit-form'
 import type { ActionDeps } from '../actions/types'
 import type { StoredRecord } from '../utils/save-conflict'
 import { storedValues } from '../utils/stored-values'
 import { boundaryCast } from '#kestrel/cast'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
+import { useStoredNulls } from './useStoredNulls'
 import type { ValueVersions, ValueVersionsHandle } from './useValueVersions'
 import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 
@@ -69,6 +70,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   const readValues = (source: Record<string, unknown> | null) => storedValues(source, { fields: fields.value, locale: locale.value, primaryLocale: primaryLocale.value, statusField: workflow.value?.field })
 
   const storedAddresses = shallowRef<Record<string, unknown>>({})
+  const storedNulls = useStoredNulls(versions)
 
   function formValuesOf(source: Record<string, unknown> | null): Record<string, unknown> {
     const next = readValues(source)
@@ -83,6 +85,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     stored.value = source !== null
     if (source) taken?.(boundaryCast<Document>(source, 'json'))
     loadedUpdatedAt.value = typeof source?.updatedAt === 'number' ? source.updatedAt : null
+    storedNulls.read(source)
     const next = formValuesOf(source)
     const read = readValues(source)
     storedAddresses.value = Object.fromEntries(slugKeys.value.map((key) => [key, read[key]]))
@@ -144,10 +147,12 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   }
 
   function takeRow(row: Document | null, keep: Record<string, unknown>) {
+    const asNull = new Set(Object.keys(keep).filter((k) => storedNulls.marked(k) && valuesEqual(keep[k], values[k])))
     rebaseline(row)
     for (const [k, value] of Object.entries(keep)) {
       values[k] = value
       versions.bump(k)
+      if (asNull.has(k)) storedNulls.mark(k)
     }
     replaced?.()
   }
@@ -180,5 +185,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
-  return { storedAddresses, fieldKeys, formValuesOf, rebaseline, reload, init, readStored, readPage, rebaseOnto, takeRow, loadedUpdatedAt, baselineGeneration }
+  return { storedAddresses, storedNulls, fieldKeys, formValuesOf, rebaseline, reload, init, readStored, readPage, rebaseOnto, takeRow, loadedUpdatedAt, baselineGeneration }
 }

@@ -54,6 +54,7 @@ const { schema } = vi.hoisted(() => {
     },
     ...over,
   })
+  const hallFields = { title: field('text', { required: true, localized: true }), hint: field('text', { localized: true }), intro: field('richtext', { localized: true }), remark: field('text') }
   const copyPath = '/admin/reviewed/:id/working-copy'
   const schema: AdminSchema = {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
@@ -82,6 +83,12 @@ const { schema } = vi.hoisted(() => {
         workflow: { field: 'status', live: 'published', draft: 'draft' },
       }),
       collection('hours', { mode: 'single', capabilities: { get: { method: 'GET', path: '/hours' }, set: { method: 'PUT', path: '/hours' } } }),
+      collection('halls', { fields: hallFields }),
+      collection('venue', {
+        mode: 'single',
+        fields: hallFields,
+        capabilities: { get: { method: 'GET', path: '/venue' }, set: { method: 'PUT', path: '/venue' } },
+      }),
       collection('settings', {
         mode: 'single',
         fields: { title: field('text', { required: true, localized: true }), mounts: field('mounts', { required: true, default: {} }) },
@@ -106,6 +113,7 @@ type Handler = Parameters<typeof registerEndpoint>[1]
 
 const EMPTIED = { due: null, tone: null, level: null, done: null, accent: null, note: null, period: null, abroad: null, reason: null }
 const SHOWN_EMPTY = { due: null, tone: null, level: null, done: null, accent: null, note: '', period: { from: null, to: null }, abroad: null, reason: '' }
+const SENT_UNTOUCHED = { ...SHOWN_EMPTY, note: null, period: null, reason: null }
 const STARTED = { due: DUE, tone: 'calm', level: 'low', done: true, accent: '#2266cc', note: 'News', period: { from: null, to: null }, abroad: false, reason: '' }
 
 const unregisterAll: (() => void)[] = []
@@ -290,6 +298,15 @@ describe('a required field that is stored empty', () => {
     expect(form.gaps.value).toEqual(GAP)
   })
 
+  it('saves a required text the editor emptied as an empty text, which keeps the language of the draft', async () => {
+    const sent = reviewed({ status: 'draft' })
+    const form = await open('reviewed')
+    form.setField('title', '')
+    expect((await form.submit()).ok).toBe(true)
+    expect(sent).toEqual([{ path: 'page', body: { title: '' } }])
+    expect(form.gaps.value).toEqual({ title: en['validation.requiredLive'], ...GAP })
+  })
+
   it('refuses a new entry, a draft included', async () => {
     const created = await open('stages', 'new')
     created.setField('title', 'Fair')
@@ -441,7 +458,17 @@ describe('a single entry whose fields are stored as null', () => {
     const form = await open('hours', 'hours')
     form.setField('title', 'Winter hours')
     expect((await form.submit()).ok).toBe(true)
-    expect(server.bodies).toEqual([{ locale: 'de', title: 'Winter hours', ...SHOWN_EMPTY, level: 'high' }])
+    expect(server.bodies).toEqual([{ locale: 'de', title: 'Winter hours', ...SENT_UNTOUCHED, level: 'high' }])
+  })
+
+  it('sends a text as empty that the editor emptied, and as null one that was typed and deleted again', async () => {
+    const server = backend('/api/hours', { path: '/api/hours', method: 'PUT' }, entry({ level: 'high', note: 'News' }))
+    const form = await open('hours', 'hours')
+    form.setField('note', '')
+    form.setField('reason', 'Rain')
+    form.setField('reason', '')
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'de', title: 'Fair', ...SENT_UNTOUCHED, level: 'high', note: '' }])
   })
 
   it('can be saved without a value for a required field whose default is an empty map', async () => {
@@ -482,6 +509,39 @@ describe('the defaults of a new entry and a new translation', () => {
     expect(server.bodies).toEqual([{ locale: 'en', title: 'Fair', tone: 'calm' }])
   })
 
+  const hall = (over: Fields) => boundaryCast<Document>({ id: 'h1', remark: null, title: null, hint: null, intro: null, createdAt: 0, updatedAt: 1, _translations: { de: true, en: over.title !== undefined }, ...over }, 'json')
+
+  it('send every localized text of the new translation of an entry, an empty one as empty', async () => {
+    const server = backend('/api/admin/halls/h1', { path: '/api/halls/h1', method: 'PATCH' }, hall({}))
+    const form = await open('halls', 'h1', 'en')
+    form.setField('title', 'Hall')
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'en', title: 'Hall', hint: '', intro: '' }])
+  })
+
+  it.each([
+    ['nothing is stored in the language', {}, { hint: null, intro: null }],
+    ['a part of it is stored', { intro: 'Welcome' }, { hint: null, intro: 'Welcome' }],
+    ['an emptied text is stored', { title: 'Old hall', intro: '' }, { hint: null, intro: '' }],
+  ])('leave a text of a single entry that was never written as null, for that shows the text of the default language: %s', async (_, stored, sent) => {
+    const server = backend('/api/venue', { path: '/api/venue', method: 'PUT' }, hall(stored))
+    const form = await open('venue', 'venue', 'en')
+    form.setField('title', 'Hall')
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'en', remark: null, title: 'Hall', ...sent }])
+  })
+
+  it('take a text emptied elsewhere as empty, though the form shows both the same', async () => {
+    const server = backend('/api/venue', { path: '/api/venue', method: 'PUT' }, hall({ title: 'Old hall' }))
+    const form = await open('venue', 'venue', 'en')
+    form.setField('title', 'Hall')
+    server.store({ intro: '' })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.waitFor(() => expect(form.expectedUpdatedAt.value).toBe(11))
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'en', remark: null, title: 'Hall', hint: null, intro: '' }])
+  })
+
   it('give way to a field that is empty in the language a translation is copied from', async () => {
     serve('/api/admin/events/e1', { method: 'GET', handler: (event) => (getQuery(event).locale === 'en' ? entry({ title: null }) : entry()) })
     const form = await open('events', 'e1', 'en')
@@ -500,6 +560,39 @@ describe('a version loaded into the form', () => {
   })
 })
 
+describe('a version loaded into the form and saved', () => {
+  it('sends the fields the version stores as null as null, until the editor writes into them', async () => {
+    const server = events(entry({ ...STARTED, level: 'high', note: 'Bring a coat', reason: 'Rain' }))
+    const form = await open('events')
+    form.loadSnapshot({ title: 'Fair', note: null, reason: null })
+    form.setField('reason', 'Snow')
+    form.setField('reason', '')
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'de', note: null, reason: '' }])
+  })
+
+  it('still sends its null when the save is merged with a change stored meanwhile', async () => {
+    const server = events(entry({ ...STARTED, level: 'high', note: 'Bring a coat' }))
+    const form = await open('events')
+    form.loadSnapshot({ title: 'Fair', note: null })
+    server.store({ tone: 'loud' })
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies.at(-1)).toEqual({ locale: 'de', note: null })
+    expect(server.current()).toMatchObject({ note: null, tone: 'loud' })
+  })
+
+  it('sends a text as it is again once the loading is undone', async () => {
+    const server = events(entry({ ...STARTED, level: 'high', note: 'Bring a coat' }))
+    const form = await open('events')
+    form.loadSnapshot({ title: 'Fair', note: null })
+    while (form.canUndo.value) form.undo()
+    expect(form.values.note).toBe('Bring a coat')
+    form.setField('note', '')
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'de', note: '' }])
+  })
+})
+
 describe('what restoring a version changes', () => {
   const sharedFields = (saved: Fields, snapshot: Fields): string[] => {
     const editor = boundaryCast<EditorExpose>({ savedValues: saved, fieldKeys: Object.keys(saved), blocksField: '' }, 'json')
@@ -512,6 +605,19 @@ describe('what restoring a version changes', () => {
 
   it('names no field that is empty in both', () => {
     expect(sharedFields({ title: 'Fair', ...SHOWN_EMPTY }, { title: 'Fair', ...EMPTIED })).toEqual([])
+  })
+})
+
+describe('a working copy left beside a draft', () => {
+  it('brings its null into the form as null, and a value it holds as that value', async () => {
+    const sent = reviewed({ ...STARTED, status: 'draft', level: 'high', note: 'Bring a coat', reason: 'Rain' }, { title: 'Fair', ...STARTED, level: 'high', note: null, reason: '' })
+    const form = await open('reviewed')
+    await form.copyLoad.load()
+    expect(form.copyLoad.conflict.value?.kind).toBe('overlap')
+    form.copyLoad.takeCopyVersion()
+    expect(form.values).toMatchObject({ note: '', reason: '' })
+    expect((await form.submit()).ok).toBe(true)
+    expect(sent.filter(({ path }) => path === 'page')).toEqual([{ path: 'page', body: { note: null, reason: '' } }])
   })
 })
 
@@ -537,7 +643,7 @@ describe('a working copy whose fields are stored as null', () => {
     expect(form.dirty.value).toBe(false)
     form.setField('title', 'Autumn fair')
     expect((await form.submit()).ok).toBe(true)
-    expect(bodies).toEqual([{ locale: 'de', title: 'Autumn fair', ...SHOWN_EMPTY, level: 'high' }])
+    expect(bodies).toEqual([{ locale: 'de', title: 'Autumn fair', ...SENT_UNTOUCHED, level: 'high' }])
     expect(form.values).toMatchObject({ ...SHOWN_EMPTY, level: 'high' })
   })
 })

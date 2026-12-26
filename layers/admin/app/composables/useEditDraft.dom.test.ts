@@ -50,6 +50,15 @@ async function mountDraft(over: Partial<UseEditDraftOptions> & { store: DraftSto
 }
 
 describe('useEditDraft', () => {
+  it('offers no draft whose fields hold what the form holds, by the comparison of the form', async () => {
+    const { store, entries } = memoryStore({ [KEY]: entry({ title: 'Saved', teaser: null }) })
+    const { wrapper, draft } = await mountDraft({ store, equal: (_, a, b) => (a || null) === (b || null) })
+    await draft.begin()
+    expect(draft.offer.value).toBeNull()
+    await vi.waitFor(() => expect(entries.has(KEY)).toBe(false))
+    wrapper.unmount()
+  })
+
   it('offers to copy what was typed where the browser keeps no draft', async () => {
     const { store } = memoryStore()
     const { wrapper, values, draft } = await mountDraft({ store: { ...store, put: () => Promise.resolve() } })

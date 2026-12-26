@@ -176,6 +176,12 @@ choice, a boolean, a type with `empty`), so a field component has to take `null`
 was added to the type after the entry was stored, too; such a field is empty in that entry, as the site gets it.
 A condition reads the same values: `is: false` does not match a boolean stored as `null`, `empty` does.
 
+A save sends a stored `null` back as `null` while the field is unchanged (`useStoredNulls.ts`); a field typed into and
+emptied again counts as unchanged. An emptied text goes as `''`, any other emptied required field as `null`. Whether a
+field changed is decided by what it holds (`fieldContentEqual()` in `utils/field-content.ts`): in blocks, repeater rows,
+links and the texts for search engines `''`, `null` and a missing member are one content, except a block prop with a
+`default`, which shows that default while it is missing. A `json` value and one of your own field types count exactly.
+
 A required field that is empty does not refuse the save of a draft or of a working
 copy, whether it was stored empty, was emptied in the form or belongs to a new translation; the save marks it as a gap.
 Creating a new entry needs the collection's own required fields in every state. The props of a block and the fields of a repeater row, at any depth, are

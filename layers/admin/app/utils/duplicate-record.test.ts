@@ -39,6 +39,14 @@ const source = {
 const base = { fields, source, locale: 'de', translatable: true, workflow, blocksEnabled: true, titleSuffix: '(copy)', genId: counter() }
 
 describe('copyBody', () => {
+  it('carries an empty required text, which a new entry needs, and leaves out any other field without a value', () => {
+    const drafts = { ...fields, intro: field('richtext', { required: true }), level: field('choice', { required: true }) }
+    const body = copyBody({ ...base, fields: drafts, source: { ...source, title: null, intro: null, level: null } })
+    expect(body).toMatchObject({ title: null, intro: null })
+    expect(Object.keys(body)).not.toContain('level')
+    expect(Object.keys(body)).not.toContain('summary')
+  })
+
   it('takes the language, the title with its suffix and a draft status', () => {
     const body = copyBody({ ...base, genId: counter() })
     expect(body).toMatchObject({ locale: 'de', title: 'About us (copy)', status: 'draft', slug: 'about' })

@@ -2,11 +2,13 @@ import type { Localized, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import { richtextWords } from './block-tree'
 import { asFieldDef, valuesEqual } from './edit-form'
+import { fieldContentEqual } from './field-content'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { subFieldsOf } from './sub-fields'
 import { pluralRule } from './validation-text'
 import { dateRangeDisplay, dateRangeMode, isDateRange } from './kestrel/date-range-value'
+import { isEmptyValue } from './kestrel/empty-value'
 import { datetimePrecision, isDatetimeField } from './kestrel/datetime-value'
 import { formatFieldDate, formatFieldTime } from '#kestrel-core/app/utils/field-date'
 
@@ -86,10 +88,16 @@ function itemText(t: Translate, lang: string, field: SerializedField | undefined
   return shortened(names.map((name) => `${resolveLocalized(fields[name]?.label, lang) ?? humanizeFieldName(name)}: ${conflictValueText(t, lang, fields[name], value[name])}`).join('; '))
 }
 
+function sameEntry(field: SerializedField | undefined, stored: unknown[], mine: unknown[], at: number): boolean {
+  if (at >= stored.length || at >= mine.length) return false
+  if (field?.type !== 'repeater') return valuesEqual(stored[at], mine[at])
+  return fieldContentEqual(() => ({ fields: { rows: field }, blocksField: '', blockFields: {} }))('rows', [stored[at]], [mine[at]])
+}
+
 function differingItems(t: Translate, lang: string, field: SerializedField | undefined, stored: unknown[], mine: unknown[]): ConflictItemPair[] {
   const items: ConflictItemPair[] = []
   for (let i = 0; i < Math.max(stored.length, mine.length) && items.length < MAX_ITEMS; i++) {
-    if (valuesEqual(stored[i], mine[i])) continue
+    if (sameEntry(field, stored, mine, i)) continue
     items.push({ label: t(field?.type === 'repeater' ? 'editor.conflictRow' : 'editor.conflictItem', { n: i + 1 }), stored: itemText(t, lang, field, stored[i]), mine: itemText(t, lang, field, mine[i]) })
   }
   return items
@@ -105,9 +113,9 @@ function windowAt(text: string, start: number): string {
   return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`
 }
 
-function differingEntries(stored: unknown[], mine: unknown[]): number {
+function differingEntries(field: SerializedField | undefined, stored: unknown[], mine: unknown[]): number {
   let n = 0
-  for (let i = 0; i < Math.max(stored.length, mine.length); i++) if (!valuesEqual(stored[i], mine[i])) n++
+  for (let i = 0; i < Math.max(stored.length, mine.length); i++) if (!sameEntry(field, stored, mine, i)) n++
   return n
 }
 
@@ -128,12 +136,14 @@ export function conflictValuePair(t: Translate, lang: string, field: SerializedF
   }
   if (Array.isArray(stored) && Array.isArray(mine) && field?.type !== 'choice') {
     const total = Math.max(stored.length, mine.length)
-    const n = differingEntries(stored, mine)
+    const n = differingEntries(field, stored, mine)
     const counted = field?.type === 'repeater' ? 'editor.conflictDiffersRows' : 'editor.conflictDiffersEntries'
     return { ...plain, difference: t(pluralRule(lang, total) === 'one' ? `${counted}_one` : counted, { n, total }), items: differingItems(t, lang, field, stored, mine) }
   }
   if (isRecord(stored) && isRecord(mine) && field?.type !== 'dateRange') {
-    const parts = [...new Set([...Object.keys(stored), ...Object.keys(mine)])].filter((key) => !valuesEqual(stored[key], mine[key]))
+    const differing = [...new Set([...Object.keys(stored), ...Object.keys(mine)])].filter((key) => !valuesEqual(stored[key], mine[key]))
+    const filled = differing.filter((key) => !isEmptyValue(stored[key]) || !isEmptyValue(mine[key]))
+    const parts = filled.length ? filled : differing
     return { ...plain, difference: t('editor.conflictDiffersParts', { parts: parts.map(humanizeFieldName).join(', ') }) }
   }
   return plain

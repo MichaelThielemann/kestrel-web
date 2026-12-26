@@ -4,6 +4,7 @@ import { BLOCK_ALIASES_FIELD } from './block-fields'
 import { withLocaleAliasMap, type LocaleAliasMaps } from './block-tree'
 import { valuesEqual } from './edit-form'
 import { mergeBlockTrees, type BlockMergePlan, type MergedBlocks } from './block-merge'
+import type { FieldContentEqual } from './field-content'
 import type { BlockFieldsByType } from './revision-normalize'
 
 /** A record as stored at the moment it was read again: the answer itself, its values normalized like the form's, and its `updatedAt`. */
@@ -64,15 +65,17 @@ export interface RebaseInput {
   status?: { field: string, publishing: boolean }
   /** The values of the last write of this form that got no answer. */
   sent?: Record<string, unknown> | null
+  /** Compares two values of a field; without it every difference counts, that between an empty text and `null` too. */
+  equal?: FieldContentEqual
 }
 
 function aliasMaps(value: unknown): LocaleAliasMaps | undefined {
   return boundaryCast<LocaleAliasMaps | null | undefined>(value, 'json') ?? undefined
 }
 
-/** Whether two values of one field are the same for the editor of `locale`: the block alias maps only in that locale, every other field as a whole. */
-export function sameFieldValue(key: string, a: unknown, b: unknown, locale: string): boolean {
-  if (key !== BLOCK_ALIASES_FIELD) return valuesEqual(a, b)
+/** Whether two values of one field are the same for the editor of `locale`: the block alias maps only in that locale, every other field as a whole, by `equal` where it is given. */
+export function sameFieldValue(key: string, a: unknown, b: unknown, locale: string, equal?: FieldContentEqual): boolean {
+  if (key !== BLOCK_ALIASES_FIELD) return equal === undefined ? valuesEqual(a, b) : equal(key, a, b)
   return valuesEqual(aliasMaps(a)?.[locale], aliasMaps(b)?.[locale])
 }
 
@@ -95,11 +98,11 @@ function planBlocks(input: RebaseInput): BlockMergePlan {
 }
 
 function overOwnWrite(input: RebaseInput, sent: Record<string, unknown>): RebasePlan {
-  const { baseline, values, stored, locale } = input
+  const { baseline, values, stored, locale, equal } = input
   const keep: Record<string, unknown> = {}
   for (const key of input.fieldKeys) {
-    const putBack = key === input.status?.field && sameFieldValue(key, values[key], baseline[key], locale)
-    if (!putBack && !sameFieldValue(key, values[key], sent[key], locale)) keep[key] = ownValue(key, stored, values, locale)
+    const putBack = key === input.status?.field && sameFieldValue(key, values[key], baseline[key], locale, equal)
+    if (!putBack && !sameFieldValue(key, values[key], sent[key], locale, equal)) keep[key] = ownValue(key, stored, values, locale)
   }
   return { kind: 'merge', keep, own: true }
 }
@@ -111,19 +114,19 @@ function overOwnWrite(input: RebaseInput, sent: Record<string, unknown>): Rebase
  */
 export function planRebase(input: RebaseInput): RebasePlan {
   const { sent } = input
-  if (sent && input.fieldKeys.every((key) => sameFieldValue(key, input.stored[key], sent[key], input.locale))) return overOwnWrite(input, sent)
-  const { baseline, values, stored, blocksField, locale } = input
+  if (sent && input.fieldKeys.every((key) => sameFieldValue(key, input.stored[key], sent[key], input.locale, input.equal))) return overOwnWrite(input, sent)
+  const { baseline, values, stored, blocksField, locale, equal } = input
   const keep: Record<string, unknown> = {}
   const fields: string[] = []
   const unit = blocksField && input.fieldKeys.includes(blocksField) ? [blocksField, BLOCK_ALIASES_FIELD].filter((key) => input.fieldKeys.includes(key)) : []
-  const unitDiffers = (a: Record<string, unknown>, b: Record<string, unknown>): boolean => unit.some((key) => !sameFieldValue(key, a[key], b[key], locale))
+  const unitDiffers = (a: Record<string, unknown>, b: Record<string, unknown>): boolean => unit.some((key) => !sameFieldValue(key, a[key], b[key], locale, equal))
   let blocks = unitDiffers(values, baseline) && unitDiffers(stored, baseline) && unitDiffers(stored, values)
 
   for (const key of input.fieldKeys) {
     const aliases = key === BLOCK_ALIASES_FIELD
     if (blocks && unit.includes(key)) continue
-    if (sameFieldValue(key, values[key], baseline[key], locale)) continue
-    if (sameFieldValue(key, stored[key], baseline[key], locale) || sameFieldValue(key, stored[key], values[key], locale)) {
+    if (sameFieldValue(key, values[key], baseline[key], locale, equal)) continue
+    if (sameFieldValue(key, stored[key], baseline[key], locale, equal) || sameFieldValue(key, stored[key], values[key], locale, equal)) {
       keep[key] = ownValue(key, stored, values, locale)
       continue
     }
@@ -156,10 +159,10 @@ export function planRebase(input: RebaseInput): RebasePlan {
 }
 
 function statusConflict(input: RebaseInput, fields: readonly string[], blocksShown: boolean): StatusConflict | null {
-  const { status, baseline, values, stored, locale } = input
+  const { status, baseline, values, stored, locale, equal } = input
   if (!status || !input.fieldKeys.includes(status.field)) return null
   const field = status.field
-  const same = (key: string, a: unknown, b: unknown): boolean => sameFieldValue(key, a, b, locale)
+  const same = (key: string, a: unknown, b: unknown): boolean => sameFieldValue(key, a, b, locale, equal)
   if (same(field, values[field], stored[field])) return null
   const loaded = baseline[field]
   if (!same(field, stored[field], loaded)) return { field, reason: 'changed', loaded, unseen: [] }
@@ -213,9 +216,9 @@ export function withExpectedUpdatedAt(query: Record<string, unknown> | undefined
  * tells which side changed a field, so every field that differs is asked about; blocks are then chosen as a whole.
  */
 export function planCopyMerge(input: Omit<RebaseInput, 'baseline' | 'status'> & { baseline: Record<string, unknown> | null }): RebasePlan {
-  const { baseline, fieldKeys, values, stored, blocksField, locale } = input
+  const { baseline, fieldKeys, values, stored, blocksField, locale, equal } = input
   if (baseline !== null) return planRebase({ ...input, baseline })
-  const differing = fieldKeys.filter((key) => !sameFieldValue(key, values[key], stored[key], locale))
+  const differing = fieldKeys.filter((key) => !sameFieldValue(key, values[key], stored[key], locale, equal))
   if (differing.length === 0) return { kind: 'merge', keep: {} }
   const blocks = differing.some((key) => key === blocksField || key === BLOCK_ALIASES_FIELD)
   return { kind: 'overlap', keep: {}, fields: differing.filter((key) => key !== blocksField && key !== BLOCK_ALIASES_FIELD), blocks }

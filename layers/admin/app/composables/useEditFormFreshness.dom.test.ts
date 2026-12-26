@@ -51,6 +51,13 @@ async function returnToTab(): Promise<void> {
 }
 
 describe('useEditFormFreshness', () => {
+  it('takes a record whose fields hold the same by the comparison of the form for the same version', async () => {
+    const { api, adopt } = await mountProbe({ dirty: () => true, equal: (_, a, b) => (a || null) === (b || null), baseline: () => ({ ...BASELINE, teaser: '' }), readStored: () => Promise.resolve(stored({ ...BASELINE, teaser: null })) })
+    await api.check()
+    expect(adopt).toHaveBeenCalledExactlyOnceWith(9)
+    expect(api.change.value).toBeNull()
+  })
+
   it('announces a record stored elsewhere before the form takes it, whether the form is changed or not', async () => {
     for (const dirty of [false, true]) {
       const order: string[] = []

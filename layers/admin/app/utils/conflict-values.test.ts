@@ -83,6 +83,15 @@ describe('conflictValuePair', () => {
     ])
   })
 
+  it('counts no entry and no part whose texts are only empty in another way', () => {
+    const rows = field('repeater', { fields: { from: field('text'), to: field('text') } })
+    const pair = conflictValuePair(t, 'en', rows, [{ from: '/a', to: null }, { from: '/b' }, { from: null }], [{ from: '/a', to: '' }, { from: '/c', to: '' }])
+    expect(pair.difference).toBe('2 of 3 rows differ')
+    expect(pair.items.map((item) => item.label)).toEqual(['Row 2', 'Row 3'])
+    expect(conflictValuePair(t, 'en', field('json'), { title: null, description: 'y' }, { title: '', description: 'z' }).difference).toBe('Different: Description')
+    expect(conflictValuePair(t, 'en', field('json'), { title: null }, { title: '' }).difference).toBe('Different: Title')
+  })
+
   it('shows at most five differing entries', () => {
     const pair = conflictValuePair(t, 'en', field('repeater'), Array.from({ length: 8 }, (_, i) => ({ a: i })), Array.from({ length: 8 }, (_, i) => ({ a: i + 1 })))
     expect(pair.items.map((item) => item.label)).toEqual(['Row 1', 'Row 2', 'Row 3', 'Row 4', 'Row 5'])

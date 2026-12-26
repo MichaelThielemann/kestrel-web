@@ -17,6 +17,7 @@ import { pointersOf, type DisplayText } from '../utils/display-text'
 import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { KeptReason } from '../utils/block-merge'
+import type { FieldContentEqual } from '../utils/field-content'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
 
 export interface UseEditFormActionsOptions {
@@ -37,6 +38,8 @@ export interface UseEditFormActionsOptions {
   saving: Ref<boolean>
   blocksField: ComputedRef<string>
   blockFields: () => BlockFieldsByType
+  /** Compares two values of a field by what they hold. */
+  contentEqual: FieldContentEqual
   fields: Ref<Record<string, SerializedField>>
   /** The definitions the places of the form are named from, with its fields in the order shown. */
   placeSchema: () => GapSchema
@@ -99,7 +102,7 @@ export interface UseEditFormActionsOptions {
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
-    deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField, blockFields,
+    deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField, blockFields, contentEqual,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
     validateAll, validateBlocksClientSide, refusedGaps, goneBlocks, markGone, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, savedStatus, holdGaps, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
@@ -252,6 +255,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         blocksField: blocksField.value,
         blockFields: blockFields(),
         locale: locale.value,
+        equal: contentEqual,
         ...(statusField.value ? { status: { field: statusField.value, publishing: options?.publishing === true } } : {}),
       }),
       rebaseOnto,

@@ -330,27 +330,6 @@ export function valuesEqual(left: unknown, right: unknown): boolean {
 }
 
 /**
- * A `valuesEqual` that remembers each pair of objects it found equal and answers a repeated compare of that pair with
- * one lookup. Sound only for values that are replaced as a whole, never written in place.
- */
-export function rememberingValuesEqual(): (left: unknown, right: unknown) => boolean {
-  const equalPairs = new WeakMap<object, WeakSet<object>>()
-  function equal(left: unknown, right: unknown): boolean {
-    const a: unknown = toRaw(left)
-    const b: unknown = toRaw(right)
-    if (a === b) return true
-    if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') return false
-    const known = equalPairs.get(a)
-    if (known?.has(b)) return true
-    if (!objectsEqual(a, b, equal)) return false
-    if (known) known.add(b)
-    else equalPairs.set(a, new WeakSet([b]))
-    return true
-  }
-  return equal
-}
-
-/**
  * The fields a save chooses to send, before `writeKeys` adds what a new translation takes along: the status
  * alone where only it changes; every field but the status into a working copy; every field where the write is
  * `whole` (a single document, a new record, one created again); else the changed ones.

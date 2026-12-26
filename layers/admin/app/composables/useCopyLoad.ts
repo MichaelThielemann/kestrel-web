@@ -1,6 +1,7 @@
 import type { ComputedRef, Ref } from 'vue'
 import { BLOCK_ALIASES_FIELD } from '../utils/block-fields'
-import type { BlockFieldsByType } from '../utils/revision-normalize'
+import type { FieldContentEqual } from '../utils/field-content'
+import { dropEmpty, isBlank, type BlockFieldsByType } from '../utils/revision-normalize'
 import { mergedBlockValues, ownVersionOver, planCopyMerge, sameFieldValue, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { overlayCopy, type WorkingCopyView } from '../utils/working-copy'
 
@@ -10,6 +11,8 @@ export interface UseCopyLoadOptions {
   statusField: ComputedRef<string>
   blocksField: ComputedRef<string>
   blockFields: () => BlockFieldsByType
+  /** Compares two values of a field by what they hold. */
+  equal?: FieldContentEqual
   values: Record<string, unknown>
   formValuesOf: (source: Record<string, unknown> | null) => Record<string, unknown>
   dirty: () => boolean
@@ -31,7 +34,8 @@ export interface UseCopyLoadOptions {
   /** Makes what follows one undo step. */
   recordHistory: (name: string) => void
   historyDepth: () => number
-  writeField: (name: string, value: unknown) => void
+  /** `asNull`: the copy holds `null` there, which the form shows as an empty value. */
+  writeField: (name: string, value: unknown, asNull: boolean) => void
 }
 
 /**
@@ -48,11 +52,11 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
 
   function put(page: StoredRecord, keep: Record<string, unknown>, copy: WorkingCopyView): void {
     if (opts.dirty() || page.updatedAt !== opts.loadedUpdatedAt()) opts.replace(page)
-    const changed = Object.keys(keep).filter((key) => !sameFieldValue(key, opts.values[key], keep[key], opts.locale.value))
+    const changed = Object.keys(keep).filter((key) => !sameFieldValue(key, opts.values[key], keep[key], opts.locale.value, opts.equal))
     if (changed.length === 0) return opts.loaded?.()
     loads += 1
     opts.recordHistory(`copy:load:${loads}`)
-    for (const key of changed) opts.writeField(key, keep[key])
+    for (const key of changed) opts.writeField(key, keep[key], copy.snapshot[key] === null && isBlank(dropEmpty(keep[key])))
     loaded.value = { updatedAt: copy.updatedAt, depth: opts.historyDepth() }
     opts.loaded?.()
   }
@@ -88,6 +92,7 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
         blocksField: opts.blocksField.value,
         blockFields: opts.blockFields(),
         locale: opts.locale.value,
+        equal: opts.equal,
       })
       if (plan.kind === 'merge') put(page, plan.keep, copy)
       else open.value = { conflict: { ...plan, kind: 'overlap', stored: page }, copy, page, mine, baseUnknown: !copy.base }

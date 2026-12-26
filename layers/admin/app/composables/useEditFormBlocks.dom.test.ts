@@ -126,6 +126,28 @@ afterEach(() => {
   unregisterAll.splice(0).forEach((unregister) => unregister())
 })
 
+describe('a text typed and deleted again', () => {
+  it('leaves the entry unchanged in a block, in a row and in the entry itself, where null is stored', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/draftPages/p1', { method: 'GET', handler: () => storedPage({ status: 'draft', body: [{ id: 'b1', type: 'hero', props: { heading: null } }, { id: 'b2', type: 'hero' }], links: [{ title: null }] }) }))
+    const patches = recordPatches('draftPages', () => storedPage())
+    const { form, tree } = await mountBlocksForm('draftPages')
+    const typed = [
+      (text: string) => tree.setProp('b1', 'heading', text),
+      (text: string) => tree.setProp('b2', 'heading', text),
+      (text: string) => form.setField('links', [{ title: text }]),
+    ]
+    for (const type of typed) {
+      type('H')
+      expect(form.dirty.value).toBe(true)
+      type('')
+      expect(form.dirty.value).toBe(false)
+    }
+    form.setField('title', 'Haus')
+    expect((await form.submit()).ok).toBe(true)
+    expect(patches).toEqual([{ locale: 'de', title: 'Haus' }])
+  })
+})
+
 describe('the blocks editor form without a blockAliases field', () => {
   it('is clean again after a block edit is saved, and never sends blockAliases', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: () => storedPage() }))
@@ -539,7 +561,7 @@ describe('the notice of a save refused for empty required fields', () => {
 })
 
 describe('the save of a draft with empty required fields', () => {
-  it('goes through, writes an emptied field as null and marks the rows quietly', async () => {
+  it('goes through, writes an emptied text as an empty one and marks the rows quietly', async () => {
     registerEndpoint('/api/admin/draftPages/p1', { method: 'GET', handler: () => storedPage({ body: [], status: 'draft', links: [{ title: 'Start' }] }) })
     const bodies = recordPatches('draftPages', () => storedPage({ body: [], status: 'draft' }))
     const { form } = await mountBlocksForm('draftPages')
@@ -549,7 +571,7 @@ describe('the save of a draft with empty required fields', () => {
 
     expect((await form.submit()).ok).toBe(true)
 
-    expect(bodies[0]?.title).toBeNull()
+    expect(bodies[0]?.title).toBe('')
     expect(form.formError.value).toBe('')
     expect(form.rowErrors.links).toBeUndefined()
     expect(Object.keys(form.quiet.value.rows.links ?? {})).toEqual(['0'])

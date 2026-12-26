@@ -3618,6 +3618,11 @@
 
 - `renderer-nuxt`: the check that an exported page can hydrate takes the time of its length. Before, 256 KiB of `<script` without an
   end, as a block may put out from a field that keeps raw HTML, kept the server busy for 8 seconds at each export of the page.
+- Saving another field no longer hides a text that was never entered in a language. A working copy, a single entry and an
+  entry created again send every field, and the form sent `""` for a text stored as `null`, so the page showed nothing in
+  place of the default language's text. An unchanged field now goes back as it was stored.
+- A text typed and deleted again in a block, a repeater row, a link or the texts for search engines leaves the form
+  unchanged, as one in a field of the entry does. Before, the form asked for a save.
 - The admin no longer misses entries where a list it reads in several requests changes meanwhile, such as the files of a
   folder in the warning before a delete. It reads the list again, and where the files of a folder keep changing, the
   warning says that they could not be read.

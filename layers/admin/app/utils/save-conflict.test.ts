@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { fieldContentEqual } from './field-content'
 import { isStaleConflict, ownVersionOver, planRebase, sameFieldValue, withExpectedUpdatedAt, type RebaseInput } from './save-conflict'
 
 const FIELDS = ['title', 'teaser', 'status', 'body', 'blockAliases']
@@ -33,6 +34,15 @@ describe('planRebase', () => {
     const sent = { title: 'Sent', teaser: 'Short', status: 'draft', body: [{ id: 'b1', type: 'text' }], blockAliases: { de: { b1: 'intro' } } }
     const plan = planRebase(input({ sent, values: { ...sent, title: 'Typed since' }, stored: { ...sent } }))
     expect(plan).toEqual({ kind: 'merge', keep: { title: 'Typed since' }, own: true })
+  })
+
+  it('recognises its own write by what the fields hold, though the server stored an emptied text as null', () => {
+    const body = (heading: string | null) => [{ id: 'b1', type: 'text', props: { heading } }]
+    const equal = fieldContentEqual(() => ({ fields: {}, blocksField: 'body', blockFields: { text: { heading: { type: 'text', required: false, unique: false } } } }))
+    const sent = { title: 'Old', teaser: 'Short', status: 'draft', body: body(''), blockAliases: {} }
+    const stored = { ...sent, body: body(null) }
+    expect(planRebase(input({ sent, values: { ...sent }, stored, equal }))).toEqual({ kind: 'merge', keep: {}, own: true })
+    expect(planRebase(input({ sent, values: { ...sent }, stored: { ...stored, teaser: 'Theirs' }, equal }))).not.toHaveProperty('own')
   })
 
   it('leaves the status the form put back after its own unanswered publish as stored', () => {
