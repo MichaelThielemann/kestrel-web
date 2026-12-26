@@ -3417,7 +3417,8 @@
 - A choice field shows a stored value that is not one of its `choices` as a chosen one with a warning triangle, in a select,
   buttons and checkboxes and in the read-only view, and says below the field what is wrong and what to do, before a save too.
   Before, it was not shown, while the save was refused with "Invalid selection." The same goes for a value of another form,
-  such as a single text where `multiple` asks for a list. `validation.invalidSelection` has a new text; new are
+  such as a single text where `multiple` asks for a list. The notice above the form and the refusals of a restore and an import
+  name the same cause, in place of `validation.allowedValue`. `validation.invalidSelection` has a new text; new are
   `validation.invalidSelection.fix`, `validation.invalidSelections`, `validation.invalidSelections.fix`,
   `field.choice.unavailable` and `field.choice.unreadable`. The options of `KestrelUiButtonGroup`, `KestrelUiCheckboxGroup`
   and `KestrelUiSelect` take a `mark`, the spoken text of such a triangle (`KestrelUiWarningMark`).

@@ -12,6 +12,7 @@ import { validationText } from '../../utils/validation-text'
 import FieldChoice from './Choice.vue'
 
 const choices = [{ label: 'Red', value: 'red' }, { label: 'Green', value: 'green' }, { label: 'Blue', value: 'blue' }]
+const say = (key: string) => interpolate(en[boundaryCast<keyof typeof en>(key, 'json')])
 
 function field(options: Record<string, unknown>): FieldDef {
   return boundaryCast<FieldDef>({ type: 'choice', required: false, options: { choices, ...options } }, 'json')
@@ -120,7 +121,7 @@ describe('field/Choice sortable', () => {
   it('marks the entry that is no longer a choice, before a save too, and the add control for any other error', async () => {
     const marksOf = (wrapper: Awaited<ReturnType<typeof mountChoice>>['wrapper']) => wrapper.findAll('li').map((row) => row.classes().filter((name) => name === 'is-invalid' || name === 'is-warning'))
     const added = (wrapper: Awaited<ReturnType<typeof mountChoice>>['wrapper']) => wrapper.get('[role="combobox"]').attributes('aria-invalid')
-    for (const [error, mark, invalid] of [[undefined, 'is-warning', undefined], [en['validation.invalidSelections'], 'is-invalid', undefined], [en['validation.allowedValue'], 'is-invalid', undefined], ['Pick more', 'is-warning', 'true']] as const) {
+    for (const [error, mark, invalid] of [[undefined, 'is-warning', undefined], [en['validation.invalidSelections'], 'is-invalid', undefined], [validationText(say, 'en', { key: 'validation.invalidSelection' }), 'is-invalid', undefined], ['Pick more', 'is-warning', 'true']] as const) {
       const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'fax'], { error })
       expect(marksOf(wrapper)).toEqual([[], [mark]])
       expect(added(wrapper)).toBe(invalid)
@@ -224,7 +225,6 @@ describe('field/Choice with a maximum', () => {
 })
 
 describe('field/Choice with a stored value that is no choice', () => {
-  const say = (key: string) => interpolate(en[boundaryCast<keyof typeof en>(key, 'json')])
   const gone = en['field.choice.unavailable']
   const kinds = [
     ['checkboxes', { multiple: true }, ['red', 'fax']],
@@ -261,7 +261,7 @@ describe('field/Choice with a stored value that is no choice', () => {
 
   it.each(kinds)('names cause and fix under %s before a save, in the tone of a warning, and as an error after a refused one', async (_name, options, value) => {
     const key = keyOf(value)
-    for (const error of [undefined, validationText(say, 'en', { key }), en['validation.allowedValue'], en['validation.invalidFormat'], en['validation.refused']]) {
+    for (const error of [undefined, validationText(say, 'en', { key }), validationText(say, 'en', { key: 'validation.invalidSelection' }), en['validation.invalidFormat'], en['validation.refused']]) {
       const { wrapper } = await mountChoice(options, value, { error })
       const [shown, other] = error === undefined ? ['warning', 'error'] : ['error', 'warning']
       const line = wrapper.get(`.ui-field__${shown}, .ui-fieldset__${shown}`)

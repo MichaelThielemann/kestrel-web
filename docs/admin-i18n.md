@@ -122,7 +122,7 @@ The editor's own checks and the messages of the server's JSON schema are worded 
 | keys | used for |
 |---|---|
 | `validation.required`, `validation.minLength`, `validation.maxLength`, `validation.number`, `validation.integer`, `validation.min`, `validation.max`, `validation.linkAddress`, `validation.invalidDateTime`, `validation.selectAtLeastOne`, `validation.invalidSelection` (a single choice), `validation.invalidSelections` (several), `validation.invalidJson` | what a field reports before the save, in the field and in a block's field list |
-| `validation.minEntries_one` / `_other`, `validation.maxEntries_one` / `_other`, `validation.invalidFormat`, `validation.allowedValue`, `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
+| `validation.minEntries_one` / `_other`, `validation.maxEntries_one` / `_other`, `validation.invalidFormat`, `validation.allowedValue` (a fixed value), `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
 
 A text at a field that names a way out holds it apart from the cause: `causeAndFix()` joins both with a line break and
 `fix.label`, `KestrelUiField` and `KestrelUiFieldset` show the way out on a line of its own, and a notice takes it off each place and

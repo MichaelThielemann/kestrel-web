@@ -3,6 +3,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { formOrder, gapGroups, gapList, gapPlaces, listedPlaces, markedPlaces, placeLines } from './gap-places'
+import { validationText } from './validation-text'
 
 const t = catalogTranslate('en')
 const field = (type: string, label: string, options?: Record<string, unknown>) => boundaryCast<SerializedField>({ type, label, required: true, unique: false, ...(options ? { options } : {}) }, 'json')
@@ -130,6 +131,26 @@ describe('markedPlaces', () => {
       { label: at('Columns', 1), pointer: '/body/0', cause: 'Not allowed.' },
       { label: `${at('Teaser', 2)} › Heading`, pointer: '/body/1/props/heading', cause: 'Add at least 2 rows.' },
     ])
+  })
+
+  it('says of a refused choice what its field says, in a block, a row and a field of the form, and leaves every other text', () => {
+    const choice = (options: Record<string, unknown> = {}) => field('choice', 'Mood', { choices: [{ value: 'calm', label: 'Calm' }], ...options })
+    const moods = { mood: choice(), moods: choice({ multiple: true }), heading: field('text', 'Heading') }
+    const own = { fields: { ...schema.fields, ...moods, days: field('repeater', 'Days', { fields: moods }) }, blocks: [boundaryCast<SerializedBlock>({ name: 'teaser', label: 'Teaser', fields: moods }, 'json')] }
+    const causesOf = (mood: unknown, several: unknown, key: 'validation.invalidSelection' | 'validation.invalidFormat' | 'validation.maxLength') => {
+      const values = { mood, moods: several, heading: 'x' }
+      const cause = validationText(t, 'en', { key })
+      const pointers = ['', '/days/0', '/body/0/props'].flatMap((base) => Object.keys(moods).map((name) => `${base}/${name}`))
+      return markedPlaces(pointers.map((pointer) => ({ pointer, cause })), { ...values, days: [values], body: [{ id: 'a', type: 'teaser', props: values }] }, own, 'en', t).map((place) => [place.pointer?.split('/').at(-1), place.cause === cause ? 'as sent' : place.cause])
+    }
+    const [one, several] = [validationText(t, 'en', { key: 'validation.invalidSelection' }), validationText(t, 'en', { key: 'validation.invalidSelections' })]
+
+    for (const [said, wanted] of [['validation.invalidSelection', { mood: 'as sent', moods: several, heading: 'as sent' }], ['validation.invalidFormat', { mood: one, moods: several, heading: 'as sent' }]] as const) {
+      const found = causesOf('gone', ['calm', 'gone'], said)
+      expect(found).toHaveLength(9)
+      for (const [name = '', cause] of found) expect(cause, `${said} ${name}`).toBe(Object.entries(wanted).find(([key]) => key === name)?.[1])
+    }
+    for (const [, cause] of [...causesOf('calm', ['calm'], 'validation.invalidFormat'), ...causesOf('gone', ['gone'], 'validation.maxLength')]) expect(cause).toBe('as sent')
   })
 
   it('takes the name of a mark that brings its own, and leads past what a condition hides', () => {

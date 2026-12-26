@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { SAFE_LINK_URL_PATTERN } from '#kestrel-core/app/utils/link-url'
 import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { humanizeSchemaMessage, humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
-import { validationKeys } from './validation-text'
+import { validationKeys, validationText } from './validation-text'
 import { answeredFailure } from '../actions/__fixtures__/error-answers'
 
 const t = catalogTranslate('en')
@@ -47,6 +47,10 @@ describe('humanizeSchemaMessage', () => {
   it('says of a value of another type that its form is wrong, where the field may be empty', () => {
     expect(humanizeSchemaMessage(t, 'en', 'must be array,null')).toBe('Invalid format.')
     expect(humanizeSchemaMessage(t, 'en', 'must be number,string,null')).toBe('Invalid format.')
+  })
+
+  it('says of a value that is no choice what a choice field says, with the way out', () => {
+    expect(humanizeSchemaMessage(t, 'en', 'must be equal to one of the allowed values')).toBe(validationText(t, 'en', { key: 'validation.invalidSelection' }))
   })
 
   it('rewrites length and range keywords', () => {

@@ -12,6 +12,7 @@ import UiLiveStatus from '../ui/LiveStatus.vue'
 import { reorder } from '../../utils/reorder'
 import { entryLimits, limitState } from '#kestrel-admin/utils/kestrel'
 import { conflictValueText } from '../../utils/conflict-values'
+import { notOffered, serverRefusals } from '../../utils/choice-refusal'
 import { storedChoices } from '../../utils/stored-choices'
 import { pluralRule, validationText } from '../../utils/validation-text'
 import { resolveLocalized } from '../../utils/localized'
@@ -75,16 +76,15 @@ const limitWarning = computed(() => {
   return limit.value.full ? t(`field.choice.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
 
-const goneProblem = computed(() => ({ key: cfg.value.multiple ? 'validation.invalidSelections' : 'validation.invalidSelection' } as const))
+const goneProblem = computed(() => notOffered(cfg.value.multiple))
 const goneText = computed(() => {
   if (!gone.value.length) return undefined
   return viewOnly.value ? t(goneProblem.value.key) : validationText(t, lang.value, goneProblem.value)
 })
 const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? goneText.value ?? limitWarning.value ?? props.gap)
 const counterWarns = computed(() => !!limitWarning.value && warning.value === limitWarning.value)
-const serverTexts = computed(() => [t('validation.allowedValue'), t('validation.invalidFormat'), t('validation.refused')])
-const refusesValue = computed(() => gone.value.length > 0 && [t(goneProblem.value.key), ...serverTexts.value].some((text) => props.error?.includes(text)))
-const refusal = computed(() => (gone.value.length && serverTexts.value.includes(props.error ?? '') ? goneText.value : props.error))
+const refusesValue = computed(() => gone.value.length > 0 && [t(goneProblem.value.key), ...serverRefusals(t, lang.value)].some((text) => props.error?.includes(text)))
+const refusal = computed(() => (gone.value.length && serverRefusals(t, lang.value).includes(props.error ?? '') ? goneText.value : props.error))
 const refusedWhole = computed(() => !!props.error && !refusesValue.value)
 const framed = (shell: { class?: string }) => (warning.value === goneText.value || !limit.value.full ? shell : { ...shell, class: undefined })
 const marks = computed(() => Object.fromEntries(goneKeys.value.map((key) => [key, refusesValue.value ? 'error' as const : 'warning' as const])))

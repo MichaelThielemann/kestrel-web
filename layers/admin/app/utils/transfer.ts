@@ -11,6 +11,7 @@ import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { humanizeSchemaMessage } from './schema-messages'
 import { unwordedEntries } from './unworded-entries'
+import { validationParts } from './validation-text'
 
 const RUNNING: readonly TransferPhase[] = ['staging', 'checking', 'importing', 'relinking', 'exporting', 'packing']
 
@@ -163,7 +164,7 @@ function fieldEntries(fields: unknown): ApiFieldError[] {
 }
 
 function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) => string | undefined): string[] {
-  return fieldEntries(fields).map(({ field, message }) => `${labelOf(field) ?? humanizeFieldName(field)}: ${humanizeSchemaMessage(t, undefined, message)}`)
+  return fieldEntries(fields).map(({ field, message }) => `${labelOf(field) ?? humanizeFieldName(field)}: ${validationParts(t, humanizeSchemaMessage(t, undefined, message)).cause}`)
 }
 
 /** The field messages of an entry's failure the admin has no words for, as the server wrote them; empty without one. */

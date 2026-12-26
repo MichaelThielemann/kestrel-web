@@ -3,6 +3,7 @@ import type { BlockNode } from '#kestrel-admin/types/api'
 import type { LayoutNode, SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { BLOCKS_FIELD } from './block-fields'
 import { blockTypeLabel } from './block-tree'
+import { choiceRefusal } from './choice-refusal'
 import { hidingFields, labelOf, pastHidden } from './hidden-place'
 import type { Translate } from '../actions/types'
 import { resolveLocalized } from './localized'
@@ -71,13 +72,19 @@ function hiddenAt(path: readonly string[], fields: Record<string, SerializedFiel
 
 type Step = number | string
 
+interface PlaceEnd {
+  field: SerializedField | undefined
+  value: unknown
+}
+
 const layoutOf = (options: unknown): readonly LayoutNode[] | undefined => {
   const layout = isRecord(options) ? options.fieldLayout : undefined
   return Array.isArray(layout) ? boundaryCast<LayoutNode[]>(layout, 'json') : undefined
 }
 
-function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): { name: string, hidden: HiddenField | undefined, position: Step[] } {
+function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): { name: string, hidden: HiddenField | undefined, position: Step[], end?: PlaceEnd } {
   let hidden: HiddenField | undefined
+  let end: PlaceEnd | undefined
   let names = schema.order ?? Object.keys(schema.fields)
   const position: Step[] = []
   let inProps = false
@@ -102,6 +109,7 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
     const index = Number(tokens[i + 1])
     if (tokens[i + 1] === undefined || !Number.isInteger(index)) {
       parts.push(label)
+      end = { field, value }
       break
     }
     const row: unknown = Array.isArray(value) ? value[index] : undefined
@@ -147,7 +155,7 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
     value = node?.props ?? {}
     inProps = true
   }
-  return { name: parts.join(' › '), hidden, position }
+  return { name: parts.join(' › '), hidden, position, ...(end === undefined ? {} : { end }) }
 }
 
 function byPosition(a: { position: readonly Step[] }, b: { position: readonly Step[] }): number {
@@ -272,8 +280,9 @@ export interface FormMark {
 
 /** The places of `marks` in the document shown, in the order of the form; one a condition hides names the fields that hide it and leads where `pastHidden` says. */
 export function markedPlaces(marks: readonly FormMark[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): MarkedPlace[] {
-  return walked(marks, (mark) => mark.pointer, document, schema, lang, t).map(({ place: { pointer, cause, label: own }, name, hidden }) => {
+  return walked(marks, (mark) => mark.pointer, document, schema, lang, t).map(({ place: { pointer, cause: said, label: own }, name, hidden, end }) => {
     const label = own ?? name
+    const cause = choiceRefusal(t, lang, end?.field, end?.value, said)
     if (hidden === undefined) return { label, pointer, cause }
     const hiddenBy = hidingFields(hidden, lang)
     return { label: `${label} ${t('gaps.hiddenBy', { fields: hiddenBy.join(', ') })}`, pointer: pastHidden(hidden), place: pointer, cause, hiddenBy }
