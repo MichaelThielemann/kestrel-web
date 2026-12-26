@@ -121,12 +121,12 @@ const removeChoice = (key: string) => { store(keys.value.filter((one) => one !==
 </script>
 
 <template>
-  <UiField v-if="viewOnly && !cfg.multiple" :id="id" :label="name" :hint="hint" :error="refusal" :warning="goneText">
+  <UiField v-if="viewOnly && !cfg.multiple" :id="id" :label="name" :hint="hint" :error="refusal" :warning="warning">
     <template #default="f">
       <UiTextInput :model-value="held[0]?.label ?? ''" readonly v-bind="f" />
     </template>
   </UiField>
-  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="refusal" :warning="goneText">
+  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="refusal" :warning="warning">
     <template #default="f">
       <UiValueChips :class="f.class" :labels="held.map((one) => one.label)" :marks="held.map((one) => warningLabels[one.key])" />
     </template>

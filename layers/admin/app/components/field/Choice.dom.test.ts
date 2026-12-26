@@ -165,6 +165,12 @@ describe('field/Choice sortable', () => {
     wrapper.unmount()
   })
 
+  it('says in the read-only view too that the value breaks a bound', async () => {
+    const { wrapper } = await mountChoice({ multiple: true }, ['blue', 'red'], { disabled: true, viewOnly: true, gap: 'Two are chosen, one is allowed.' })
+    expect(wrapper.get('.ui-fieldset__warning').text()).toBe('Two are chosen, one is allowed.')
+    wrapper.unmount()
+  })
+
   it('keeps the checkboxes of a multiple choice without sortable', async () => {
     const { wrapper } = await mountChoice({ multiple: true }, ['blue'])
     expect(wrapper.findAll('input[type="checkbox"]')).toHaveLength(3)

@@ -23,7 +23,12 @@ const fields = computed(() => {
   const names = [...new Set(inside.value.map((place) => place.fieldLabel))].map((name) => t('editor.limit.fieldName', { name }))
   return new Intl.ListFormat(lang.value, { type: 'conjunction' }).format(names)
 })
-const lead = computed(() => t(`editor.limit.${blocking.value.length > 0 ? 'blocked' : inside.value.length > 0 ? 'saveableInside' : 'saveable'}_${rule.value}`, { count: shown.value.length, fields: fields.value }))
+const sentence = computed(() => {
+  if (blocking.value.length > 0) return 'blocked'
+  if (inside.value.length === 0) return 'saveable'
+  return inside.value.length === shown.value.length ? 'saveableInside' : 'saveableMixed'
+})
+const lead = computed(() => t(`editor.limit.${sentence.value}_${rule.value}`, { count: shown.value.length, fields: fields.value }))
 const fix = computed(() => {
   const shared = fixApart(t, shown.value.map(({ message }) => ({ cause: message }))).fix
   const kinds = new Set(shown.value.map((place) => place.kind))

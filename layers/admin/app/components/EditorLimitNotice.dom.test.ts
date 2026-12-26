@@ -46,7 +46,7 @@ describe('EditorLimitNotice', () => {
     expect(two.lead).toBe(interpolate(en['editor.limit.saveableInside_other'], { count: 2, fields: '“Panels”' }))
     expect(two.fix).toContain(OTHER_FILE)
     const mixed = await mounted([picture, place])
-    expect(mixed.lead).toBe(interpolate(en['editor.limit.saveableInside_other'], { count: 2, fields: '“Panels”' }))
+    expect(mixed.lead).toBe(interpolate(en['editor.limit.saveableMixed_other'], { count: 2, fields: '“Panels”' }))
     expect(mixed.fix).toContain(en['editor.limit.fix.mixed'])
     const own = await mounted([place, { ...place, key: '/intro', place: '/intro', pointer: '/intro', way: ['intro'], field: 'intro', fieldLabel: 'Intro' }])
     expect(own.lead).toBe(interpolate(en['editor.limit.saveable_other'], { count: 2 }))

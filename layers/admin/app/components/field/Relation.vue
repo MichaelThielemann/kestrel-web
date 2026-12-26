@@ -91,8 +91,10 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
       <UiTextInput :model-value="selectedLabels[0] ?? ''" readonly v-bind="f" />
     </template>
   </UiField>
-  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
-    <UiValueChips :labels="selectedLabels" />
+  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error" :warning="gap">
+    <template #default="f">
+      <UiValueChips :class="f.class" :labels="selectedLabels" />
+    </template>
   </UiFieldset>
   <UiField v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="limit.over" :error="error" :warning="warning" :required="required">
     <template #default="f">

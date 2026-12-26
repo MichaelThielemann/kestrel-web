@@ -146,13 +146,13 @@ describe('field/Relation that points at an entry that does not exist', () => {
     useSchema().clear()
   })
 
-  async function mounted(modelValue: string | string[], { many = false, readOnly = false, status = 404 } = {}) {
+  async function mounted(modelValue: string | string[], { many = false, readOnly = false, status = 404, gap = undefined as string | undefined } = {}) {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => offices }))
     unregisterAll.push(registerEndpoint('/api/admin/offices', { method: 'GET', handler: () => ({ items: [{ id: 'open', title: 'Harbour', createdAt: 0, updatedAt: 0 }], total: 1 }) }))
     for (const id of ['closed', 'moved']) unregisterAll.push(registerEndpoint(`/api/admin/offices/${id}`, { method: 'GET', handler: () => { throw createError({ statusCode: status }) } }))
     await useSchema().load()
     const office = boundaryCast<FieldDef>({ type: 'relation', label: 'Office', relation: { collection: 'offices', many } }, 'json')
-    return mountSuspended(FieldRelation, { props: { field: office, name: 'Office', locale: 'de', modelValue }, global: { provide: { [viewOnlyKey]: computed(() => readOnly) } } })
+    return mountSuspended(FieldRelation, { props: { field: office, name: 'Office', locale: 'de', modelValue, gap }, global: { provide: { [viewOnlyKey]: computed(() => readOnly) } } })
   }
 
   it('says so below the field with the way out, and shows the stand-in as a value, not as a placeholder', async () => {
@@ -169,6 +169,12 @@ describe('field/Relation that points at an entry that does not exist', () => {
     await vi.waitFor(() => expect(wrapper.find('.ui-field__warning').exists()).toBe(true))
     expect(wrapper.get('.ui-field__warning').text()).toBe(`${interpolate(en['field.relation.missingInList_other'], { n: 2 })}${en['fix.label']}: ${en['field.relation.missingInList.fix_other']}`)
     expect(wrapper.find('.ui-combobox__placeholder').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('says in the read-only view too that the list breaks a bound', async () => {
+    const wrapper = await mounted(['open'], { many: true, readOnly: true, gap: 'One is chosen, two are needed.' })
+    expect(wrapper.get('.ui-fieldset__warning').text()).toBe('One is chosen, two are needed.')
     wrapper.unmount()
   })
 

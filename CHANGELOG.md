@@ -488,8 +488,8 @@
   `results`, one per file or folder, and the keys of what was `left`. The admin string `media.moveFailed` is removed. Upgrade rule: none, by hand; code that runs
   `renameOrMove` itself calls the one it needs.
 - `KestrelUiFieldset` renders a `div` with `role="group"` instead of a `fieldset`, and its label no `legend`. The classes
-  `ui-fieldset` and `ui-fieldset__legend` stay. Upgrade rule: none, by hand; a selector
-  of your own for the elements uses the classes.
+  `ui-fieldset` and `ui-fieldset__legend` stay, and `disabled` on it no longer locks the controls inside. Upgrade rule: none, by
+  hand; a selector of your own for the elements uses the classes, and each control gets its own `disabled`.
 - The admin repeater renders inside `KestrelUiFieldset`. Its invalid state and description are no longer on the group:
   `aria-invalid` and `aria-describedby` sit on the add button. The hint sits behind the "Help for <field>" button like
   every field hint, and the required star is hidden in view-only. The classes `ui-repeater__legend`, `ui-repeater__hint`,
