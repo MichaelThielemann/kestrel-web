@@ -1,20 +1,21 @@
 import { joinTexts, type DisplayText, type FailureParts } from '../utils/display-text'
 import { preparePatterns } from './usePatternEngine'
-import { computed, onMounted, ref, type Ref } from 'vue'
+import { computed, nextTick, onMounted, ref, type Ref } from 'vue'
 import type { CollectionTrashPage } from '#kestrel-admin/types/api'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash, TRASH_BLOCK_SIZE, type TrashPurgeReport, type TrashRestoreOutcome } from '../actions/collectionTrash'
-import { countMessage } from '../utils/count-message'
 import { inBlocks } from '../utils/in-blocks'
 import { toastUnexpected } from '../actions/steps/notify'
 import { apiErrorDisplay } from '../utils/api-failure'
-import { gapPlaces, type GapGroup } from '../utils/gap-places'
-import { documentRef, liveCount, offlineCount, restoredCount, type TrashComesBack, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
-import type { RecordRef } from '../utils/referrer-label'
-import { noteText, type RestoredNotice } from '../utils/restore-notes'
-import { offlineReason, trashReturn, type TrashReturn } from '../utils/trash-draft'
+import { gapPlaces } from '../utils/gap-places'
+import { liveCount, restoredCount, type TrashComesBack, trashProblems, trashLocales, trashName, type TrashProblem } from '../utils/collection-trash'
+import { seesServerDetail } from '../utils/reason-text'
+import type { RestoredNotice } from '../utils/restore-notes'
+import { trashReturn, type TrashReturn } from '../utils/trash-draft'
+import { omissionFix, omissionLines } from '../utils/trash-omissions'
+import { afterRestore, agreedTo, nextQuestions, type TrashQuestion, type TrashRequest } from '../utils/trash-questions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -22,9 +23,9 @@ import type { StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useJobReload } from '#kestrel-admin/composables/useJobReload'
 import { useListSelection } from '#kestrel-admin/composables/useListSelection'
-import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
+import { useTrashNotices } from '#kestrel-admin/composables/useTrashNotices'
 import { useTrashRestoreJob } from '#kestrel-admin/composables/useTrashRestoreJob'
 
 /** The number of rows in a collection's trash, for the list's entry to it; `null` while unknown or without access. */
@@ -46,22 +47,19 @@ export function useCollectionTrashCount(collection: Ref<string>) {
   return { count, refresh }
 }
 
-const GAPS_OF_ONE = { toast: ['trash.restoredGaps', 'trash.restoredGaps.offline'], dialog: ['trash.problems.gaps', 'trash.problems.gaps.offline'] } as const
-const GAPS_OF_MANY = ['trash.restoredGapsPlural', 'trash.restoredGapsPluralAllOffline', 'trash.restoredGapsPluralOffline'] as const
-
-const NAMED = 3
-const NAME_LENGTH = 30
-const cut = (name: string): string => (name.length > NAME_LENGTH ? `${name.slice(0, NAME_LENGTH - 1).trimEnd()}…` : name)
-
 /** What the trash dialog asks for or reports: a final delete of chosen rows, emptying the trash, the rows a restore left to confirm, the rows a restore could not bring back, or how far a delete for good got before it stopped or failed. */
 export interface TrashDialogState {
   mode: 'purge' | 'empty' | 'restore' | 'problems' | 'outcome'
-  /** For `restore`, each row also says what its entry comes back as and, where the entry itself is the reason, why and what to do. */
-  rows: { id: string, name: string, locales: string[], translation?: boolean, comesBack?: TrashReturn, message?: FailureParts }[]
+  /** For `restore`, each row also says what its entry comes back as and, where the entry itself is the reason, why and what to do; with `omits` it says which parts the entry comes back without. */
+  rows: { id: string, name: string, locales: string[], translation?: boolean, omits?: boolean, comesBack?: TrashReturn, message?: FailureParts }[]
   total: number
   /** For `problems`: how many rows the restore ran over, and how many of them came back at all. */
   attempted: number
   restored: number
+  /** For `restore`: the name of the only entry that already came back. */
+  restoredName?: string
+  /** For `restore`: how many entries the next question is about, which follows whatever the answer to this one is. */
+  next?: number
   /** For `problems`: what to say about the restored rows that were live and came back in another state for another reason than `gaps`. */
   offline: RestoredNotice | null
   progress: { done: number, total: number } | null
@@ -73,15 +71,19 @@ export interface TrashDialogState {
   gaps: RestoredNotice | null
   /** For `problems`: which restored entries hold values their choices do not offer. */
   unoffered: RestoredNotice | null
+  /** For `problems`: which choices of the restored entries came back as another one. */
+  replaced: RestoredNotice | null
   /** For `restore` as a job, which cannot tell beforehand: entries with empty required fields come back as drafts. */
   emptyNote: boolean
+  /** For `restore`: how to keep what the rows come back without, said once for several of them. */
+  fix?: string
   /** For `restore`: why the job was not created. */
   startFailure: StartFailure | null
   finished: boolean
 }
 
 function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, unoffered: null, emptyNote: false, startFailure: null, finished: false, ...init }
+  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, unoffered: null, replaced: null, emptyNote: false, startFailure: null, finished: false, ...init }
 }
 
 /** The trash of one collection: a page of rows, a selection, restoring at once, many rows as a job of the server, and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
@@ -92,7 +94,6 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const toasts = useToast()
   const { t, lang } = useT()
   const { blocks } = useBlocks()
-  const { schema: site } = useSchema()
 
   const items = ref<CollectionTrashPage['items']>([])
   const total = ref(0)
@@ -110,6 +111,8 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const selection = useListSelection(computed(() => items.value))
   let pending: string[] = []
   let carry: TrashRestoreOutcome[] = []
+  let questions: TrashQuestion[] = []
+  let waiting: TrashQuestion[] = []
   const job = useTrashRestoreJob(collection)
   let asked: CollectionTrashPage['items'] = []
   let controller: AbortController | null = null
@@ -119,13 +122,16 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const canPurge = computed(() => capabilities.hasVerb(collection.value, 'purgeTrash'))
   const canEmpty = computed(() => capabilities.hasVerb(collection.value, 'emptyTrash'))
   const untitled = () => t('common.untitled')
-  let names = new Map<string, string>()
-  let documents = new Map<string, string>()
+  const names = new Map<string, string>()
+  const documents = new Map<string, string>()
   const nameOf = (id: string) => names.get(id) ?? id
+  const notices = useTrashNotices(collection, { fields: opts.fields, comesBack: opts.comesBack, nameOf, documentOf: (id) => documents.get(id) })
 
   function remember(): void {
-    names = new Map(items.value.map((item) => [item.id, trashName(item, untitled(), opts.fields?.value)]))
-    documents = new Map(items.value.map((item) => [item.id, item.documentId]))
+    for (const item of items.value) {
+      names.set(item.id, trashName(item, untitled(), opts.fields?.value))
+      documents.set(item.id, item.documentId)
+    }
   }
 
   async function load() {
@@ -157,7 +163,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   function restore(ids: string[]) {
     if (!ids.length || busy.value || !canRestore.value) return Promise.resolve()
     const chosen = items.value.filter((item) => ids.includes(item.id))
-    return job.asJob(chosen) ? askJob(chosen) : runRestore(ids, false, [])
+    return job.asJob(chosen) ? askJob(chosen) : runRestore(chosen.map((item) => ({ item, agreed: {} })), [])
   }
 
   async function restoringWhile<T>(work: Promise<T>): Promise<T> {
@@ -190,49 +196,68 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     else if (failure !== null) toasts[failure.refused ? 'warning' : 'error'](failure.text)
   }
 
-  async function runRestore(ids: string[], confirmed: boolean, carried: TrashRestoreOutcome[]) {
-    const chosen = items.value.filter((item) => ids.includes(item.id))
-    if (!chosen.length) return
+  async function runRestore(requests: readonly TrashRequest[], carried: TrashRestoreOutcome[]) {
+    if (!requests.length) return
     remember()
     const reported: { outcomes?: TrashRestoreOutcome[] } = {}
-    const run = () => runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, fields: opts.fields?.value, blockDefinitions: blocks.value, workflow: opts.workflow?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } })
+    const agreed = new Map(requests.map((request) => [request.item.id, request.agreed]))
+    const run = () => runAction(restoreTrash, { deps, collection: collection.value, items: requests.map(({ item }) => item), agreed, fields: opts.fields?.value, blockDefinitions: blocks.value, workflow: opts.workflow?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } })
     const preparing = preparePatterns(opts.fields?.value ?? {}, blocks.value)
     const r = await restoringWhile(preparing ? preparing.then(run) : run())
     toastUnexpected(deps, r)
     const outcomes = (r.ok ? r.result?.outcomes : undefined) ?? reported.outcomes
-    if (!outcomes) return
-    for (const outcome of outcomes) if (outcome.restored) selection.selected.delete(outcome.id)
-    const unconfirmed = outcomes.filter((outcome) => outcome.refusal === 'confirm')
-    const settled = [...carried, ...outcomes.filter((outcome) => outcome.refusal !== 'confirm')]
-    if (unconfirmed.length) {
-      pending = unconfirmed.map((outcome) => outcome.id)
-      carry = settled
-      dialog.value = dialogState('restore', { rows: unconfirmed.map((outcome) => askedRow(outcome, chosen.find((item) => item.id === outcome.id))), total: unconfirmed.length, restored: restoredCount(settled) })
+    if (!outcomes) {
+      waiting = []
       return
     }
-    finishRestore(settled)
+    for (const outcome of outcomes) if (outcome.restored) selection.selected.delete(outcome.id)
+    const after = afterRestore(carried, requests, outcomes)
+    const open = [...waiting, ...after.questions]
+    if (!open.length) return finishRestore(after.settled)
+    carry = after.settled
+    ask(open)
   }
 
-  const mayPublish = (outcomes: TrashRestoreOutcome[]) => opts.comesBack?.value !== 'draft' && !outcomes.some((outcome) => outcome.draftCauses?.includes('permission'))
-  const schemaOf = () => ({ fields: opts.fields?.value ?? {}, blocks: blocks.value })
+  function ask(open: readonly TrashQuestion[]) {
+    ({ asked: questions, waiting } = nextQuestions(open))
+    const back = carry.filter((outcome) => outcome.restored)
+    dialog.value = dialogState('restore', { rows: questions.map(askedRow), total: questions.length, restored: back.length, restoredName: back.length === 1 ? nameOf(back[0]?.id ?? '') : undefined, next: waiting.length, ...sharedFix() })
+  }
 
-  function askedRow(outcome: TrashRestoreOutcome, item: CollectionTrashPage['items'][number] | undefined): TrashDialogState['rows'][number] {
-    const places = gapPlaces(outcome.gaps ?? [], null, schemaOf(), lang.value, t)
-    return { id: outcome.id, name: nameOf(outcome.id), locales: trashLocales(item ?? { locale: null, translations: [] }), translation: outcome.kind === 'translation', ...trashReturn(t, outcome, opts.comesBack?.value ?? 'live', places) }
+  function sharedFix(): Pick<TrashDialogState, 'fix'> {
+    const omitted = questions.flatMap(({ outcome: { refusal, omit = [] } }) => (refusal === 'omit' ? omit : []))
+    return questions.length > 1 && omitted.length > 0 ? { fix: omissionFix(t, omitted, seesServerDetail()) } : {}
+  }
+
+  function askedRow({ item, outcome, parent }: TrashQuestion): TrashDialogState['rows'][number] {
+    const { id, omit = [], refusal, gaps = [] } = outcome
+    const held = parent === undefined ? item : items.value.find((entry) => entry.id === id)
+    if (parent !== undefined) names.set(id, `${translationName(nameOf(parent), held)} (${item.locale?.toUpperCase() ?? ''})`)
+    documents.set(id, item.documentId)
+    const schema = { fields: opts.fields?.value ?? {}, blocks: blocks.value }
+    const row = { id, name: nameOf(id), locales: parent === undefined ? trashLocales(item) : [], translation: item.kind === 'translation' }
+    if (refusal !== 'omit') return { ...row, ...trashReturn(t, outcome, opts.comesBack?.value ?? 'live', gapPlaces(gaps, null, schema, lang.value, t)) }
+    const lines = omissionLines(t, lang.value, omit, held?.fields ?? null, schema)
+    return { ...row, omits: true, message: { message: '', lines, ...(questions.length === 1 ? { fix: omissionFix(t, omit, seesServerDetail()) } : {}) } }
+  }
+
+  function translationName(document: string, held: CollectionTrashPage['items'][number] | undefined): string {
+    const own = held === undefined ? document : trashName(held, document, opts.fields?.value)
+    return own === document ? document : t('trash.translationName', { name: document, own })
   }
 
   function finishRestore(outcomes: TrashRestoreOutcome[]) {
     const back = restoredCount(outcomes)
     const problems = trashProblems(t, outcomes, nameOf)
     if (problems.length) {
-      dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: offlineNotice(outcomes, true), gaps: gapNotice(outcomes, true), unoffered: unofferedNotice(outcomes, true), finished: true })
+      dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: notices.offline(outcomes, true), gaps: notices.gaps(outcomes, true), unoffered: notices.unoffered(outcomes, true), replaced: notices.replaced(outcomes, true), finished: true })
       return
     }
-    const notice = gapNotice(outcomes, false) ?? offlineNotice(outcomes, false)
-    const unoffered = unofferedNotice(outcomes, false)
-    if (notice || unoffered) {
+    const notice = notices.gaps(outcomes, false) ?? notices.offline(outcomes, false)
+    const changed = [notices.unoffered(outcomes, false), notices.replaced(outcomes, false)].filter((found) => found !== null)
+    if (notice || changed.length) {
       const back = notice ?? { message: liveCount(outcomes) > 0 ? liveText(outcomes) : `${restoredText(outcomes)}.` }
-      toasts.warning(joinTexts([back, ...(unoffered ? [unoffered] : [])]), 0)
+      toasts.warning(joinTexts([back, ...changed]), 0)
       opts.onSettled?.()
       return
     }
@@ -241,75 +266,10 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     opts.onSettled?.()
   }
 
-  function gapNotice(outcomes: TrashRestoreOutcome[], inDialog: boolean): RestoredNotice | null {
-    const found = outcomes.filter((outcome) => outcome.gaps)
-    const [first] = found
-    if (!first?.gaps) return null
-    const offline = offlineCount(outcomes)
-    const back = restoredCount(outcomes)
-    const refs = inDialog ? found.flatMap((outcome) => refsOf(outcome, outcome.gaps)) : []
-    const fix = t(offline > 0 && mayPublish(outcomes) ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix')
-    if (back === 1) {
-      const places = placesOf(first, first.gaps)
-      return { message: t(GAPS_OF_ONE[inDialog ? 'dialog' : 'toast'][offline ? 1 : 0], { name: cut(nameOf(first.id)), places }), fix, refs }
-    }
-    if (refs.length > 0) return { message: noteText(t, 'incomplete', found.length, found.every((outcome) => outcome.offline === true)), fix, refs }
-    const state = offline === 0 ? 0 : offline === back ? 1 : 2
-    const others = inDialog ? undefined : offlineReason(t, outcomes, mayPublish(outcomes))?.cause
-    return { message: [t(GAPS_OF_MANY[state], { n: back, offline, places: namesOf(found) }), others].filter(Boolean).join(' '), fix, refs }
-  }
-
-  function placesOf(outcome: TrashRestoreOutcome, groups: GapGroup[]): string {
-    return gapPlaces(groups, null, schemaOf(), lang.value, t, outcome.kind === 'translation' ? outcome.locales[0] : site.value?.locales.primary)
-  }
-
-  function namesOf(outcomes: TrashRestoreOutcome[]): string {
-    const names = outcomes.slice(0, NAMED).map((outcome) => t('trash.restoredGaps.entry', { name: cut(nameOf(outcome.id)) })).join(', ')
-    return outcomes.length > NAMED ? t('gaps.more', { places: names, n: outcomes.length - NAMED }) : names
-  }
-
-  function refsOf(outcome: TrashRestoreOutcome, groups: GapGroup[] = []): RecordRef[] {
-    if (!capabilities.hasVerb(collection.value, 'readAny')) return []
-    return groups.flatMap(({ document, locale }) => (typeof document?.id === 'string' ? [documentRef(collection.value, document.id, locale ?? outcome.locales[0])] : []))
-  }
-
-  function documentsOf({ id, locales }: TrashRestoreOutcome): RecordRef[] {
-    const documentId = documents.get(id)
-    if (documentId === undefined || !capabilities.hasVerb(collection.value, 'readAny')) return []
-    return (locales.length > 0 ? locales : [undefined]).map((locale) => documentRef(collection.value, documentId, locale))
-  }
-
-  function unofferedNotice(outcomes: TrashRestoreOutcome[], inDialog: boolean): RestoredNotice | null {
-    const found = outcomes.filter((outcome) => outcome.unoffered)
-    const [first] = found
-    if (!first?.unoffered) return null
-    const fix = t('trash.unoffered.fix')
-    const refs = inDialog ? found.flatMap((outcome) => refsOf(outcome, outcome.unoffered)) : []
-    if (inDialog && found.length === 1) return { message: t('trash.problems.unoffered', { name: cut(nameOf(first.id)), places: placesOf(first, first.unoffered) }), fix, refs }
-    if (refs.length > 0) return { message: countMessage(t, 'trash.problems.unofferedEntry', found.length), fix, refs }
-    return { message: t('trash.unoffered', { places: restoredCount(outcomes) === 1 ? placesOf(first, first.unoffered) : namesOf(found) }), fix }
-  }
-
-  function offlineNotice(outcomes: TrashRestoreOutcome[], inDialog: boolean): RestoredNotice | null {
-    const reason = offlineReason(t, outcomes, mayPublish(outcomes))
-    if (reason === null) return null
-    if (!inDialog) return { message: `${offlineText(outcomes)} ${reason.cause}`, fix: reason.fix }
-    const found = outcomes.filter((outcome) => outcome.restored && outcome.offline && !outcome.gaps)
-    const refs = found.flatMap(documentsOf)
-    return { message: `${countMessage(t, 'trash.problems.offline', found.length)} ${reason.cause}`, ...(refs.length > 0 ? {} : { lines: [namesOf(found)] }), fix: reason.fix, refs }
-  }
-
   function restoredText(outcomes: TrashRestoreOutcome[]): string {
     const back = restoredCount(outcomes)
     if (back === 1 && outcomes.every((outcome) => !outcome.restored || outcome.kind === 'translation')) return t('trash.restoredTranslation')
     return back === 1 ? t('trash.restored') : t('trash.restoredPlural', { n: back })
-  }
-
-  function offlineText(outcomes: TrashRestoreOutcome[]): string {
-    const offline = offlineCount(outcomes)
-    const back = restoredCount(outcomes)
-    if (back > 1) return t(offline === back ? 'trash.restoredOfflineAll' : 'trash.restoredOfflinePlural', { n: back, offline })
-    return outcomes.some((outcome) => outcome.restored && outcome.kind === 'translation') ? t('trash.restoredOfflineTranslation') : t('trash.restoredOffline')
   }
 
   function liveText(outcomes: TrashRestoreOutcome[]): string {
@@ -344,9 +304,9 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (current.mode === 'restore') {
       if (asked.length) return startJob(asked, true)
       dialog.value = null
-      const settled = carry
+      const settled = agreedTo(carry, questions)
       carry = []
-      await runRestore(pending, true, settled)
+      await runRestore(questions, settled)
       return
     }
     busy.value = true
@@ -381,10 +341,17 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
       if (dialog.value?.stoppable) controller?.abort()
       return
     }
+    asked = []
+    if (waiting.length) {
+      const next = waiting
+      waiting = []
+      dialog.value = null
+      void nextTick(() => { ask(next) })
+      return
+    }
     const settled = dialog.value?.finished === true
     const done = dialog.value?.mode === 'restore' ? carry : []
     carry = []
-    asked = []
     dialog.value = null
     if (done.length) {
       finishRestore(done)

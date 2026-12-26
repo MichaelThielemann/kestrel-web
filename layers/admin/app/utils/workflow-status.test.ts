@@ -76,8 +76,8 @@ describe('statusLabel', () => {
     expect(statusLabel(choices, 'finished', 'fr')).toBe('Finished')
   })
 
-  it('returns the raw value when no choice carries it', () => {
-    expect(statusLabel(choices, 'archived', 'en')).toBe('archived')
+  it('says the value in words when no choice carries it', () => {
+    expect(statusLabel(choices, 'in-review', 'en')).toBe('In review')
   })
 })
 
@@ -104,8 +104,8 @@ describe('statusHint', () => {
     expect(statusHint(collection(), { id: 'a' }, 'en')).toBe('Draft')
   })
 
-  it('names a status without a matching choice by its raw value', () => {
-    expect(statusHint(collection({ options: { choices: [] } }), { id: 'a', status: 'archived' }, 'en')).toBe('archived')
+  it('names a status without a matching choice by its value in words', () => {
+    expect(statusHint(collection({ options: { choices: [] } }), { id: 'a', status: 'archived' }, 'en')).toBe('Archived')
   })
 
   it('follows a custom workflow mapping', () => {

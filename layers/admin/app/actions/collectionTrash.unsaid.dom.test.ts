@@ -13,7 +13,7 @@ const row = boundaryCast<CollectionTrashItem>({ id: 'e1', type: 'pages', documen
 async function answerTo(message: string, fields: { field: string, message: string }[]) {
   const error = Object.assign(new Error(message), { status: 400, name: 'ApiError', data: { error: message, code: 'VALIDATION', retryable: false, requestId: 'run-7', details: { fields } } })
   const { deps } = fakeDeps([error])
-  const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row], refresh: vi.fn(() => undefined) })
+  const result = await runAction(restoreTrash, { deps, collection: 'pages', items: [row], refresh: vi.fn(() => undefined) })
   const outcomes = result.ok ? result.result?.outcomes ?? [] : []
   return { said: outcomes[0]?.message ?? '', row: trashProblems(deps.t, outcomes, () => 'Home')[0]?.text ?? '' }
 }

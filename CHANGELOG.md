@@ -1124,6 +1124,16 @@
   `redirects.auto.waiting.*`, `redirects.auto.leadsTo`, `redirects.auto.leftOut.*`, `redirects.auto.unpublished`,
   `redirects.auto.unpublishedCount`, `redirects.auto.unpublishedSpoken`, `redirects.auto.confirmStillAnswered`,
   `redirects.auto.confirmWaiting` and `redirects.auto.confirmUnpublished`; `redirects.auto.to` reads "New address".
+- Admin: an entry of the trash of which parts cannot come back, such as the value of a field the site no longer has, is restored
+  after a question that names these fields and blocks with the cause. A yes sends exactly these names; when they are others by
+  then, it asks again. That entries are public again stays a question of its own, asked after the one about lost parts, and a
+  translation that follows its entry is asked about on its own. Where a restore replaced a state or a choice the site no longer
+  has, the admin says what it was and what it is now, in the result of a job too. A field whose stored value no longer fits is
+  named with this value. A status that has no name in the workflow reads the same in lists, the trash and messages.
+  New texts: `trash.omit.*`, `trash.omitted.*`,
+  `trash.translationName`, `trash.restoreDialog.alreadyNamed`, `trash.replaced*`, `trash.refusal.omit*`,
+  `trash.problems.replaced*`, `reason.content.no-field*`, `reason.content.value-mismatch*`, `reason.content.value-taken*`,
+  `reason.content.language-removed*` and `reason.bulk.omit-consent*`.
 - `definePreset()` puts `validate.findUnrestorable:<collection>` in front of the question of both restores from the trash.
 - Admin: a save, a publication and the restore of a version delete stored parts without a field only after a question that names
   them, and send the number of these parts (`?dropUndeclared=<number>`) only after a yes in the same save. So none goes unasked:

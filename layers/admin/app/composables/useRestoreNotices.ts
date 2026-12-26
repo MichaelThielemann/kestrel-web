@@ -9,11 +9,12 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { documentRef, trashComesBack } from '../utils/collection-trash'
 import { findCollection } from '../utils/collections'
 import type { RecordRef } from '../utils/referrer-label'
+import { replacedLines } from '../utils/replaced-choices'
 import { localesIn, NOTES, noteText, emptyIsDraft, type NotedEntry, type RestoredNotice } from '../utils/restore-notes'
 
-/** What the result of a job says about the entries it wrote: which restored ones came back with empty required fields or with values their choices do not offer, then what it corrected. */
+/** What the result of a job says about the entries it wrote: which restored ones came back with empty required fields, with values their choices do not offer or with a choice replaced by another one, then what it corrected. */
 export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | undefined, result: () => JobResult | null): ComputedRef<RestoredNotice[]> {
-  const { t } = useT()
+  const { t, lang } = useT()
   const { schema } = useSchema()
   const capabilities = useCapabilities()
   const corrections = useRestoredCorrections()
@@ -29,10 +30,11 @@ export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | 
     const { workflow, transitions } = found ?? {}
     const asDrafts = found !== undefined && emptyIsDraft(found)
     const publishes = workflow !== undefined && trashComesBack(transitions, workflow) !== 'draft'
-    const fixes = { incomplete: publishes ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix', unoffered: 'trash.unoffered.fix' } as const
+    const fixes = { incomplete: publishes ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix', unoffered: 'trash.unoffered.fix', replaced: 'trash.replaced.fix' } as const
     return NOTES.flatMap((note) => {
       const entries = result()?.noted[note] ?? []
-      return entries.length === 0 ? [] : [{ message: noteText(t, note, entries.length, asDrafts), fix: t(fixes[note]), refs: refsOf(entries) }]
+      const choices = entries.flatMap((entry) => entry.choices ?? [])
+      return entries.length === 0 ? [] : [{ message: noteText(t, note, entries.length, asDrafts), ...(choices.length === 0 ? {} : { lines: replacedLines(t, lang.value, choices, found ?? { fields: {} }) }), fix: t(fixes[note]), refs: refsOf(entries) }]
     })
   })
 

@@ -103,6 +103,10 @@ const REASONS = {
     conflict: { cause: 'reason.content.conflict' },
     confirm: { cause: 'reason.content.confirm' },
     lastTranslation: { cause: 'reason.content.lastTranslation' },
+    'language-removed': { cause: 'reason.content.language-removed', fix: 'reason.content.language-removed.fix', adminFix: 'reason.content.language-removed.adminFix' },
+    'no-field': { cause: 'reason.content.no-field', fix: 'reason.content.no-field.fix' },
+    'value-mismatch': { cause: 'reason.content.value-mismatch', fix: 'reason.content.value-mismatch.fix' },
+    'value-taken': { cause: 'reason.content.value-taken', fix: 'reason.content.value-taken.fix' },
     'invalid-filter-value': { cause: 'reason.content.invalid-filter-value', named: { param: 'field', cause: 'reason.content.invalid-filter-value.named' }, fix: 'reason.content.invalid-filter-value.fix' },
     'unsupported-filter-operator': { cause: 'reason.content.unsupported-filter-operator', named: { param: 'field', cause: 'reason.content.unsupported-filter-operator.named' }, fix: 'reason.content.unsupported-filter-operator.fix' },
     'conflicting-filter-operators': { cause: 'reason.content.conflicting-filter-operators', named: { param: 'field', cause: 'reason.content.conflicting-filter-operators.named' }, fix: 'reason.content.conflicting-filter-operators.fix' },
@@ -196,6 +200,7 @@ const REASONS = {
   },
   bulk: {
     'undeclared-consent': { cause: 'reason.bulk.undeclared-consent', fix: 'reason.bulk.undeclared-consent.fix' },
+    'omit-consent': { cause: 'reason.bulk.omit-consent', fix: 'reason.bulk.omit-consent.fix' },
     'selection-kind': { cause: 'reason.bulk.selection-kind', fix: 'reason.bulk.selection-kind.fix' },
     'selection-mixed': { cause: 'reason.bulk.selection-mixed', fix: 'reason.bulk.selection-mixed.fix' },
     'no-entries': { cause: 'reason.bulk.no-entries', fix: 'reason.bulk.no-entries.fix' },

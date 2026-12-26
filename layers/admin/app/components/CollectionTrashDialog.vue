@@ -19,7 +19,7 @@ const open = computed(() => props.state !== null)
 const mode = computed(() => props.state?.mode ?? 'purge')
 const none = computed(() => props.state?.mode === 'problems' && props.state.restored === 0)
 const outcome = computed(() => props.state?.outcome ?? null)
-const notices = computed(() => [props.state?.gaps, props.state?.offline, props.state?.unoffered].filter((notice) => notice != null))
+const notices = computed(() => [props.state?.gaps, props.state?.offline, props.state?.unoffered, props.state?.replaced].filter((notice) => notice != null))
 const stayFix = computed(() => {
   const problems = props.state?.problems ?? []
   return problems.every((problem) => problem.server === true && problem.named !== true) ? 'trash.problems.stayServer.fix' : undefined
@@ -34,11 +34,16 @@ const title = computed(() => {
   return rowCount.value === 1 ? t('trash.dialog.purgeTitleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.dialog.purgeTitle', { n: rowCount.value })
 })
 const returning = computed(() => (props.state?.rows ?? []).map((row) => ({ ...row, comesBack: row.comesBack ?? 'live' as const })))
+const omitting = computed(() => returning.value.some((row) => row.omits))
+const warning = computed(() => (omitting.value ? countMessage(t, returning.value.every((row) => row.translation) ? 'trash.omit.warnTranslation' : 'trash.omit.warn', rowCount.value) : returnWarning(t, returning.value)))
+const only = computed(() => (omitting.value && rowCount.value === 1 ? returning.value[0]?.message : undefined))
+const next = computed(() => (mode.value === 'restore' ? props.state?.next ?? 0 : 0))
 const onlyDrafts = computed(() => returning.value.every((row) => row.comesBack === 'draft' || row.comesBack === 'offline'))
-const more = computed(() => Math.max(0, rowCount.value - PREVIEW))
+const shown = computed(() => (omitting.value ? returning.value : returning.value.slice(0, PREVIEW)))
+const more = computed(() => rowCount.value - shown.value.length)
 const rows = computed<TrashListRow[]>(() => {
   const asking = mode.value === 'restore'
-  return returning.value.slice(0, PREVIEW).map((row) => ({ id: row.id, name: row.name, meta: row.locales.join(', ') || undefined, message: row.message, status: asking ? { text: t(RETURN_STATUS[row.comesBack]), icon: 'globe' as const, tone: 'warning' as const } : undefined }))
+  return shown.value.map((row) => ({ id: row.id, name: row.name, meta: row.locales.join(', ') || undefined, message: row.message, status: asking ? { text: t(row.omits ? 'trash.omit.status' : RETURN_STATUS[row.comesBack]), icon: row.omits ? 'triangle-alert' as const : 'globe' as const, tone: 'warning' as const } : undefined }))
 })
 function problemRow(problem: TrashProblem, restored: number): TrashListRow {
   const tone = isUnworded(problem.text) ? 'danger' as const : 'warning' as const
@@ -55,7 +60,10 @@ function problemRow(problem: TrashProblem, restored: number): TrashListRow {
   }
 }
 const problemRows = computed<TrashListRow[]>(() => (props.state?.problems ?? []).map((problem) => problemRow(problem, props.state?.restored ?? 0)))
-const stopLabel = computed(() => (props.state?.stoppable ? t('media.remove.stop') : t('common.cancel')))
+const stopLabel = computed(() => {
+  if (props.state?.stoppable) return t('media.remove.stop')
+  return mode.value === 'restore' && (next.value > 0 || (props.state?.restored ?? 0) > 0) ? t('trash.omit.leave') : t('common.cancel')
+})
 const progress = computed(() => props.state?.progress ?? null)
 const progressText = computed(() => (mode.value === 'empty' || !progress.value ? t('trash.emptying') : t('trash.progress', { done: progress.value.done, total: progress.value.total })))
 const confirmLabel = computed(() => {
@@ -63,6 +71,7 @@ const confirmLabel = computed(() => {
   if (mode.value === 'empty') return t('trash.emptyAll')
   const n = mode.value === 'restore' ? (props.state?.total ?? 0) : rowCount.value
   if (mode.value === 'purge') return n === 1 ? t('trash.purge') : t('trash.purgeEntries', { n })
+  if (omitting.value) return n === 1 ? t('trash.omit.confirm') : t('trash.omit.confirmEntries', { n })
   if (onlyDrafts.value) return n === 1 ? t('trash.restoreAsDraft') : t('trash.restoreAsDraftEntries', { n })
   return n === 1 ? t('trash.restore') : t('trash.restoreEntries', { n })
 })
@@ -79,13 +88,16 @@ const confirmLabel = computed(() => {
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">
-          <p>{{ returnWarning(t, returning) }}</p>
+          <p>{{ warning }}</p>
+          <KestrelUiMessageLines v-if="only" class="collection-trash-dialog__only" :text="only" />
           <p v-if="state.emptyNote">{{ t('trash.restoreDialog.emptyNote') }}</p>
         </KestrelUiAlert>
         <KestrelBulkStartFailure v-if="state.startFailure" :failure="state.startFailure" />
-        <KestrelCollectionTrashRows :rows="rows" />
+        <KestrelCollectionTrashRows v-if="!only" :rows="rows" />
+        <KestrelUiFixLine v-if="state.fix" :fix="state.fix" />
         <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>
-        <KestrelUiNoteLine v-if="state.restored > 0" tone="success">{{ countMessage(t, 'trash.restoreDialog.already', state.restored) }}</KestrelUiNoteLine>
+        <KestrelUiNoteLine v-if="state.restored > 0" tone="success">{{ state.restoredName === undefined ? countMessage(t, 'trash.restoreDialog.already', state.restored) : t('trash.restoreDialog.alreadyNamed', { name: state.restoredName }) }}</KestrelUiNoteLine>
+        <p v-if="next > 0" class="collection-trash-dialog__more">{{ countMessage(t, 'trash.omit.next', next) }}</p>
       </template>
       <template v-else-if="state.mode === 'outcome' && outcome">
         <KestrelUiAlert v-if="outcome.failure" variant="error"><KestrelUiMessageLines :text="outcome.failure" /></KestrelUiAlert>
@@ -108,7 +120,7 @@ const confirmLabel = computed(() => {
       </template>
       <template v-else>
         <KestrelUiDialogCancel :disabled="busy && !state?.stoppable" :label="stopLabel" @cancel="emit('cancel')" />
-        <KestrelUiButton :variant="mode === 'restore' ? 'primary' : 'danger-primary'" :loading="busy" :disabled="busy" @click="emit('confirm')">{{ confirmLabel }}</KestrelUiButton>
+        <KestrelUiButton :variant="mode === 'restore' && !omitting ? 'primary' : 'danger-primary'" :loading="busy" :disabled="busy" @click="$event.detail > 1 || emit('confirm')">{{ confirmLabel }}</KestrelUiButton>
       </template>
     </template>
   </KestrelUiDialog>
@@ -116,6 +128,7 @@ const confirmLabel = computed(() => {
 
 <style lang="scss" scoped>
 .collection-trash-dialog__more { margin: 0; color: var(--k-text-secondary); }
+.collection-trash-dialog__only { display: block; margin-block-start: var(--k-space-6); }
 :deep(p) { margin: 0; }
 :deep(p + p) { margin-block-start: var(--k-space-6); }
 </style>

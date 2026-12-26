@@ -283,6 +283,17 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('puts a status in words that no choice names', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published' }, { id: 'contact', status: 'signed_off' }], total: 2 }) }))
+    await useSchema().load()
+    const statusChoices = [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }]
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, workflow: { field: 'status', live: 'published', draft: 'draft' }, statusChoices }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.findAll('.collection-tree__status').map((cell) => cell.text())).toContain('Signed off'))
+    wrapper.unmount()
+  })
+
   const workflowProps = {
     workflow: { field: 'status', live: 'published', draft: 'draft' },
     statusChoices: [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }],

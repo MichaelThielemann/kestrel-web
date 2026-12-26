@@ -1,4 +1,5 @@
 import type { Localized, SerializedCollection, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
+import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 
 export interface StatusChoice { value: string; label: Localized }
@@ -12,6 +13,12 @@ function isLocalized(value: unknown): value is Localized {
 function isStatusChoice(value: unknown): value is StatusChoice {
   return typeof value === 'object' && value !== null && 'value' in value && 'label' in value
     && typeof value.value === 'string' && isLocalized(value.label)
+}
+
+/** The choices of a field that takes one of several values; none for any other field. */
+export function choicesOf(field: SerializedField | undefined): StatusChoice[] {
+  const raw = field?.options?.choices
+  return Array.isArray(raw) ? raw.filter(isStatusChoice) : []
 }
 
 /** Looks up an admin text by its key, such as `t` of `useT()`. */
@@ -34,8 +41,7 @@ function namedChoice<T extends { value: string; label: unknown }>(choice: T, wor
 export function statusChoices(collection: WorkflowCollection, word?: AdminWord): StatusChoice[] {
   const workflow = collection.workflow
   const field = workflow ? collection.fields[workflow.field] : undefined
-  const raw = field?.options?.choices
-  const choices = Array.isArray(raw) ? raw.filter(isStatusChoice) : []
+  const choices = choicesOf(field)
   return workflow === undefined || word === undefined ? choices : choices.map((choice) => namedChoice(choice, workflow, word))
 }
 
@@ -47,10 +53,10 @@ export function withStatusWords(name: string, field: SerializedField, workflow: 
   return { ...field, options: { ...field.options, choices: choices.map((choice): unknown => (isStatusChoice(choice) ? namedChoice(choice, workflow, word) : choice)) } }
 }
 
-/** The label of a status value in the admin language; the raw value when no choice carries it. */
+/** The label of a status value in the admin language; the value in words when no choice carries it. */
 export function statusLabel(choices: readonly StatusChoice[], value: string, lang: string): string {
   const choice = choices.find((c) => c.value === value)
-  return (choice && resolveLocalized(choice.label, lang)) ?? value
+  return (choice && resolveLocalized(choice.label, lang)) ?? humanizeFieldName(value)
 }
 
 /**

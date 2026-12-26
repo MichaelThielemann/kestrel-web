@@ -4,13 +4,14 @@ import type { SerializedBlock, SerializedField, Workflow } from '#kestrel-admin/
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
+import type { ReplacedChoice, RestoreOmission } from '#kestrel-core/trash-restore'
 import { apiErrorDisplay, failureDisplay, outcomeWords, withUnworded } from '../utils/api-failure'
 import { BLOCKS_FIELD } from '../utils/block-fields'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { documentRef, trashName, trashStatus } from '../utils/collection-trash'
 import { noteGroups, unofferedGroups } from '../utils/answered-gaps'
-import { gapGroups, placeName, type GapGroup } from '../utils/gap-places'
+import { gapGroups, placeName, type GapDocument, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
 import type { RecordRef } from '../utils/referrer-label'
 import { blockNamer, restoreProblems, type ProblemWording } from '../utils/revision-restore'
@@ -20,7 +21,9 @@ import { withoutNullBranch } from '../utils/schema-problems'
 import { seesServerDetail } from '../utils/reason-text'
 import { checkedField, missingText } from '../utils/refusal-lines'
 import { unreadText } from '../utils/unread-text'
+import { replacedChoices } from '../utils/replaced-choices'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
+import { agreementQuery, omissionLines, type RestoreAgreement } from '../utils/trash-omissions'
 import { defineUiStep } from './define'
 import { localizedPathProblems } from './path-problems'
 import { inBlocks } from '../utils/in-blocks'
@@ -31,8 +34,8 @@ import type { ActionDeps, RefreshPort, WithDeps } from './types'
 /** The most ids one purge request names. */
 export const TRASH_BLOCK_SIZE = 200
 
-/** Why an entry was not written back. `gone` is a translation whose entry no longer exists, or an entry that was removed meanwhile. */
-export type TrashRefusal = 'path' | 'unique' | 'exists' | 'confirm' | 'stale' | 'gone' | 'references' | 'other'
+/** Why an entry was not written back. `gone` is a translation whose entry no longer exists, or an entry that was removed meanwhile; `omit` is one of which parts cannot come back, which the person has to agree to. */
+export type TrashRefusal = 'path' | 'unique' | 'exists' | 'confirm' | 'omit' | 'stale' | 'gone' | 'references' | 'other'
 
 /** Why an entry that was live is or comes back as a draft: its languages share address and status and the translations follow it, required fields are empty, the entry a translation belongs to is offline, or the caller may not publish. */
 export type TrashDraftCause = 'translations' | 'fields' | 'hiddenFields' | 'entry' | 'permission'
@@ -54,6 +57,8 @@ export interface TrashRefused {
   message: DisplayText
   /** What to do about a refused entry, where the answer's reason says so. */
   fix?: string
+  /** The parts that cannot come back, when the refusal is `omit`. */
+  omit?: readonly RestoreOmission[]
 }
 
 /** The outcome of restoring one row: the entry itself, then the translations that belonged to it. */
@@ -77,6 +82,8 @@ export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'lines'>
   gaps?: GapGroup[]
   /** The fields the answers name because they hold values their choices do not offer, one group per language like `gaps`. */
   unoffered?: GapGroup[]
+  /** The choices that came back as another one, because the site no longer has what the entry held. */
+  replaced?: ReplacedChoice[]
 }
 
 export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
@@ -84,8 +91,8 @@ export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
 export interface TrashRestoreInput extends WithDeps {
   collection: string
   items: readonly CollectionTrashItem[]
-  /** Whether the person confirmed that entries which were live come back live; without it the server refuses them. */
-  confirmed: boolean
+  /** What the person agreed to, by the `id` of the item; without it the server refuses what needs a consent. */
+  agreed?: ReadonlyMap<string, RestoreAgreement>
   /** The collection's fields, to name a refused field by its label. */
   fields?: Record<string, SerializedField>
   /** The block definitions, to name a refused block and its prop. */
@@ -129,6 +136,7 @@ interface Refused {
   item: Pick<CollectionTrashItem, 'kind' | 'fields'> & Partial<Pick<CollectionTrashItem, 'locale'>>
   parent?: string | null
   hasState?: boolean
+  held?: GapDocument
 }
 
 interface ProblemLines {
@@ -236,13 +244,15 @@ export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): Trash
   const said = { lines, message: refusalMessage(deps, e, found), ...(named ? { named } : {}), ...(fix === undefined ? {} : { fix }) }
   if (err.status === 404) return { refusal: 'gone', ...said }
   if (isStaleConflict(err)) return { refusal: 'stale', ...said }
-  const { collection, item } = refused
+  const { collection, item, fields, definitions, held = item.fields } = refused
   if (found.taken !== undefined) {
     const { type, id, path, locale } = found.taken
     const answer: TrashRefused = { refusal: 'path', path, lines: [], message: said.message }
     return { ...answer, ...heldBy(deps, type, id, locale) }
   }
   const reason = err.details?.reason
+  const omit = err.details?.omit ?? []
+  if (err.code === 'CONFLICT' && omit.length > 0) return { refusal: 'omit', omit, message: said.message, lines: omissionLines(deps.t, deps.lang?.() ?? 'en', omit, held, { fields, blocks: definitions }) }
   if (err.code === 'CONFLICT' && reason === 'unique') {
     const field = takenField(deps, err.details?.field, refused)
     return { refusal: reason, ...(field === undefined ? {} : { field }), ...heldBy(deps, collection, err.details?.existingId), ...said }
@@ -255,9 +265,8 @@ export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): Trash
   return { refusal: 'other', ...said }
 }
 
-async function restoreTranslation(deps: ActionDeps, collection: string, entry: string, expectedUpdatedAt: number, confirmed: boolean): Promise<Document> {
-  const query = withExpectedUpdatedAt(undefined, expectedUpdatedAt)
-  return deps.api<Document>(deps.capabilities.verbRoute(collection, 'restoreTranslationFromTrash', { entry }), { query: confirmed ? { ...(query ?? {}), confirmed: true } : query })
+async function restoreTranslation(deps: ActionDeps, collection: string, entry: string, expectedUpdatedAt: number, agreed: RestoreAgreement): Promise<Document> {
+  return deps.api<Document>(deps.capabilities.verbRoute(collection, 'restoreTranslationFromTrash', { entry }), { query: withExpectedUpdatedAt(agreementQuery(agreed), expectedUpdatedAt) })
 }
 
 const hidesGap = (gaps: unknown): boolean => Array.isArray(gaps) && gaps.length === 0
@@ -288,7 +297,7 @@ function questionOf(item: CollectionTrashItem, details: Record<string, unknown>)
   }
 }
 
-async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, names: Pick<Refused, 'fields' | 'definitions'>, workflow: Workflow | undefined, answers: NamedAnswer[]): Promise<TrashRestoreOutcome> {
+async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, agreed: RestoreAgreement, names: Pick<Refused, 'fields' | 'definitions'>, workflow: Workflow | undefined, answers: NamedAnswer[]): Promise<TrashRestoreOutcome> {
   const outcome: TrashRestoreOutcome = { id: item.id, kind: item.kind, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
   let updatedAt: number
@@ -296,11 +305,11 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   let entryState: unknown
   try {
     if (item.kind === 'document') {
-      back = await deps.api<Document>(capabilities.verbRoute(collection, 'restoreFromTrash', { entry: item.id }), confirmed ? { query: { confirmed: true } } : undefined)
+      back = await deps.api<Document>(capabilities.verbRoute(collection, 'restoreFromTrash', { entry: item.id }), { query: agreementQuery(agreed) })
     } else {
       const stored = await deps.api<Document>(capabilities.verbRoute(collection, 'readAny', { id: item.documentId }), { query: item.locale === null ? undefined : { locale: item.locale } })
       entryState = workflow === undefined ? undefined : stored[workflow.field]
-      back = await restoreTranslation(deps, collection, item.id, stored.updatedAt, confirmed)
+      back = await restoreTranslation(deps, collection, item.id, stored.updatedAt, agreed)
     }
     updatedAt = back.updatedAt
   } catch (e) {
@@ -310,6 +319,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()
   const unoffered = new Map<string, GapGroup>()
+  const replaced: ReplacedChoice[] = []
   const name = trashName(item, deps.t('common.untitled'), names.fields)
   let hidden = false
   let followed = false
@@ -320,6 +330,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     answers.push({ answer, name: locale === null ? name : `${name} (${locale.toUpperCase()})` })
     noteGroups(gaps, gapGroups(answer._incomplete?.gaps), answer, locale)
     noteGroups(unoffered, unofferedGroups(answer), answer, locale)
+    replaced.push(...replacedChoices(answer))
   }
   note(back, item.locale)
   const state = workflow === undefined ? undefined : back[workflow.field]
@@ -328,7 +339,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   for (const sibling of item.translations) {
     if (sibling.locale === null) continue
     try {
-      const answer = await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)
+      const answer = await restoreTranslation(deps, collection, sibling.id, updatedAt, agreed.confirmed ? { confirmed: true } : {})
       updatedAt = answer.updatedAt
       followed = gaps.delete(sibling.locale) || followed
       unoffered.delete(sibling.locale)
@@ -337,11 +348,12 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     } catch (e) {
       const translation = { kind: 'translation' as const, fields: item.fields, locale: sibling.locale }
       const parent = await parentTitleOf(deps, collection, item, e, names.fields)
-      outcome.kept.push({ id: sibling.id, locale: sibling.locale, ...refusalOf(deps, e, { ...names, collection, item: translation, hasState: workflow !== undefined, parent }) })
+      outcome.kept.push({ id: sibling.id, locale: sibling.locale, ...refusalOf(deps, e, { ...names, collection, item: translation, held: null, hasState: workflow !== undefined, parent }) })
     }
   }
   if (gaps.size > 0) outcome.gaps = [...gaps.values()]
   if (unoffered.size > 0) outcome.unoffered = [...unoffered.values()]
+  if (replaced.length > 0) outcome.replaced = replaced
   if (outcome.offline) {
     const emptied: TrashDraftCause[] = [...(gaps.size > 0 ? ['fields' as const] : []), ...(hidden ? ['hiddenFields' as const] : []), ...(followed ? ['translations' as const] : [])]
     outcome.draftCauses = emptied.length > 0 ? emptied : [typeof entryState === 'string' && entryState !== workflow?.live ? 'entry' : 'permission']
@@ -354,12 +366,12 @@ export const restoreTrash = defineAction<TrashRestoreInput, TrashRestoreReport>(
   name: 'restoreTrash',
   steps: [
     defineUiStep<TrashRestoreInput, TrashRestoreReport>('trash.restore', async (ctx) => {
-      const { deps, collection, items, confirmed, fields = {}, workflow } = ctx.input
+      const { deps, collection, items, agreed, fields = {}, workflow } = ctx.input
       const report: TrashRestoreReport = { outcomes: [] }
       ctx.result = report
       const definitions = ctx.input.blockDefinitions ?? []
       const answers: NamedAnswer[] = []
-      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed, { fields, definitions }, workflow, answers))
+      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, agreed?.get(item.id) ?? {}, { fields, definitions }, workflow, answers))
       sayCorrections(deps, answers, placesOf(deps, { fields, blocks: definitions }))
       ctx.input.report?.(report)
     }),

@@ -240,7 +240,7 @@ describe('TransferEntryList for entries with empty required fields', () => {
 
   it('names both states of an entry written offline whose gaps the check did not name', async () => {
     const note = { document: 'd', locale: 'en', reason: 'incomplete', field: 'status', value: 'published', written: 'draft' }
-    expect(await lines({ outcome: 'created', notes: [note], problems: {} })).toEqual([filled('transfer.note.incomplete', { value: 'published', written: 'draft' })])
+    expect(await lines({ outcome: 'created', notes: [note], problems: {} })).toEqual([filled('transfer.note.incomplete', { value: 'Published', written: 'Draft' })])
   })
 
   it('gives broken links as the reason only where the chosen conflict mode would replace the entry', async () => {
@@ -251,7 +251,7 @@ describe('TransferEntryList for entries with empty required fields', () => {
 
   it('says as which state it was imported instead of the one in the file', async () => {
     const note = { document: 'd', locale: 'en', reason: 'incomplete', field: 'status', value: 'published', written: 'draft' }
-    expect(await lines({ outcome: 'created', notes: [note], problems: problems('offline') })).toEqual([filled('transfer.entry.incompleteImported', { value: 'published', written: 'draft', places })])
+    expect(await lines({ outcome: 'created', notes: [note], problems: problems('offline') })).toEqual([filled('transfer.entry.incompleteImported', { value: 'Published', written: 'Draft', places })])
   })
 
   it('says why an entry was not written and that the stored one stays', async () => {

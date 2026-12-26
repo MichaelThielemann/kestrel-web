@@ -10,8 +10,10 @@ import { imageFailureKeys } from '../utils/image-failures'
 import { MISSING_DATA_CAUSE_KEYS } from '../utils/render-failure'
 import { redirectRuleError } from '../utils/redirect-rule-errors'
 import { replicationNoteView } from '../utils/replication-notes'
+import { isMarkupReason } from '../utils/reason-text'
 import { serverReasonKeys, type ReasonArea } from '../utils/server-reasons'
 import { TRANSFER_LIMIT_NAMES } from '../utils/transfer'
+import { omissionKey } from '../utils/trash-omissions'
 import { de } from './de'
 import { en } from './en'
 
@@ -66,8 +68,12 @@ const DRAWING_REASON = 'markup-too-deep'
 const wordings: Record<string, Wording> = {
   AUTHN_REASONS: reasons('authn'),
   AUTHZ_REASONS: reasons('authz'),
-  CONTENT_REASONS: reasons('content'),
+  CONTENT_REASONS: {
+    keysOf: (code) => reasons(isMarkupReason(code) ? 'markup' : 'content').keysOf(code),
+    belongs: reasons('content').belongs,
+  },
   KEPT_REASONS: reasons('kept'),
+  OMISSION_REASONS: { keysOf: (code) => [omissionKey(code)].filter((key) => key === `trash.omitted.${code}`), belongs: (key) => key.startsWith('trash.omitted.') && key !== 'trash.omitted.other' },
   STORAGE_REASONS: reasons('storage'),
   MARKUP_REASONS: {
     keysOf: (code) => [...reasons('markup').keysOf(code), ...(code === DRAWING_REASON ? reasons('svg').keysOf(code) : [])],

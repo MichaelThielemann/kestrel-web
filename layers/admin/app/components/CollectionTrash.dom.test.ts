@@ -658,7 +658,7 @@ describe('CollectionTrash', () => {
     await select(wrapper, 'About')
     await button(wrapper, en['trash.restore'])?.trigger('click')
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
-    dialogButton(en['common.cancel'])?.click()
+    dialogButton(en['trash.omit.leave'])?.click()
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toEqual([en['trash.restored']]))
   })

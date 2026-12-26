@@ -182,6 +182,9 @@ export function placeName(pointer: string, document: GapDocument, schema: GapSch
   return walkPlace(pointer, document, schema, lang, t).name
 }
 
+/** What `document` holds at `pointer`; undefined for a whole block or row, and where nothing is known. */
+export const placeValue = (...of: Parameters<typeof placeName>): unknown => walkPlace(...of).end?.value
+
 /**
  * One name for `pointers`, places outside the blocks that differ only in the rows on the way: the name `placeName` gives,
  * with how many rows there are where they are not the same.
