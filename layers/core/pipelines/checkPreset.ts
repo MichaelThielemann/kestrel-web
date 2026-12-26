@@ -21,6 +21,7 @@ import { collectHostWarning, collectedHostWarnings } from "../config/host-warnin
 import { validateLiveWhen, validatePixelLimits, validateReplicaSiteId, validateReportVerb } from "./derived-consistency";
 import { mediaAcceptOverrideFindings } from "./media-accept-overrides";
 import { relationSettingFindings } from "./relation-settings";
+import { boundConflictProblems } from "./bound-conflicts";
 import { collectionVerbs, isRoutedCollection } from "./capabilities";
 import { parentFieldOf, PATH_PIPELINES, routedCollections, routeOptions, SITE_DEFAULT_MODULE } from "./paths";
 import { DATA_FILE_PIPELINE, routedPipelineNames, typeStatusPipeline } from "./delivery-names";
@@ -908,6 +909,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const relationSettings = relationSettingFindings(collections, options.collectionsUi, options.fieldTypes ?? {});
   for (const problem of relationSettings.problems) sink.report(problem);
   for (const warning of relationSettings.warnings) sink.warn(warning);
+  for (const problem of boundConflictProblems(collections, options.collectionsUi)) sink.report(problem);
   const customFields = customFieldTypes(collections, options.fieldTypes ?? {});
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };
@@ -1408,13 +1410,14 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const key of bounds.missing) {
     sink.report({
       code: "preset/field-bounds-schema",
-      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" has no schema for "${key}", but the preset checks the bounds that field declares with "validate.check:${key}" – pass the same collectionsUi to definePreset() as to presetSchemas() or presetModuleConfig()`,
+      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" has no schema for "${key}", which the preset checks with "validate.check:${key}"`,
+      hint: "take the schemas from presetSchemas() or presetModuleConfig(), with the same collections, collectionsUi and fieldTypes as definePreset()",
     });
   }
   for (const key of bounds.different) {
     sink.warn({
       code: "preset/field-bounds-schema",
-      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks "${key}" with a schema other than the bounds its collectionsUi override declares, so the server enforces that schema`,
+      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks "${key}" with a schema other than the one the preset derives from the field, so the server enforces that schema`,
       hint: "state the bounds in the schema as well, or pass the same collectionsUi to presetSchemas() or presetModuleConfig()",
     });
   }

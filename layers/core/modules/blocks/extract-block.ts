@@ -6,6 +6,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import * as factories from "../../app/utils/field-factories";
 import { KESTREL_FIELD } from "../../app/utils/field-factories";
 import { layoutGaps, quoteNames } from "../../field-layout";
+import { FieldOptionsError } from "../../field-options-error";
 import { normalizeImageSize } from "./image-sizes";
 import { richtextOptionsProblem } from "../../richtext-options";
 import { isLegacyMediaAccept, legacyMediaAcceptWarning, mediaAcceptProblem } from "../../app/utils/media-accept";
@@ -153,16 +154,36 @@ function macroCall(ast: ReturnType<typeof parse>, macro: string): { arg?: Node; 
   return undefined;
 }
 
-export function evalObject(source: string, node: Node, scope: Record<string, unknown>, where: string): Record<string, unknown> {
+function evaluated(source: string, scope: Record<string, unknown>): unknown {
   const names = Object.keys(scope);
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- new Function's return has no callable signature; this is the one place that gives the dynamically-built function a shape so it can be invoked
+  const build = new Function(...names, `return (${source})`) as (...args: unknown[]) => unknown;
+  return build(...names.map((name) => scope[name]));
+}
+
+function refusedProperty(source: string, node: Node, scope: Record<string, unknown>): string | undefined {
+  for (const property of boundaryCast<Node[] | undefined>(node.properties, "ast") ?? []) {
+    const key = boundaryCast<{ name?: string; value?: string } | undefined>(property.key, "ast");
+    try {
+      evaluated(`{${source.slice(property.start, property.end)}}`, scope);
+    } catch (error) {
+      if (error instanceof FieldOptionsError) return key?.name ?? key?.value;
+    }
+  }
+  return undefined;
+}
+
+export function evalObject(source: string, node: Node, scope: Record<string, unknown>, where: string): Record<string, unknown> {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- new Function's return has no callable signature; this is the one place that gives the dynamically-built function a shape so it can be invoked
-    const build = new Function(...names, `return (${source.slice(node.start, node.end)})`) as (...args: unknown[]) => unknown;
-    const value = build(...names.map((name) => scope[name]));
+    const value = evaluated(source.slice(node.start, node.end), scope);
     if (!value || typeof value !== "object") throw new Error("expected an object literal");
     return boundaryCast<Record<string, unknown>>(value, "json");
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
+    if (cause instanceof FieldOptionsError) {
+      const name = refusedProperty(source, node, scope);
+      throw new Error(`${where}: ${name === undefined ? "" : `prop "${name}": `}${message}`, { cause });
+    }
     throw new Error(
       `${where}: could not evaluate the block declaration. Field and block arguments must be self-contained literals plus field-factory calls (no imported constants, computed values or type arguments). Cause: ${message}`,
       { cause },

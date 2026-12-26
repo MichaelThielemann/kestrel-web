@@ -53,8 +53,9 @@ const fieldTypes = (limited: boolean): FieldTypes => ({
 });
 
 const pageFields: BootOptions["pageFields"] = { score: { type: "number" }, tags: { type: "json" }, teaser: { type: "text", localized: true }, mail: { type: "mail" }, note: { type: "note", localized: true }, code: { type: "code" } };
-const LIMITED: BootOptions["pageOverrides"] = { title: { options: { maxLength: 8 } }, teaser: { options: { maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, tags: { type: "repeater", options: { max: 2, fields: {} } } };
-const OPEN: BootOptions["pageOverrides"] = { tags: { type: "repeater", options: { fields: {} } } };
+const rows = (limited: boolean): Record<string, SerializedField> => ({ label: field("text", limited ? { options: { maxLength: 3 } } : {}), size: field("number", limited ? {} : { options: { integer: false } }) });
+const LIMITED: BootOptions["pageOverrides"] = { title: { options: { maxLength: 8 } }, teaser: { options: { minLength: 2, maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, tags: { type: "repeater", options: { min: 2, max: 2, fields: rows(true) } } };
+const OPEN: BootOptions["pageOverrides"] = { score: { options: { integer: false } }, tags: { type: "repeater", options: { fields: rows(false) } } };
 
 function isJson(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -170,13 +171,15 @@ describe("a restore from the trash brings an entry back as it was stored, agains
 
   const over = (image: string): Record<string, Json> => ({
     list: { tags: [{}, {}, {}], score: 99 },
+    "row and number": { tags: [{ label: "too long" }, { size: 1.5 }], score: 2.5 },
+    "short value": { tags: [{}], teaser: "A" },
     text: { title: "A title past the limit", teaser: "A teaser past the limit" },
     rule: { mail: "nobody", note: " \n ", code: "ab12" },
     "rule in a block": { body: [{ type: "contact", props: { mail: "nobody", code: "ab12", intro: "<p>&nbsp;</p>" } }] },
     block: { body: [{ type: "gallery", props: { images: [image, image, image], caption: "far too long", rows: [{ label: "too long" }, { label: "ok" }] } }] },
   });
   const WAYS = ["single", "selection", "undo"];
-  const KINDS = ["list", "text", "block", "rule", "rule in a block"];
+  const KINDS = ["list", "row and number", "short value", "text", "block", "rule", "rule in a block"];
 
   beforeAll(async () => {
     appRoot = tempDir("kestrel-web-trash-bounds-");

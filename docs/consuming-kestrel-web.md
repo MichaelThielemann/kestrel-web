@@ -856,7 +856,8 @@ reports no version (`invalid-config-schema`, naming the module and the path of t
 
 `presetSchemas()` resolves `settings.navigation`'s schema to `<appRoot>/schemas/settings.navigation.json`
 when that file exists, else the layer's own default (`layers/core/schemas/settings.navigation.json`) —
-override it only if your navigation entries need a shape the default doesn't allow. The default entry
+override it only if your navigation entries need a shape the default doesn't allow. A `min` or `max` of the list, or a bound of a field in
+its rows, needs no file: declare it in `collectionsUi`, and the server checks it beside the schema. The default entry
 is `{ label, link, target?, children? }`: `link` is the same value the admin `link` field stores, restricted
 to `internal`/`external` here (the admin `link` field itself also supports `email`/`tel` elsewhere), and
 `children` is at most one level deep. `getSettings` resolves every internal `link` to a public path via
@@ -2719,6 +2720,9 @@ stay checked alongside your addition.
   and the field: the relation would have no target. A custom field type counts by its `storage`. Declare the field
   as a `ref`, or remove `type` and `relation` from the override. A `ref` without `to` shown that way throws
   `preset/relation-without-target`: set `to` on the model field.
+- Bounds in `fieldOverrides`, also of a field in the rows of a repeater, that exclude each other → throws
+  `preset/field-bounds-conflict`, naming the collection, the field and the values: a `min` above `max`, a `minLength` above
+  `maxLength`, `integer: true` next to `decimals` above 0, or `decimals` that is no whole number from 0 to 100.
 - `relation` settings on a field that is no `ref` to a collection and is not shown as a relation →
   `preset/relation-settings-unused`, a warning: they have no effect. Remove them.
 - `migrateOnRestore: true` set without the `migrations` or the `revisions` feature → `preset/migrate-on-restore-unused`,
@@ -2844,31 +2848,36 @@ needs a new major and is listed under Breaking.
 
 | factory | value | notable options |
 |---|---|---|
-| `textField` | `string` | `minLength`, `maxLength` (checked by the server), `multiline` |
+| `textField` | `string` | `minLength`, `maxLength` (checked by the server; an empty text passes `minLength`), `multiline` |
 | `richtextField` | `string` (HTML) | `headings`, `formats` (see below) |
 | `slugField` | `string` | `from`, `prefix` |
-| `numberField` | `number` | `min`, `max` (checked by the server), `integer`, `decimals`, `unit`, `units` |
+| `numberField` | `number` | `min`, `max`, `integer` (default `true`, unless `decimals` is set), `decimals` (the most decimal places) – all checked by the server –, `unit`, `units` |
 | `booleanField` | `boolean` | — |
 | `datetimeField` | `number` (ms epoch) | `precision` (`"date"`, `"datetime"` default), `zoneField` |
 | `timeField` | `string` (`"HH:mm"`) | `step` (minutes) |
 | `timeZoneField` | `string` (IANA name) | — |
 | `dateRangeField` | `{ from, to }`: ms epoch, or `"HH:mm"` with `mode: "time"`; `null` for an open end | `mode` (`"datetime"` default, `"date"`, `"time"`), `fromLabel`, `toLabel` |
-| `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `max` (with `multiple`: the most choices, checked by the server), `display`, `sortable` (with `multiple`, instead of `display`) |
+| `choiceField` | `string` / `string[]` | `choices` (required), `multiple`, `min` and `max` (with `multiple`: the fewest and the most choices, checked by the server), `display`, `sortable` (with `multiple`, instead of `display`) |
 | `linkField` | `LinkValue` | `types`, `collections` |
-| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`; the server checks it), `multiple` (the editor sets the order of the files), `max` (with `multiple`: the most files, checked by the server) |
-| `relationField` | record id `string` / `string[]` | `collection` (required), `many`, `labelField` |
+| `mediaField` | media id `string` / `string[]` | `accept` (`"any"`, `"image"` or media types such as `["video/*"]`; the server checks it), `multiple` (the editor sets the order of the files), `min` and `max` (with `multiple`: the fewest and the most files, checked by the server) |
+| `relationField` | record id `string` / `string[]` | `collection` (required), `many`, `min` and `max` with `many` (checked by the server), `labelField` |
 | `jsonField` | anything | — |
-| `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min` (checked by the admin), `max` (checked by the server) |
+| `repeaterField` | `Record<string, unknown>[]` | `fields` (nested factories), `fieldLayout`, `min`, `max` (checked by the server) |
 
-**Row and file limits.** `max` of a `repeaterField`, of a `mediaField({ multiple: true })` and of a
-`choiceField({ multiple: true })` is checked by the server as well: it is the `maxItems` of the block schema and of the
-collection field's schema, so a write through the API, an import and the restore of a version with a list above it are
-refused naming the field; an entry from the trash comes back with the list as it was stored. `min` of a `repeaterField` stays with the admin (see "Field bounds and media types" below). In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
+**Row and file limits.** `min` and `max` of a `repeaterField`, of a `mediaField({ multiple: true })`, of a
+`choiceField({ multiple: true })` and of a `relationField({ many: true })` are part of the block schema and of the
+collection field's schema, so a write through the API, an import and the restore of a version with a list outside them are
+refused naming the field; an entry from the trash comes back with the list as it was stored (see "Field bounds and media
+types" below). `min` never refuses an empty list, which only `required` does. In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
 button stays focusable and names the reason; insert and duplicate are hidden; a library pick or upload past the
 limit keeps as many files as fit and says how many were free). Content stored above `max` stays readable and is delivered: the field names the
-excess, the block tree marks the block, and a notice above the editor links to each place until the list is back within the limit. A write that carries the field must meet the bound: the editor refuses it before the request when the field of the collection was changed, when the blocks were changed and a block holds a list above its `max`, and always when the entry is created or a single document is saved; a change to other fields, and a status change, are saved. A multiple choice stops offering further values at `max` and counts "n of max options". `min` refuses to save a list that has rows, but fewer
-than `min`; an empty list counts as unset, which only `required` refuses. A value that is no positive whole number is
-ignored.
+excess, the block tree marks the block, and a notice above the editor links to each place until the list is back within the limit. A write that carries the field must meet the bound: the editor refuses it before the request when the field of the collection was changed, when the blocks were changed and a block holds a list above its `max`, and always when the entry is created or a single document is saved; a change to other fields, and a status change, are saved. A multiple choice stops offering further values at `max` and counts "n of max options". A `min` or `max` that is no positive whole number is ignored, and a `min` above
+`max` stops the start (`preset/field-bounds-conflict`) or the build of the block.
+
+**Whole numbers and decimal places.** A `numberField`, and a number field of a collection, takes whole numbers only.
+`decimals: 2` allows up to two decimal places, `integer: false` any fraction; `decimals: 0` means whole numbers.
+The server refuses a number with more places and never rounds it. `integer: true` next to `decimals` above 0, `decimals`
+that is no whole number from 0 to 100 and a `min` above `max` stop the start or the build of the block, naming the field.
 
 **Limiting the rich text editor.** Without options a `richtextField` offers the paragraph, H1 to H6 and every
 format. `headings` lists the heading levels the editor offers (`[2, 3, 4]`; `[]` leaves only the paragraph and drops
@@ -3420,14 +3429,21 @@ Who checks which bound:
 
 | bound | field | checked by |
 |---|---|---|
-| `maxLength` | `textField`, a text field of a collection | the server, and the admin |
-| `min`, `max` | `numberField`, a number field of a collection | the server, and the admin |
-| `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, a collection `json` field the admin shows as one of them | the server, and the admin |
+| `minLength`, `maxLength` | `textField`, a text field of a collection | the server, and the admin |
+| `min`, `max`, whole numbers | `numberField`, a number field of a collection | the server, and the admin |
+| `decimals` | `numberField`, a number field of a collection | the server |
+| `min`, `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, `relationField({ many: true })`, a collection `json` field the admin shows as a repeater, as several files or as a multiple choice | the server; the admin checks `min` of a repeater and `max` of all but a relation before the request |
 | `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field with `multiple` (every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
-| `maxLength`, `min`, `max` of a field in a row | the rows of a collection field shown as `repeater` | the admin; in a block the server checks them too |
-| `min` of a repeater, `minLength`, `required`, non-blank | any | the admin; they are completeness, not a limit on what the server stores |
+| `required`, non-blank | any | the admin, and the server when content goes live (see "Required fields of live content") |
 
-Block fields carry their bounds in the generated page-body schema (`maxLength`, `minimum`, `maximum`, `maxItems`, and
+An empty text and an empty list pass `minLength` and `min`: whether the field may stay empty is the matter of `required`.
+
+A row of a collection field shown as `repeater` is judged like a row in a block, at any depth: each field takes only values
+of its type and within its bounds, and a member that no field declares is refused. After a field was renamed or removed,
+rename or drop the member in the stored rows with a [migration](migrations.md).
+
+Block fields carry their bounds in the generated page-body schema (`maxLength`, `minimum`, `maximum`, `maxItems`,
+`type: "integer"` or `x-kestrel-decimals`, `minLength` and `minItems` under an `if` that spares the empty value, and
 `x-kestrel-accept` next to `x-kestrel-ref` on a media id). A collection field carries them in the schema
 `presetSchemas({ features, collections, collectionsUi, fieldTypes })` builds under `<collection>.<field>`, which the
 preset's write pipelines and the restore of a version check with `validate.check:<collection>.<field>`; an import runs
@@ -3437,7 +3453,7 @@ the bounds and the rules of `x-kestrel-rules`.
 `kestrel-references-default`, which refuses a file of another type with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field.
 `presetModuleConfig()` sets both; a hand-written module list passes the same `collectionsUi` to `presetSchemas()` and sets
 `accept: referenceAccept({ collections, collectionsUi })` on the references entry. `definePreset()` reports a validator
-without a derived schema as `preset/field-bounds-schema`, and a references entry with other media types than
+without a derived schema as `preset/field-bounds-schema` (every number field and every field shown as a repeater has one), and a references entry with other media types than
 `collectionsUi` accepts as `preset/references-needs-accept`.
 
 The rows of a repeater hold files and entries as the rows in a block do: `media` and `relation` fields in them, and the
@@ -3445,10 +3461,15 @@ positions the schema of a declared field type marks with `x-kestrel-ref`, are in
 to delete what a row uses, and "Used in" names the entry. The index rebuilds at the start after such a field is added,
 changed or removed, so stored rows count without being saved again.
 
-A declared type that marks references cannot hold a `$ref` where a row uses it, because its schema becomes a part of the
+`settings.navigation` and `redirects.rules` keep the schema of the layer, or the file of your own (§3). The bounds that
+`collectionsUi` declares for them, also for the fields of their rows, are checked beside that schema when the server runs, so
+the stricter of the two holds: `redirects.rules` never takes more than its 1,000 rows. Under `nuxt dev`, restart after you change
+such a schema file while bounds are declared.
+
+A declared type cannot hold a `$ref` where a row uses it, because its schema becomes a part of the
 schema of the rows. The start stops then and names the field; write the part in place of the `$ref`. The type may hold one
 where a collection uses it as a field of its own. An `$id` in it has no effect in a row. A block that uses such a type stops
-the start as well, whether the type marks references or not, with the message of the schema compiler: `can't resolve
+the start as well, with the message of the schema compiler: `can't resolve
 reference #/$defs/… from id pages.body`.
 
 Content may name a file or an entry that does not exist, for example one deleted before a field was declared. In a row, in a
@@ -3461,11 +3482,12 @@ is not listed. `kestrel upgrade data` lists these places in the stored content o
 `data/missing-reference`. Neither lists a link to an entry that does not exist, in a link field or in rich text, although
 the reference index holds links too.
 
-`kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field above its
-bound, `data/media-type` for a file of another type than a collection field, a field in its rows, a declared field type or a block prop accepts, and `data/block-body`
-for block props above their bounds. Stored content above a bound stays readable and is delivered; a write that carries the field must meet the bound,
-and restoring a version of such a document or importing it is refused, naming the field. Correct those documents in the
-admin. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
+`kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field, and a field in its
+rows, that a save would refuse, with what is broken and the documents, `data/media-type` for a file of another type than a collection field, a field in its rows, a declared field type or a block prop accepts, and `data/block-body`
+for block props outside their bounds. Run it before you deploy a new or tighter bound, and before an update that adds one, and
+correct those documents first, in the admin or with a migration; a migration that writes such a document is refused as well and stops the start. Stored
+content outside a bound stays readable and is delivered; a write that carries the field must meet the bound,
+and restoring a version of such a document or importing it is refused, naming the field. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
 content like any other afterwards. One bound still holds there: an entry whose slug is longer than 255 characters stays in
 the trash. Its media types and references are checked as in a save.
 
@@ -5341,7 +5363,7 @@ stored version (`preset/write-without-precondition`): every content write of the
 `?expectedUpdatedAt=` since 4.0, as does a write of the texts of a file or of the focus and crops of an image, and `preset/write-precondition` names
 the pipelines. It reports the relation settings of a `fieldOverrides` entry that never worked as well
 (`preset/relation-many`, `preset/relation-without-reference`, `preset/relation-without-target`, §4, "Errors and
-warnings"), and `preset/relation-settings-unused` warns about those without effect. A project that set `unlimitedLogin: true` passes it to
+warnings"), bounds that exclude each other (`preset/field-bounds-conflict`), and `preset/relation-settings-unused` warns about those without effect. A project that set `unlimitedLogin: true` passes it to
 `presetModuleConfig()` as well, through one `PresetPipelineChanges` object, or Kestrel refuses to boot `login`.
 
 New database files and their copies are readable by their owner only since 4.0, and so are the replica and the transfer

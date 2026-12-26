@@ -1053,7 +1053,7 @@ describe("the condition of a collection field override", () => {
       items: { type: "repeater", options: { fields: { note: { type: "text" }, link: { type: "text", condition: bad } } } },
       venue: { fields: { city: { type: "text", condition: bad } } },
     }));
-    expect(problems.map((problem) => problem.message)).toEqual([
+    expect(problems.filter((problem) => problem.code === "preset/field-condition-invalid").map((problem) => problem.message)).toEqual([
       expect.stringContaining('field "items.link" cannot be shown'),
       expect.stringContaining('field "venue.city" cannot be shown'),
     ]);

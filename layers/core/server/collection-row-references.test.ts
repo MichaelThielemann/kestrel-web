@@ -49,6 +49,8 @@ const uiWith = (fields: Record<string, unknown>): Record<string, CollectionUi> =
   exhibits: { label: { singular: "Exhibit", plural: "Exhibits" }, fieldOverrides: { panels: { type: "repeater", options: { max: 5, fields } }, notes: { type: "repeater", options: { fields } } } },
 });
 
+const plainUi: Record<string, CollectionUi> = { exhibits: { label: { singular: "Exhibit", plural: "Exhibits" } } };
+
 const PDF = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52]);
 
 describe("what a row of a collection's repeater refers to", () => {
@@ -158,7 +160,7 @@ describe("what a row of a collection's repeater refers to", () => {
   }, 60_000);
 
   it("guards what the rows of stored entries hold as soon as the server knows their fields, without a save", async () => {
-    const before = await booted({ collectionsUi: uiWith({}) });
+    const before = await booted({ collectionsUi: plainUi });
     const file = await picture(before.instance, before.headers);
     const office = await department(before.instance, before.headers);
     const { id } = await answered<Stored>(before.instance.call("createExhibits", "POST /exhibits", { headers: before.headers, body: { locale: "de", name: "Tide tables", panels: [{ picture: file }], notes: [{ steps: [{ office: office.id }] }] } }));
@@ -181,7 +183,7 @@ describe("what a row of a collection's repeater refers to", () => {
   }, 60_000);
 
   it("keeps a stored file of another type until a write carries the field", async () => {
-    const before = await booted({ collectionsUi: uiWith({}) });
+    const before = await booted({ collectionsUi: plainUi });
     const paper = await upload(before.instance, before.headers, "plan.pdf", "application/pdf", PDF);
     const { id } = await exhibit(before.instance, before.headers, [{ picture: paper }]);
     await before.instance.kestrel.stop();
@@ -196,7 +198,7 @@ describe("what a row of a collection's repeater refers to", () => {
   }, 60_000);
 
   it("saves a row whose file and entry were deleted and keeps their ids", async () => {
-    const before = await booted({ collectionsUi: uiWith({}) });
+    const before = await booted({ collectionsUi: plainUi });
     const file = await picture(before.instance, before.headers);
     const office = await department(before.instance, before.headers);
     const panels = [{ picture: file, office: office.id }];

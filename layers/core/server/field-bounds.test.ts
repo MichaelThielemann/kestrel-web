@@ -10,6 +10,7 @@ import insights from "@michaelthielemann/kestrel-insights";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
 import { blockSchema } from "../block-schema";
+import { shippedFieldBounds } from "../field-bounds";
 import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
 import { servedInput } from "./__fixtures__/served-input";
@@ -54,17 +55,19 @@ async function startRunning(appRoot: string, limited: boolean): Promise<Running>
   const settings = contentModel.types.settings;
   const types = {
     ...contentModel.types,
-    pages: { ...pages, fields: { ...pages.fields, score: { type: "number" as const }, tags: { type: "json" as const }, gallery: { type: "json" as const } } },
+    pages: { ...pages, fields: { ...pages.fields, score: { type: "number" as const }, tags: { type: "json" as const }, gallery: { type: "json" as const }, rating: { type: "number" as const }, price: { type: "number" as const }, steps: { type: "json" as const } } },
     settings: { ...settings, fields: { ...settings.fields, links: { type: "json" as const } } },
   };
   const ui = playgroundUi.pages;
+  const steps = { type: "repeater", options: { min: 2, fields: { label: field("text", { options: { minLength: 2, maxLength: 5 } }), size: field("number", { options: { max: 3 } }), parts: field("repeater", { options: { max: 1, fields: { note: field("text") } } }) } } };
   const bounds = limited
-    ? { title: { options: { maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, tags: { type: "repeater", options: { max: 2, fields: {} } }, gallery: { type: "media", options: { multiple: true, accept: "image" } } }
+    ? { title: { options: { minLength: 2, maxLength: 8 } }, score: { options: { min: 1, max: 10 } }, price: { options: { decimals: 2 } }, steps, tags: { type: "repeater", options: { max: 2, fields: {} } }, gallery: { type: "media", options: { multiple: true, accept: "image" } } }
     : { tags: { type: "repeater", options: { fields: {} } }, gallery: { type: "media", options: { multiple: true, accept: "image" } } };
+  const { navigation } = playgroundUi.settings?.fieldOverrides ?? {};
   const collectionsUi = {
     ...playgroundUi,
     pages: { ...ui, fieldOverrides: { ...ui?.fieldOverrides, ...bounds } },
-    settings: { ...playgroundUi.settings, fieldOverrides: { ...playgroundUi.settings?.fieldOverrides, links: { type: "repeater", options: limited ? { max: 1, fields: {} } : { fields: {} } } } },
+    settings: { ...playgroundUi.settings, fieldOverrides: { ...playgroundUi.settings?.fieldOverrides, ...(limited ? { navigation: { ...navigation, options: { ...navigation?.options, max: 2 } } } : {}), links: { type: "repeater", options: limited ? { max: 1, fields: {} } : { fields: {} } } } },
   };
   const model = { ...contentModel, types };
   const dataDir = resolve(appRoot, "data");
@@ -86,7 +89,7 @@ async function startRunning(appRoot: string, limited: boolean): Promise<Running>
   });
   const preset = definePreset({ modules, features, collections: types, collectionsUi, fieldTypes });
   const config = defineConfig({ modules, triggers: preset.triggers, http: null });
-  const kestrel = await boot(servedInput({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger }));
+  const kestrel = await boot(servedInput({ config, modules: presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights }), pipelines: preset.pipelines, logger: silentLogger }, shippedFieldBounds(types, collectionsUi)));
   await kestrel.start();
   const app = createApp();
   app.use(createKestrelHandler(kestrel, { mountPath: "/api" }));
@@ -119,6 +122,11 @@ async function callOn(running: Running | undefined, method: string, path: string
 
 function refusal(result: { json: unknown }): string {
   return String(objectField(result.json, "error"));
+}
+
+function problemsOf(result: { json: unknown }): string[] {
+  const problems = objectField(objectField(result.json, "details"), "problems");
+  return Array.isArray(problems) ? problems.map((problem: unknown) => `${String(objectField(problem, "path"))} ${String(objectField(problem, "message"))}`) : [];
 }
 
 describe("the preset serves the bounds and media types the fields declare to the server", () => {
@@ -171,6 +179,64 @@ describe("the preset serves the bounds and media types the fields declare to the
       expect(refused.status, String(score)).toBe(400);
       expect(refusal(refused)).toContain("pages.score");
     }
+  });
+
+  it("refuses a title below minLength and takes an empty one where the field is optional", async () => {
+    const refused = await create({ title: "A" });
+    expect(refused.status).toBe(400);
+    expect(refusal(refused)).toContain("pages.title: / must NOT have fewer than 2 characters");
+  });
+
+  it("refuses a fraction in a number without decimal places and more places than declared, and stores neither rounded", async () => {
+    const fraction = await create({ rating: 1.5 });
+    expect(fraction.status).toBe(400);
+    expect(refusal(fraction)).toContain("pages.rating");
+    const places = await create({ price: 9.999 });
+    expect(places.status).toBe(400);
+    expect(refusal(places)).toContain("pages.price: / must have at most 2 decimal places");
+    const saved = await create({ price: 9.95, rating: 3 });
+    expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+  });
+
+  it("refuses fewer rows than min and takes an empty list", async () => {
+    const refused = await create({ steps: [{ label: "one" }] });
+    expect(refused.status).toBe(400);
+    expect(refusal(refused)).toContain("pages.steps: / must NOT have fewer than 2 items");
+    for (const steps of [[], null, [{ label: "one" }, {}]]) expect((await create({ steps })).status, JSON.stringify(steps)).toBe(200);
+  });
+
+  it("judges a row of a collection field as in a block and names the place", async () => {
+    const ok = { label: "one", size: 3, parts: [{ note: "n" }] };
+    for (const [row, place] of [
+      [{ label: "too long" }, "/1/label must NOT have more than 5 characters"],
+      [{ label: "a" }, "/1/label must NOT have fewer than 2 characters"],
+      [{ size: 1.5 }, "/1/size must be integer"],
+      [{ size: 4 }, "/1/size must be <= 3"],
+      [{ parts: [{}, {}] }, "/1/parts must NOT have more than 1 items"],
+      [{ parts: [{ note: 5 }] }, "/1/parts/0/note must be string"],
+      [{ other: 1 }, '/1 unexpected property "other"'],
+    ] as const) {
+      const refused = await create({ steps: [ok, row] });
+      expect(refused.status, place).toBe(400);
+      expect(refusal(refused)).toContain("pages.steps");
+      expect(problemsOf(refused)).toContain(place);
+    }
+  });
+
+  it("holds the navigation to the bound the site declares, beside the schema the layer ships", async () => {
+    const entry = { label: "Home", link: { type: "external", url: "/home" } };
+    const save = async (navigation: unknown) => {
+      const version = Number(objectField((await call("GET", "/settings?locale=de")).json, "updatedAt") ?? 0);
+      return call("PUT", `/settings?expectedUpdatedAt=${version}`, { locale: "de", title: "Site", mounts: {}, navigation });
+    };
+    const saved = await save([entry, entry]);
+    expect(saved.status, JSON.stringify(saved.json)).toBe(200);
+    const above = await save([entry, entry, entry]);
+    expect(above.status).toBe(400);
+    expect(refusal(above)).toContain("settings.navigation: / must NOT have more than 2 items");
+    const shape = await save([{ label: "Home" }]);
+    expect(shape.status).toBe(400);
+    expect(refusal(shape)).toContain("settings.navigation");
   });
 
   it("refuses a list above max and names the field", async () => {

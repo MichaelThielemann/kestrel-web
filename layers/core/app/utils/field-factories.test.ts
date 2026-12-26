@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KESTREL_FIELD, choiceField, dateRangeField, datetimeField, mediaField, textField, timeField, timeZoneField } from "./field-factories";
+import { KESTREL_FIELD, choiceField, dateRangeField, datetimeField, field, mediaField, numberField, relationField, repeaterField, textField, timeField, timeZoneField } from "./field-factories";
 
 const hint = { en: "Shown in the browser tab.", de: "Erscheint im Browser-Tab." };
 
@@ -113,5 +113,38 @@ describe("timeField and timeZoneField", () => {
     dateRangeField({ mode: "time", zoneField: "zone" });
     // @ts-expect-error the precision time was replaced by timeField()
     datetimeField({ precision: "time" });
+  });
+});
+
+describe("the bounds a factory takes", () => {
+  it("serializes min and max of a multiple choice, of files and of a relation with many", () => {
+    expect(choiceField({ choices: [], multiple: true, min: 2, max: 3 })[KESTREL_FIELD].options).toMatchObject({ min: 2, max: 3 });
+    expect(mediaField({ multiple: true, min: 2, max: 3 })[KESTREL_FIELD].options).toMatchObject({ min: 2, max: 3 });
+    const topics = relationField({ collection: "topics", many: true, min: 2, max: 3 })[KESTREL_FIELD];
+    expect(topics.options).toEqual({ min: 2, max: 3 });
+    expect(topics.relation).toEqual({ collection: "topics", many: true });
+  });
+
+  it("refuses min and max on a single value, naming the missing option", () => {
+    // @ts-expect-error min needs multiple: true
+    expect(() => choiceField({ choices: [], min: 2 })).toThrow("choiceField: `min` needs `multiple: true`");
+    // @ts-expect-error min needs many: true
+    expect(() => relationField({ collection: "topics", min: 2 })).toThrow("relationField: `min` needs `many: true`");
+    // @ts-expect-error max needs many: true
+    expect(() => relationField({ collection: "topics", max: 2 })).toThrow("relationField: `max` needs `many: true`");
+  });
+
+  it("refuses bounds that exclude each other, with the cause and the way out", () => {
+    expect(() => numberField({ integer: true, decimals: 2 })).toThrow("numberField: `integer: true` takes no decimal places, and `decimals` allows 2; drop `integer` or `decimals`");
+    expect(() => numberField({ min: 5, max: 3 })).toThrow("numberField: `min` 5 is above `max` 3, so no value fits both; lower `min` or raise `max`");
+    expect(() => field("number", { decimals: -1 })).toThrow("`decimals` -1 is no whole number from 0 to 100");
+    expect(() => textField({ minLength: 5, maxLength: 3 })).toThrow("textField: `minLength` 5 is above `maxLength` 3");
+    expect(() => repeaterField({ min: 3, max: 2, fields: {} })).toThrow("repeaterField: `min` 3 is above `max` 2");
+    expect(() => numberField({ integer: true, decimals: 0 })).not.toThrow();
+  });
+
+  it("refuses a row field written as a plain object whose bounds exclude each other, naming it", () => {
+    const steps = { type: "repeater" as const, required: false, unique: false, options: { fields: { size: { type: "number", options: { min: 2, max: 1 } } } } };
+    expect(() => repeaterField({ fields: { steps } })).toThrow('repeaterField: row field "steps.size": `min` 2 is above `max` 1');
   });
 });

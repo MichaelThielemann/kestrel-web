@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 export interface SchemaBundle {
   mode: string;
   schemas: Record<string, unknown>;
@@ -9,7 +12,8 @@ export interface ModuleEntry {
   defaults?: { from: string; values: Record<string, unknown> };
 }
 
-const SCHEMA_MODULES = new Set(["@michaelthielemann/kestrel-validate-jsonschema", "@michaelthielemann/kestrel-references-default"]);
+const VALIDATE_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
+const SCHEMA_MODULES = new Set([VALIDATE_MODULE, "@michaelthielemann/kestrel-references-default"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -31,6 +35,18 @@ function replacedSchemas(schemas: Record<string, unknown>, bundle: SchemaBundle)
   return out;
 }
 
+function withSchemas<T extends ModuleEntry>(entry: T, change: (schemas: Record<string, unknown>) => Record<string, unknown>): T {
+  const configSchemas = schemasOf(entry.config);
+  const config = configSchemas !== undefined && isRecord(entry.config) ? { ...entry.config, schemas: change(configSchemas) } : entry.config;
+  const defaults = entry.defaults;
+  const defaultsSchemas = schemasOf(defaults?.values);
+  const nextDefaults =
+    defaultsSchemas !== undefined && defaults !== undefined && isRecord(defaults.values)
+      ? { from: defaults.from, values: { ...defaults.values, schemas: change(defaultsSchemas) } }
+      : defaults;
+  return { ...entry, config, defaults: nextDefaults };
+}
+
 /**
  * Replaces each validate-jsonschema and references-default schema the build bundled by the bundled one: by its key, or, for a key
  * pointing at the same file as a bundled key (a mounted collection's body on the pages' block schema), by
@@ -38,16 +54,34 @@ function replacedSchemas(schemas: Record<string, unknown>, bundle: SchemaBundle)
  * carries the schemas.
  */
 export function applyBundledSchemas<T extends ModuleEntry>(entries: readonly T[], bundle: SchemaBundle): T[] {
-  return entries.map((entry) => {
-    if (!SCHEMA_MODULES.has(entry.use)) return entry;
-    const configSchemas = schemasOf(entry.config);
-    const config = configSchemas !== undefined && isRecord(entry.config) ? { ...entry.config, schemas: replacedSchemas(configSchemas, bundle) } : entry.config;
-    const defaults = entry.defaults;
-    const defaultsSchemas = schemasOf(defaults?.values);
-    const nextDefaults =
-      defaultsSchemas !== undefined && defaults !== undefined && isRecord(defaults.values)
-        ? { from: defaults.from, values: { ...defaults.values, schemas: replacedSchemas(defaultsSchemas, bundle) } }
-        : defaults;
-    return { ...entry, config, defaults: nextDefaults };
+  return entries.map((entry) => (SCHEMA_MODULES.has(entry.use) ? withSchemas(entry, (schemas) => replacedSchemas(schemas, bundle)) : entry));
+}
+
+function schemaAt(schema: unknown): unknown {
+  if (typeof schema !== "string") return schema;
+  try {
+    const parsed: unknown = JSON.parse(readFileSync(resolve(process.env.KESTREL_APP_ROOT ?? process.cwd(), schema), "utf8"));
+    return parsed;
+  } catch {
+    return schema;
+  }
+}
+
+function boundedSchemas(schemas: Record<string, unknown>, bounds: Readonly<Record<string, Record<string, unknown>>>): Record<string, unknown> {
+  const bounded = Object.entries(bounds).flatMap(([key, stated]): [string, unknown][] => {
+    const own = schemaAt(schemas[key]);
+    if (!isRecord(own)) return [];
+    const parts: unknown[] = Array.isArray(own.allOf) ? own.allOf : [];
+    return [[key, { ...own, allOf: [...parts, stated] }]];
   });
+  return { ...schemas, ...Object.fromEntries(bounded) };
+}
+
+/**
+ * Adds `bounds`, one schema per key, to the validate-jsonschema schema of the same key, so that a value has to meet both;
+ * a schema given as a file is read for it. A key without a schema, or with a file that cannot be read, stays as it is.
+ */
+export function withDeclaredBounds<T extends ModuleEntry>(entries: readonly T[], bounds: Readonly<Record<string, Record<string, unknown>>>): T[] {
+  if (Object.keys(bounds).length === 0) return [...entries];
+  return entries.map((entry) => (entry.use === VALIDATE_MODULE ? withSchemas(entry, (schemas) => boundedSchemas(schemas, bounds)) : entry));
 }

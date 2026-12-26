@@ -336,6 +336,13 @@ defineBlock({ fieldLayout: [{ kind: 'group', label: 'g', rows: [{ kind: 'row', f
     ).toThrow(/Hero\.vue: could not evaluate the block declaration/);
   });
 
+  it("names the file, the prop and the cause when the options of a field exclude each other", () => {
+    const declared = (props: string) => () => extractBlockDef(sfc(`defineProps({ ${props} })`), "Price.vue");
+    expect(declared("title: textField(), amount: numberField({ integer: true, decimals: 2 })")).toThrow(/^Price\.vue: prop "amount": numberField: `integer: true` takes no decimal places, and `decimals` allows 2; drop `integer` or `decimals`$/);
+    expect(declared('"tags": choiceField({ choices: [], min: 2 })')).toThrow(/^Price\.vue: prop "tags": choiceField: `min` needs `multiple: true`$/);
+    expect(declared("rows: repeaterField({ fields: { size: numberField({ min: 2, max: 1 }) } })")).toThrow(/^Price\.vue: prop "rows": numberField: `min` 2 is above `max` 1/);
+  });
+
   it("sets source to the passed-in relative path", () => {
     const block = extractBlockDef(sfc("defineProps({ heading: textField() })"), "Hero.vue", "/root/app/blocks/Hero.vue", undefined, undefined, "app/blocks/Hero.vue");
     expect(block.source).toBe("app/blocks/Hero.vue");

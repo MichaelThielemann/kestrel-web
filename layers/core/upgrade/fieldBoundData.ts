@@ -1,56 +1,91 @@
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
+import { FIELD_STORAGE } from "@michaelthielemann/kestrel-content-default/impl";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { fieldBoundSchemas } from "../field-bounds";
+import { storageTypeOf } from "../field-types";
 import { docsAnchor } from "./ruleHelpers";
-import { eachStored, fieldColumns, groupedFindings, listed, located, modelTypes } from "./storedColumns";
+import { fieldColumns, groupedFindings, listed, located, modelTypes, storedValues } from "./storedColumns";
+import { referenceSources } from "./storedReferences";
 
 const RULE = "data/field-bounds";
 
-function limitText(schema: Record<string, unknown>): string {
-  const parts: string[] = [];
-  if (typeof schema.maxLength === "number") parts.push(`at most ${schema.maxLength} characters`);
-  if (typeof schema.minimum === "number") parts.push(`at least ${schema.minimum}`);
-  if (typeof schema.maximum === "number") parts.push(`at most ${schema.maximum}`);
-  if (typeof schema.maxItems === "number") parts.push(`at most ${schema.maxItems} items`);
-  return parts.join(", ");
+type Problem = { path: string; message: string };
+
+interface Hit {
+  total: number;
+  where: string[];
+  reasons: Set<string>;
 }
 
-function storageOf(schema: Record<string, unknown>): "string" | "number" | "json" {
-  const declared: unknown = schema.type;
-  const type: unknown = Array.isArray(declared) ? declared[0] : declared;
-  return type === "string" ? "string" : type === "number" ? "number" : "json";
+const NULL_BRANCH = "must be null";
+
+function rowField(path: string): string {
+  return path.split("/").filter((part) => part !== "" && !/^\d+$/.test(part)).join(".");
+}
+
+function reasonsByField(problems: readonly Problem[]): Map<string, Set<string>> {
+  const reasons = new Map<string, Set<string>>();
+  for (const { path, message } of problems) {
+    if (message === NULL_BRANCH) continue;
+    const inside = rowField(path);
+    reasons.set(inside, (reasons.get(inside) ?? new Set()).add(message.replace(/,null$/, "")));
+  }
+  return reasons;
 }
 
 /**
- * The `data/field-bounds` warnings for a project's stored collection fields: every value above the bound its field
- * declares in `collectionsUi` (`maxLength`, `min`, `max`, or `max` of a list), in every locale. One warning per
- * collection and field, naming the documents and locales. Bounds inside page bodies are the `data/block-body` rule's.
+ * The `data/field-bounds` warnings for a project's stored collection fields: every value the server refuses in a save,
+ * because it breaks a bound its field declares in `collectionsUi`, is a fraction in a field that takes whole numbers,
+ * or sits in a row that does not fit the fields of its repeater, in every locale. One warning per collection field and
+ * per row field, naming what is broken and the documents and locales. A `not-checked` warning names the reason when the
+ * schemas cannot be built, or when the declared field types cannot be read and a row may hold one. Bounds inside page
+ * bodies are the `data/block-body` rule's.
  */
 export async function fieldBoundFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown> | undefined): Promise<Finding[]> {
-  const schemas = fieldBoundSchemas(modelTypes(model), collectionsUi);
-  if (Object.keys(schemas).length === 0) return [];
-  const validator = await createValidator({ schemas, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
+  const { fieldTypes, unread } = await referenceSources(root);
+  let schemas: Record<string, Record<string, unknown>>;
+  let validator: Awaited<ReturnType<typeof createValidator>>;
   try {
-    return await scanFieldBounds(db, model, schemas, (key, value) => validator.check(key, value).ok);
+    schemas = fieldBoundSchemas(modelTypes(model), collectionsUi, fieldTypes);
+    if (Object.keys(schemas).length === 0) return [];
+    validator = await createValidator({ schemas, maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
+  } catch (err) {
+    return [notChecked("the stored collection fields were not checked against what they declare", err instanceof Error ? err.message : String(err))];
+  }
+  try {
+    const findings = await scanFieldBounds(db, model, Object.keys(schemas), (key, value) => {
+      const result = validator.check(key, value);
+      return result.ok ? [] : result.problems;
+    });
+    return unread === undefined ? findings : [...findings, notChecked("the fields of a declared type in stored rows were not checked", unread)];
   } finally {
     validator.close();
   }
 }
 
-async function scanFieldBounds(db: Persistence, model: unknown, schemas: Record<string, Record<string, unknown>>, within: (key: string, value: unknown) => boolean): Promise<Finding[]> {
-  const hits = new Map<string, { total: number; where: string[] }>();
-  for (const [key, schema] of Object.entries(schemas)) {
+async function scanFieldBounds(db: Persistence, model: unknown, keys: readonly string[], problemsOf: (key: string, value: unknown) => readonly Problem[]): Promise<Finding[]> {
+  const hits = new Map<string, Hit>();
+  const types = modelTypes(model);
+  for (const key of keys) {
     const [collection = "", field = ""] = key.split(".");
+    const raw = types[collection]?.fields[field];
+    const stored = storageTypeOf(raw, {});
+    const type = Object.entries(FIELD_STORAGE).find(([name]) => name === stored)?.[1];
+    if (type === undefined) continue;
     for (const column of fieldColumns(model, collection, field)) {
-      await eachStored(db, column, storageOf(schema), (id, value) => {
-        if (value === null || value === undefined || within(key, value)) return;
-        const entry = hits.get(key) ?? { total: 0, where: [] };
-        entry.total += 1;
-        entry.where.push(located(id, column.locale));
-        hits.set(key, entry);
-      });
+      for await (const { id, value } of storedValues(db, column, type)) {
+        if (value === null || value === undefined) continue;
+        for (const [inside, reasons] of reasonsByField(problemsOf(key, value))) {
+          const at = inside === "" ? key : `${key} (${inside})`;
+          const hit = hits.get(at) ?? { total: 0, where: [], reasons: new Set<string>() };
+          hit.total += 1;
+          hit.where.push(located(id, column.locale));
+          for (const reason of reasons) hit.reasons.add(reason);
+          hits.set(at, hit);
+        }
+      }
     }
   }
   return groupedFindings(hits, (key, total, where) => ({
@@ -58,10 +93,25 @@ async function scanFieldBounds(db: Persistence, model: unknown, schemas: Record<
     rule: RULE,
     severity: "warning",
     tier: "data",
-    where: { path: key },
-    message: `${total} stored value(s) in "${key}" are outside the bound the field declares (${limitText(schemas[key] ?? {})}): ${listed(where)}`,
-    suggestion: "open each document in the admin and shorten, reduce or correct the value; the server refuses to save the document until then, and restoring a version of such content or importing it is refused naming the field",
+    where: { path: key.split(" (")[0] ?? key },
+    message: `${total} stored value(s) in "${key}" are outside what the field declares (${[...(hits.get(key)?.reasons ?? [])].join("; ")}): ${listed(where)}`,
+    suggestion:
+      "correct the value of each document in the admin or in a migration before the update; the server refuses a save, an import and the restore of a version that carry the value, naming the field",
     fix: { kind: "manual" },
     docs: docsAnchor("field-bounds-and-media-types"),
   }));
+}
+
+function notChecked(left: string, reason: string): Finding {
+  return {
+    id: `${RULE}:not-checked`,
+    rule: RULE,
+    severity: "warning",
+    tier: "data",
+    where: { path: "shared/collections-ui.ts" },
+    message: `${left}: ${reason}`,
+    suggestion: "fix the cause (shared/collections-ui.ts, shared/field-types.ts or app/blocks/*.vue) and run kestrel upgrade data again",
+    fix: { kind: "manual" },
+    docs: docsAnchor("field-bounds-and-media-types"),
+  };
 }

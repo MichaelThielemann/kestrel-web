@@ -6,15 +6,15 @@ import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 
 const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
 
-/** What a hand-written `kestrel-validate-jsonschema` entry holds for the bounded fields `collectionsUi` declares. */
+/** What a hand-written `kestrel-validate-jsonschema` entry holds for the fields the preset derives a schema for with `fieldBoundSchemas()`. */
 export interface FieldBoundSchemaMismatches {
   /** The fields, as `<collection>.<field>`, whose schema the entry lacks, so a pipeline's `validate.check` step fails the boot. */
   missing: string[];
-  /** The fields whose inline schema is not the one `collectionsUi` gives them. A schema given as a file path is not compared. */
+  /** The fields whose inline schema is not the derived one. A schema given as a file path is not compared. */
   different: string[];
 }
 
-/** The bounded collection fields whose schema in `modules` is missing or differs from the one the preset derives from `collectionsUi`. */
+/** The collection fields whose schema in `modules` is missing or differs from the one the preset derives from the model and `collectionsUi`. */
 export function fieldBoundSchemaMismatches(
   modules: readonly { use: string; config?: unknown }[],
   collections: Record<string, FieldTypesModel>,

@@ -14,6 +14,7 @@ import collectionData from "#kestrel/consumer-data";
 import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
 import { collectionLayoutProblems } from "../../collections-ui";
+import { shippedFieldBounds } from "../../field-bounds";
 import { collectionZoneFieldProblems } from "../../field-types";
 import { collectedHostWarnings } from "../../config/host-warnings";
 import { unjudgedPipelineWarnings } from "../../pipelines/live-writes";
@@ -143,7 +144,7 @@ export function getKestrel(): Promise<Kestrel> {
       const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
       layer = projectLayerMigrations();
-      const input = { ...layerBootInput({ config, modules, pipelines, bundledSchemas, validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger, timeZone: timeZoneSetting(useRuntimeConfig().public.kestrelTimeZone), warnings: foundBeforeBoot() }), localStart: localStartRequested() };
+      const input = { ...layerBootInput({ config, modules, pipelines, bundledSchemas, declaredBounds: shippedFieldBounds(contentTypes, collectionsUi), validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger, timeZone: timeZoneSetting(useRuntimeConfig().public.kestrelTimeZone), warnings: foundBeforeBoot() }), localStart: localStartRequested() };
       booted = true;
       kestrel = await bootWithAdminBootstrapCheck(input);
       writeBootReport(kestrel);

@@ -144,6 +144,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "validate.check:departments.floor",
       {
         "atomic": [
           "references.check:departments",
@@ -1496,6 +1497,7 @@
       "content.loadTrash:departments?kind=document",
       "content.planImport:departments",
       "content.requireRestorable:departments",
+      "validate.check:departments.floor?origin=trash",
       {
         "atomic": [
           "references.check:departments",
@@ -1514,6 +1516,7 @@
       "authz.requireRole",
       "authz.require:departments.write",
       "revisions.restore:departments",
+      "validate.check:departments.floor",
       {
         "atomic": [
           "references.check:departments",
@@ -1533,6 +1536,7 @@
       "authz.require:departments.write",
       "content.loadTrash:departments?kind=translation",
       "content.requireRestorable:departments",
+      "validate.check:departments.floor?origin=trash",
       {
         "atomic": [
           "references.check:departments",
@@ -2098,6 +2102,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "validate.check:departments.floor",
       {
         "atomic": [
           "references.check:departments",

@@ -1,6 +1,9 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { applyBundledSchemas } from "./bundled-schemas";
+import { applyBundledSchemas, withDeclaredBounds } from "./bundled-schemas";
+import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const validate = { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "/build/pages.body.json", "custom.body": "/app/schemas/custom.body.json" }, watch: true } };
 const other = { use: "@michaelthielemann/kestrel-content-default", config: {} };
@@ -58,5 +61,31 @@ describe("applyBundledSchemas", () => {
       from: "preset",
       values: { targets: { media: { media: true } }, schemas: { "pages.body": { type: "array" }, "blog.body": { type: "array" }, "settings.navigation": { type: "object" } }, watch: false },
     });
+  });
+});
+
+describe("withDeclaredBounds", () => {
+  const bounds = { "settings.navigation": { type: ["array", "null"], maxItems: 3 } };
+  const entryWith = (schema: unknown) => ({ use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "settings.navigation": schema, "pages.body": "/build/pages.body.json" } } });
+  const schemasIn = (entry: { config?: unknown } | undefined) => boundaryCast<{ schemas: Record<string, unknown> }>(entry?.config, "json").schemas;
+
+  it("adds the bounds to an inline schema and to one given as a file, and leaves the other schemas alone", () => {
+    const dir = tempDir("kestrel-web-bounds-");
+    const file = join(dir, "settings.navigation.json");
+    const own = { $id: "settings.navigation", type: "array", items: { $ref: "#/$defs/item" }, $defs: { item: { type: "object" } } };
+    writeFileSync(file, JSON.stringify(own));
+    for (const schema of [own, file]) {
+      expect(schemasIn(withDeclaredBounds([entryWith(schema)], bounds)[0])).toEqual({ "settings.navigation": { ...own, allOf: [bounds["settings.navigation"]] }, "pages.body": "/build/pages.body.json" });
+    }
+  });
+
+  it("keeps the allOf a schema has", () => {
+    expect(schemasIn(withDeclaredBounds([entryWith({ allOf: [{ minItems: 1 }] })], bounds)[0])["settings.navigation"]).toEqual({ allOf: [{ minItems: 1 }, bounds["settings.navigation"]] });
+  });
+
+  it("changes nothing without bounds, without a schema of the key, for a file it cannot read and in another module", () => {
+    expect(withDeclaredBounds([entryWith("/gone.json")], bounds)).toEqual([entryWith("/gone.json")]);
+    expect(withDeclaredBounds([validate, other], bounds)).toEqual([validate, other]);
+    expect(withDeclaredBounds([entryWith({ type: "array" })], {})).toEqual([entryWith({ type: "array" })]);
   });
 });

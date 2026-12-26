@@ -247,6 +247,12 @@ describe("blockSchema states the bounds a field declares", () => {
         poster: { type: "media", required: false, unique: false, options: { accept: "image" } },
         clip: { type: "media", required: false, unique: false, options: { accept: ["video/*", "Audio/MPEG"] } },
         anyFile: { type: "media", required: false, unique: false, options: { accept: "any" } },
+        price: { type: "number", required: false, unique: false, options: { decimals: 2 } },
+        ratio: { type: "number", required: false, unique: false, options: { integer: false } },
+        shots: { type: "media", required: false, unique: false, options: { multiple: true, min: 2 } },
+        votes: { type: "choice", required: false, unique: false, options: { multiple: true, min: 2, choices: [{ value: "a" }, { value: "b" }] } },
+        pages: { type: "relation", required: false, unique: false, options: { min: 2, max: 3 }, relation: { collection: "pages", many: true } },
+        steps: { type: "repeater", required: false, unique: false, options: { min: 2, fields: {} } },
       },
     },
   ];
@@ -265,9 +271,10 @@ describe("blockSchema states the bounds a field declares", () => {
     return result.ok ? [] : result.problems.filter((problem) => problem.message !== "must be null").map((problem) => `${problem.path} ${problem.message}`);
   }
 
-  it("refuses a text above maxLength and leaves minLength to the admin", () => {
+  it("refuses a text outside minLength and maxLength and takes an empty one", () => {
     expect(problems({ title: "123456" })).toEqual(["/0/props/title must NOT have more than 5 characters"]);
-    expect(problems({ title: "1" })).toEqual([]);
+    expect(problems({ title: "1" })).toEqual(["/0/props/title must NOT have fewer than 2 characters"]);
+    expect(problems({ title: "" })).toEqual([]);
     expect(problems({ title: "12345" })).toEqual([]);
   });
 
@@ -278,12 +285,27 @@ describe("blockSchema states the bounds a field declares", () => {
     expect(problems({ score: 10 })).toEqual([]);
   });
 
-  it("refuses more entries than max of a repeater, a multiple media field and a multiple choice, and leaves min to the admin", () => {
+  it("refuses more entries than max of a repeater, a multiple media field, a multiple choice and a relation with many", () => {
     expect(problems({ rows: [{}, {}, {}] })).toEqual(["/0/props/rows must NOT have more than 2 items"]);
     expect(problems({ files: ["a", "b", "c"] })).toEqual(["/0/props/files must NOT have more than 2 items"]);
     expect(problems({ tags: ["a", "b", "c"] })).toEqual(["/0/props/tags must NOT have more than 2 items"]);
-    expect(problems({ rows: [{}], files: ["a", "b"], tags: ["a", "b"] })).toEqual([]);
+    expect(problems({ pages: ["a", "b", "c", "d"] })).toEqual(["/0/props/pages must NOT have more than 3 items"]);
+    expect(problems({ rows: [{}], files: ["a", "b"], tags: ["a", "b"], pages: ["a", "b", "c"] })).toEqual([]);
     expect(problems({ rows: [] })).toEqual([]);
+  });
+
+  it("refuses fewer entries than min of each list and takes an empty one", () => {
+    for (const list of ["shots", "votes", "pages", "steps"]) {
+      const entries = list === "steps" ? [{}, {}] : ["a", "b"];
+      expect(problems({ [list]: entries.slice(0, 1) }), list).toEqual([`/0/props/${list} must NOT have fewer than 2 items`]);
+      expect([problems({ [list]: [] }), problems({ [list]: null }), problems({ [list]: entries })], list).toEqual([[], [], []]);
+    }
+  });
+
+  it("refuses a fraction in a number without decimal places and more places than decimals", () => {
+    expect(problems({ score: 1.5 })).toEqual(["/0/props/score must be integer"]);
+    expect(problems({ price: 1.255 })).toEqual(["/0/props/price must have at most 2 decimal places"]);
+    expect(problems({ price: 1.25, ratio: 0.3333 })).toEqual([]);
   });
 
   it("checks the bounds of a field inside a repeater row", () => {

@@ -11,6 +11,34 @@
   block, the field and the cause. Every other pattern keeps its meaning, and conditions of optional fields are not
   affected. Fix: write the condition without the construct (a negative look-ahead becomes `not`), or make the field
   optional. Upgrade rule: `blocks/condition`, by hand.
+- The server checks the lower bounds, whole numbers and decimal places a field declares, in blocks and in collections. Before,
+  only the admin did, so a write through the API could store anything. What changes for a site:
+  - A number field takes whole numbers only, unless it declares `integer: false` or `decimals`. This also goes for a
+    `number` field of the model without any options. Fix: `decimals: 2`, or `integer: false`, in `numberField()` or in
+    `fieldOverrides.<field>.options`.
+  - `decimals` limits the decimal places. A number with more is refused, never rounded. The preset serves it as
+    `x-kestrel-decimals`, which needs kestrel 7.
+  - `minLength` of a text and `min` of a repeater, a media field, a multiple choice and a relation with `many` are
+    refused below the bound. An empty text or list passes; `required` decides about it.
+  - Options that exclude each other stop the start (`preset/field-bounds-conflict`) or the build of the block: `min` above
+    `max`, `minLength` above `maxLength`, `integer: true` with `decimals` above 0, `decimals` that is no whole number from 0
+    to 100. Fix: correct the option the message names.
+  - An entry of `kestrel-validate-jsonschema` written by hand needs the derived schema of every number field and of every
+    field shown as a repeater, or the start stops with `preset/field-bounds-schema`. Fix: take the schemas from
+    `presetSchemas()`.
+  A save, a restore of a version, a working copy, an import and a copy are refused naming the field; the trash gives an entry
+  back as it was stored. Upgrade rule: `kestrel upgrade data` lists the stored values as `data/field-bounds` and
+  `data/block-body`. Run it and correct them before the update: a migration that writes a document outside a bound stops the start.
+- A row of a collection's repeater, a `json` field the admin shows as `repeater`, is judged like a row in a block, at any
+  depth: each field takes only values of its type and within its bounds, and a member that no field declares is refused.
+  Before, the server checked only the files and entries in it, and the bounds of its fields stayed with the admin. A field of
+  a declared type is held to the schema of the type, which must not hold a `$ref` there, also when it marks no references. A
+  `zoneField` in a row that names no time zone field of the row stops the start. Fix: rename or drop the member in the stored
+  rows with a migration, write the part in place of the `$ref`. Upgrade rule: `kestrel upgrade data` lists the rows as
+  `data/field-bounds`, per field, with what is broken.
+- The bounds `collectionsUi` declares for `settings.navigation` and `redirects.rules`, also for the fields of their rows, reach the
+  server, which checks them beside the schema of the layer or the file of your own. Before, only the admin did. Upgrade rule:
+  `kestrel upgrade data` lists stored lists outside them as `data/field-bounds`.
 - The preset refuses at start `fieldOverrides` settings of a collection field that never worked: `relation.many: true`
   on a `ref` to a collection (`preset/relation-many`, a collection field stores one id), and `type: "relation"` on a
   field that is no such `ref` (`preset/relation-without-reference`; `preset/relation-without-target` for a `ref` without
@@ -350,8 +378,8 @@
   type, not the stored values. Store a point in time as a number, and use a `dateRange` field for a period.
 - The admin refuses to save a `repeaterField` that holds at least one row but fewer than its `min`
   ("Add at least n items"). Before, `min` was declared and not checked, so a stored list under its `min` saved; now it
-  needs rows added first. An empty list is still left to `required`. Upgrade rule: none, by hand; lower `min` or add
-  rows to the lists that are under it.
+  needs rows added first. An empty list is still left to `required`. The server refuses it as well (see above). Upgrade
+  rule: `kestrel upgrade data` lists the lists that are under it; lower `min` or add rows.
 - The admin refuses to add a row to a `repeaterField` that already holds its `max`: the add button names the reason and
   does nothing, and the insert and duplicate controls are hidden. Before, `max` was declared and not checked. A list
   stored above its `max` stays loadable and saveable and shows a note that names the excess. Upgrade rule: none, by
@@ -740,8 +768,7 @@
   entry from the trash comes back as it was stored, also outside a bound; a file of another
   type than a media field accepts, also in a collection list of media, is refused with `MEDIA_TYPE_NOT_ACCEPTED`, which the
   admin shows on the field or the block prop, with the type named as the media library names it. `"any"` and a single string other than `"image"` stay unchecked. A media `ref` field of a collection
-  without an `accept` takes images only. The minimum count of a repeater, `minLength` and non-blank stay with the
-  admin. `choiceField` takes `max` with `multiple`. Stored content above `max` of a repeater,
+  without an `accept` takes images only. `choiceField` takes `max` with `multiple`. Stored content above `max` of a repeater,
   media or choice field stays readable and is delivered; the editor names it when the entry opens (a notice above the
   form with a link to each place, a mark on the block) and refuses up front only a write that carries the field: a
   changed field of the collection, a block field once its blocks changed, any field when the entry is created or a single
@@ -761,13 +788,12 @@
   and keeps the id, as in a block. The start now stops with
   `preset/media-accept-invalid` for an `accept` list of a media field in a row that is empty or names something other than a media
   type. A module list written by hand passes the same `collectionsUi` and `fieldTypes` to `presetSchemas()` and `referenceSchemas()`; an entry without the
-  row schemas is reported as `preset/field-bounds-schema`. The bounds of the fields in a row (`max`, `maxLength`, `min`)
-  stay with the admin. Upgrade rules: `kestrel upgrade data` lists the files of another type as `data/media-type` and the files and entries
+  row schemas is reported as `preset/field-bounds-schema`. Upgrade rules: `kestrel upgrade data` lists the files of another type as `data/media-type` and the files and entries
   that do not exist as `data/missing-reference`.
-- A declared field type whose schema marks references with `x-kestrel-ref` stops the start when a row of a collection's
-  repeater uses it and the schema holds a `$ref`. The message names the field and the `$ref`; write the part it names in
-  its place in `shared/field-types.ts`. A type without `x-kestrel-ref`, and one used only as a field of the collection
-  itself, is not affected. A block that uses a type with a `$ref` stopped the start before and still does, with the message
+- A declared field type stops the start when a row of a collection's
+  repeater uses it and its schema holds a `$ref`. The message names the field and the `$ref`; write the part it names in
+  its place in `shared/field-types.ts`. A type used only as a field of the collection
+  itself is not affected. A block that uses a type with a `$ref` stopped the start before and still does, with the message
   of the schema compiler (`can't resolve reference #/$defs/… from id pages.body`). Upgrade rule: none, `kestrel check`
   reports it.
 - A field component of your own gets `null` in a collection field that is stored empty, also when its type declares
@@ -840,6 +866,9 @@
   entry with a working copy sends it, so there it is an error). `error` and
   `warning` of `KestrelUiField` also take a message with its fix; `counterWarning` marks the counter beside an error
   too.
+- `min` of a `choiceField` and a `mediaField` with `multiple`, and `min` and `max` of a `relationField` with `many`, checked by
+  the server. `min` or `max` of a relation without `many`, and `min` of a choice without `multiple`, throws in the factory. A
+  field factory that refuses its options now fails the build with the file, the prop and the cause.
 - New preset feature `bulk` (off by default): publishing, withdrawing, a workflow step or deleting many entries as one job
   the server runs, one entry after the other, also after the browser was closed and after a restart. Each entry runs the
   pipeline of the single action, a project's own version included, with the rights the person who started the job has at
@@ -4301,7 +4330,7 @@
   A pipeline of your own that deletes a document through `content.remove` keeps no copy; run `content.trash:<c>` in
   front of it, in its atomic group. Set `trash: { recordActor: true }` only where recording the deleter is agreed.
 - Run `kestrel upgrade data` before the update and correct what it lists as `data/field-bounds`, `data/media-type` and
-  `data/block-body` in the admin: the server refuses a write that carries a field above its bound, the restore of such a
+  `data/block-body`, in the admin or with a migration: the server refuses a write that carries a field outside its bound, the restore of such a
   version or its import, and a file of another type than its field accepts (see Breaking). Give a media `ref` field of a collection that holds
   other files `accept: "any"` in its `collectionsUi` override.
 - Look at what `kestrel upgrade data` lists as `data/missing-reference`: fields, rows and blocks whose file or entry does not
@@ -4313,7 +4342,7 @@
   loaded one. Later starts skip it.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).
-- Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the admin refuses to save them
+- Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the server and the admin refuse to save them
   (see Breaking). Set `aria-disabled` on a `KestrelUiButton` only for a button that should not react (see Breaking).
 - Resolve your own pipelines with `useCapabilities().hasPipeline(name)` and `pipelineRoute(name, params?)`; `has()` and
   `route()` take only preset pipeline names, and `PipelineName` is gone.

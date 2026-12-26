@@ -1,4 +1,6 @@
 import type { PropType } from "vue";
+import { boundConflicts } from "../../bound-keywords";
+import { FieldOptionsError } from "../../field-options-error";
 import { boundaryCast } from "./cast";
 import type { MediaAccept } from "./media-accept";
 import type { Condition, DateRangeFieldDefOptions, LayoutNode, LinkType, LinkValue, Localized, RichtextFieldDefOptions, SerializedField } from "../types/kestrel";
@@ -38,6 +40,8 @@ function serialize(type: string, opts: BaseFieldOptions, extra?: Partial<Seriali
     if (value !== undefined) options[key] = value;
   }
   if (Object.keys(options).length) field.options = options;
+  const conflict = boundConflicts(type, options)[0];
+  if (conflict !== undefined) throw new FieldOptionsError(`${type}Field: ${conflict.path === "" ? "" : `row field "${conflict.path}": `}${conflict.cause}; ${conflict.hint}`);
   return field;
 }
 
@@ -56,7 +60,9 @@ function prop<T>(field: SerializedField, ctor: unknown): FieldProp<T> {
 const ANY = [Object, Array, String, Number, Boolean];
 
 export interface TextFieldOptions extends BaseFieldOptions {
+  /** The fewest characters a text that is not empty has, checked by the admin and the server. An empty text counts as unset, which only `required` refuses. */
   minLength?: number;
+  /** The most characters the text has, checked by the admin and the server. */
   maxLength?: number;
   multiline?: boolean;
 }
@@ -74,7 +80,9 @@ export const slugField = (opts: SlugFieldOptions = {}): FieldProp<string | null>
 export interface NumberFieldOptions extends BaseFieldOptions {
   min?: number;
   max?: number;
+  /** Whether the field takes whole numbers only, checked by the admin and the server. Default `true`, and `false` next to `decimals`; `integer: true` and `decimals` above 0 exclude each other. */
   integer?: boolean;
+  /** The most decimal places the field takes, from 0 to 100. A number with more is refused, never rounded; `0` means whole numbers. */
   decimals?: number;
   unit?: string;
   units?: string[];
@@ -130,8 +138,10 @@ export interface ChoiceFieldOptions extends BaseFieldOptions {
   choices: { value: string; label?: Localized }[];
   display?: "select" | "buttons" | "checkboxes";
 }
-/** The limit of a multiple choice. */
+/** The limits of a multiple choice. */
 export interface MultipleChoiceLimit {
+  /** The fewest values a multiple choice that is not empty can hold, checked by the admin and by the server's schema of the block or collection. */
+  min?: number;
   /** The most values a multiple choice can hold, checked by the admin and by the server's schema of the block or collection. */
   max?: number;
 }
@@ -146,9 +156,10 @@ export interface SortableChoiceFieldOptions extends BaseFieldOptions, MultipleCh
 export function choiceField(opts: SortableChoiceFieldOptions | (ChoiceFieldOptions & MultipleChoiceLimit & { multiple: true; sortable?: false })): FieldProp<string[] | null>;
 export function choiceField(opts: ChoiceFieldOptions & { multiple?: false; sortable?: false }): FieldProp<string | null>;
 export function choiceField(opts: (ChoiceFieldOptions | Omit<SortableChoiceFieldOptions, "multiple" | "sortable">) & MultipleChoiceLimit & { multiple?: boolean; sortable?: boolean }): FieldProp<string | string[] | null> {
-  if (opts.sortable && !opts.multiple) throw new Error("choiceField: `sortable` needs `multiple: true`");
-  if (opts.max !== undefined && !opts.multiple) throw new Error("choiceField: `max` needs `multiple: true`");
-  if (opts.sortable && opts.display !== undefined) throw new Error("choiceField: `sortable` shows its own list; drop `display`");
+  if (opts.sortable && !opts.multiple) throw new FieldOptionsError("choiceField: `sortable` needs `multiple: true`");
+  if (opts.max !== undefined && !opts.multiple) throw new FieldOptionsError("choiceField: `max` needs `multiple: true`");
+  if (opts.min !== undefined && !opts.multiple) throw new FieldOptionsError("choiceField: `min` needs `multiple: true`");
+  if (opts.sortable && opts.display !== undefined) throw new FieldOptionsError("choiceField: `sortable` shows its own list; drop `display`");
   return prop(serialize("choice", opts), opts.multiple ? Array : String);
 }
 
@@ -161,6 +172,8 @@ export const linkField = (opts: LinkFieldOptions = {}): FieldProp<LinkValue | nu
 export interface MediaFieldOptions extends BaseFieldOptions {
   /** The files the field takes: `"any"` (default), `"image"`, or media types and `type/*` wildcards such as `["video/*"]`. */
   accept?: MediaAccept;
+  /** With `multiple: true`, the fewest files a list that is not empty holds, checked by the admin and the server. An empty list counts as unset, which only `required` refuses. */
+  min?: number;
   /**
    * With `multiple: true`, the most files the field holds: the admin blocks adding past it, and the block schema and
    * the collection schema the preset derives make the server refuse a write above it. A document stored above it
@@ -169,7 +182,7 @@ export interface MediaFieldOptions extends BaseFieldOptions {
   max?: number;
 }
 export function mediaField(opts: MediaFieldOptions & { multiple: true }): FieldProp<string[] | null>;
-export function mediaField(opts?: Omit<MediaFieldOptions, "max"> & { multiple?: false }): FieldProp<string | null>;
+export function mediaField(opts?: Omit<MediaFieldOptions, "min" | "max"> & { multiple?: false }): FieldProp<string | null>;
 export function mediaField(opts: MediaFieldOptions & { multiple?: boolean } = {}): FieldProp<string | string[] | null> {
   return prop(serialize("media", opts, { single: !opts.multiple }), opts.multiple ? Array : String);
 }
@@ -178,11 +191,19 @@ export interface RelationFieldOptions extends BaseFieldOptions {
   collection: string;
   labelField?: string;
 }
-export function relationField(opts: RelationFieldOptions & { many: true }): FieldProp<string[] | null>;
+/** The limits of a relation with `many: true`. */
+export interface RelationListLimit {
+  /** The fewest entries a list that is not empty holds, checked by the server. An empty list counts as unset, which only `required` refuses. */
+  min?: number;
+  /** The most entries the list holds, checked by the server. */
+  max?: number;
+}
+export function relationField(opts: RelationFieldOptions & RelationListLimit & { many: true }): FieldProp<string[] | null>;
 export function relationField(opts: RelationFieldOptions & { many?: false }): FieldProp<string | null>;
-export function relationField(opts: RelationFieldOptions & { many?: boolean }): FieldProp<string | string[] | null> {
+export function relationField(opts: RelationFieldOptions & RelationListLimit & { many?: boolean }): FieldProp<string | string[] | null> {
   const { collection, many, labelField, ...rest } = opts;
-  if (typeof collection !== "string" || !collection) throw new Error("relationField requires a `collection` (the target collection name)");
+  if (typeof collection !== "string" || !collection) throw new FieldOptionsError("relationField requires a `collection` (the target collection name)");
+  for (const limit of ["min", "max"] as const) if (opts[limit] !== undefined && !many) throw new FieldOptionsError(`relationField: \`${limit}\` needs \`many: true\``);
   const relation: SerializedField["relation"] = { collection, many: !!many };
   if (labelField) relation.labelField = labelField;
   return prop(serialize("relation", rest, { single: !many, relation }), many ? Array : String);
@@ -194,7 +215,7 @@ export const jsonField = (opts: BaseFieldOptions = {}): FieldProp<unknown> => pr
 export interface RepeaterFieldOptions extends BaseFieldOptions {
   fields: Record<string, FieldProp<unknown> | SerializedField>;
   fieldLayout?: LayoutNode[];
-  /** The fewest rows a non-empty list can be saved with; an empty list counts as unset. Checked by the admin only. */
+  /** The fewest rows a non-empty list can be saved with; an empty list counts as unset. Checked by the admin and the server. */
   min?: number;
   /**
    * The most rows the list holds: the admin blocks adding past it, and the block schema and the collection schema the

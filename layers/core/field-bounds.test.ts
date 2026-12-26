@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { itemBound, lengthBound, valueBound } from "./bound-keywords";
-import { fieldBoundSchemas, referenceAccept, referenceFields } from "./field-bounds";
+import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
+import { silentLogger } from "@michaelthielemann/kestrel/logger";
+import { blockSchema } from "./block-schema";
+import { fieldBoundSchemas, referenceAccept, referenceFields, shippedFieldBounds } from "./field-bounds";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { checkPreset, presetSchemas, referenceAccept as presetReferenceAccept, type PresetOptions } from "./pipelines";
 
@@ -25,6 +27,9 @@ const types = {
   },
 };
 
+const noRows = { type: "object", properties: {}, additionalProperties: false };
+const unbounded = { type: ["integer", "null"] };
+
 const ui = {
   pages: {
     fieldOverrides: {
@@ -41,11 +46,11 @@ const ui = {
 };
 
 describe("fieldBoundSchemas", () => {
-  it("states maxLength of a text, min and max of a number and max of a list a json field is shown as", () => {
+  it("states the length of a text, min and max of a number and the entries of a list a json field is shown as", () => {
     expect(fieldBoundSchemas(types, ui)).toEqual({
-      "pages.title": { type: ["string", "null"], maxLength: 80 },
-      "pages.score": { type: ["number", "null"], minimum: 1, maximum: 10 },
-      "pages.tags": { type: ["array", "null"], maxItems: 4 },
+      "pages.title": { type: ["string", "null"], maxLength: 80, if: { minLength: 1 }, then: { minLength: 2 } },
+      "pages.score": { type: ["integer", "null"], minimum: 1, maximum: 10 },
+      "pages.tags": { type: ["array", "null"], maxItems: 4, items: noRows },
       "pages.gallery": { type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" }, maxItems: 6 },
       "pages.picks": { type: ["array", "null"], maxItems: 2 },
     });
@@ -58,21 +63,33 @@ describe("fieldBoundSchemas", () => {
     expect(schemas["pages.tags"]).toEqual({ type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" } });
   });
 
-  it("leaves minLength, the fewest entries and every field without a bound out", () => {
-    const only = { pages: { fieldOverrides: { title: { options: { minLength: 2 } }, tags: { type: "repeater", options: { min: 3, fields: {} } } } } };
-    expect(fieldBoundSchemas(types, only)).toEqual({});
-    expect(fieldBoundSchemas(types, undefined)).toEqual({});
+  it("states the fewest entries of each list and the shortest text for a value that is not empty, and none that every such value meets", () => {
+    const least = (min: number) => ({ pages: { fieldOverrides: { title: { options: { minLength: min } }, tags: { type: "repeater", options: { min, fields: {} } }, gallery: { type: "media", options: { multiple: true, min } }, picks: { type: "choice", options: { multiple: true, min, choices: [] } } } } });
+    const fewest = { if: { minItems: 1 }, then: { minItems: 3 } };
+    expect(fieldBoundSchemas(types, least(3))).toMatchObject({ "pages.title": { if: { minLength: 1 }, then: { minLength: 3 } }, "pages.tags": fewest, "pages.gallery": fewest, "pages.picks": fewest });
+    const one = fieldBoundSchemas(types, least(1));
+    expect(Object.keys(one).sort()).toEqual(["pages.gallery", "pages.score", "pages.tags"]);
+    for (const schema of Object.values(one)) expect(schema).not.toHaveProperty("if");
+  });
+
+  it("takes whole numbers only in a number field that declares neither integer: false nor decimals", () => {
+    const score = (options: Record<string, unknown>) => fieldBoundSchemas(types, { pages: { fieldOverrides: { score: { options } } } });
+    expect(fieldBoundSchemas(types, undefined)).toEqual({ "pages.score": unbounded });
+    expect(score({ integer: true })).toEqual({ "pages.score": unbounded });
+    expect(score({ decimals: 0 })).toEqual({ "pages.score": unbounded });
+    expect(score({ integer: false })).toEqual({});
+    expect(score({ integer: false, min: 0.5 })).toEqual({ "pages.score": { type: ["number", "null"], minimum: 0.5 } });
+    expect(score({ decimals: 2, max: 9.95 })).toEqual({ "pages.score": { type: ["number", "null"], "x-kestrel-decimals": 2, maximum: 9.95 } });
   });
 
   it("ignores a bound that is no whole or finite number, and a list limit below one", () => {
     const odd = { pages: { fieldOverrides: { title: { options: { maxLength: "8" } }, score: { options: { min: Number.NaN, max: Infinity } }, tags: { type: "repeater", options: { max: 0, fields: {} } }, gallery: { type: "media", options: { multiple: true, max: 1.5 } } } } };
-    expect(Object.keys(fieldBoundSchemas(types, odd))).toEqual(["pages.gallery"]);
-    expect(fieldBoundSchemas(types, odd)["pages.gallery"]).not.toHaveProperty("maxItems");
+    expect(fieldBoundSchemas(types, odd)).toEqual({ "pages.score": unbounded, "pages.tags": { type: ["array", "null"], items: noRows }, "pages.gallery": { type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" } } });
   });
 
   it("states a list bound only for a multiple media or choice field", () => {
     const single = { pages: { fieldOverrides: { gallery: { type: "media", options: { max: 6 } }, picks: { type: "choice", options: { max: 2, choices: [] } } } } };
-    expect(fieldBoundSchemas(types, single)).toEqual({});
+    expect(fieldBoundSchemas(types, single)).toEqual({ "pages.score": unbounded });
   });
 
   it("leaves a field of a type the model declares itself to its own schema", () => {
@@ -81,49 +98,49 @@ describe("fieldBoundSchemas", () => {
   });
 
   it("takes the bound of a number or text field whose override keeps the type", () => {
-    expect(fieldBoundSchemas(types, { pages: { fieldOverrides: { title: { type: "text", options: { maxLength: 5 } } } } })).toEqual({ "pages.title": { type: ["string", "null"], maxLength: 5 } });
+    expect(fieldBoundSchemas(types, { pages: { fieldOverrides: { title: { type: "text", options: { maxLength: 5 } } } } })["pages.title"]).toEqual({ type: ["string", "null"], maxLength: 5 });
   });
 
-  it("states the references, the accepted media types and the required fields of a repeater's rows at any depth, and no bound or value shape", () => {
+  it("judges a row of a collection field by the schema of a row in a block, for every kind of field and at any depth", () => {
     const fields = {
-      heading: { type: "text", required: true, options: { maxLength: 5 } },
+      heading: { type: "text", required: true, options: { minLength: 2, maxLength: 5 } },
       size: { type: "number", options: { min: 1, max: 3 } },
+      price: { type: "number", options: { decimals: 2 } },
+      copy: { type: "richtext" },
+      address: { type: "slug" },
+      target: { type: "link" },
+      day: { type: "datetime", options: { zoneField: "zone" } },
+      zone: { type: "timeZone" },
+      span: { type: "dateRange", required: true },
+      at: { type: "time" },
+      shown: { type: "boolean" },
+      tone: { type: "choice", options: { choices: [{ value: "a" }] } },
+      tones: { type: "choice", options: { multiple: true, min: 2, max: 3, choices: [{ value: "a" }] } },
       picture: { type: "media", options: { accept: "image" } },
-      files: { type: "media", options: { multiple: true, max: 2, accept: ["application/pdf"] } },
+      files: { type: "media", options: { multiple: true, min: 2, max: 3, accept: ["application/pdf"] } },
       topic: { type: "relation", relation: { collection: "topics" } },
-      topics: { type: "relation", relation: { collection: "topics", many: true } },
-      open: { type: "relation" },
-      steps: { type: "repeater", options: { max: 1, fields: { icon: { type: "media", required: true, condition: { field: "kind", is: "photo" } }, kind: { type: "text" } } } },
+      topics: { type: "relation", options: { min: 2, max: 3 }, relation: { collection: "topics", many: true } },
+      raw: { type: "json" },
+      card: { type: "card" },
+      steps: { type: "repeater", options: { min: 2, max: 3, fields: { icon: { type: "media", required: true, condition: { field: "kind", is: "photo" } }, kind: { type: "text" } } } },
     };
-    expect(fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: { type: "repeater", options: { max: 4, fields } } } } })).toEqual({
-      "pages.tags": {
-        type: ["array", "null"],
-        maxItems: 4,
-        items: {
-          "x-kestrel-filled": ["heading"],
-          properties: {
-            picture: { "x-kestrel-ref": "media", "x-kestrel-accept": ["image/*"] },
-            files: { items: { "x-kestrel-ref": "media", "x-kestrel-accept": ["application/pdf"] } },
-            topic: { "x-kestrel-ref": "topics" },
-            topics: { items: { "x-kestrel-ref": "topics" } },
-            steps: {
-              items: {
-                properties: { icon: { "x-kestrel-ref": "media" } },
-                allOf: [{ if: { required: ["kind"], properties: { kind: { const: "photo" } } }, then: { "x-kestrel-filled": ["icon"] } }],
-              },
-            },
-          },
-        },
-      },
-    });
+    const declared = { card: { storage: "json" as const, schema: { type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media" } } }, empty: {} } };
+    const list = { type: "repeater", options: { min: 2, max: 4, fields } };
+    const block = blockSchema([boundaryCast<Parameters<typeof blockSchema>[0][number]>({ name: "spec", fields: { rows: { ...list, required: false, unique: false } } }, "json")], declared);
+    const [inBlock] = boundaryCast<{ $defs: { spec: { properties: { props: { properties: { rows: { anyOf: [Record<string, unknown>, unknown] } } } } } } }>(block, "json").$defs.spec.properties.props.properties.rows.anyOf;
+    const inCollection = fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: list } } }, declared)["pages.tags"];
+    expect(inCollection).toEqual({ ...inBlock, type: ["array", "null"] });
+    expect(inBlock.items).toMatchObject({ additionalProperties: false, properties: { size: { anyOf: [{ type: "integer", minimum: 1, maximum: 3 }, { type: "null" }] }, topics: { anyOf: [{ maxItems: 3, then: { minItems: 2 } }, { type: "null" }] } } });
   });
 
-  it("states the references a declared field type marks in a row, and refuses no value of it", () => {
+  it("holds a declared field type in a row to its schema, and takes any value of a type nothing declares", () => {
     const card = { type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media" } }, additionalProperties: false };
-    const declared = { card: { storage: "json" as const, schema: card, empty: {} }, color: { storage: "text" as const, schema: { type: "string", pattern: "^#" }, empty: "" } };
+    const color = { type: "string", pattern: "^#" };
+    const declared = { card: { storage: "json" as const, schema: card, empty: {} }, color: { storage: "text" as const, schema: color, empty: "" } };
     const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { card: { type: "card" }, tone: { type: "color" } } } } } } };
-    expect(fieldBoundSchemas(types, shown, declared)).toEqual({ "pages.tags": { items: { properties: { card: { anyOf: [card, {}] } } } } });
-    expect(fieldBoundSchemas(types, shown)).toEqual({});
+    const orNull = (schema: unknown) => ({ anyOf: [schema, { type: "null" }] });
+    expect(fieldBoundSchemas(types, shown, declared)["pages.tags"]).toEqual({ type: ["array", "null"], items: { ...noRows, properties: { card: orNull(card), tone: orNull(color) } } });
+    expect(fieldBoundSchemas(types, shown)["pages.tags"]).toEqual({ type: ["array", "null"], items: { ...noRows, properties: { card: {}, tone: {} } } });
   });
 
   it("refuses a declared type in a row whose schema refers to a part of itself, naming the field, the reference and the way out", () => {
@@ -133,6 +150,7 @@ describe("fieldBoundSchemas", () => {
     expect(() => fieldBoundSchemas(types, shown, card({ properties: { cover: { $ref: "#/$defs/file" } }, $defs: { file } }))).toThrow(
       'pages.tags, field "card": the rows of a collection field cannot hold the field type "card", because its schema refers to another part of itself ("$ref": "#/$defs/file"), which cannot be found from inside a row. Write that part in place of the "$ref" in shared/field-types.ts.',
     );
+    expect(() => fieldBoundSchemas(types, shown, card({ properties: { cover: { $ref: "#/$defs/plain" } }, $defs: { plain: { type: "string" } } }))).toThrow('("$ref": "#/$defs/plain")');
     expect(() => fieldBoundSchemas(types, shown, card({ $id: "card", properties: { cover: file, more: { items: { $ref: "card" } } } }))).toThrow('("$ref": "card")');
     expect(fieldBoundSchemas(types, shown, card({ properties: { $ref: file }, default: { $ref: "none" } }))["pages.tags"]).toBeDefined();
   });
@@ -140,13 +158,13 @@ describe("fieldBoundSchemas", () => {
   it("takes a declared type with an $id in more than one row field", () => {
     const card = { $id: "card", type: "object", properties: { cover: { $id: "cover", type: "string", "x-kestrel-ref": "media" }, $id: { type: "string" } }, default: { $id: "kept" } };
     const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { first: { type: "card" }, second: { type: "card" } } } } } } };
-    const held = { anyOf: [{ type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media" }, $id: { type: "string" } }, default: { $id: "kept" } }, {}] };
-    expect(fieldBoundSchemas(types, shown, { card: { storage: "json", schema: card, empty: {} } })).toEqual({ "pages.tags": { items: { properties: { first: held, second: held } } } });
+    const held = { anyOf: [{ type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media" }, $id: { type: "string" } }, default: { $id: "kept" } }, { type: "null" }] };
+    expect(fieldBoundSchemas(types, shown, { card: { storage: "json", schema: card, empty: {} } })["pages.tags"]).toEqual({ type: ["array", "null"], items: { ...noRows, properties: { first: held, second: held } } });
   });
 
   it("leaves an entry of a row's fields that is no field, and an accept that is no media type list, out", () => {
     const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { broken: null, text: "text", picture: { type: "media", options: { accept: [3] } } } } } } } };
-    expect(fieldBoundSchemas(types, shown)).toEqual({ "pages.tags": { items: { properties: { picture: { "x-kestrel-ref": "media" } } } } });
+    expect(fieldBoundSchemas(types, shown)["pages.tags"]).toEqual({ type: ["array", "null"], items: { ...noRows, properties: { picture: { anyOf: [{ type: "string", "x-kestrel-ref": "media" }, { type: "null" }] } } } });
   });
 
   it("refuses a required row field whose condition the schema cannot state, naming the field and the row", () => {
@@ -156,19 +174,56 @@ describe("fieldBoundSchemas", () => {
     );
   });
 
-  it("keeps the shipped schema of the navigation and the redirects", () => {
+  it("refuses a zoneField in a row that names no field of the row", () => {
+    const row = { day: { type: "datetime", options: { zoneField: "zone" } } };
+    expect(() => fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: row } } } } })).toThrow('pages.tags: the field "day" takes its time zone from zoneField "zone", but');
+  });
+
+  it("states only the bounds of the navigation and the redirects, whose schema the layer ships", () => {
     const shipped = { settings: { kind: "single" as const, fields: { navigation: { type: "json" } } }, redirects: { kind: "single" as const, fields: { rules: { type: "json" } } } };
     const rows = { type: "repeater", options: { max: 3, fields: { page: { type: "relation", required: true, relation: { collection: "pages" } } } } };
     expect(fieldBoundSchemas(shipped, { settings: { fieldOverrides: { navigation: rows } }, redirects: { fieldOverrides: { rules: rows } } })).toEqual({
       "settings.navigation": { type: ["array", "null"], maxItems: 3 },
       "redirects.rules": { type: ["array", "null"], maxItems: 3 },
     });
+    const bounded = { type: "repeater", options: { min: 2, fields: { label: { type: "text", required: true, options: { maxLength: 30 } }, link: { type: "link" }, children: { type: "repeater", options: { max: 5, fields: { label: { type: "text", options: { minLength: 2 } }, weight: { type: "number" }, files: { type: "media", options: { multiple: true, max: 2 } }, pages: { type: "relation", options: { max: 1 }, relation: { collection: "pages", many: true } } } } } } } };
+    expect(shippedFieldBounds({ ...shipped, ...types }, { ...ui, settings: { fieldOverrides: { navigation: bounded } } })).toEqual({
+      "settings.navigation": {
+        type: ["array", "null"],
+        if: { minItems: 1 },
+        then: { minItems: 2 },
+        items: { properties: { label: { maxLength: 30 }, children: { maxItems: 5, items: { properties: { label: { if: { minLength: 1 }, then: { minLength: 2 } }, weight: unbounded, files: { maxItems: 2 }, pages: { maxItems: 1 } } } } } },
+      },
+    });
+    expect(shippedFieldBounds(shipped, { settings: { fieldOverrides: { navigation: { type: "repeater", options: { fields: { label: { type: "text", required: true } } } } } } })).toEqual({});
+  });
+
+  it("refuses a value below, above or between what each field takes, and spares the empty one", async () => {
+    const lists = { pages: { fieldOverrides: { title: { options: { minLength: 2, maxLength: 4 } }, score: { options: { decimals: 1, min: 1 } }, tags: { type: "repeater", options: { min: 2, fields: { note: { type: "text", options: { minLength: 2 } }, size: { type: "number" } } } }, gallery: { type: "media", options: { multiple: true, min: 2 } }, picks: { type: "choice", options: { multiple: true, min: 2, choices: [] } } } } };
+    const validator = await createValidator({ schemas: fieldBoundSchemas(types, lists), maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
+    const problems = (key: string, value: unknown): string[] => {
+      const result = validator.check(key, value);
+      return result.ok ? [] : result.problems.filter((problem) => problem.message !== "must be null").map((problem) => `${problem.path} ${problem.message}`);
+    };
+    try {
+      for (const [key, empty, below, exact] of [["pages.title", "", "a", "ab"], ["pages.tags", [], [{}], [{}, {}]], ["pages.gallery", [], ["m1"], ["m1", "m2"]], ["pages.picks", [], ["a"], ["a", "b"]]] as const) {
+        expect([problems(key, null), problems(key, empty), problems(key, exact)], key).toEqual([[], [], []]);
+        expect(problems(key, below), key).toEqual([key === "pages.title" ? "/ must NOT have fewer than 2 characters" : "/ must NOT have fewer than 2 items"]);
+      }
+      expect(problems("pages.score", 1.25)).toEqual(["/ must have at most 1 decimal place"]);
+      expect(problems("pages.score", 1.5)).toEqual([]);
+      expect(problems("pages.tags", [{ note: "", size: null }, { note: "ab", size: 3 }])).toEqual([]);
+      expect(problems("pages.tags", [{ note: "a" }, { size: 1.5 }])).toEqual(["/0/note must NOT have fewer than 2 characters", "/1/size must be integer"]);
+    } finally {
+      validator.close();
+    }
   });
 
   it("is part of the schemas the preset serves, next to the ones it derives otherwise", () => {
     const schemas = presetSchemas({ features: [], collections: types, collectionsUi: ui });
-    expect(schemas["pages.title"]).toEqual({ type: ["string", "null"], maxLength: 80 });
-    expect(schemas["pages.tags"]).toEqual({ type: ["array", "null"], maxItems: 4 });
+    const bounds = fieldBoundSchemas(types, ui);
+    expect(schemas["pages.title"]).toEqual(bounds["pages.title"]);
+    expect(schemas["pages.tags"]).toEqual(bounds["pages.tags"]);
     expect(schemas["pages.body"]).toBeDefined();
   });
 });
@@ -212,14 +267,6 @@ describe("referenceAccept", () => {
   it("is what the preset module list hands references-default, and the hand-written export gives the same list", () => {
     expect(presetReferenceAccept({ collections: types, collectionsUi: ui })).toEqual(referenceAccept(types, ui));
     expect(presetReferenceAccept({ collectionsUi: ui })).toEqual({});
-  });
-});
-
-describe("bound helpers", () => {
-  it("take only the numbers a bound can be", () => {
-    expect([itemBound(3), itemBound(0), itemBound(1.5), itemBound("3")]).toEqual([3, undefined, undefined, undefined]);
-    expect([lengthBound(0), lengthBound(-1), lengthBound(2.5)]).toEqual([0, undefined, undefined]);
-    expect([valueBound(-4.5), valueBound(Number.NaN), valueBound(Infinity), valueBound("1")]).toEqual([-4.5, undefined, undefined, undefined]);
   });
 });
 

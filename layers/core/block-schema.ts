@@ -33,15 +33,8 @@ export function linkValueSchema(): Schema {
   };
 }
 
-/** What the schema of a set of fields states beside the references of the fields, the file types they accept and the required ones. */
-export interface StatedKeywords {
-  /** Each field takes only values of its type, and the object holds no member but the fields. */
-  values: boolean;
-  /** The upper bounds of each field: `maxLength`, `minimum`, `maximum` and `maxItems`. */
-  bounds: boolean;
-}
-
-const BLOCK_KEYWORDS: StatedKeywords = { values: true, bounds: true };
+/** Where a set of fields stands: the props of a block, or the rows of a collection field shown as a repeater. */
+export type FieldsPlace = "block" | "collection rows";
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -86,15 +79,14 @@ function withoutIds(schema: unknown): unknown {
   return Object.fromEntries(eachSchema(schema, withoutIds).filter(([key]) => key !== "$id" && key !== "$anchor").map(([key, value]) => [key, value]));
 }
 
-function declaredInRow(type: string, schema: Schema, where: string): Schema {
-  if (!marksReferences(schema)) return {};
+function declaredInRow(type: string, schema: Schema, where: string): unknown {
   const ref = partRef(schema);
   if (ref !== undefined) {
     throw new Error(
       `${where}: the rows of a collection field cannot hold the field type "${type}", because its schema refers to another part of itself ("$ref": ${JSON.stringify(ref)}), which cannot be found from inside a row. Write that part in place of the "$ref" in shared/field-types.ts.`,
     );
   }
-  return { anyOf: [withoutIds(schema), {}] };
+  return withoutIds(schema);
 }
 
 function acceptKeyword(field: SerializedField): Schema {
@@ -108,52 +100,48 @@ function referenceKeywords(field: SerializedField): Schema {
   return target === undefined ? {} : { [REF_KEYWORD]: target, ...(field.type === "media" ? acceptKeyword(field) : {}) };
 }
 
-const isStated = (schema: Schema): boolean => Object.keys(schema).length > 0;
-const itemsOf = (items: Schema): Schema => (isStated(items) ? { items } : {});
+const orNull = (schema: unknown): Schema => ({ anyOf: [schema, { type: "null" }] });
 
-function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string, stated: StatedKeywords): Schema {
-  const shaped = (shape: Schema, keywords: Schema = {}): Schema => (stated.values ? { anyOf: [{ ...shape, ...keywords }, { type: "null" }] } : keywords);
-  const bounds = (keywords: Schema): Schema => (stated.bounds ? keywords : {});
+function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string, place: FieldsPlace): Schema {
   switch (field.type) {
     case "richtext":
-      return shaped({ type: "string", format: "html" });
+      return orNull({ type: "string", format: "html" });
     case "text":
-      return shaped({ type: "string" }, bounds(textBounds(field.options)));
+      return orNull({ type: "string", ...textBounds(field.options) });
     case "media":
     case "relation": {
       const multiple = field.type === "media" ? field.options?.multiple : field.relation?.many;
-      const id: Schema = { ...(stated.values ? { type: "string" } : {}), ...referenceKeywords(field) };
-      return multiple ? shaped({ type: "array" }, { ...itemsOf(id), ...(field.type === "media" ? bounds(itemsBounds(field.options)) : {}) }) : shaped({}, id);
+      const id: Schema = { type: "string", ...referenceKeywords(field) };
+      return orNull(multiple ? { type: "array", items: id, ...itemsBounds(field.options) } : id);
     }
     case "slug":
-      return shaped({ type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" });
+      return orNull({ type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" });
     case "number":
-      return shaped({ type: "number" }, bounds(numberBounds(field.options)));
+      return orNull(numberBounds(field.options));
     case "datetime":
-      if (stated.values && field.options?.precision === "time") throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`);
-      return shaped({ type: "number" });
+      if (field.options?.precision === "time") throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`);
+      return orNull({ type: "number" });
     case "time":
-      return shaped({ type: "string", pattern: TIME_OF_DAY_PATTERN });
+      return orNull({ type: "string", pattern: TIME_OF_DAY_PATTERN });
     case "timeZone":
-      return shaped({ type: "string", format: TIME_ZONE_FORMAT });
+      return orNull({ type: "string", format: TIME_ZONE_FORMAT });
     case "dateRange":
-      return shaped(dateRangeSchema(false, dateRangeMode(field.options)), field.required ? { [FILLED]: ["from", "to"] } : {});
+      return orNull({ ...dateRangeSchema(false, dateRangeMode(field.options)), ...(field.required ? { [FILLED]: ["from", "to"] } : {}) });
     case "boolean":
-      return shaped({ type: "boolean" });
+      return orNull({ type: "boolean" });
     case "choice": {
       const choices = boundaryCast<{ value: string }[] | undefined>(field.options?.choices, "json") ?? [];
       const values = { type: "string", enum: choices.map((c) => c.value) };
-      return field.options?.multiple ? shaped({ type: "array", items: values }, bounds(itemsBounds(field.options))) : shaped(values);
+      return orNull(field.options?.multiple ? { type: "array", items: values, ...itemsBounds(field.options) } : values);
     }
     case "link":
-      return shaped(linkValueSchema());
+      return orNull(linkValueSchema());
     case "repeater":
-      return shaped({ type: "array" }, { ...itemsOf(fieldsSchema(repeaterFields(field) ?? {}, fieldTypes, where, stated)), ...bounds(itemsBounds(field.options)) });
+      return orNull({ type: "array", items: fieldsSchema(repeaterFields(field) ?? {}, fieldTypes, where, place), ...itemsBounds(field.options) });
     default: {
       const custom = fieldTypes[field.type]?.schema;
       if (custom === undefined) return {};
-      if (stated.values) return shaped({ ...custom });
-      return declaredInRow(field.type, custom, where);
+      return orNull(place === "block" ? { ...custom } : declaredInRow(field.type, custom, where));
     }
   }
 }
@@ -235,26 +223,24 @@ function propDefaults(fields: Record<string, SerializedField>): Record<string, u
 }
 
 /**
- * The JSON Schema of an object that holds `fields`, a block's props or one row of a repeater, at any depth: the
- * references of the fields, the file types they accept, the required fields, and what `stated` adds. `defaults` are the
- * values the site puts in place of a missing one. Without anything to state and without `stated.values` it is empty.
- * Throws, naming `where`, for a required field whose condition the schema cannot state, and with `stated.values` also
- * for any other condition the admin cannot evaluate and for a `zoneField` that names no usable field, without it also
- * for a declared type that marks references and holds a `$ref`.
+ * The JSON Schema of an object that holds `fields`, a block's props or one row of a repeater, at any depth: the values
+ * and bounds of the fields, their references with the file types they accept, and the required ones. `defaults` are the
+ * values the site puts in place of a missing one. Throws, naming `where`, for a required field whose condition the
+ * schema cannot state and for a `zoneField` that names no usable field; in a block also for any other condition the
+ * admin cannot evaluate, and in the rows of a collection field also for a declared type whose schema holds a `$ref`.
  */
-export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string, stated: StatedKeywords, defaults: Record<string, unknown> = {}): Schema {
-  const zone = stated.values ? zoneFieldProblems(fields, where, "")[0] : undefined;
+export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes: FieldTypes, where: string, place: FieldsPlace, defaults: Record<string, unknown> = {}): Schema {
+  const zone = zoneFieldProblems(fields, where, "")[0];
   if (zone !== undefined) throw new Error(zone.message);
   const properties: Record<string, Schema> = {};
   const filled: string[] = [];
   const conditional: Schema[] = [];
   for (const [name, field] of Object.entries(fields)) {
-    const problem = stated.values || field.required ? conditionProblem(name, field, where) : undefined;
+    const problem = place === "block" || field.required ? conditionProblem(name, field, where) : undefined;
     if (problem !== undefined) throw new Error(problem);
     const hasDefault = name in defaults && defaultFillsRequired(field);
     const conditionalField = field.required && field.condition !== undefined;
-    const schema = fieldSchema(conditionalField ? { ...field, required: false } : field, fieldTypes, `${where}, field "${name}"`, stated);
-    if (stated.values || isStated(schema)) properties[name] = schema;
+    properties[name] = fieldSchema(conditionalField ? { ...field, required: false } : field, fieldTypes, `${where}, field "${name}"`, place);
     if (!field.required) continue;
     const when: Schema[] = [...(field.condition === undefined ? [] : [conditionSchema(field.condition, defaults)]), ...(hasDefault ? [{ required: [name] }] : [])];
     const [first, ...others] = when;
@@ -266,18 +252,18 @@ export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes
     conditional.push({ if: others.length === 0 ? first : { allOf: when }, then: { [FILLED]: [name], ...range } });
   }
   return {
-    ...(stated.values ? { type: "object" } : {}),
-    ...(stated.values || isStated(properties) ? { properties } : {}),
+    type: "object",
+    properties,
     ...(filled.length ? { [FILLED]: filled } : {}),
     ...(conditional.length ? { allOf: conditional } : {}),
-    ...(stated.values ? { additionalProperties: false } : {}),
+    additionalProperties: false,
   };
 }
 
 function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema {
   const slots: Record<string, Schema> = {};
   for (const slot of block.slots ?? []) slots[slot] = { type: "array", items: NODE_REF };
-  const props = fieldsSchema(block.fields, fieldTypes, `Block "${block.name}"`, BLOCK_KEYWORDS, propDefaults(block.fields));
+  const props = fieldsSchema(block.fields, fieldTypes, `Block "${block.name}"`, "block", propDefaults(block.fields));
   return {
     type: "object",
     properties: {

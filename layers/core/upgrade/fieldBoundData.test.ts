@@ -81,8 +81,8 @@ describe("stored collection values checked against their declared bounds", () =>
   it("reports text, number and list values outside the bound, per field with the documents and locales, as a warning", async () => {
     const root = project();
     const db = await seeded(root, [
-      { id: "p1", title__de: "short", title__en: "far too long", score: 4, tags: [1, 2] },
-      { id: "p2", title__de: "much too long", score: 11, tags: [1, 2, 3] },
+      { id: "p1", title__de: "short", title__en: "far too long", score: 4, tags: [{}, {}] },
+      { id: "p2", title__de: "much too long", score: 11, tags: [{}, {}, {}] },
       { id: "p3", title__de: "ok", score: 0, tags: [] },
     ]);
     try {
@@ -92,12 +92,9 @@ describe("stored collection values checked against their declared bounds", () =>
         ["data/field-bounds:pages.score", "warning", "data", "pages.score"],
         ["data/field-bounds:pages.tags", "warning", "data", "pages.tags"],
       ]);
-      expect(findings[0]?.message).toContain("at most 5 characters");
-      expect(findings[0]?.message).toContain("p2 (de), p1 (en)");
-      expect(findings[1]?.message).toContain("p2, p3");
-      expect(findings[2]?.message).toContain("at most 2 items");
-      expect(findings[2]?.message).toContain("p2");
-      expect(findings[2]?.message).not.toContain("p1");
+      expect(findings[0]?.message).toBe('2 stored value(s) in "pages.title" are outside what the field declares (must NOT have more than 5 characters): p2 (de), p1 (en)');
+      expect(findings[1]?.message).toBe('2 stored value(s) in "pages.score" are outside what the field declares (must be <= 10; must be >= 1): p2, p3');
+      expect(findings[2]?.message).toBe('1 stored value(s) in "pages.tags" are outside what the field declares (must NOT have more than 2 items): p2');
       expect(findings[0]?.docs).toBe(docsAnchor("field-bounds-and-media-types"));
     } finally {
       db.close();
@@ -106,10 +103,75 @@ describe("stored collection values checked against their declared bounds", () =>
 
   it("finds nothing when every value is within its bound or no field declares one", async () => {
     const root = project();
-    const db = await seeded(root, [{ id: "p1", title__de: "short", score: 5, tags: [1] }]);
+    const db = await seeded(root, [{ id: "p1", title__de: "short", title__en: "", score: 5, tags: [{}] }]);
     try {
       expect(await fieldBoundFindings(db, root, model, collectionsUi)).toEqual([]);
       expect(await fieldBoundFindings(db, root, model, {})).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("reports a value below the least one, a fraction and more decimal places than the field takes, each with what is broken", async () => {
+    const root = project();
+    const least = { pages: { fieldOverrides: { title: { options: { minLength: 3 } }, tags: { type: "repeater", options: { min: 2, fields: {} } }, files: { type: "media", options: { multiple: true, min: 2 } } } } };
+    const db = await seeded(root, [
+      { id: "p1", title__de: "ab", title__en: "", score: 1.5, tags: [{}], files: ["img"] },
+      { id: "p2", title__de: "abc", score: 2, tags: [], files: [] },
+    ]);
+    try {
+      const said = async (ui: Record<string, unknown>) => (await fieldBoundFindings(db, root, model, ui)).map((f) => f.message);
+      expect(await said(least)).toEqual([
+        '1 stored value(s) in "pages.title" are outside what the field declares (must NOT have fewer than 3 characters): p1 (de)',
+        '1 stored value(s) in "pages.score" are outside what the field declares (must be integer): p1',
+        '1 stored value(s) in "pages.tags" are outside what the field declares (must NOT have fewer than 2 items): p1',
+        '1 stored value(s) in "pages.files" are outside what the field declares (must NOT have fewer than 2 items): p1',
+      ]);
+      expect(await said({ pages: { fieldOverrides: { score: { options: { decimals: 0 } } } } })).toHaveLength(1);
+      expect(await said({ pages: { fieldOverrides: { score: { options: { integer: false } } } } })).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("reports the rows a save refuses, per row field at any depth: a bound, a value of another type and a member no field declares", async () => {
+    const root = project();
+    mkdirSync(join(root, "shared"), { recursive: true });
+    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { tone: { storage: "text", schema: { type: "string", pattern: "^#" } } };\n');
+    const fields = { label: { type: "text", options: { maxLength: 3 } }, tone: { type: "tone" }, steps: { type: "repeater", options: { max: 1, fields: { size: { type: "number", options: { min: 2 } } } } } };
+    const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields } } } } };
+    const db = await seeded(root, [
+      { id: "p1", tags: [{ label: "long" }, { label: "ok", steps: [{ size: 1 }] }, { label: "longer" }] },
+      { id: "p2", tags: [{ label: 5, tone: "red", steps: [{ size: 2 }, { size: 3 }] }, { old: true }] },
+      { id: "p3", tags: [{ label: "", tone: null, steps: [] }, {}] },
+    ]);
+    try {
+      const findings = await fieldBoundFindings(db, root, model, shown);
+      expect(findings.map((f) => [f.id, f.where.path, f.message])).toEqual([
+        ["data/field-bounds:pages.tags (label)", "pages.tags", '2 stored value(s) in "pages.tags (label)" are outside what the field declares (must NOT have more than 3 characters; must be string): p1, p2'],
+        ["data/field-bounds:pages.tags (steps.size)", "pages.tags", '1 stored value(s) in "pages.tags (steps.size)" are outside what the field declares (must be >= 2): p1'],
+        ["data/field-bounds:pages.tags (tone)", "pages.tags", '1 stored value(s) in "pages.tags (tone)" are outside what the field declares (must match pattern "^#"): p2'],
+        ["data/field-bounds:pages.tags (steps)", "pages.tags", '1 stored value(s) in "pages.tags (steps)" are outside what the field declares (must NOT have more than 1 items): p2'],
+        ["data/field-bounds:pages.tags", "pages.tags", '1 stored value(s) in "pages.tags" are outside what the field declares (unexpected property "old"): p2'],
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+
+  it("names the reason in a not-checked warning when the field types cannot be read, and still checks the other fields", async () => {
+    const root = project();
+    mkdirSync(join(root, "shared"), { recursive: true });
+    writeFileSync(join(root, "shared", "field-types.ts"), "export default { oops");
+    const db = await seeded(root, [{ id: "p1", title__de: "much too long" }]);
+    try {
+      const findings = await fieldBoundFindings(db, root, model, collectionsUi);
+      expect(findings.map((f) => f.id)).toEqual(["data/field-bounds:pages.title", "data/field-bounds:not-checked"]);
+      expect(findings[1]?.message).toContain("the fields of a declared type in stored rows were not checked: ");
+      const unstated = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { price: { type: "text", required: true, condition: { field: "kind", op: { gt: "m" } } } } } } } } };
+      const none = await fieldBoundFindings(db, root, model, unstated);
+      expect(none.map((f) => f.id)).toEqual(["data/field-bounds:not-checked"]);
+      expect(none[0]?.message).toContain('were not checked against what they declare: pages.tags: the required field "price" cannot be checked by the server');
     } finally {
       db.close();
     }

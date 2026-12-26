@@ -1,7 +1,7 @@
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
-import { fieldsSchema, isMediaAccept, marksReferences, serializedFields, type StatedKeywords } from "./block-schema";
+import { fieldsSchema, isMediaAccept, marksReferences, serializedFields } from "./block-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
@@ -38,20 +38,37 @@ function shownAs(raw: unknown, override: Record<string, unknown> | undefined): {
 
 const SHIPPED_SCHEMAS = new Set(["settings.navigation", "redirects.rules"]);
 
-const ROW_KEYWORDS: StatedKeywords = { values: false, bounds: false };
+const isStated = (schema: Schema): boolean => Object.keys(schema).length > 0;
+
+function listLimits(options: unknown): Schema {
+  const rows = rowLimits(serializedFields(isObject(options) ? options.fields : undefined));
+  return { ...itemsBounds(options), ...(isStated(rows) ? { items: rows } : {}) };
+}
+
+function limitsOf({ type, options, relation }: SerializedField): Schema {
+  if (type === "text") return textBounds(options);
+  if (type === "number") return numberSchema(options) ?? {};
+  if (type === "repeater") return listLimits(options);
+  const multiple = type === "relation" ? relation?.many : options?.multiple;
+  return multiple === true && (type === "relation" || type === "media" || type === "choice") ? itemsBounds(options) : {};
+}
+
+function rowLimits(fields: Record<string, SerializedField>): Schema {
+  const properties = Object.fromEntries(Object.entries(fields).map(([name, field]): [string, Schema] => [name, limitsOf(field)]).filter(([, limits]) => isStated(limits)));
+  return isStated(properties) ? { properties } : {};
+}
 
 function repeaterSchema(options: unknown, fieldTypes: FieldTypes, where: string): Schema | undefined {
-  const bounds = itemsBounds(options);
-  const rows = SHIPPED_SCHEMAS.has(where) ? {} : fieldsSchema(serializedFields(isObject(options) ? options.fields : undefined), fieldTypes, where, ROW_KEYWORDS);
-  if (Object.keys(rows).length === 0) return withNull("array", bounds);
-  return { ...(Object.keys(bounds).length === 0 ? {} : { type: ["array", "null"], ...bounds }), items: rows };
+  if (SHIPPED_SCHEMAS.has(where)) return withNull("array", listLimits(options));
+  const rows = fieldsSchema(serializedFields(isObject(options) ? options.fields : undefined), fieldTypes, where, "collection rows");
+  return { type: ["array", "null"], ...itemsBounds(options), items: rows };
 }
 
 function boundsOf(shown: { stored: StorageFieldType; type: string; options: unknown }, fieldTypes: FieldTypes, where: string): Schema | undefined {
   const { stored, type, options } = shown;
   const multiple = isObject(options) && options.multiple === true;
   if (stored === "text" && type === "text") return withNull("string", textBounds(options));
-  if (stored === "number" && type === "number") return withNull("number", numberBounds(options));
+  if (stored === "number" && type === "number") return numberSchema(options);
   if (stored !== "json") return undefined;
   if (type === "media" && multiple) return mediaListSchema(options);
   if (type === "repeater") return repeaterSchema(options, fieldTypes, where);
@@ -66,8 +83,13 @@ function mediaListSchema(options: unknown): Schema {
   return { type: ["array", "null"], items, ...itemsBounds(options) };
 }
 
+function numberSchema(options: unknown): Schema | undefined {
+  const { type, ...bounds } = numberBounds(options);
+  return type === "integer" ? { type: [type, "null"], ...bounds } : withNull(type, bounds);
+}
+
 function withNull(type: string, bounds: Schema): Schema | undefined {
-  return Object.keys(bounds).length === 0 ? undefined : { type: [type, "null"], ...bounds };
+  return isStated(bounds) ? { type: [type, "null"], ...bounds } : undefined;
 }
 
 /** A collection field that holds files or entries, as the admin shows it, with the type its column stores. */
@@ -111,16 +133,17 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
 }
 
 /**
- * One schema per collection field, keyed `<collection>.<field>`, that states the bounds the field declares in
- * `collectionsUi.<collection>.fieldOverrides.<field>.options` for the server: `maxLength` of a text field, `min` and
- * `max` of a number field, and `max` of a list a `json` field is shown as (a repeater, a media field or a choice with
- * `multiple`); a media field with `multiple` also states the id of each file as a reference to the media target with its
- * `accept`. The rows of a repeater state, at any depth, the files and entries they refer to, with the `accept` of a
- * media field, and name their required fields with `x-kestrel-filled`; they state no bound and no shape of a value. A
- * row field of a type in `fieldTypes` states the references its schema marks. The fewest entries and the shortest
- * length stay with the admin. A field of a declared field type, and a field with nothing to state, has no entry.
- * Throws for a required row field whose condition the schema cannot state, and for a row field of a type in `fieldTypes`
- * that marks references and holds a `$ref`.
+ * One schema per collection field, keyed `<collection>.<field>`, that states for the server what the field declares in
+ * `collectionsUi.<collection>.fieldOverrides.<field>.options`: `minLength` and `maxLength` of a text field, `min`,
+ * `max` and the decimal places of a number field, and `min` and `max` of a list a `json` field is shown as (a repeater,
+ * a media field or a choice with `multiple`). A number field takes whole numbers only, unless it declares
+ * `integer: false` or `decimals`. The lower bound of a text or a list spares an empty one. A media field with
+ * `multiple` also states the id of each file as a reference to the media target with its `accept`. A row of a repeater
+ * is judged like a row in a block, at any depth: the values of its fields, their bounds, references and required
+ * fields, and no member but the fields. For a field whose schema the layer ships, the entry holds the bounds alone.
+ * A field of a declared field type, and a field with nothing to state, has no entry.
+ * Throws for a required row field whose condition the schema cannot state, for a `zoneField` in a row that names no
+ * usable field, and for a row field of a type in `fieldTypes` whose schema holds a `$ref`.
  */
 export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>, fieldTypes: FieldTypes = {}): Record<string, Schema> {
   const schemas: Record<string, Schema> = {};
@@ -132,6 +155,18 @@ export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collec
     }
   }
   return schemas;
+}
+
+/** The bounds `collectionsUi` declares for the fields whose schema the layer ships or the project replaces with a file (`settings.navigation`, `redirects.rules`), keyed `<collection>.<field>`: what a server adds to that schema. */
+export function shippedFieldBounds(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>): Record<string, Schema> {
+  const bounds: Record<string, Schema> = {};
+  for (const key of SHIPPED_SCHEMAS) {
+    const [collection = "", field = ""] = key.split(".");
+    const model = types[collection];
+    if (model?.fields[field] === undefined) continue;
+    Object.assign(bounds, fieldBoundSchemas({ [collection]: { ...model, fields: { [field]: model.fields[field] } } }, collectionsUi));
+  }
+  return bounds;
 }
 
 /**

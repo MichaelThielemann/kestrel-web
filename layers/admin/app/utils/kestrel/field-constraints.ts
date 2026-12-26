@@ -1,10 +1,11 @@
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
+import { takesWholeNumbers } from '#kestrel-core/bound-keywords'
 
 type NumberOptions = Extract<FieldDef, { type: 'number' }>['options']
 type ChoiceOptions = Extract<FieldDef, { type: 'choice' }>['options']
 
 export function numberIsInteger(options: NumberOptions): boolean {
-  return options?.integer !== false && options?.decimals === undefined
+  return takesWholeNumbers(options)
 }
 
 export function choiceValues(options: ChoiceOptions): [string, ...string[]] {
