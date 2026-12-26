@@ -11,6 +11,7 @@ import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
 import { definePreset, presetModuleConfig } from "#kestrel/pipelines";
+import { withBlockMarks } from "../../block-marks";
 import type { KestrelHandlers } from "../utils/kestrel-handlers";
 import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
@@ -283,6 +284,19 @@ describe("the kestrel Nitro plugin", () => {
     expect(getKestrelState().state).toBe("ready");
     await vi.waitFor(() => expect(messages(warn).filter((message) => STORED_BODIES.test(message))).toEqual([expect.stringContaining("blocks: 2 stored document(s)")]));
     expect(messages(error)).toEqual([]);
+  });
+
+  it("protects the blocks in a body with a schema of the project like those of the block schema", async () => {
+    const blocks = { ...BLOCK_SCHEMA, $defs: { ...BLOCK_SCHEMA.$defs, hero: { type: "object", properties: { type: { const: "hero" }, props: { type: "object", properties: { text: { type: "string", format: "html" } } } }, required: ["type"] } } };
+    const own = { type: "array", maxItems: 3 };
+    const notes = { notes: { kind: "multi" as const, fields: { body: { type: "json" } } } };
+    consumer.schemas = { "pages.body": blocks, "notes.body": own };
+    consumer.contentTypes = { ...SETTINGS, ...PAGES, ...notes };
+    const { getKestrel } = await startedPlugin(tempAppRoot(), { ...SETTINGS, ...PAGES, ...notes });
+
+    const { config } = await getKestrel();
+    const { defaults } = config.modules.find(({ use }) => use === "@michaelthielemann/kestrel-validate-jsonschema") ?? {};
+    expect(recordOf(defaults?.values.schemas)["notes.body"]).toEqual(withBlockMarks(own, blocks));
   });
 
   it("starts when the check of stored bodies fails, and logs the failure", async () => {

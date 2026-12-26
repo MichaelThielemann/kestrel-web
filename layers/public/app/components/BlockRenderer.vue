@@ -39,7 +39,7 @@ const buttonAttrs = (node: BlockNode) => {
   const sent = typeof given === 'string' ? given : undefined
   return blockSelectAttrs(isSelected(node), sent ?? humanizeName(node.type), sent === undefined ? undefined : namesOf.value?.lang)
 }
-const componentOf = (type: string) => (Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
+const componentOf = (type: unknown) => (typeof type === 'string' && Object.hasOwn(blockComponents, type) ? blockComponents[type] : undefined)
 const givenTo = (node: BlockNode) => {
   const component = componentOf(node.type)
   return component ? declaredValues(component, node.props) : {}

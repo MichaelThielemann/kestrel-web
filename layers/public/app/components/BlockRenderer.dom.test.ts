@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, nextTick, ref, type VNode } from 'vue'
 import { useNuxtApp } from '#imports'
+import { boundaryCast } from '#kestrel/cast'
 import { readFileSync } from 'node:fs'
 import { compileString } from 'sass'
 import BlockRenderer from './BlockRenderer.vue'
@@ -50,6 +51,13 @@ describe('BlockRenderer', () => {
     expect(error?.getAttribute('role')).toBe('alert')
     expect(error?.querySelector('span')?.textContent).toBe('This block could not be shown:')
     expect(marker(wrapper, 'banner').element.querySelector('.block-marker__unknown')?.textContent).toBe('Unknown block type: banner')
+  })
+
+  it('shows no block for a type that is no text', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: boundaryCast<typeof nodes>([{ id: 'a', type: ['plain'], props: { text: 'Hello' } }], 'json') } })
+
+    expect(wrapper.find('.plain').exists()).toBe(false)
+    expect(wrapper.text()).toBe('')
   })
 
   it('names the failed block and the cause in a preview that knows the labels', async () => {

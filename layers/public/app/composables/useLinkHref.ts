@@ -11,20 +11,23 @@ export interface ResolvableLink {
   hash?: string
 }
 
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '')
+
 export function linkHrefOf(value: ResolvableLink | null | undefined): string | null {
   if (!value) return null
+  const [url, email, tel, hash] = [value.url, value.email, value.tel, value.hash].map(textOf)
   switch (value.type) {
     case 'internal':
       if (value.broken) return null
       if (!value.path) return '#'
-      if (!value.path.startsWith('/')) return null
-      return value.hash ? `${value.path}#${value.hash}` : value.path
+      if (!textOf(value.path).startsWith('/')) return null
+      return hash ? `${value.path}#${hash}` : value.path
     case 'external':
-      return value.url ? safeLinkUrl(value.url) : null
+      return url ? safeLinkUrl(url) : null
     case 'email':
-      return value.email ? mailtoHref(value.email) : null
+      return email ? mailtoHref(email) : null
     case 'tel':
-      return value.tel ? telHref(value.tel) : null
+      return tel ? telHref(tel) : null
     default:
       return null
   }

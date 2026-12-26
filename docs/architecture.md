@@ -3671,3 +3671,18 @@ otherwise `<KESTREL_APP_ROOT, or the working directory>/.nuxt/kestrel/pages.body
 With `watch: true` the validator re-reads the file whenever the blocks module rewrites it, so a block
 SFC edit is live in the editor, the preview and the validator without a restart. With `watch: false`
 (production) the validator reads the file once at boot: the one the build generated.
+
+A `schemas/<name>.body.json` of the project is not used as it stands. `layerBootInput()` hands the validator and the reference
+index `withBlockMarks(own, generated)` (`block-marks.ts`) for every body (`isCheckedBody()`) whose schema is not the generated
+one: the project's schema with one more member in `allOf`, copied from the generated schema per block, which holds the marks
+(`format: "html"`, `x-kestrel-ref` with `x-kestrel-accept`, `x-kestrel-address`) and the `pattern` of a link address. The marks
+stand in branches of an `anyOf` that takes everything, so they refuse nothing; the address patterns stand under an `if` on the
+type of the block. Two changes go into a copy of the project's schema itself. `withPointers()` (`schema-pointers.ts`) writes
+each reference as a JSON Pointer from the root, because a name or an address would no longer lead to its part inside the
+composed schema, and Kestrel refuses a mark behind a reference it cannot follow. `withTextsOfBlocks()` (`stated-blocks.ts`)
+puts `format: "html"` beside the props of each block the schema describes by the constant of its type, so that a text the
+schema calls plain is no text of two kinds, about which the validator would warn. A prop with humps, digits or underscores is
+marked under `patternProperties` with every name Vue's `camelize()` turns into it (`prop-spellings.ts`). Everything that reads the schema of a body, from the sanitizer to the delete protection, reads this one.
+`kestrel check`, `kestrel upgrade check` and `kestrel upgrade data` load a project through the same function. Since the validator
+gets an object and no path, there is nothing for it to watch: the schemas module watches the folder `schemas/` and restarts Nuxt
+for such a file, and the blocks module restarts Nuxt when the generated schema changed and the project has such a file.

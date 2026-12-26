@@ -23,9 +23,9 @@ async function render(hero: Component, url: string): Promise<string> {
 
 describe('the hero block renders its call to action', () => {
   it.each(heroes)('in %s without an executable target', async (_name, hero) => {
-    for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'data:text/html,<p>x</p>']) {
+    for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'java\tscript:alert(1)', 'javascript:alert%281%29', 'data:text/html,<p>x</p>']) {
       const html = await render(hero, url)
-      expect(html).not.toMatch(/javascript:|data:/i)
+      expect(html).not.toMatch(/java\s*script:|data:/i)
       expect(html).not.toContain('block-hero__cta')
     }
   })

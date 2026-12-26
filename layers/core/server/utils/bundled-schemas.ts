@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
+import { withBlockMarks } from "../../block-marks";
 import { withBoundsOn } from "../../bound-keywords";
 import { blockSchemaPath } from "../../pipelines/hidden-blocks";
 
@@ -62,10 +63,12 @@ export function applyBundledSchemas<T extends ModuleEntry>(entries: readonly T[]
   return entries.map((entry) => (SCHEMA_MODULES.has(entry.use) ? withSchemas(entry, (schemas) => replacedSchemas(schemas, bundle)) : entry));
 }
 
+const inAppRoot = (path: string): string => resolve(process.env.KESTREL_APP_ROOT ?? process.cwd(), path);
+
 function schemaAt(schema: unknown): unknown {
   if (typeof schema !== "string") return schema;
   try {
-    const parsed: unknown = JSON.parse(readFileSync(resolve(process.env.KESTREL_APP_ROOT ?? process.cwd(), schema), "utf8"));
+    const parsed: unknown = JSON.parse(readFileSync(inAppRoot(schema), "utf8"));
     return parsed;
   } catch {
     return schema;
@@ -103,4 +106,34 @@ export function fieldSchemasOf(entries: readonly ModuleEntry[], bundle: SchemaBu
     const schema = schemaAt(source);
     return isRecord(schema) ? [[key, schema] as const] : [];
   }));
+}
+
+function isSame(schema: unknown, other: unknown): boolean {
+  return schema === other || (typeof schema === "string" && typeof other === "string" && inAppRoot(schema) === inAppRoot(other));
+}
+
+/**
+ * Gives each body `isBlockBody` knows (by a key such as `news.body`) that validate-jsonschema and references-default judge
+ * by a schema of the project what the server protects in the blocks (`withBlockMarks()`). A schema given as a file is read for it, so a
+ * change to that file needs a restart; a reference in it that cannot be followed is an error that names the schema. Without a readable block schema the body gets the path of that schema, so that the
+ * server does not start and names the missing file.
+ */
+export function withMarkedBodies<T extends ModuleEntry>(entries: readonly T[], bundle: SchemaBundle, isBlockBody: (key: string) => boolean): T[] {
+  const source = bundle.schemas[BLOCK_SCHEMA] ?? blockSchemaPath();
+  let blocks: unknown;
+  const marked = (key: string, schema: unknown): unknown => {
+    if (isSame(schema, source) || !isBlockBody(key)) return schema;
+    const own = schemaAt(schema);
+    if (!isRecord(own) && own !== true) return schema;
+    blocks ??= schemaAt(source);
+    if (!isRecord(blocks)) return source;
+    try {
+      return withBlockMarks(own === true ? {} : own, blocks);
+    } catch (err) {
+      const file = typeof schema === "string" ? inAppRoot(schema) : key in bundle.schemas ? `schemas/${key}.json` : undefined;
+      throw new Error(`the schema of "${key}"${file === undefined ? "" : `, ${file}`}: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+    }
+  };
+  const markedSchemas = (schemas: Record<string, unknown>): Record<string, unknown> => Object.fromEntries(Object.entries(schemas).map(([key, schema]) => [key, marked(key, schema)]));
+  return entries.map((entry) => (SCHEMA_MODULES.has(entry.use) ? withSchemas(entry, markedSchemas) : entry));
 }

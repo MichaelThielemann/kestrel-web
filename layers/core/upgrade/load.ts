@@ -17,6 +17,7 @@ import { namedExportArray } from "./edits";
 import { presetOverridesObjects } from "./locators";
 import type { CapturedPreset } from "./pipelinesCapture";
 import type * as HostWarnings from "../config/host-warnings";
+import { isCheckedBody } from "../body-schema";
 import { shippedFieldBounds } from "../field-bounds";
 import { layerBootInput } from "../server/utils/boot-input";
 import type { SchemaBundle } from "../server/utils/bundled-schemas";
@@ -389,7 +390,7 @@ export async function loadLayerProject(scratch: string): Promise<LoadResult> {
     };
 
     const project: LoadedProject = {
-      input: { ...layerBootInput({ config, modules, pipelines, bundledSchemas: server.bundledSchemas, declaredBounds: shippedFieldBounds(server.contentTypes ?? {}, server.collectionsUi), timeZone: siteTimeZone, warnings: hostWarnings.collectedHostWarnings() }), root: scratch },
+      input: { ...layerBootInput({ config, modules, pipelines, bundledSchemas: server.bundledSchemas, declaredBounds: shippedFieldBounds(server.contentTypes ?? {}, server.collectionsUi), isBlockBody: (key) => isCheckedBody(key, server.contentTypes ?? {}, server.collectionsUi), timeZone: siteTimeZone, warnings: hostWarnings.collectedHostWarnings() }), root: scratch },
       kind: "kestrel-web",
       configFile,
       moduleFiles,

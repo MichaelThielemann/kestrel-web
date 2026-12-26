@@ -3572,6 +3572,16 @@ A save changes only the fields it carries, so text stored before a field was dec
 then. `kestrel upgrade data` names it as `data/unclean-html`, with the markup the next save removes. `<KestrelRichtext>`
 sanitizes when it renders and shows none of it; a view that puts stored text into `v-html` shows it as stored.
 
+The same holds for a `body` that was stored before the server protected the blocks in it, such as the one of a single
+collection, of the settings or of a collection with a body schema of its own: it stays as it is until its next save. Until then
+a visitor gets clean text and no link to an unsafe address from a block that renders through `<KestrelRichtext>` and
+`useLinkHref()`, and the stored value from a block that does not, and from the API. `kestrel upgrade data` lists such a body, by
+what it holds, as `data/unclean-html`, `data/link-target` or `data/block-body`.
+
+A plain text prop is not HTML and not a link, whatever its name: one named `href` or `url` keeps `javascript:alert(1)`. Use a
+`linkField` for an address, or check it in the component before you bind it. HTML a block has to keep as it is belongs in such a
+prop or in one of a declared type without `format: "html"`; whoever may write the entry then decides what runs on the page.
+
 ### Field bounds and media types
 Who checks which bound:
 
@@ -3816,7 +3826,7 @@ field (`collections` defaults to just `pages`), for a single collection and the 
 `collectionsUi` entry sets `editor: "blocks"`, `"settings.navigation"` always, plus `"redirects.rules"`
 when the `redirects` feature is on. `pages.body` is the generated file. So is the `<name>.body` of a mounted
 collection (`mount: true`) and of a single one with the block editor, unless the project has its own `schemas/<name>.body.json`: that file takes the place
-of the generated block schema, and a block added later is missing from it. A `body` of a single collection whose form has no block editor is a `json` field
+of the generated block schema, and a block added later is missing from it (see "A body schema of your own"). A `body` of a single collection whose form has no block editor is a `json` field
 like any other and is stored unchecked. A multi collection that is not mounted needs
 that hand-written JSON Schema file at that path, because the block-scanning module only generates
 `pages.body.json`. `redirects.rules` and the default `settings.navigation` ship with kestrel-web, so you keep no
@@ -3837,12 +3847,41 @@ date range field come from `collectionsUi`, those of your own field types from `
 `watch` makes the validator pick up the regenerated `pages.body` schema while you edit block SFCs; leave
 it off in production.
 
+**A body schema of your own.** `schemas/<name>.body.json` says which blocks and values a body takes. The body has to be a list of
+blocks, as the generated schema has it. The file needs no marks: when it starts, the server adds to it what it protects in the
+blocks of your project, in slots and rows at every depth. Rich text is sanitized, a link takes no unsafe address, and the file or
+entry a block uses cannot be deleted, whatever the file says about these places; it cannot switch any of this off. That holds for
+each name under which Vue passes a value to the prop, so for `body-text` as for `bodyText`. Nothing else is added: apart from an
+unsafe link address, and rich text nested too deep to be sanitized, the server refuses nothing your file takes. A list or an
+object where the block has a rich text is stored if your file takes it, with the texts in it sanitized.
+
+What the server cannot know, it does not protect:
+
+- A place only your file knows needs a mark of its own: without `format: "html"` or `x-kestrel-ref` there, a text is stored as
+  sent and what it names can be deleted. That is a prop the component does not declare, and also one it declares without a
+  field factory, such as `teaser: String`: it is neither sanitized nor checked.
+- A block of a type without a component, and one whose `type` is no text, is stored as sent and not rendered.
+- A body that is no list, such as `{ "blocks": […] }`, gets no protection at all, only the marks your file has.
+  `kestrel upgrade check` names such a file.
+- Only the `body` field is covered, not another `json` field that holds blocks.
+
+A `$ref` in the file may name its part by a JSON Pointer, an `$id`, an address or an anchor, as long as the part is in the same
+file. A `$dynamicRef` works where one part alone declares its `$dynamicAnchor` and holds the reference. With any other reference
+the server does not start: the message names the file, the reference with its place and the cause. Refer to the part with `$ref`
+and a JSON Pointer instead, such as `#/$defs/block`.
+
+Where one part of the file describes blocks of several types, give a rich text there `format: "html"`. Said as plain text, it is
+sanitized all the same, and the start logs `html-or-plain-text` with the place, since it may be plain text in one of the types.
+
+Under `nuxt dev` the server restarts when such a file is added, changed or removed, and in a project that has one also when a
+block's fields change.
+
 Documents stored before a block change can break the schema of the next build: a renamed or deleted block
 leaves nodes of an unknown type, the value of a removed prop, row field or slot stays on its nodes until a save of the
 body, before which the admin asks (see "Stored values without a field" above). `kestrel upgrade data`
 validates the stored body of `pages`, of every mounted collection without its own
-`schemas/<name>.body.json` and of every single collection with the block editor (against its own file when it has one), in every
-locale, against the schema the project's own `app/blocks/*.vue` and
+`schemas/<name>.body.json` and of every single collection with the block editor (against its own file when it has one), and the
+link addresses in the blocks of every body with such a file, in every locale, against the schema the project's own `app/blocks/*.vue` and
 `shared/field-types.ts` build, and reports each mismatch as the warning `data/block-body`, per collection,
 block type and prop, with the documents and locales and the migration helper to use (`renameBlock`,
 `renameProp`, `omit`; see `docs/migrations.md`). Blocks that only a further layer of your project ships are
@@ -5636,7 +5675,7 @@ layer registers in its `package.json` (the `kestrel` field), so the layer has to
 3. `nuxt typecheck`, `nuxt build`, boot it once, log in.
 
 The layer's rules for this step are `preset/delivery-dependencies`, `preset/robots-policy`, `preset/restore-checksum`, `preset/audit-retention`, `preset/authn-storage-migrations`, `deps/workspace-entries`,
-`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem`, `preset/override-drift`, `preset/data-public-beyond-grants` and `preset/relation-settings-unused` compare the
+`deps/nuxt-floor`, `deps/workspace-review`, `site/raw-html`, `admin/field-registry`, `migrations/wiring`, `preset/renderer-fetch-timeout`, `server/status-filter-failure`, `runtime/access-defaults`, `preset/translation-delete-permission`, `preset/own-body-schema` and `preset/write-precondition`, and the rule `contracts/persistence-v2` of Kestrel, which lists a module of your own that requires or optionally uses `persistence@1` (error, manual); `preset/problem`, `preset/override-drift`, `preset/data-public-beyond-grants` and `preset/relation-settings-unused` compare the
 project with the installed layer and run for every starting version. The `### Breaking` entries of `CHANGELOG.md` name
 what else a consumer changes by hand.
 
@@ -6070,6 +6109,19 @@ of the same repeater row, in `zoneField`.
 `preset/data-public-beyond-grants` (information) lists, per collection, what the data files publish although a visitor
 may not read it through the API, and what `confirmPublic` in `shared/data.ts` therefore confirms (§8.5, "Collections as
 data files"). Nothing is changed: read the list when you review what the site makes public.
+
+#### preset-own-body-schema
+
+`preset/own-body-schema` (information) names each `schemas/<name>.body.json` of the project with the places in the blocks the
+server protects from 4.0 on, whatever that file says about them, each as `<block>.<prop>`: rich text is sanitized, an unsafe link
+address refused, a file or an entry kept from being deleted while it is used. Up to 3.x only the marks of the file counted. Run
+`kestrel upgrade data` for the stored values this concerns: `data/unclean-html` names each text the next save changes and how many
+there are, `data/link-target` and `data/block-body` the link addresses that stop it. For HTML a block has to keep as it is, see
+"Stored HTML" in §5. Of a file whose body is no list of blocks it says that the server protects nothing there but what the file
+marks.
+
+As an error, by hand, it names a file with a reference the server cannot follow, since the server does not start with it: refer
+to the part with `$ref` and a JSON Pointer, see "A body schema of your own".
 
 #### preset-problem
 

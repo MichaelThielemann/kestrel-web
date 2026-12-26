@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { linkHrefOf } from './useLinkHref'
+import { boundaryCast } from '#kestrel/cast'
+import { linkHrefOf, type ResolvableLink } from './useLinkHref'
 
 describe('linkHrefOf', () => {
   it('returns the resolved path with optional hash', () => {
@@ -30,6 +31,12 @@ describe('linkHrefOf', () => {
 
   it.each(['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', '\u0000javascript:alert(1)', 'java\tscript:alert(1)', 'data:text/html,<p>x</p>', 'vbscript:msgbox(1)'])('gives no href for the stored external target %j', (url) => {
     expect(linkHrefOf({ type: 'external', url })).toBeNull()
+  })
+
+  it.each<[unknown]>([[['https://x.de']], [{ href: 'https://x.de' }], [3]])('gives no href for an address that is no text: %j', (value) => {
+    for (const link of [{ type: 'external', url: value }, { type: 'internal', path: value }, { type: 'email', email: value }, { type: 'tel', tel: value }])
+      expect(linkHrefOf(boundaryCast<ResolvableLink>(link, 'json')), link.type).toBeNull()
+    expect(linkHrefOf(boundaryCast<ResolvableLink>({ type: 'internal', path: '/tide', hash: value }, 'json'))).toBe('/tide')
   })
 
   it('keeps http(s), mailto, tel and site-relative external targets', () => {

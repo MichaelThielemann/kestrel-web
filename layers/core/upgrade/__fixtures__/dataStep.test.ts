@@ -149,7 +149,7 @@ describe("dataModel(), verified against a real data report", () => {
     expect(report.findings.filter((f) => f.rule === "data/column-type")).toEqual([]);
   }, 60_000);
 
-  it("data --db names every stored rich text that holds markup the next save removes, in a field, a declared type, rows and blocks", async () => {
+  it("data --db names every stored rich text that holds markup the next save removes, in a field, a declared type, rows and blocks, those under a body schema of the project included", async () => {
     const dirty = '<p>Tide</p><img src="buoy.png" onerror="alert(1)">';
     const kept = "<p>High <strong>tide</strong></p>";
     const panel = (text: string, slots?: Record<string, unknown>) => ({ id: "p1", type: "panel", props: { text: kept, rows: [{ text }] }, ...(slots === undefined ? {} : { slots }) });
@@ -163,12 +163,12 @@ describe("dataModel(), verified against a real data report", () => {
       await db.ensureCollection("welcome", { body__en: "json", body__de: "json" });
       await db.createOne("welcome", { id: "welcome", body__en: [panel(dirty)], body__de: [panel(kept), panel(kept, { main: [panel(dirty)] })] });
       await db.ensureCollection("imprint", { body: "json" });
-      await db.createOne("imprint", { id: "imprint", body: [{ html: dirty }] });
+      await db.createOne("imprint", { id: "imprint", body: [{ html: dirty }, panel(dirty)] });
     } finally {
       db.close();
     }
     const report = await runData(dir, file, join(dir, "report.json"));
-    expect(report.findings.map((f) => f.id).filter((id) => id.endsWith(":not-checked"))).toEqual([]);
+    expect(report.findings.filter((f) => f.id.endsWith(":not-checked")).map((f) => f.message)).toEqual([]);
     const findings = report.findings.filter((f) => f.rule === "data/unclean-html");
     const places = Object.fromEntries(findings.map((f) => [f.id, [...f.message.matchAll(/(\S+) \((\S+): onerror on <img>\)/g)].map(([, id, place]) => `${id} ${place}`)]));
     expect(places).toEqual({
@@ -180,7 +180,7 @@ describe("dataModel(), verified against a real data report", () => {
       "data/unclean-html:exhibits.panels": ["a panels/1/steps/0/text"],
       "data/unclean-html:exhibits.notes": ["a notes__en/0/remark/html"],
       "data/unclean-html:welcome.body": ["welcome body__en/0/props/rows/0/text", "welcome body__de/1/slots/main/0/props/rows/0/text"],
-      "data/unclean-html:imprint.body": ["imprint body/0/html"],
+      "data/unclean-html:imprint.body": ["imprint body/0/html", "imprint body/1/props/rows/0/text"],
     });
   }, 60_000);
 

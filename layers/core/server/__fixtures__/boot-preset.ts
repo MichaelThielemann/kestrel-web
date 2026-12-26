@@ -5,6 +5,7 @@ import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeli
 import insights from "@michaelthielemann/kestrel-insights";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
+import { isCheckedBody } from "../../body-schema";
 import type { FieldTypes } from "../../field-types";
 import { definePreset, presetModuleConfig, type ContentModelType, type Feature, type ModuleEntry, type WorkflowEntry } from "#kestrel/pipelines";
 import type { CollectionUi, SerializedFieldOverride } from "../../collections-ui";
@@ -127,7 +128,7 @@ export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Reco
   const config = defineConfig({ modules: moduleConfig, triggers: options.triggers === undefined ? preset.triggers : options.triggers(preset.triggers), http: null });
   const modules = presetModules(config.modules, { "@michaelthielemann/kestrel-insights": insights, ...options.ownModules });
   const pipelines = options.pipelines === undefined ? preset.pipelines : options.pipelines(preset.pipelines);
-  const kestrel = await boot(layerBootInput({ config: { ...config, http: null }, modules, pipelines, bundledSchemas: { mode: "none", schemas: {} }, ...(options.logger === undefined ? {} : { logger: options.logger }) }));
+  const kestrel = await boot(layerBootInput({ config: { ...config, http: null }, modules, pipelines, bundledSchemas: { mode: "none", schemas: {} }, isBlockBody: (key) => isCheckedBody(key, contentTypes, collectionsUi), ...(options.logger === undefined ? {} : { logger: options.logger }) }));
   await kestrel.start();
   const call: BootedPreset["call"] = (pipeline, trigger, input = {}) => kestrel.run(pipeline, { trigger: { kind: "http", name: trigger }, ...input });
   return {

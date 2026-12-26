@@ -5,8 +5,9 @@ import type { Persistence } from "@michaelthielemann/kestrel-contracts/persisten
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
+import { withBlockMarks } from "../block-marks";
 import { blockSchema } from "../block-schema";
-import { bodySchemaSourceOf } from "../body-schema";
+import { bodySchemaSourceOf, storesJson } from "../body-schema";
 import { timeOfDayProps } from "../block-time-props";
 import { blockTimeMigrationId } from "../layer-migrations";
 import { stampBlockFieldTypes, type FieldTypes } from "../field-types";
@@ -26,6 +27,7 @@ export const HELPERS = "@michaelthielemann/kestrel-migrations-default/helpers";
 const DOCS = docsAnchor("the-generated-page-body-schema");
 const DROPPED = "the admin names the value, asks before a save removes it, and the server refuses every other write that carries it";
 const LIMITS = { maxDepth: 32, maxNodes: 20_000 };
+const ADDRESSES = "blocks.addresses";
 
 function finding(key: string, message: string, suggestion: string, path: string): Finding {
   return { id: `${RULE}:${key}`, rule: RULE, severity: "warning", tier: "data", where: { path }, message, suggestion, fix: { kind: "manual" }, docs: DOCS };
@@ -173,30 +175,41 @@ export function bodySchemas<T>(root: string, types: ReturnType<typeof modelTypes
   );
 }
 
+/** The bodies stored as `json` that the server checks against a file of the project (`bodySchemas()`): the collection and the path of the file. */
+export function ownBodySchemas(root: string, types: ReturnType<typeof modelTypes>, collectionsUi: Readonly<Record<string, unknown>> | undefined): { collection: string; file: string }[] {
+  return Object.entries(bodySchemas(root, types, collectionsUi, null)).flatMap(([key, file]) => {
+    const collection = collectionOf(key);
+    return file !== null && storesJson(types[collection]?.fields.body) ? [{ collection, file }] : [];
+  });
+}
+
 /**
  * The `data/block-body` warnings for a project's stored content: the body of `pages`, and of every mounted collection
  * and every single one edited with `editor: "blocks"` without its own `schemas/<name>.body.json`, in every locale,
  * validated against the block schema built from the project's own blocks, and the body of a single one with the block
- * editor and such a file against that file. When a schema cannot be built or the check fails, a single `not-checked`
- * warning names the reason; this never throws.
+ * editor and such a file against that file. In every body with such a file the link addresses of the blocks are checked
+ * as well, since the server refuses an unsafe one there too. When a schema cannot be built or the check fails, a single
+ * `not-checked` warning names the reason; this never throws.
  */
 export async function blockBodyFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown> | undefined): Promise<Finding[]> {
   let validator: Awaited<ReturnType<typeof createValidator>>;
   let timeProps: Set<string>;
   const types = modelTypes(model);
   let schemas: Record<string, string | Record<string, unknown>>;
+  const withOwn = ownBodySchemas(root, types, collectionsUi).map(({ collection }) => collection);
   try {
     const schema = await projectBlockSchema(root);
     timeProps = timeOfDayProps(schema);
     schemas = Object.fromEntries(Object.entries(bodySchemas(root, types, collectionsUi, schema)).filter(([key, source]) => typeof source !== "string" || types[collectionOf(key)]?.kind === "single"));
-    validator = await createValidator({ schemas, ...LIMITS }, root, silentLogger);
+    validator = await createValidator({ schemas: { ...schemas, [ADDRESSES]: withBlockMarks({}, schema) }, ...LIMITS }, root, silentLogger);
   } catch (err) {
     return [notChecked(reasonOf(err))];
   }
   try {
-    const columns = Object.keys(schemas).flatMap((key) => bodyColumnsOf(model, collectionOf(key)));
-    const { violations } = await checkStoredBodies(db, columns, (collection, body) => validator.check(`${collection}.body`, body), { ensure: true });
-    return blockBodyViolationFindings(violations, timeProps, new Set(Object.keys(schemas).filter((key) => typeof schemas[key] === "string").map(collectionOf)));
+    const violationsIn = async (collections: readonly string[], targetOf: (collection: string) => string): Promise<BodyViolation[]> =>
+      (await checkStoredBodies(db, collections.flatMap((collection) => bodyColumnsOf(model, collection)), (collection, body) => validator.check(targetOf(collection), body), { ensure: true })).violations;
+    const violations = await violationsIn(Object.keys(schemas).map(collectionOf), (collection) => `${collection}.body`);
+    return [...blockBodyViolationFindings(violations, timeProps, new Set(withOwn)), ...blockBodyViolationFindings(await violationsIn(withOwn, () => ADDRESSES), timeProps)];
   } catch (err) {
     return [notChecked(reasonOf(err))];
   } finally {

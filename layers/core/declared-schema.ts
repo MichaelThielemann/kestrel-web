@@ -37,7 +37,8 @@ export function holdsProtected(schema: unknown): boolean {
   return marksHtml(schema) || marksReferences(schema) || holdsKeyword(schema, (keyword, value) => keyword === "pattern" && value === SAFE_LINK_URL_PATTERN);
 }
 
-function eachSchema<T>(schema: Schema, apply: (part: unknown) => T): [string, unknown, T[]][] {
+/** Each keyword of `schema` with its value, in which `apply` replaced every schema, and with what `apply` answered. A keyword that holds data, such as `const`, keeps its value. */
+export function eachSchema<T>(schema: Schema, apply: (part: unknown) => T): [string, unknown, T[]][] {
   return Object.entries(schema).map(([key, value]) => {
     if (DATA_KEYWORDS.has(key)) return [key, value, []];
     if (!NAMED_SCHEMAS.has(key) || !isObject(value)) {

@@ -1,8 +1,7 @@
-import { createHash } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { isBinaryResult, silentLogger } from "@michaelthielemann/kestrel";
+import { silentLogger } from "@michaelthielemann/kestrel";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { contentTypes } from "../../../playground/shared/model";
 import { blankPng } from "../../../e2e/support/png";
@@ -12,6 +11,7 @@ import type { SerializedBlock, SerializedField } from "../app/types/kestrel";
 import { blockSchema } from "../block-schema";
 import type { CollectionUi } from "../collections-ui";
 import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset, type BootOptions } from "./__fixtures__/boot-preset";
+import { siteTransfer } from "./__fixtures__/site-transfer";
 
 type Values = Record<string, unknown>;
 
@@ -205,50 +205,22 @@ describe("the body of a single collection with the block editor", () => {
   }, 90_000);
 
   describe("in an import", () => {
-    const until = async (pipeline: string, id: string, phases: readonly string[]): Promise<Values> => {
-      const deadline = Date.now() + 30_000;
-      for (;;) {
-        await running().kestrel.run("advanceTransfers", { trigger: { kind: "cron", name: "advanceTransfers" } });
-        const current = await answered(run(pipeline, { params: { id } }));
-        if (phases.includes(String(current.phase)) || Date.now() > deadline) return current;
-        await new Promise((done) => setTimeout(done, 50));
-      }
-    };
-
-    const exported = async (content: readonly string[]): Promise<Uint8Array> => {
-      const id = String((await answered(run("startTransferExport", { body: { content } }))).id);
-      expect((await until("readTransferExport", id, ["finished", "failed"])).phase).toBe("finished");
-      const part = await running().kestrel.run("downloadTransferExport", { trigger: { kind: "http", name: "downloadTransferExport" }, headers, params: { id }, payload: { part: 0 }, query: { part: "0" } });
-      if (!isBinaryResult(part.result)) throw new Error(`expected the export part, got ${part.status} ${part.error ?? ""}`);
-      return part.result.data;
-    };
-
-    const imported = async (file: Uint8Array): Promise<void> => {
-      const id = String((await answered(run("createTransferUpload", { body: { size: file.length, sha256: createHash("sha256").update(file).digest("hex") } }))).id);
-      const sent = await running().kestrel.run("uploadTransferPart", { trigger: { kind: "http", name: "uploadTransferPart" }, headers, params: { id }, payload: { part: "0" }, body: { part: "0" }, files: [{ field: "file", filename: "site.zip", contentType: "application/zip", data: file }] });
-      expect(sent.status, sent.error).toBe(200);
-      await answered(run("stageTransfer", { params: { id } }));
-      await answered(run("checkTransferJob", { params: { id }, body: { mode: "migration" } }));
-      expect((await until("readTransferJob", id, ["checked", "failed"])).phase).toBe("checked");
-      await answered(run("confirmTransferJob", { params: { id }, body: { conflictMode: "overwrite" } }));
-      expect((await until("readTransferJob", id, ["finished", "failed"])).phase).toBe("finished");
-    };
-
+    const site = siteTransfer(() => ({ preset: running(), headers }));
     const transfer: BootOptions = { features: ["references", "eventsQueue", "transfer"] };
 
     it.each(SINGLES)("is stored clean in $name, and refused with a script in a link", async (single) => {
       await start({ ...transfer, collectionsUi: uiWith("fields") });
       await answered(set(single, [panel({ text: DIRTY })]));
-      const dirty = await exported([single.name]);
+      const dirty = await site.exported([single.name]);
       await answered(set(single, [panel({ target: UNSAFE })]));
-      const unsafe = await exported([single.name]);
+      const unsafe = await site.exported([single.name]);
 
       await start(transfer);
       const kept = [panel({ heading: "Kept" })];
       await answered(set(single, kept));
-      await imported(unsafe);
+      await site.imported(unsafe);
       expect((await state(single)).body).toEqual(kept);
-      await imported(dirty);
+      await site.imported(dirty);
       expect((await state(single)).body).toMatchObject([{ type: "panel", props: { text: CLEAN } }]);
     }, 120_000);
   });

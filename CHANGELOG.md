@@ -931,6 +931,12 @@
   schema holds a `$ref`; the message names the field and the `$ref`. The way out is to write the part it names in its place, or
   to declare the field as `json` in the content model. Upgrade rule: `kestrel check` reports the start,
   `kestrel upgrade data` the stored values.
+- The server does not start with a `schemas/<name>.body.json` that holds a reference it cannot follow within the file, because it
+  puts the protection of the blocks into that schema (see "Changed"): a `$ref` to a part that is not in the file, a
+  `$recursiveRef`, and a `$dynamicRef` unless one part alone declares its `$dynamicAnchor` and holds the reference. The message
+  names the file, the reference with its place and the cause. References by `$id`, by address and by anchor within the file work.
+  Fix: refer to the part with `$ref` and a JSON Pointer such as `#/$defs/block`, and copy a part of another schema into the file.
+  Upgrade rule: `preset/own-body-schema`, by hand.
 - A declared field type with a mark the server does not read, such as `format: "html"` under `then` or `x-kestrel-ref`
   under `not`, stops the build and, where the server compiles the schema of the type, the start. Before, its HTML was
   stored as it was sent and an id there did not protect its target from deletion. The message names
@@ -2425,6 +2431,15 @@
 
 ### Changed
 
+- A `schemas/<name>.body.json` needs no marks any more: the server adds to it, when it starts, what it protects in the blocks
+  (see "Security"). The file still says which blocks and values the body takes, and the marks it has keep their effect, but it
+  cannot take the protection away: rich text it did not mark, or marked as plain text, is sanitized at the next save, and a save
+  with an unsafe link address in a block is refused with 400. Fix for HTML that has to stay as it is: a prop of another type than
+  `richtext`. A place only the file knows needs its own mark, as before, and so does a body that is no list of blocks. Under
+  `nuxt dev` the server restarts when such a file is added, changed or removed, and in a project that has one also when the fields
+  of a block change. Upgrade rules: `kestrel upgrade check` names
+  each such file and the places as `preset/own-body-schema`; `kestrel upgrade data` lists the stored values as `data/unclean-html`,
+  `data/link-target` and `data/block-body`.
 - A browser keeps the redirect of a moved page for an hour, not for good: the Node origin sends it with
   `Cache-Control: private, max-age=3600`, so a page moved back to its old address opens there again after an hour at the
   latest. `private` keeps the redirect out of a page cache in front of the server. The seconds are the option `autoMaxAge` of `redirects-default`, `false`
@@ -3619,6 +3634,16 @@
   sanitizes its text when it renders, and from 3.0.0 on `useLinkHref()` returns no such address. Exposed is what a block of the
   project writes with `v-html`, and code that reads `GET /<name>` and outputs its texts itself. Look at what `kestrel upgrade data` lists
   before the update: stored bodies stay as they are until they are saved.
+- The blocks in a body with a schema of the project, `schemas/<name>.body.json`, are sanitized and checked as those of a page
+  are, whatever that file says about them. Before, the server took from the file alone what to protect. Where it takes a rich text
+  without `format: "html"` or a link address without the `pattern` of the generated block schema, an account with the right to
+  write the collection could store `<script>`, event handlers and `javascript:` addresses over the API; where a file or an entry
+  has no `x-kestrel-ref`, it could be deleted while only such a body uses it. The same goes for a value under another name Vue
+  passes to the prop, such as `body-text` for `bodyText`, which a file without `additionalProperties: false` takes. Affected are all published versions, 1.0.0 to 3.0.1,
+  in projects with such a file for a collection that is not single (for a single one see the entry above). `<KestrelRichtext>`
+  shows none of it, and from 3.0.0 on `useLinkHref()` returns no such address. Exposed is what a block of the project writes with
+  `v-html`, a link it binds without `useLinkHref()`, and code that reads the API and outputs the texts itself. Stored bodies stay
+  as they are until they are saved; `kestrel upgrade data` lists them.
 - A declared field type stored as `richtext` is sanitized in a block and in a row as well, and one whose schema marks
   `format: "html"` in `allOf`, `patternProperties`, `prefixItems` or a branch of `anyOf` or `oneOf` too, for every value the
   schema takes. Before, a block, a field and a row stored such HTML as it was sent. Affected are 2.0.0 to 3.0.1. A type stored
@@ -3662,6 +3687,9 @@
 - The admin no longer misses entries where a list it reads in several requests changes meanwhile, such as the files of a
   folder in the warning before a delete. It reads the list again, and where the files of a folder keep changing, the
   warning says that they could not be read.
+- `<KestrelRichtext>`, `useLinkHref()` and `KestrelBlockRenderer` show nothing for a stored value that is no text, such as a list in
+  place of a rich text, of a link address or of the type of a block. Before, the first two failed, so the block was left out with an
+  error, and a type in a list of its own was taken for the type.
 - A page that got a new address no longer becomes unreachable on a static host while its render there waits or fails.
   In 3.0.0 and 3.0.1 `redirects.json` redirected the old address as soon as the page was saved, to one without a page,
   although the previous version still lay at the old one.
@@ -4901,6 +4929,10 @@
 - If a single collection or the settings set `editor: "blocks"`: look at what `kestrel upgrade data` lists for its
   `body` as `data/block-body` and `data/unclean-html`. The first stops the next save until it is corrected, the second is removed by
   it (see Breaking and Security).
+- If you keep a `schemas/<name>.body.json`: look at what `kestrel upgrade check` lists as `preset/own-body-schema` and at what
+  `kestrel upgrade data` lists for the `body` of that collection. The next save sanitizes its rich text and stops at an unsafe link
+  address, also where the file has no mark (see Changed and Security). Correct a file listed there as an error before you deploy:
+  the server does not start with it (see Breaking).
 - Look at what `kestrel upgrade data` lists as `data/missing-reference`: fields, rows and blocks whose file or entry does not
   exist. Choose another one or remove the reference in the admin. Only a `ref` field of the entry itself stops a save, and
   only one that carries it; every save of a single collection and of the settings does.

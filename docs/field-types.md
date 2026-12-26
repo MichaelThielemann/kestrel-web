@@ -77,6 +77,10 @@ is saved, the server removes control characters and white space at its edges, an
 names the change in `_corrected`. Link values and the default navigation schema carry the mark; a string without it is
 stored as it was sent.
 
+A place without a mark is stored as it is sent: the server does not sanitize a text there and does not know the file or entry
+it names. The same goes for a member or a variant of the value that only a body schema of your own
+(`schemas/<name>.body.json`) takes and the `schema` of the type does not: mark it there.
+
 `defineFieldTypes` throws at config time for a bad name, a storage type the content module does not
 have, or a `schema` that is not an object.
 

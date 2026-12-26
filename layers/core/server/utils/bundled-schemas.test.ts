@@ -2,7 +2,8 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { applyBundledSchemas, fieldSchemasOf, withDeclaredBounds } from "./bundled-schemas";
+import { withBlockMarks } from "../../block-marks";
+import { applyBundledSchemas, fieldSchemasOf, withDeclaredBounds, withMarkedBodies } from "./bundled-schemas";
 import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const validate = { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "/build/pages.body.json", "custom.body": "/app/schemas/custom.body.json" }, watch: true } };
@@ -122,5 +123,50 @@ describe("fieldSchemasOf", () => {
     expect(fieldSchemasOf([other, entry], bundle)).toEqual({ "events.data": { type: "object", properties: {} }, "events.hours": { type: "object" } });
     expect(fieldSchemasOf([own], bundle)).toMatchObject({ "events.rows": { type: "array" } });
     expect(Object.keys(fieldSchemasOf([own], bundle))).not.toContain("events.gone");
+  });
+});
+
+describe("withMarkedBodies", () => {
+  const blocks = {
+    items: { $ref: "#/$defs/node" },
+    $defs: { node: { oneOf: [{ $ref: "#/$defs/panel" }] }, panel: { type: "object", properties: { type: { const: "panel" }, props: { type: "object", properties: { text: { type: "string", format: "html" } } } } } },
+  };
+  const own = { type: "array", maxItems: 3 };
+  const isNotes = (key: string) => key === "notes.body";
+  const bundle = { mode: "inline", schemas: { "pages.body": blocks } };
+  const entryWith = (schemas: Record<string, unknown>, use = "@michaelthielemann/kestrel-validate-jsonschema") => ({ use, config: { schemas } });
+
+  it("adds the protection of the blocks to a schema of the project, inline or given as a file, in the preset's defaults and in a config", () => {
+    const file = join(tempDir("kestrel-web-own-body-"), "notes.body.json");
+    writeFileSync(file, JSON.stringify(own));
+    const values = { schemas: { "notes.body": file } };
+    const [first, second] = withMarkedBodies([{ ...entryWith({ "notes.body": own }), defaults: { from: "preset", values } }, entryWith({ "notes.body": own }, "@michaelthielemann/kestrel-references-default")], bundle, isNotes);
+    const marked = { schemas: { "notes.body": withBlockMarks(own, blocks) } };
+    expect(first).toMatchObject({ config: marked, defaults: { from: "preset", values: marked } });
+    expect(second?.config).toEqual(marked);
+  });
+
+  it("names the schema and its file when a reference in it cannot be followed", () => {
+    const file = join(tempDir("kestrel-web-own-body-"), "notes.body.json");
+    const unfollowed = { type: "array", items: { $ref: "https://example.org/block.json" } };
+    writeFileSync(file, JSON.stringify(unfollowed));
+    const reason = 'the reference "$ref": "https://example.org/block.json" at #/items cannot be followed';
+    expect(() => withMarkedBodies([entryWith({ "notes.body": file })], bundle, isNotes)).toThrow(`the schema of "notes.body", ${file}: ${reason}`);
+    expect(() => withMarkedBodies([entryWith({ "notes.body": unfollowed })], { mode: "inline", schemas: { ...bundle.schemas, "notes.body": unfollowed } }, isNotes)).toThrow(`the schema of "notes.body", schemas/notes.body.json: ${reason}`);
+    expect(() => withMarkedBodies([entryWith({ "notes.body": unfollowed })], bundle, isNotes)).toThrow(`the schema of "notes.body": ${reason}`);
+  });
+
+  it("takes a schema that accepts everything for one without a rule", () => {
+    expect(withMarkedBodies([entryWith({ "notes.body": true })], bundle, isNotes)[0]?.config.schemas["notes.body"]).toEqual(withBlockMarks({}, blocks));
+  });
+
+  it("leaves the block schema, another field, a file it cannot read and another module alone", () => {
+    const schemas = { "pages.body": blocks, "news.body": blocks, "notes.data": own, "gone.body": "/gone.json" };
+    expect(withMarkedBodies([entryWith(schemas), other], bundle, (key) => key !== "notes.data")).toEqual([entryWith(schemas), other]);
+  });
+
+  it("points at the block schema when that cannot be read, so that the start names the missing file", () => {
+    vi.stubEnv("KESTREL_BLOCK_SCHEMA", "/gone/pages.body.json");
+    expect(withMarkedBodies([entryWith({ "notes.body": own })], { mode: "none", schemas: {} }, isNotes)[0]?.config.schemas["notes.body"]).toBe("/gone/pages.body.json");
   });
 });

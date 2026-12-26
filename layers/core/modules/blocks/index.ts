@@ -14,6 +14,7 @@ import { nameFieldImageSizes } from "./field-sizes";
 import { offerableLayouts, renderLayoutRegistry } from "./layouts";
 import { applyBlockLock } from "./lock-apply";
 import { MIGRATIONS_DIR_DEFAULT } from "../migrations/scan";
+import { ownBodySchemaFiles } from "../schemas/scan";
 import { assertNoRawHtml, rawHtmlProblems } from "./raw-html";
 import { IMAGE_SIZES_FILE, renderImageSizesJson } from "./image-sizes";
 import { BLOCKS_DIR, collectBlockSfcs, collectImageSizeCatalog, collectImageSizeFiles, extractBlocks, nestedBlockFiles, nestedBlockWarning, renderBlockImagesModule, renderBlocksModule, renderImageSizesModule } from "./scan";
@@ -47,14 +48,16 @@ interface ModuleOptions {
   migrationsDir?: string;
 }
 
-function writeIfChanged(path: string, contents: string): void {
-  let current: string | undefined;
+function textOf(path: string): string | undefined {
   try {
-    current = readFileSync(path, "utf8");
+    return readFileSync(path, "utf8");
   } catch {
-    current = undefined;
+    return undefined;
   }
-  if (current === contents) return;
+}
+
+function writeIfChanged(path: string, contents: string): void {
+  if (textOf(path) === contents) return;
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, contents);
 }
@@ -145,12 +148,14 @@ export default defineNuxtModule<ModuleOptions>({
     const blockDirs = roots.map((root) => resolve(root, BLOCKS_DIR));
     const sizeFiles = roots.map((root) => resolve(root, IMAGE_SIZES_FILE));
     const watchDirs = imagesDir ? [...blockDirs, imagesDir] : blockDirs;
-    nuxt.hook("builder:watch", (_event, path) => {
+    nuxt.hook("builder:watch", async (_event, path) => {
       const absolute = resolve(nuxt.options.srcDir, path);
       const isBlock = BLOCK_WATCH_EXTENSIONS.some((extension) => absolute.endsWith(extension)) && watchDirs.some((dir) => absolute.startsWith(`${dir}/`));
       const isSizes = sizeFiles.includes(absolute);
       if (!isBlock && !isSizes) return;
-      void updateTemplates({ filter: (candidate) => candidate.filename === TEMPLATE || candidate.filename === IMAGES_TEMPLATE || candidate.filename === SIZES_TEMPLATE || candidate.filename === ZONE_FIELDS_TEMPLATE });
+      const before = textOf(schemaPath);
+      await updateTemplates({ filter: (candidate) => candidate.filename === TEMPLATE || candidate.filename === IMAGES_TEMPLATE || candidate.filename === SIZES_TEMPLATE || candidate.filename === ZONE_FIELDS_TEMPLATE });
+      if (ownBodySchemaFiles(nuxt.options.rootDir).length > 0 && textOf(schemaPath) !== before) await nuxt.callHook("restart");
     });
   },
 });

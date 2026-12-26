@@ -5,7 +5,7 @@ import { withTransferPipelines } from "../../pipelines/transfer";
 import { declaredStepDescriptions } from "../../pipelines/step-descriptions";
 import { listedModules } from "./modules";
 import { isKnownTimeZone } from "../../time-zone";
-import { applyBundledSchemas, withDeclaredBounds, type SchemaBundle } from "./bundled-schemas";
+import { applyBundledSchemas, withDeclaredBounds, withMarkedBodies, type ModuleEntry, type SchemaBundle } from "./bundled-schemas";
 import { withLayerMigrations, type LayerMigrations } from "./layer-migrations";
 
 export interface LayerBootInputSource {
@@ -15,6 +15,8 @@ export interface LayerBootInputSource {
   bundledSchemas: SchemaBundle;
   /** The bounds the project declares for the fields whose schema is a file, as `shippedFieldBounds()` gives them; each is checked beside that schema. Default none. */
   declaredBounds?: Readonly<Record<string, Record<string, unknown>>>;
+  /** Whether a key of the validator's `schemas` names a body that holds blocks, as `isCheckedBody()` says; asked only where the project brings a schema of its own, in which the server then protects the blocks like those of the generated one. Default none does. */
+  isBlockBody?: (key: string) => boolean;
   /** Check every step's `result` against its declared `output` after the step ran; a mismatch fails the request with `INTERNAL`. Default `false`. */
   validateOutput?: boolean;
   /** The content migrations of the layer and the mode they run in when the project has no migrations entry of its own. */
@@ -56,7 +58,11 @@ function withLeftRoutes(found: readonly HostWarningInput[], left: readonly LeftB
   return [...found, ...added.filter((warning) => !found.some((known) => known.check === warning.check && known.pipeline === warning.pipeline))];
 }
 
-/** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names and with the bounds the project declares for them, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the pipelines a `transfer-default` and a `bulk-default` entry derive from the final pipeline list with their event triggers, whether step results are validated against their declared output, the logger, the site time zone for the cron triggers and the warnings found so far, with one for each action the `bulk` feature leaves to the browser. */
+function withLayerSchemas<T extends ModuleEntry>(entries: readonly T[], { bundledSchemas, declaredBounds = {}, isBlockBody = () => false }: LayerBootInputSource): T[] {
+  return withMarkedBodies(withDeclaredBounds(applyBundledSchemas(entries, bundledSchemas), declaredBounds), bundledSchemas, isBlockBody);
+}
+
+/** The `BootInput` a layer project boots with: its config with every schema the build bundled in place of the file it names, with the bounds the project declares for them and the protection of the blocks in its own body schemas, the layer's default for every rate-limit bucket its pipelines check but the config leaves out, the layer's content migrations, the pipelines a `transfer-default` and a `bulk-default` entry derive from the final pipeline list with their event triggers, whether step results are validated against their declared output, the logger, the site time zone for the cron triggers and the warnings found so far, with one for each action the `bulk` feature leaves to the browser. */
 export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "config" | "modules" | "pipelines" | "validateOutput" | "logger"> & { warnings: HostWarningInput[] } {
   const triggers = source.config.triggers ?? [];
   const migrated = withLayerMigrations({ modules: source.config.modules, definitions: source.modules, pipelines: source.pipelines }, source.layerMigrations);
@@ -64,7 +70,7 @@ export function layerBootInput(source: LayerBootInputSource): Pick<BootInput, "c
   const transfer = withTransferPipelines({ modules: migrated.modules, triggers, pipelines: migrated.pipelines }, definitions);
   const bulk = withBulkPipelines(transfer, declaredStepDescriptions(definitions));
   return {
-    config: { ...source.config, ...cronSettings(source.config.cron, source.timeZone), modules: withLayerBuckets(withDeclaredBounds(applyBundledSchemas(bulk.modules, source.bundledSchemas), source.declaredBounds ?? {}), bulk.pipelines), ...(bulk.triggers === triggers ? {} : { triggers: [...bulk.triggers] }) },
+    config: { ...source.config, ...cronSettings(source.config.cron, source.timeZone), modules: withLayerBuckets(withLayerSchemas(bulk.modules, source), bulk.pipelines), ...(bulk.triggers === triggers ? {} : { triggers: [...bulk.triggers] }) },
     modules: migrated.definitions,
     pipelines: bulk.pipelines,
     validateOutput: source.validateOutput === true,

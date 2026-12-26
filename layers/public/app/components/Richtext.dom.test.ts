@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
 import KestrelRichtext from './Richtext.vue'
 
 describe('KestrelRichtext', () => {
@@ -18,6 +19,25 @@ describe('KestrelRichtext', () => {
     expect(root.get('p').text()).toBe('hi')
     expect(root.get('img').attributes('onerror')).toBeUndefined()
     expect(root.element.innerHTML).not.toContain('alert')
+  })
+
+  it.each([
+    ['<script src="https://example.com/a.js"></script>', ''],
+    ['<p><img src="x" onerror="alert(1)"></p>', '<p><img src="x"></p>'],
+    ['<p><a href="javascript:alert%281%29">more</a></p>', '<p><a>more</a></p>'],
+  ])('cleans a text that was stored without being sanitized: %s', async (html, shown) => {
+    const wrapper = await mountSuspended(KestrelRichtext, { props: { html } })
+
+    expect(wrapper.get('div').element.innerHTML).toBe(shown)
+  })
+
+  it('renders nothing for a value that is no text', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const value of [['<p>Tide</p>'], { html: '<p>Tide</p>' }, 3]) {
+      const wrapper = await mountSuspended(KestrelRichtext, { props: { html: boundaryCast<string>(value, 'json') } })
+
+      expect(wrapper.get('div').element.innerHTML).toBe('')
+    }
   })
 
   it('renders nothing inside the div without html', async () => {

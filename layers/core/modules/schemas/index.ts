@@ -1,8 +1,9 @@
 import { writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { addTemplate, defineNuxtModule } from "@nuxt/kit";
 import { registerKestrelAlias } from "../shared/alias";
-import { bundledSchemaPaths, inlineSchemas, renderSchemasModule, type SchemaSources } from "./scan";
+import { bundledSchemaPaths, inlineSchemas, isOwnBodySchemaFile, renderSchemasModule, type SchemaSources } from "./scan";
 
 const VIRTUAL_ID = "#kestrel/schemas";
 const TEMPLATE = "kestrel/schemas.mjs";
@@ -16,6 +17,11 @@ export default defineNuxtModule({
     const sources: SchemaSources = { rootDir: nuxt.options.rootDir, buildDir: nuxt.options.buildDir, navigationDefault: NAVIGATION_DEFAULT, redirectsDefault: REDIRECTS_DEFAULT };
     const template = addTemplate({ filename: TEMPLATE, write: true, getContents: () => renderSchemasModule({ mode: "paths", schemas: bundledSchemaPaths(sources) }) });
     registerKestrelAlias(nuxt, VIRTUAL_ID, template.dst);
+    nuxt.options.watch.push(join(nuxt.options.rootDir, "schemas"));
+
+    nuxt.hook("builder:watch", async (_event, path) => {
+      if (isOwnBodySchemaFile(nuxt.options.rootDir, resolve(nuxt.options.srcDir, path))) await nuxt.callHook("restart");
+    });
 
     nuxt.hook("nitro:config", (config) => {
       config.typescript ??= {};

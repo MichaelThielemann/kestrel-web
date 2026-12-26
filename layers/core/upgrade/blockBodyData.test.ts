@@ -274,6 +274,26 @@ defineBlock({ label: 'Hours' })
     }
   });
 
+  it("names an unsafe link address in the blocks of a body with a schema of the project, and nothing else the block schema refuses there", async () => {
+    const link = { cta: { type: "external", url: "javascript:alert(1)" } };
+    const root = project({ "schemas/events.body.json": "{}", "schemas/notes.body.json": '{ "type": "array" }', "schemas/settings.body.json": '{ "type": "array" }' });
+    const db = await seeded(root, {
+      events: [{ id: "e1", slug: "a", body: [{ type: "banner" }, hero({ subtitle: "old" })] }, { id: "e2", slug: "b", body: [hero({}, { default: [hero(link)] })] }],
+      settings: [{ id: "settings", body: [hero(link)] }],
+    });
+    await db.ensureCollection("notes", { body: "json" });
+    await db.createOne("notes", { id: "n1", body: [hero(link)] });
+    try {
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
+      expect(findings.map((f) => f.where.path)).toEqual(["settings.body", "events.body", "notes.body"]);
+      for (const { message } of findings) expect(message).toContain('1 stored document(s) do not match the block schema in "');
+      expect(findings[1]?.message).toContain('on blocks of type "hero" at /props/cta/url');
+      expect(findings[1]?.message).toMatch(/: e2$/);
+    } finally {
+      db.close();
+    }
+  });
+
   it("checks each locale of a localized body on its own", async () => {
     const root = project({});
     const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [hero({})], body__en: [hero({ subtitle: "x" })] }] });

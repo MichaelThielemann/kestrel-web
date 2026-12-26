@@ -5,7 +5,7 @@ const props = defineProps<{
   html: string | null | undefined
 }>()
 
-const { data: sanitized } = await useSanitizedHtml(() => props.html ?? '')
+const { data: sanitized } = await useSanitizedHtml(() => (typeof props.html === 'string' ? props.html : ''))
 </script>
 
 <template>

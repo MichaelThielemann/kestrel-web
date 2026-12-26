@@ -35,6 +35,13 @@ export function hasBodySchema(model: BodyModel, ui: unknown): boolean {
   return model.kind !== "single" || (editorOf(ui) === "blocks" && storesJson(model.fields[BODY_FIELD]));
 }
 
+/** Whether `key`, such as `news.body` in the config of the validator, names a body the server checks against a schema (`hasBodySchema()`). */
+export function isCheckedBody(key: string, types: Readonly<Record<string, BodyModel>>, collectionsUi: Readonly<Record<string, unknown>> | undefined): boolean {
+  const name = key.slice(0, -(BODY_FIELD.length + 1));
+  const model = key === `${name}.${BODY_FIELD}` && Object.hasOwn(types, name) ? types[name] : undefined;
+  return model !== undefined && hasBodySchema(model, collectionsUi?.[name]);
+}
+
 /**
  * Which schema the `body` of a collection is checked against, `undefined` when there is none (`hasBodySchema()`): the
  * block schema for `pages`, and for a mounted or a single collection that brings none of its own (`ownSchema(name)`

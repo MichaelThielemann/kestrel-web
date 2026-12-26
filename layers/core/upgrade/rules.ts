@@ -22,6 +22,7 @@ import { authnStorageMigrationsRule } from "./authnStorageMigrationsRule";
 import { deliveryDependenciesRule } from "./deliveryDependenciesRule";
 import { layerProjectData } from "./load";
 import { auditRetentionRule, restoreChecksumRule } from "./presetStorageRules";
+import { ownBodySchemaRule } from "./ownBodySchemaRule";
 import { publicDataRule } from "./publicDataRule";
 import { robotsPolicyRule } from "./robotsPolicyRule";
 import { nuxtFloorRule, workspaceEntriesRule } from "./workspaceEntriesRule";
@@ -127,4 +128,4 @@ export const overrideDriftRule: Rule = {
  * the rules that version has already passed. `preset/problem`, `preset/override-drift`, `preset/data-public-beyond-grants` and `preset/relation-settings-unused` carry none: they
  * compare the project with the composition of the installed layer, whatever version the project comes from.
  */
-export const layerRules: readonly Rule[] = [presetProblemsRule, relationSettingsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule, cronTimeZoneRule, publicDataRule];
+export const layerRules: readonly Rule[] = [presetProblemsRule, relationSettingsRule, overrideDriftRule, deliveryDependenciesRule, workspaceEntriesRule, nuxtFloorRule, workspaceReviewRule, robotsPolicyRule, rawHtmlRule, blockConditionsRule, fieldRegistryRule, adminThemeTokensRule, migrationsWiringRule, migrateOnRestoreRule, rendererFetchTimeoutRule, statusFilterFailureRule, accessDefaultsRule, restoreChecksumRule, auditRetentionRule, authnStorageMigrationsRule, translationDeletePermissionRule, writePreconditionRule, builtinFieldTypeNameRule, datetimeTimePrecisionRule, siteTimeZoneRule, mediaTextOriginGrantRule, cronTimeZoneRule, publicDataRule, ownBodySchemaRule];

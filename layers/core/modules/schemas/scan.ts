@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 export type BundledSchemas = { mode: "paths"; schemas: Record<string, string> } | { mode: "inline"; schemas: Record<string, unknown> };
 
@@ -11,8 +11,12 @@ export interface SchemaSources {
 }
 
 const BODY_SUFFIX = ".body.json";
+const PAGES_BODY = "pages.body";
 
-function consumerBodySchemas(rootDir: string, list: (dir: string) => string[], exists: (path: string) => boolean): Record<string, string> {
+type Lister = (dir: string) => string[];
+const listDir: Lister = (dir) => readdirSync(dir);
+
+function consumerBodySchemas(rootDir: string, list: Lister, exists: (path: string) => boolean): Record<string, string> {
   const dir = join(rootDir, "schemas");
   if (!exists(dir)) return {};
   const out: Record<string, string> = {};
@@ -23,16 +27,26 @@ function consumerBodySchemas(rootDir: string, list: (dir: string) => string[], e
   return out;
 }
 
+/** The files a project brings as the schema of a body, `schemas/<name>.body.json`; the server puts the protection of the blocks into them when it starts. */
+export function ownBodySchemaFiles(rootDir: string): string[] {
+  return Object.entries(consumerBodySchemas(rootDir, listDir, existsSync)).flatMap(([target, file]) => (target === PAGES_BODY ? [] : [file]));
+}
+
+/** Whether `path` is the place of such a file, whatever is there. */
+export function isOwnBodySchemaFile(rootDir: string, path: string): boolean {
+  return dirname(path) === join(rootDir, "schemas") && path.endsWith(BODY_SUFFIX) && basename(path) !== `${PAGES_BODY}.json`;
+}
+
 export function bundledSchemaPaths(
   sources: SchemaSources,
   exists: (path: string) => boolean = existsSync,
-  list: (dir: string) => string[] = (dir) => readdirSync(dir),
+  list: Lister = listDir,
 ): Record<string, string> {
   const consumerNavigation = join(sources.rootDir, "schemas", "settings.navigation.json");
   const pagesBody = join(sources.buildDir, "kestrel", "pages.body.json");
   return {
     ...consumerBodySchemas(sources.rootDir, list, exists),
-    ...(exists(pagesBody) ? { "pages.body": pagesBody } : {}),
+    ...(exists(pagesBody) ? { [PAGES_BODY]: pagesBody } : {}),
     "settings.navigation": exists(consumerNavigation) ? consumerNavigation : sources.navigationDefault,
     "redirects.rules": sources.redirectsDefault,
   };
