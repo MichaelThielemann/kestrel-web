@@ -43,15 +43,23 @@ describe('EditorLimitNotice', () => {
 
   it('names the list whose changes wait for a place in it, once, no field for a place of its own, and the way out below', async () => {
     const two = await mounted([picture, { ...picture, key: '/panels/2/picture/type', place: '/panels/2/picture', pointer: '/panels/2/picture' }])
-    expect(two.lead).toBe(interpolate(en['editor.limit.saveableInside_other'], { count: 2, fields: '“Panels”' }))
+    expect(two.lead).toBe(interpolate(en['editor.limit.saveableInside_other'], { count: 2, where: 'in “Panels”' }))
     expect(two.fix).toContain(OTHER_FILE)
     const mixed = await mounted([picture, place])
-    expect(mixed.lead).toBe(interpolate(en['editor.limit.saveableMixed_other'], { count: 2, fields: '“Panels”' }))
+    expect(mixed.lead).toBe(interpolate(en['editor.limit.saveableMixed_other'], { count: 2, where: 'in “Panels”' }))
     expect(mixed.fix).toContain(en['editor.limit.fix.mixed'])
     const own = await mounted([place, { ...place, key: '/intro', place: '/intro', pointer: '/intro', way: ['intro'], field: 'intro', fieldLabel: 'Intro' }])
     expect(own.lead).toBe(interpolate(en['editor.limit.saveable_other'], { count: 2 }))
-    const block = await mounted([{ ...place, field: 'body', fieldLabel: 'Blocks', blockId: 'b1' }])
-    expect(block.lead).toBe(interpolate(en['editor.limit.saveableInside_one'], { count: 1, fields: '“Blocks”' }))
+    const block = await mounted([{ ...place, field: 'body', fieldLabel: 'Blocks', inBlocks: true, blockId: 'b1' }])
+    expect(block.lead).toBe('1 place breaks the rules of its field. Changes to the blocks can be saved only after it is corrected:')
+    const both = await mounted([picture, { ...place, field: 'body', fieldLabel: 'Blocks', inBlocks: true, blockId: 'b1' }])
+    expect(both.lead).toBe('2 places break the rules of their fields. Changes in “Panels” and to the blocks can be saved only after they are corrected:')
+  })
+
+  it('lists one place per line', async () => {
+    const wrapper = await mountSuspended(EditorLimitNotice, { props: { places: [place, { ...place, key: '/intro', where: 'Intro' }], blocked: false, namedInRefusal: [] } })
+    expect(wrapper.get('.ui-place-list').classes()).not.toContain('ui-place-list--names')
+    wrapper.unmount()
   })
 
   it('gives the way out the field names, once where all places share it', async () => {

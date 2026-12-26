@@ -63,4 +63,14 @@ describe('EditorRefusal', () => {
     expect(wrapper.findAll('.editor__unshown button').map((button) => button.text())).toEqual([interpolate(en['editor.unshown.empty'], { field: 'Cover' }), interpolate(en['editor.unshown.remove.wrong_one'], { field: 'Teaser' })])
     wrapper.unmount()
   })
+
+  it('names what stops a save above what a save removes', async () => {
+    const stray = { path: ['body', 0, 'props', 'kicker'], pointer: '/body/0/props/kicker', holder: '/body/0', block: 'a', at: [], within: ['kicker'], name: 'kicker', value: 'New', kind: 'field' }
+    const limit = boundaryCast<LimitPlace>({ key: '/title', where: 'Title', message: 'Too long.', field: 'title', fieldLabel: 'Title', way: ['title'], place: '/title', pointer: '/title', hiddenBy: [], kind: 'length', blocking: false }, 'json')
+    const context = boundaryCast<EditorFormContext>({ fields: ref({}), renderable: ref({}), values: reactive({ body: [{ id: 'a', type: 'card', props: { kicker: 'New' } }] }), errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => 'body'), canWrite: ref(true), strays: computed(() => [stray]) }, 'host')
+    const wrapper = await mountSuspended(EditorRefusal, { props: { places: [limit], blocked: false, jumps: false }, global: { provide: { [editorFormContextKey]: context } } })
+
+    expect(wrapper.findAll('.editor__limits-lead').map((lead) => lead.text())).toEqual([expect.stringContaining('breaks the rules of its field'), expect.stringContaining('no field for it any more')])
+    wrapper.unmount()
+  })
 })

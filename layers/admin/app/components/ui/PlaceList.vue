@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import type { ListedPlace } from '../../utils/place-parts'
 
-const props = defineProps<{ places: readonly ListedPlace[] }>()
+const props = defineProps<{ places: readonly ListedPlace[]; stacked?: boolean }>()
 const emit = defineEmits<{ go: [at: number] }>()
 
-const namesAlone = computed(() => !props.places.some((place) => place.name !== undefined && place.text))
+const namesAlone = computed(() => !props.stacked && !props.places.some((place) => place.name !== undefined && place.text))
 </script>
 
 <template>

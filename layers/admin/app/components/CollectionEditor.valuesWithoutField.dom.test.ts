@@ -30,7 +30,7 @@ const { schema, card } = vi.hoisted(() => {
     capabilities: { readAny: { method: 'GET', path: '/admin/kept/:id' }, update: { method: 'PATCH', path: '/kept/:id' } },
   }
   const viewed: typeof kept = { ...kept, name: 'viewed', capabilities: { readAny: { method: 'GET', path: '/admin/kept/:id' } } }
-  const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [kept, viewed], features: [], capabilities: {} }
+  const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [kept, viewed], features: [], capabilities: { listMedia: { method: 'GET', path: '/media' } } }
   return { schema, card }
 })
 
@@ -42,6 +42,7 @@ mockNuxtImport('useSchema', () => () => ({
 }))
 vi.mock('#kestrel/blocks', () => ({ blockDefinitions: [card] }))
 
+const { PICTURE_ID } = vi.hoisted(() => ({ PICTURE_ID: '7c1a9e52-3b8d-4f60-a2c4-9d5e1f7b8a03' }))
 const unregister: (() => void)[] = []
 const mounted: { unmount: () => void }[] = []
 let record: Document
@@ -56,6 +57,7 @@ beforeEach(() => {
   sent = []
   refuse = false
   unregister.push(
+    registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [{ id: PICTURE_ID, filename: 'harbour.png' }], total: 1 }) }),
     registerEndpoint('/api/admin/kept/e1', { method: 'GET', handler: () => record }),
     registerEndpoint('/api/kept/e1', {
       method: 'PATCH',
@@ -123,6 +125,8 @@ async function open(values: { rows?: unknown[], body?: unknown[], more?: unknown
 }
 
 const GONE = 'There is no field for these values any more. The previous version cannot be restored afterwards.'
+const GONE_ONE = 'There is no field for this value any more. The previous version cannot be restored afterwards.'
+const PICTURE = '3f0c1f6e-0f52-4d0e-9f56-0a5b2f6f3a11'
 
 describe('CollectionEditor and stored values without a field', () => {
   it('asks before a save takes a value out of a block, and keeps it when the person goes on editing', async () => {
@@ -284,7 +288,7 @@ describe('CollectionEditor and stored values without a field', () => {
     await select('a')
     expect(notices()).toEqual([expect.stringContaining('This value is removed when you save. The block no longer knows it.')])
     expect(await save()).toBe(true)
-    expect(questions).toEqual([`${GONE}\nCard (position 1): Width “wide”.`])
+    expect(questions).toEqual([`${GONE_ONE}\nCard (position 1): Width “wide”.`])
     expect(sent).toEqual([{ body: [cardOf('a', {}), cardOf('b', { text: 'Gate' })] }])
   })
 
@@ -324,5 +328,34 @@ describe('CollectionEditor and stored values without a field', () => {
     expect(wrapper.find('[data-field-key="text"]').exists()).toBe(true)
     expect(questions).toEqual([])
     expect(sent).toEqual([{ name: 'Two' }])
+  })
+
+  it('counts the values that go from two on', async () => {
+    const { above } = await open({ body: [cardOf('a', { subtitle: 'Late', size: 12 })] })
+    expect(above()).toContain('2 values are removed when you change the blocks and save, because there is no field for them any more:')
+  })
+
+  it('names a file by its name above the form and in the question', async () => {
+    const { select, type, save, above, questions } = await open({ body: [cardOf('a', { picture: PICTURE_ID, other: PICTURE })] })
+    await vi.waitFor(() => expect(above()).toContain('Picture (harbour.png), Other (file or entry)'))
+    await select('a')
+    await type('text', 'Gate')
+    expect(await save()).toBe(true)
+    expect(questions[0]).toContain('Picture (harbour.png), Other (file or entry).')
+  })
+
+  it('heads the notice at a link field with the label of the field', async () => {
+    const { select, wrapper } = await open({ body: [cardOf('a', { cta: { type: 'external', url: '/a', icon: 'arrow' } })] })
+    await select('a')
+    expect(wrapper.get('[data-field-key="cta"] .ui-removal-notice').text()).toContain('About “Button”')
+  })
+
+  it('asks for one block of a type that is gone to be removed, and for several as named', async () => {
+    const gone = (id: string) => ({ id, type: 'banner', props: { text: 'Closed' } })
+    const one = await open({ body: [gone('g')] })
+    expect(one.above()).toContain('Copy the content into other blocks, then remove this block.')
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+    const two = await open({ body: [gone('g'), gone('h')] })
+    expect(two.above()).toContain('Copy the content into other blocks, then remove the ones named here.')
   })
 })

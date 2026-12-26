@@ -13,9 +13,9 @@ describe('EditorPlacesNotice', () => {
       list.scrollTop = scrollTop
       list.dispatchEvent(new Event('scroll'))
       await nextTick()
-      return list.hasAttribute('data-more')
+      return [list.hasAttribute('data-above'), list.hasAttribute('data-more')]
     }
-    expect([await at(0), await at(200)]).toEqual([true, false])
+    expect([await at(0), await at(100), await at(200)]).toEqual([[false, true], [true, true], [true, false]])
     wrapper.unmount()
   })
 })

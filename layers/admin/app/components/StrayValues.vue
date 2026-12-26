@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { useMediaNames } from '../composables/useMediaNames'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { editorFormContextKey } from '../utils/editor-form-context'
 import { fieldLabel } from '../utils/field-label'
-import { strayCopy, strayIds, strayLabel, strayNote } from '../utils/stray-note'
+import { strayCopy, strayLabel, strayNote } from '../utils/stray-note'
 import type { StrayValue } from '../utils/stray-values'
 
-const props = defineProps<{ parts: readonly StrayValue[]; disabled?: boolean }>()
+const props = defineProps<{ parts: readonly StrayValue[]; disabled?: boolean; field?: string }>()
 const emit = defineEmits<{ remove: [stray: StrayValue] }>()
 
 const { t, lang } = useT()
@@ -23,13 +22,12 @@ const after = computed(() => {
   if (form?.writtenKeys?.value.includes(carrier.value) !== false) return undefined
   return carrier.value === form.blocksField.value ? t('stray.after.blocks') : t('stray.after.field', { field: fieldLabel(t, lang.value, carrier.value, form.fields.value[carrier.value]) })
 })
-const note = computed(() => strayNote(t, lang.value, props.parts, { atBlock: atBlock.value, after: after.value, viewed: viewOnly.value }))
+const note = computed(() => strayNote(t, lang.value, props.parts, { atBlock: atBlock.value, after: after.value, viewed: viewOnly.value, field: props.field }))
 
-const { names } = useMediaNames(() => strayIds(props.parts))
 const values = computed(() => props.parts.map((part) => ({
   part,
   label: strayLabel(t, part),
-  text: strayCopy(part, { t, lang: lang.value, fields: {}, blocksField: '', blocks: blocks.value, titleOf: (id) => names.value.get(id) ?? t('stray.reference') }),
+  text: strayCopy(part, { t, lang: lang.value, fields: {}, blocksField: '', blocks: blocks.value, titleOf: (id) => form?.strayTitle?.(id) ?? t('stray.reference') }),
 })))
 </script>
 

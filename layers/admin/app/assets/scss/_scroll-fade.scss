@@ -18,3 +18,25 @@
     }
   }
 }
+
+@mixin scroll-fade-above($gap: 0px, $start: 0px, $surface: var(--k-bg-surface)) {
+  scroll-padding-block-start: var(--k-space-24);
+
+  &[data-above]::before {
+    content: '';
+    display: block;
+    position: sticky;
+    z-index: 1;
+    inset-block-start: calc(-1 * #{$start});
+    flex: none;
+    block-size: var(--k-space-24);
+    margin-block-end: calc(-1 * (var(--k-space-24) + #{$gap}));
+    background: linear-gradient(to top, transparent, #{$surface});
+    pointer-events: none;
+
+    @media (forced-colors: active) {
+      background: none;
+      border-block-start: var(--k-line) solid CanvasText;
+    }
+  }
+}

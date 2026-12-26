@@ -4,13 +4,17 @@ import { onUnmounted, ref, watch, type Ref } from 'vue'
  * Whether the scrolling element `target` holds more below what it shows. `scroll-fade` of
  * `assets/scss/_scroll-fade.scss` paints the hint from the `data-more` attribute bound to it. What gets the focus is
  * scrolled out from under it, a refused field with its message, also when that appears while the field has the focus.
+ * `above`, when given, is kept at whether something lies above what it shows.
  */
-export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>): Ref<boolean> {
+export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>, above?: Ref<boolean>): Ref<boolean> {
   const more = ref(false)
   let detach: (() => void) | null = null
 
   function attach(el: HTMLElement): () => void {
-    const measure = () => { more.value = el.scrollHeight - el.scrollTop - el.clientHeight > 1 }
+    const measure = () => {
+      more.value = el.scrollHeight - el.scrollTop - el.clientHeight > 1
+      if (above) above.value = el.scrollTop > 1
+    }
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
     const watchSizes = () => {
       sizes?.disconnect()
@@ -59,7 +63,9 @@ export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>): Ref<boo
   const stop = watch(target, (el) => {
     detach?.()
     detach = el === null ? null : attach(el)
-    if (el === null) more.value = false
+    if (el !== null) return
+    more.value = false
+    if (above) above.value = false
   }, { flush: 'post', immediate: true })
   onUnmounted(() => {
     stop()

@@ -56,9 +56,10 @@ function lead(pointer: string) {
     <KestrelUiMessageLines class="editor__error-text" :text="unread" />
     <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" data-test="editor-reload-page" @click="reloadPage">{{ t('editor.reloadPage') }}</KestrelUiButton></template>
   </KestrelUiAlert>
-  <KestrelEditorStrayNotice v-if="form?.canWrite.value" @jump="emit('lead', $event)" />
+  <KestrelEditorStrayNotice v-if="form?.canWrite.value" kind="types" @jump="emit('lead', $event)" />
   <KestrelEditorLimitNotice :places="shownPlaces" :blocked="blocked" :named-in-refusal="named" @jump="emit('jump', $event)" />
   <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="named" :unshown="unshown" :limits="places" @jump="emit('lead', $event.pointer)" />
+  <KestrelEditorStrayNotice v-if="form?.canWrite.value" kind="values" @jump="emit('lead', $event)" />
 </template>
 
 <style lang="scss">

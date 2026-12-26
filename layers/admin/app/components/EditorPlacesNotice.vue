@@ -11,6 +11,7 @@ const props = defineProps<{
   cleared: string
   open: number
   blocking?: boolean
+  stacked?: boolean
 }>()
 const emit = defineEmits<{ jump: [place: P] }>()
 
@@ -20,7 +21,8 @@ function go(at: number) {
   if (place) emit('jump', place)
 }
 
-const more = useMoreBelow(useTemplateRef<HTMLElement>('scroller'))
+const above = ref(false)
+const more = useMoreBelow(useTemplateRef<HTMLElement>('scroller'), above)
 
 const settled = ref(false)
 let settledTimer: ReturnType<typeof setTimeout> | null = null
@@ -40,7 +42,7 @@ onUnmounted(() => {
   <div class="editor__limits" :class="{ 'editor__limits--blocking': blocking, 'editor__limits--quiet': !places.length }" role="status" aria-live="polite">
     <KestrelUiAlert v-if="places.length" variant="warning" live="off" class="editor__limits-alert">
       <p class="editor__limits-lead">{{ lead }}</p>
-      <div ref="scroller" class="editor__limits-places" :data-more="more || undefined"><KestrelUiPlaceList :places="listed" @go="go" /></div>
+      <div ref="scroller" class="editor__limits-places" :data-above="above || undefined" :data-more="more || undefined"><KestrelUiPlaceList :places="listed" :stacked="stacked" @go="go" /></div>
       <KestrelUiFixLine v-if="fix" :fix="fix" />
     </KestrelUiAlert>
     <span v-if="settled" class="editor__limits-cleared">{{ cleared }}</span>
@@ -58,6 +60,7 @@ onUnmounted(() => {
   }
   .editor__limits-places {
     @include fade.scroll-fade($end: var(--k-space-2), $surface: var(--k-warning-tint));
+    @include fade.scroll-fade-above($start: var(--k-space-2), $surface: var(--k-warning-tint));
     max-block-size: 6.5rem;
     margin-inline: calc(-1 * var(--k-space-4));
     padding: var(--k-space-2) var(--k-space-4);

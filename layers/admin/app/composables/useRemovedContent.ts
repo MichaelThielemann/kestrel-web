@@ -11,7 +11,9 @@ import { removedItems } from '../utils/richtext/stored-note'
 import type { RichtextLoss } from '../utils/richtext-loss'
 import type { RowMemory } from '../utils/row-memory'
 import { withoutStrays, type StraySchema, type StrayValue } from '../utils/stray-values'
-import { strayPlaces } from '../utils/stray-note'
+import { strayIds, strayPlaces } from '../utils/stray-note'
+import { pluralRule } from '../utils/validation-text'
+import { useMediaNames } from './useMediaNames'
 
 export interface UseRemovedContentOptions {
   t: Translate
@@ -69,6 +71,9 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
     return sendable(Object.keys(toRaw(opts.values))).strays
   })
 
+  const { names } = useMediaNames(() => strayIds(strays.value))
+  const titleOf = (id: string): string | undefined => names.value.get(id)
+
   const goneBlocks = computed(() => (opts.writtenKeys().includes(opts.blocksField.value) ? strays.value.filter(({ kind }) => kind === 'type').map(({ name }) => humanizeFieldName(name)) : []))
 
   async function leftOf({ texts, strays }: Open, publishing: boolean): Promise<'copy' | 'versions' | 'lost' | null> {
@@ -106,13 +111,15 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
         ...(loss.anchors ? { effect: t('ask.removal.anchors') } : {}),
         keepsWords: keepsWords && loss.pictures.length === 0,
       })),
-      ...strayPlaces(t, opts.lang(), strays, toRaw(opts.values), opts.schema()).map(({ holder, place, items }) => ({ pointer: holder, place, items })),
+      ...strayPlaces(t, opts.lang(), strays, toRaw(opts.values), opts.schema(), titleOf).map(({ holder, place, items }) => ({ pointer: holder, place, items })),
     ])
   }
 
   return {
     /** What the form holds and has no field for, whether or not the next save sends it. */
     strays,
+    /** The name of a file among them, once it is read. */
+    titleOf,
     /** The names of the blocks the next save sends although their type is gone, for which the server refuses it. */
     goneBlocks,
     /** Whether the question is held back until the versions are read. */
@@ -126,7 +133,7 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
       for (let open = unasked(); open !== null; open = unasked()) {
         const removals = removalsOf(open)
         const before = await leftOf(open, publishing)
-        const cause = open.strays.length === 0 ? 'editor' : open.texts.length === 0 ? 'field' : 'both'
+        const cause = open.strays.length === 0 ? 'editor' : open.texts.length === 0 ? `field_${pluralRule(opts.lang(), open.strays.length)}` as const : 'both'
         if (!opts.open() || !await opts.ask(removalQuestion(t, removals, before, { publishing, cause }))) return false
         for (const entry of open.texts) agreed.set(idOf(entry), entry.loss)
         if (open.strays.length > 0 && valuesEqual(unasked()?.strays, open.strays)) opts.takeOut(sendable(opts.writtenKeys()).values)

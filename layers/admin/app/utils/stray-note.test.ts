@@ -23,6 +23,11 @@ describe('strayItems', () => {
     expect(strayItems(en, 'en', [part('oldName', value)])).toBe(expected)
   })
 
+  it('names a file by its name where that is known', () => {
+    expect(strayItems(en, 'en', [part('picture', ID)], context.titleOf)).toBe('Picture (harbour.jpg)')
+    expect(strayItems(en, 'en', [part('target', '9b2d0f3a-1c4e-4a8b-9d6f-2e7a5c1b0d42')], () => undefined)).toBe('Target (file or entry)')
+  })
+
   it('names a value deeper in a field with the way to it', () => {
     expect(strayItems(en, 'en', [{ ...part('openAt', '9'), within: ['days', 1, 'openAt'] }])).toBe('Days › Row 2 › Open At “9”')
   })
@@ -57,6 +62,11 @@ describe('strayNote', () => {
   it('says of a block whose type is gone that it blocks the save', () => {
     expect(strayNote(de, 'de', [part('banner', {}, 'type')], { atBlock: true, after: 'den Blöcken' })).toMatchObject({ title: 'Die Blöcke lassen sich nicht speichern', text: { message: 'Die Website kennt den Typ dieses Blocks nicht mehr.' } })
     expect(strayNote(de, 'de', [part('banner', {}, 'type')], { atBlock: true })).toMatchObject({ title: 'Der Eintrag lässt sich nicht speichern' })
+  })
+
+  it('heads the notice about members of the value of a field with the label of that field', () => {
+    expect(strayNote(de, 'de', [part('icon', 'arrow')], { atBlock: false, field: 'Call to action' }).title).toBe('Hinweis zu „Call to action“')
+    expect(strayNote(en, 'en', [part('icon', 'arrow'), part('size', 1)], { atBlock: false, field: 'Button', viewed: true }).title).toBe('About “Button”')
   })
 
   it('names only the cause where nothing can be changed', () => {

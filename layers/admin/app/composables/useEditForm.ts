@@ -1200,6 +1200,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
     removedFrom: removedContent.removedFrom,
     strays: removedContent.strays,
+    strayTitle: removedContent.titleOf,
     removeStray,
     workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null, equal: copyEqual.value })),
     copyLoad,

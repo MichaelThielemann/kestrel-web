@@ -20,6 +20,8 @@ export interface LimitPlace {
   field: string
   /** The label of that field. */
   fieldLabel: string
+  /** Whether that field is the one of the blocks. */
+  inBlocks?: boolean
   blockId?: string
   /** The way to the place from the document or the block: a field, then the position of a row and a field of it, and so on. */
   way: readonly string[]
@@ -71,9 +73,9 @@ export function useLimitPlaces({ form, broken, wording, written, placeSchema, me
     })
   }, { immediate: true })
 
-  function carried(name: string): Pick<LimitPlace, 'field' | 'fieldLabel' | 'blocking'> {
+  function carried(name: string): Pick<LimitPlace, 'field' | 'fieldLabel' | 'inBlocks' | 'blocking'> {
     const { fields, blocksField } = form()
-    return { field: name, fieldLabel: name === blocksField || !fields[name] ? t('error.blocksField') : labelOf(fields[name], name, language()), blocking: written().includes(name) }
+    return { field: name, ...(name === blocksField ? { inBlocks: true } : {}), fieldLabel: name === blocksField || !fields[name] ? t('error.blocksField') : labelOf(fields[name], name, language()), blocking: written().includes(name) }
   }
 
   function typePlaces(): LimitPlace[] {

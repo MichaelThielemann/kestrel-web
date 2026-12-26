@@ -95,6 +95,8 @@ export interface EditorFormContext {
   writtenKeys?: ComputedRef<readonly string[]>
   /** The stored values the form has no field for any more. */
   strays?: ComputedRef<readonly StrayValue[]>
+  /** The name of a file among `strays`; undefined while it is not known. */
+  strayTitle?: (id: string) => string | undefined
   /** Takes one of `strays` out of the form as an undo step of its own. */
   removeStray?: (stray: StrayValue) => void
   /** The collection's start page, `undefined` for one without. */

@@ -105,6 +105,14 @@ describe('removalQuestion', () => {
     expect(warning).toEqual(['Beim Speichern entfällt:', [{ name: 'Text 1', text: ': 1 Tabelle.' }, { name: 'Text 2', text: ': 1 Bild.' }]])
   })
 
+  it('says that the version a working copy leaves public cannot be restored later, where values without a field go', () => {
+    const copy = 'Die veröffentlichte Fassung ändert sich erst, wenn die Arbeitskopie veröffentlicht wird.'
+    expect(removalQuestion(t, [table(1)], 'copy', { cause: 'field_other' }).text).toBe(`Für diese Angaben gibt es kein Feld mehr. ${copy} Danach lässt sie sich nicht wiederherstellen.`)
+    expect(removalQuestion(t, [table(1)], 'copy', { cause: 'field_one' }).text).toBe(`Für diese Angabe gibt es kein Feld mehr. ${copy} Danach lässt sie sich nicht wiederherstellen.`)
+    expect(removalQuestion(t, [table(1)], 'copy', { cause: 'both' }).text).toContain('Danach lässt sie sich nicht wiederherstellen.')
+    expect(removalQuestion(t, [table(1)], 'copy').text).toBe(`Der Editor kann diese Inhalte nicht behalten. ${copy}`)
+  })
+
   it('speaks of publishing, says once what follows and promises nothing it does not know', () => {
     const { text, warning, confirm } = removalQuestion(t, [{ place: 'Text 1', items: '1 Anker', effect: 'Links entfallen.' }, { place: 'Text 2', items: '1 Bild' }, { place: 'Text 3', items: '1 Anker', effect: 'Links entfallen.' }], null, { publishing: true })
     expect(warning).toEqual(['Beim Veröffentlichen entfällt:', [{ name: 'Text 1', text: ': 1 Anker.' }, { name: 'Text 2', text: ': 1 Bild.' }, { name: 'Text 3', text: ': 1 Anker.' }], 'Links entfallen.'])

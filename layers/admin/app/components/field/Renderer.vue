@@ -7,6 +7,7 @@ import FieldUnsupported from './Unsupported.vue'
 import { useHintRemoval } from '../../composables/useHintRemoval'
 import { useStrayLookup } from '../../composables/useStrayLookup'
 import { FIELD_CONTROLS } from '../../utils/go-to-place'
+import { fieldLabel } from '../../utils/field-label'
 import { strayLabel } from '../../utils/stray-note'
 import { heldStrays, type StrayValue } from '../../utils/stray-values'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -45,7 +46,7 @@ function removeStray(stray: StrayValue) {
 
 <template>
   <div v-if="strays.length" ref="notice" class="field-strays">
-    <KestrelStrayValues :parts="strays" :disabled="disabled" @remove="removeStray" />
+    <KestrelStrayValues :parts="strays" :field="fieldLabel(t, lang, name, field)" :disabled="disabled" @remove="removeStray" />
   </div>
   <KestrelUiLiveStatus v-if="strays.length || removed" :message="removed" />
   <component

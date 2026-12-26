@@ -33,7 +33,7 @@ async function typeInto(page: Page, name: string): Promise<void> {
 test("values whose field is gone are named, stay stored while other fields are saved and go only after a question", async ({ page, adminApi }) => {
   const id = await createPage(adminApi, "alte-angaben", [OLD]);
   await page.goto(`/admin/pages/${id}?locale=de`);
-  const notice = above(page, "Nach einer Änderung an den Blöcken entfällt beim Speichern");
+  const notice = above(page, "Nach einer Änderung an den Blöcken entfallen beim Speichern 2 Angaben");
   await expect(notice).toContainText("Mehrere Texte (Position 1): Kicker „Neu im Hafen“");
   await expect(notice).toContainText("Mehrere Texte (Position 1) › Zeilen › Zeile 1: Place „Kai 3“");
   await expect(saveButton(page)).toBeDisabled();
@@ -97,7 +97,7 @@ test("what a link and the block itself hold beside what they know is named, surv
   const old = { ...hero, width: "Breit", props: { ...hero.props, cta: { ...hero.props.cta, icon: "Pfeil" } } };
   const id = await createPage(adminApi, "alte-angaben-im-link", [old]);
   await page.goto(`/admin/pages/${id}?locale=de`);
-  const notice = above(page, "Nach einer Änderung an den Blöcken entfällt beim Speichern");
+  const notice = above(page, "Nach einer Änderung an den Blöcken entfallen beim Speichern 2 Angaben");
   await expect(notice).toContainText("Hero (Position 1): Width „Breit“");
   await notice.getByRole("link", { name: /Call to action/ }).click();
   await expect(field(page, "cta").locator(".stray-values")).toContainText("Pfeil");
