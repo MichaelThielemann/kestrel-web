@@ -4969,10 +4969,10 @@ With `delivery`, the file and the answer of `GET /redirects.json` redirect a mov
 delivered at. While its render is waiting or fails, the static host goes on showing the previous version where it lies,
 and redirects the addresses the page had before that one to it. The preset sets `waitForDelivery: true` for
 `redirects-default`, and `delivery.deliveredPaths` asks what is delivered in front of `redirects.export`,
-`redirects.skipCurrent` and `redirects.render`; Kestrel refuses to start when a pipeline with one of them lacks it,
-naming the pipeline. The rules an editor writes do not wait, and the Node server redirects as soon as the page has moved,
-since it renders the new address from the content. The admin says at which address the previous version stays only while
-the redirects wait and no rule of an editor covers that address.
+`redirects.skipCurrent`, `redirects.render` and `redirects.listAuto`; Kestrel refuses to start when a pipeline with one
+of them lacks it, naming the pipeline. The rules an editor writes do not wait, and the Node server redirects as soon as
+the page has moved, since it renders the new address from the content. The admin says at which address the previous
+version stays only while the redirects wait and no rule of an editor covers that address.
 
 The file is an array of
 `{ from, pattern, target, status, maxAge? }`: `from` the rule's wildcard path (`*` one segment, `**` one or
@@ -5800,10 +5800,11 @@ With `redirects` and `delivery`, the redirect of a moved page is published once 
 step it needs. Kestrel refuses to start a project with a pipeline of its own that lists the redirects without
 `delivery.deliveredPaths`, with a message that names the pipeline. Look for these places:
 
-- An override of `setRedirects`, `removeAutoRedirect`, `renderRedirects`, `refreshRedirects` or `publishAllPages`, or of
-  `pathsMovedRedirects` that still ends with `redirects.export`: put `"delivery.deliveredPaths"` directly in front of the
-  first of `redirects.skipCurrent`, `redirects.export` and `redirects.render`.
-- A pipeline of your own, or a `patches` entry that adds one of the three steps to another pipeline: the same.
+- An override of `setRedirects`, `listAutoRedirects`, `removeAutoRedirect`, `renderRedirects`, `refreshRedirects` or
+  `publishAllPages`, or of `pathsMovedRedirects` that still ends with `redirects.export`: put
+  `"delivery.deliveredPaths"` directly in front of the first of `redirects.skipCurrent`, `redirects.export`,
+  `redirects.render` and `redirects.listAuto`.
+- A pipeline of your own, or a `patches` entry that adds one of the four steps to another pipeline: the same.
 - A module list written by hand: give the `kestrel-redirects-default` entry `waitForDelivery: true`. Without it the
   preset leaves the step out, the redirect is published at the move, and the start warns with
   `redirects-before-delivery`.

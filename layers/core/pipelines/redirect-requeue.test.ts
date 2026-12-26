@@ -87,8 +87,8 @@ describe("definePreset writing redirects.json", () => {
 
 describe("definePreset publishing the redirect of a moved page after its delivery", () => {
   const ASKING = "delivery.deliveredPaths";
-  const LISTING = new Set(["redirects.export", "redirects.skipCurrent", "redirects.render"]);
-  const WAITING = ["publishAllPages", "refreshRedirects", "removeAutoRedirect", "renderRedirects", "setRedirects"];
+  const LISTING = new Set(["redirects.export", "redirects.skipCurrent", "redirects.render", "redirects.listAuto"]);
+  const WAITING = ["listAutoRedirects", "publishAllPages", "refreshRedirects", "removeAutoRedirect", "renderRedirects", "setRedirects"];
   const listings = (features: readonly Feature[], modules: readonly { use: string; config?: unknown }[]) =>
     definePreset({ modules, features, collections: contentTypes, fieldTypes })
       .pipelines.map(({ name, steps }) => ({ name, steps: pipelineSteps(steps) }))

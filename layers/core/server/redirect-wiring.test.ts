@@ -41,7 +41,7 @@ describe("pipelines of a project that list the redirects without asking what is 
     await expect(start({ pipelines: without((candidate) => candidate === "refreshRedirects") })).rejects.toThrow('the trigger on "delivery.pathsChanged" runs refreshRedirects, which stores no list after delivery.deliveredPaths');
   });
 
-  it.each(["publishAllPages", "removeAutoRedirect", "renderRedirects", "setRedirects"])("stop the start, naming %s", async (name) => {
+  it.each(["listAutoRedirects", "publishAllPages", "removeAutoRedirect", "renderRedirects", "setRedirects"])("stop the start, naming %s", async (name) => {
     await expect(start({ pipelines: without((candidate) => candidate === name) })).rejects.toThrow(new RegExp(`waitForDelivery is on, but no step in front of redirects\\.\\w+ in ${name}\\b.* writes deliveredPaths`));
   });
 

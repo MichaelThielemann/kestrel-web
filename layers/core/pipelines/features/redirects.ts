@@ -47,7 +47,7 @@ function automaticRedirects(routed: boolean, audited: boolean, delivered: boolea
     pipelines: {
       [PATH_PIPELINES.movedRedirects]: ["redirects.recordMoves", "redirects.requestRefresh"],
       [PATH_PIPELINES.refreshRedirects]: [...asking, "redirects.skipCurrent", ...(delivered ? [`events.emit:${REDIRECTS_AUTO_RECORDED_EVENT}` as const] : []), "redirects.export"],
-      [PATH_PIPELINES.listAutoRedirects]: ["authn.requireUser", "authz.require:redirects.read", "redirects.listAuto"],
+      [PATH_PIPELINES.listAutoRedirects]: ["authn.requireUser", "authz.require:redirects.read", ...asking, "redirects.listAuto"],
       [PATH_PIPELINES.removeAutoRedirect]: ["authn.requireUser", "authz.require:redirects.write", "redirects.removeAuto", ...asking, "redirects.export", ...(audited || delivered ? [`events.emit:${REDIRECTS_AUTO_REMOVED_EVENT}` as const] : [])],
     },
     triggers: [

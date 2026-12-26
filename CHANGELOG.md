@@ -337,9 +337,10 @@
   `docs/consuming-kestrel-web.md` §11.
   Upgrade rule: `preset/problem` for the anchor and the delay, `preset/override-drift` for the override.
 - With `redirects` and `delivery`, a pipeline of your own that lists the redirects needs `delivery.deliveredPaths` in front
-  of `redirects.export`, `redirects.skipCurrent` and `redirects.render`, or Kestrel refuses to start and names the
-  pipeline: an override of `setRedirects`, `removeAutoRedirect`, `renderRedirects`, `publishAllPages` or
-  `pathsMovedRedirects` that has one of these steps, a `patches` entry that adds one, and a pipeline of the project.
+  of `redirects.export`, `redirects.skipCurrent`, `redirects.render` and `redirects.listAuto`, or Kestrel refuses to
+  start and names the pipeline: an override of `setRedirects`, `listAutoRedirects`, `removeAutoRedirect`,
+  `renderRedirects`, `publishAllPages` or `pathsMovedRedirects` that has one of these steps, a `patches` entry that
+  adds one, and a pipeline of the project.
   `presetModuleConfig()` sets `waitForDelivery: true` for `redirects-default`, so that the redirect of a moved page is
   published once the page is delivered at its new address. A module list written by hand sets it too, or the redirect is
   published at the move as before, with the warning `redirects-before-delivery` at the start. Triggers written by hand
