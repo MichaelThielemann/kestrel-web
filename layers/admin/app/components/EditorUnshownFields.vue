@@ -48,6 +48,14 @@ async function run(action: UnshownAction) {
   .editor__unshown-fields {
     margin: 0;
   }
+  .editor__unshown-pending + .editor__unshown-pending,
+  .editor__unshown-pending + .fix-line {
+    margin-block-start: var(--k-space-4);
+  }
+  .editor__unshown-fields + .editor__unshown-lead,
+  .editor__unshown-fields + .editor__unshown-pending {
+    margin-block-start: var(--k-space-8);
+  }
   .editor__unshown-lead:focus {
     border-radius: var(--k-radius-sm);
     outline: var(--k-focus-width) solid var(--k-focus-ring);

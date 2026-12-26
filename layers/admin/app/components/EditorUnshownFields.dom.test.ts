@@ -158,6 +158,9 @@ describe('EditorUnshownFields', () => {
     expect(only.fix()).toContain(interpolate(en['editor.unshown.fix.stuck_other'], { fields: '“Contact”, “Gallery”, and “Panels”' }))
     expect(only.fix()).not.toContain(en['editor.unshown.fix'])
 
+    const beside = await opened({ contact: 'closed', photo: 'gone' }, { fields, places: [missing('contact'), missing('photo', { kind: 'file' })] })
+    expect(beside.fix()).toContain(`${interpolate(en['editor.unshown.fix.stuck_one'], { fields: '“Contact”' })} ${en['editor.unshown.fix.others']}`)
+
     const others = await opened({ gallery: ['plan', 'photo'] }, { fields, limits: [wrong(['gallery'], ['plan'])] })
     expect(others.buttons()).toEqual([interpolate(en['editor.unshown.remove.wrong_one'], { field: 'Gallery' })])
 

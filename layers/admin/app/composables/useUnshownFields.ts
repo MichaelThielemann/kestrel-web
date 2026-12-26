@@ -144,8 +144,8 @@ export function useUnshownFields(form: EditorFormContext, input: UnshownInput) {
     const stuck = fields.value.filter((field) => field.stuck).map(({ label }) => t('editor.limit.fieldName', { name: label }))
     const names = new Intl.ListFormat(lang.value, { type: 'conjunction' }).format(stuck)
     return [
-      ...(fields.value.some(({ removals }) => removals.length > 0) ? [t('editor.unshown.fix')] : []),
       ...(stuck.length > 0 ? [t(`editor.unshown.fix.${seesServerDetail() ? 'stuckAdmin' : 'stuck'}_${pluralRule(lang.value, stuck.length)}`, { fields: names })] : []),
+      ...(fields.value.some(({ removals }) => removals.length > 0) ? [t(stuck.length > 0 ? 'editor.unshown.fix.others' : 'editor.unshown.fix')] : []),
     ].join(' ')
   })
 
