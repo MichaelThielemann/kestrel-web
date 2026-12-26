@@ -20,6 +20,12 @@ const PAUSES: Readonly<Record<string, PauseWords>> = {
     fix: 'pause.wait.fix',
     failed: { cause: 'pause.indexFailed', fix: 'pause.indexFailed.fix', adminFix: 'pause.indexFailed.adminFix' },
   },
+  'site-paths-building': {
+    cause: 'pause.pathsBuilding',
+    measured: 'pause.pathsBuilding.percent',
+    fix: 'pause.wait.fix',
+    failed: { cause: 'pause.pathsFailed', fix: 'pause.indexFailed.fix', adminFix: 'pause.indexFailed.adminFix' },
+  },
   'reference-index-migration-pending': {
     cause: 'pause.migrationPending',
     fix: 'pause.informAdmin.fix',

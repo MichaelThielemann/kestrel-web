@@ -86,3 +86,17 @@ export const doneText = (t: Translate, verb: BulkVerb, n: number): string => set
 /** How far a run got that ended before it reached every entry; `open` are the entries it did not reach. */
 export const partlyDone = (t: Translate, counts: { done: number, failed: number, open: number }): string =>
   t(counts.failed > 0 ? 'bulkJob.partlyFailed' : 'bulkJob.partly', counts)
+
+/**
+ * The title and the sentence over a run that left entries behind. An entry the server was not ready for counts neither
+ * as done nor as failed; a run with no other kind of failure says that alone.
+ */
+export function runSummary(t: Translate, verb: BulkVerb, done: number, failures: readonly { notRun?: boolean }[]): { title: string, text: string } {
+  const notRun = failures.filter((failure) => failure.notRun === true).length
+  const failed = failures.length - notRun
+  if (failed === 0 && notRun > 0) {
+    const said = notRunTitle(t, verb, notRun)
+    return { title: said, text: said }
+  }
+  return { title: outcomeTitle(t, verb, { failed, total: done + failures.length }), text: outcomeText(t, verb, { done, failed }) }
+}

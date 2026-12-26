@@ -10,7 +10,7 @@ import type { SelectionAction, SelectionFacts } from '../utils/selection-facts'
 import { leavesContent } from '../utils/route-update'
 import KestrelCollectionLeftOut from './CollectionLeftOut.vue'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
-import { outcomeText, outcomeTitle, type BulkVerb } from '../utils/bulk-outcome'
+import { runSummary, type BulkVerb } from '../utils/bulk-outcome'
 import type { EntryFailure, ResultRow } from '../utils/bulk-result'
 
 export interface PublishEntry {
@@ -70,7 +70,7 @@ const verb = computed((): BulkVerb => (props.step === undefined ? { kind: props.
 const first = computed(() => props.entries[0])
 const title = computed(() => {
   const step = props.step
-  if (props.failures.length) return outcomeTitle(t, verb.value, { failed: props.failures.length, total: props.entries.length })
+  if (props.failures.length) return runSummary(t, verb.value, props.done, props.failures).title
   if (props.entries.length === 0) return t(`list.nothing.${step === undefined ? (props.live ? 'publish' : 'unpublish') : (step.verb ?? 'other')}`, { action: action.value })
   const question = step === undefined ? QUESTIONS[props.live ? 'publish' : 'unpublish'] : QUESTIONS[step.verb ?? '']
   const single = props.entries.length === 1 && first.value !== undefined
@@ -95,7 +95,7 @@ const confirmLabel = computed(() => {
   const key = step === undefined ? CONFIRMS[props.live ? 'publish' : 'unpublish'] : CONFIRMS[step.verb ?? '']
   return t(key ?? 'list.confirmStepEntries', { n: count.value, action: action.value })
 })
-const outcome = computed(() => (props.failures.length ? `${outcomeText(t, verb.value, { done: props.done, failed: props.failures.length })}.` : ''))
+const outcome = computed(() => (props.failures.length ? `${runSummary(t, verb.value, props.done, props.failures).text}.` : ''))
 const items = computed(() => props.entries.slice(0, MOST_LISTED).map((entry) => ({
   key: entry.id,
   label: entry.name,

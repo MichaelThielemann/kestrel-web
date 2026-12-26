@@ -915,6 +915,8 @@
   `media.remove.notRun`; check texts of your own languages for them.
 - While a migration of the database is not applied, the same places name that as the cause, without waiting or retrying;
   administrators also see the ids of the migrations.
+- While kestrel rebuilds the stored page addresses, a refused save, delete or mount says so, with how far it is, and an
+  entry of a run counts as not run.
 - New preset feature `bulk` (off by default): publishing, withdrawing, a workflow step or deleting many entries as one job
   the server runs, one entry after the other, also after the browser was closed and after a restart. Each entry runs the
   pipeline of the single action, a project's own version included, with the rights the person who started the job has at

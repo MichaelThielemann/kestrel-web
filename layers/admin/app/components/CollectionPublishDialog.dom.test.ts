@@ -87,6 +87,13 @@ describe('CollectionPublishDialog', () => {
     expect(status?.textContent).toBe(`${en['list.publishOutcome'].replace('{done}', '1').replace('{failed}', '1')}.`)
   })
 
+  it('counts an entry the server was not ready for as not run, not as failed', async () => {
+    await open({ failures: [{ id: 'a', reason: 'Wait.', triable: true, notRun: true }], done: 1 })
+
+    expect(document.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.notRunTitle'].replace('{action}', en['list.bulkPublish']).replace('{n}', '1'))
+    expect(document.querySelector('.ui-dialog__content [role="status"]')?.textContent).not.toContain('failed')
+  })
+
   it('lists refused and retried entries as rows', async () => {
     await open({ failures: [{ id: 'a', reason: 'Not allowed', triable: false }, { id: 'b', reason: 'Busy', triable: true }] })
     expect(document.querySelectorAll('.ui-row-list')).toHaveLength(2)

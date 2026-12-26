@@ -5404,6 +5404,10 @@ While a migration is not applied, the same requests answer 503 with `details.rea
 "reference-index-migration-pending"`, the ids in `details.migrations` and `retryable: false`. Apply the migration (§10);
 waiting does not help.
 
+Where the stored page addresses have to be rebuilt (a first start, a changed route or a restore), saving, deleting and
+mounting entries that have a route answer 503 with `details.reason: "site-paths-building"` and a `Retry-After` until it is
+done. The health answer lists it in `progress` as `path index`.
+
 Four checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
 before the first boot: `collection-layout` for a collection `fieldLayout` (or a repeater layout) that leaves out a
 declared field or names one twice, `preset/unchecked-field-schema` for a field schema no write pipeline runs,

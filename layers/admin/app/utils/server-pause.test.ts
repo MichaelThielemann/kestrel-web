@@ -87,6 +87,28 @@ describe.each(['de', 'en'] as const)('a 503 for a pending migration (%s)', (lang
   })
 })
 
+describe.each(['de', 'en'] as const)('a 503 while the page addresses are rebuilt (%s)', (lang) => {
+  const t = catalogTranslate(lang)
+  const words = catalogs[lang]
+  const details: ApiErrorDetails = { reason: 'site-paths-building', done: 1, total: 4, retryAfterSeconds: 5 }
+
+  it('words a refused save with what is being built and how far it is', () => {
+    const said = retryableMessage(t, details, 'Lead.')
+    expect(messageOf(said)).toBe(`Lead. ${words['pause.pathsBuilding.percent'].replace('{percent}', '25')}`)
+    expect(fixOf(said)).toBe(words['pause.wait.fix'])
+  })
+
+  it('leaves the percentage out while another process writes', () => {
+    expect(messageOf(retryableMessage(t, { reason: 'site-paths-building' }, ''))).toBe(words['pause.pathsBuilding'])
+  })
+
+  it('says it failed and is repeated by itself', () => {
+    const failed: ApiErrorDetails = { ...details }
+    Object.assign(failed, { failed: true })
+    expect(messageOf(retryableMessage(t, failed, ''))).toBe(words['pause.pathsFailed'])
+  })
+})
+
 describe('pauseOf', () => {
   it('reads the progress and how long to wait', () => {
     expect(pauseOf(answer)).toEqual({ reason: 'reference-index-building', done: 48, total: 100, failed: false, retryAfterSeconds: 5, retryable: true })

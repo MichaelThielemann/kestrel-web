@@ -3,7 +3,7 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { computed, onMounted, onUnmounted, useId } from 'vue'
 import type { StartFailure } from '../composables/useBulkStart'
 import type { DeleteConflict } from '../composables/useListDelete'
-import { notRunTitle, outcomeText, outcomeTitle, type BulkVerb } from '../utils/bulk-outcome'
+import { runSummary, type BulkVerb } from '../utils/bulk-outcome'
 import type { ResultRow } from '../utils/bulk-result'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import { formatCount } from '../utils/count-format'
@@ -56,13 +56,8 @@ const { locales: siteLocales } = useContentLocales()
 const capabilities = useCapabilities()
 const trash = computed(() => props.collection !== undefined && capabilities.hasVerb(props.collection, 'trash'))
 const verb = computed((): BulkVerb => ({ kind: trash.value ? 'trash' : 'delete' }))
-const notRun = computed(() => props.failures.filter((failure) => failure.notRun === true).length)
-const counts = computed(() => ({ done: props.done, failed: props.failures.length - notRun.value, total: props.done + props.failures.length }))
-const outcomeHeading = computed(() => (counts.value.failed === 0 && notRun.value > 0 ? notRunTitle(t, verb.value, notRun.value) : outcomeTitle(t, verb.value, counts.value)))
-const outcome = computed(() => {
-  if (!props.failures.length) return ''
-  return `${counts.value.failed === 0 && notRun.value > 0 ? notRunTitle(t, verb.value, notRun.value) : outcomeText(t, verb.value, counts.value)}.`
-})
+const run = computed(() => runSummary(t, verb.value, props.done, props.failures))
+const outcome = computed(() => (props.failures.length ? `${run.value.text}.` : ''))
 const triable = computed(() => props.failures.filter((failure) => failure.triable).length)
 const refused = computed(() => (props.conflicts?.length ?? 0) > 0 && props.collection !== undefined)
 const declined = computed(() => !refused.value && !!props.error && props.errorTone === 'warning')
@@ -92,7 +87,7 @@ function refusedTitle(): string {
 }
 const running = computed(() => props.busy === true && !closeOnly.value && !props.failures.length && !props.startFailure)
 const title = computed(() => {
-  if (props.failures.length) return outcomeHeading.value
+  if (props.failures.length) return run.value.title
   if ((blocked.value || nothingLeft.value || nothingKnown.value) && !refused.value && !declined.value) return props.name && props.report?.count === 1 ? t('list.deleteBlockedTitleNamed', { name: props.name }) : t('list.deleteBlockedTitle')
   if (!declined.value && !refused.value) return deleteQuestion()
   return refusedTitle()
