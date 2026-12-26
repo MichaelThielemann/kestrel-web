@@ -149,6 +149,26 @@ describe('CollectionDeleteDialog', () => {
     expect(await render({ report: reportOf({ count: 1, unknownState: 1 }) })).toContain(en['list.stateUnknown_single'])
   })
 
+  it('says that the only language that is there cannot go alone while others are begun, and that they go with the entry', async () => {
+    const text = await render({ translation: { locale: 'de', others: [], begun: ['en', 'fr'], defaultLocale: 'de' }, collection: 'pages', report: reportOf({}) })
+
+    expect(text).toContain(en['list.deleteOnlyPresentNote'].replaceAll('{locale}', 'DE').replace('{locales}', 'EN, FR'))
+    expect(text).not.toContain(en['list.deleteLastTranslationNote'])
+    expect(text).not.toContain(en['list.deleteTranslationOnly'].replace('{locale}', 'DE'))
+  })
+
+  it('counts and names a begun language with the ones deleted with the whole entry', async () => {
+    const text = await render({ translation: { locale: 'de', others: ['fr'], begun: ['en'], defaultLocale: 'de' }, collection: 'pages', report: reportOf({}), canDeleteAll: true })
+
+    expect(text).toContain(en['list.deleteTranslationIntro'].replace('{locale}', 'DE').replace('{n}', '3'))
+    expect(text).toContain(en['list.deleteAllLocales'].replace('{locales}', 'DE, FR, EN'))
+  })
+
+  it.each([['en', en, /in every language (it|they) ha|Either way it moves/], ['de', de, /vorhandenen Sprachen|kommt er in den Papierkorb/]] as const)('words the trash texts in %s so that begun languages are not left out', (_name, catalog, narrow) => {
+    for (const key of ['list.trashSummary', 'list.trashSummaryPlural', 'list.trashTranslationIntro'] as const) expect(catalog[key]).not.toMatch(narrow)
+    expect(catalog['list.deleteOnlyPresentNote'].match(/\{locale\}/g)).toHaveLength(2)
+  })
+
   it('keeps the note about the only translation plain and speaks of no translations after it', async () => {
     site.trash = true
     onTestFinished(() => { site.trash = false })

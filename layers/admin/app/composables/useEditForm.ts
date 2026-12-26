@@ -165,10 +165,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
 
   const {
-    translations, primaryTitle, source, sourceFailure, retrySource, staleByLocale, currentStale, applyState, refreshState,
-    missingTranslation, copySourceLocales, copySourceDefault, showCopyTranslation,
+    translations, stored: storedLocales, primaryTitle, source, sourceFailure, retrySource, staleByLocale, currentStale, applyState, refreshState,
+    missingTranslation, newInRow, copySourceLocales, copySourceDefault, showCopyTranslation,
     setTranslations, loadTranslationContext, markCopied,
-  } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales, fields })
+  } = useEditFormLocale({ deps, collection, id, mode, translatable, locale, primaryLocale, contentLocales, fields, statusField: computed(() => workflow.value?.field) })
 
   const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, followRetry, noteDeliveryToast, wasOnline } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
@@ -266,7 +266,10 @@ export function useEditForm(opts: UseEditFormOptions) {
         await sync()
       } catch {
         workingCopy.drop()
-        if (stored._translations !== undefined) setTranslations(stored)
+        if (stored._translations !== undefined) {
+          setTranslations(stored)
+          void refreshState()
+        }
         takeRow(stored, unsavedValues())
       }
       showCorrections(deps, actions.port(), correctionsOf(answer))
@@ -311,7 +314,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, storedNulls, fields: declaredFields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(), prepare,
+    setTranslations, refreshState, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(), prepare,
   })
 
   let readsStarted = 0
@@ -343,6 +346,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       const typed = Object.entries(snapshotValues(values)).filter(([key, value]) => !sameStored(key, value, from[key]))
       setTranslations(row)
       takeRow(row, Object.fromEntries(typed))
+      void refreshState()
       return
     }
     const record: StoredRecord = { row, values: formValuesOf(row), updatedAt: row.updatedAt }
@@ -350,6 +354,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (plan.kind === 'merge') {
       setTranslations(row)
       takeRow(row, plan.keep)
+      void refreshState()
       return
     }
     baseline.value = from
@@ -442,7 +447,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const writtenKeys = computed(() => {
     const whole = mode.value === 'single' || id === 'new' || gone.value
     const chosen = sentKeys({ whole, copy: !whole && workingCopy.writesCopy(sentDirtyKeys.value), alone: alone.value, status: workflow.value?.field, fieldKeys: fieldKeys(), dirtyKeys: sentDirtyKeys.value })
-    return writeKeys(chosen, fields.value, missingTranslation.value)
+    return writeKeys(chosen, fields.value, newInRow.value)
   })
 
   function savesLive(): boolean {
@@ -572,12 +577,12 @@ export function useEditForm(opts: UseEditFormOptions) {
     const field = fields.value[name]
     if (field === undefined || name === statusField.value || slugKeys.value.includes(name)) return false
     if (field.required && !isTextField(field)) return emptied.has(name)
-    if (field.localized && missingTranslation.value) return false
+    if (field.localized && newInRow.value) return false
     return storedNulls.holds(name) && isBlank(dropEmpty(values[name]))
   }
 
   function bodyFor(dirty: string[]): Record<string, unknown> {
-    const keys = writeKeys(dirty, fields.value, missingTranslation.value)
+    const keys = writeKeys(dirty, fields.value, newInRow.value)
     const body = buildBody(keys, values, slugKeys.value, translatable.value, locale.value, startPageAt(startPageOf(schema.value, collection), values))
     Object.assign(body, withoutStrays(body, keys, blocksField.value, declared()).values)
     const emptied = new Set(openGaps())
@@ -1108,7 +1113,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     apply: (record) => {
       formError.value = ''
       rebaseValuesOnto(record, {})
-      void refreshState()
     },
     follow: followLiveness,
     epoch: () => baselineGeneration.value + steps,
@@ -1173,6 +1177,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     deliveryLoading,
     deliveryWait,
     translations,
+    stored: storedLocales,
     primaryTitle,
     source,
     sourceFailure,

@@ -118,7 +118,8 @@ const { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionEx
 
 const canDeleteWhole = computed(() => id !== 'new' && capabilities.hasVerb(collection, 'delete'))
 const canDeleteTranslation = computed(() =>
-  def.value?.translatable === true && def.value?.mode === 'multi' && id !== 'new' && capabilities.hasVerb(collection, 'deleteTranslation'),
+  def.value?.translatable === true && def.value?.mode === 'multi' && id !== 'new' && capabilities.hasVerb(collection, 'deleteTranslation')
+  && editorRef.value?.stored?.[currentLocale.value] === true,
 )
 const canDelete = computed(() => canDeleteWhole.value || canDeleteTranslation.value)
 const currentLocale = computed(() => editorRef.value?.locale ?? localeParam.value ?? primaryLocale.value)
@@ -130,7 +131,7 @@ const { duplicating, canDuplicate: canDuplicateRecord, duplicate } = useDuplicat
   dirty: () => editorRef.value?.dirty ?? false,
   bypassGuard,
 })
-const canDuplicate = computed(() => id !== 'new' && canDuplicateRecord.value && !publishBlocked.value)
+const canDuplicate = computed(() => id !== 'new' && canDuplicateRecord.value && editorRef.value?.translations?.[currentLocale.value] !== false)
 
 const blockName = useFailedBlockName(() => editorRef.value)
 const restoreBaseline = useRestoreBaseline(collection, editorRef)
@@ -146,12 +147,21 @@ const publicUrl = computed(() => {
   const slug = editorRef.value?.slug ?? ''
   return `${siteUrl}${localePath(slug ? `/${slug}` : '/', currentLocale.value, primaryLocale.value, prefixPrimary.value)}`
 })
-const otherTranslations = computed(() =>
-  contentLocales.value.filter((locale) => locale !== currentLocale.value && editorRef.value?.translations?.[locale] === true),
+const otherStored = computed(() =>
+  contentLocales.value.filter((locale) => locale !== currentLocale.value && editorRef.value?.stored?.[locale] === true),
 )
+const otherTranslations = computed(() => {
+  const there = contentLocales.value.filter((locale) => locale !== currentLocale.value && editorRef.value?.translations?.[locale] === true)
+  return there.length === 0 && editorRef.value?.translations?.[currentLocale.value] !== true ? otherStored.value : there
+})
 const translationScope = computed(() =>
   canDeleteTranslation.value
-    ? { locale: currentLocale.value, others: otherTranslations.value, defaultLocale: primaryLocale.value }
+    ? {
+        locale: currentLocale.value,
+        others: otherTranslations.value,
+        begun: otherStored.value.filter((locale) => !otherTranslations.value.includes(locale)),
+        defaultLocale: primaryLocale.value,
+      }
     : undefined,
 )
 

@@ -1,3 +1,5 @@
+import { flushPromises } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
 import { computed, defineComponent, h, reactive } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -129,6 +131,11 @@ describe('the record page head', () => {
       routeQuery.value = {}
     })
     const translations = { en: true, de: translated }
+    const before = schemaState.collection
+    schemaState.collection = { ...before, capabilities: { ...before.capabilities, translationState: { method: 'GET', path: '/admin/translations/of/widgets/:id' } } }
+    onTestFinished(() => { schemaState.collection = before })
+    const locales = { de: { translated, stored: translated, changedAt: null, basedOn: null, stale: false } }
+    unregisterAll.push(registerEndpoint('/api/admin/translations/of/widgets/w1', { method: 'GET', handler: () => ({ id: 'w1', source: 'en', sourceChangedAt: null, locales }) }))
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: (event) => ({ ...baseRecord(), title: getQuery(event).locale === 'en' ? 'A widget' : title, _translations: translations }) }))
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
@@ -194,31 +201,59 @@ describe('the record page delete gate', () => {
     wrapper.unmount()
   })
 
-  it('keeps offering delete with deleteTranslation alone, without the delete capability', async () => {
+  function deleteTranslationOnly(translations: Record<string, boolean>, stored: Record<string, boolean>): void {
     schemaState.locales = ['en', 'de']
     schemaState.collection = {
       ...schemaState.collection,
       capabilities: {
         readAny: { method: 'GET', path: '/admin/widgets/:id' },
         update: { method: 'PATCH', path: '/widgets/:id' },
+        translationState: { method: 'GET', path: '/admin/translations/of/widgets/:id' },
         deleteTranslation: { method: 'DELETE', path: '/widgets/:id/translations/:locale' },
       },
     }
+    const locales = Object.fromEntries(Object.entries(stored).map(([locale, there]) => [locale, { translated: translations[locale] === true, stored: there, changedAt: null, basedOn: null, stale: false }]))
     unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', {
       method: 'GET',
-      handler: () => ({ id: 'w1', title: 'A widget', createdAt: 0, updatedAt: 0, _translations: { en: true, de: true } }),
+      handler: () => ({ id: 'w1', title: 'A widget', createdAt: 0, updatedAt: 0, _translations: translations }),
     }))
+    unregisterAll.push(registerEndpoint('/api/admin/translations/of/widgets/w1', { method: 'GET', handler: () => ({ id: 'w1', source: 'en', sourceChangedAt: null, locales }) }))
+  }
+
+  async function openDelete(wrapper: VueWrapper): Promise<void> {
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['common.delete']))
+    await wrapper.findAll('button').find((b) => b.text() === en['common.delete'])?.trigger('click')
+  }
+
+  it('keeps offering delete with deleteTranslation alone, without the delete capability', async () => {
+    deleteTranslationOnly({ en: true, de: true }, { en: true, de: true })
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
-    await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
-
-    expect(wrapper.text()).toContain(en['common.delete'])
-
-    const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
-    await deleteButton?.trigger('click')
+    await openDelete(wrapper)
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['list.deleteTranslationOnly'].replace('{locale}', 'EN')))
 
     expect(document.body.textContent).not.toContain(en['list.deleteAllLocales'].replace('{locales}', 'EN, DE'))
+    wrapper.unmount()
+  })
+
+  it('offers to delete a language that was only begun, beside one that is there', async () => {
+    deleteTranslationOnly({ en: false, de: true }, { en: true, de: true })
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    await openDelete(wrapper)
+
+    await vi.waitFor(() => expect(document.body.textContent).toContain(en['list.deleteTranslationOnly'].replace('{locale}', 'EN')))
+    wrapper.unmount()
+  })
+
+  it('offers no removal of a language nothing is stored in', async () => {
+    deleteTranslationOnly({ en: false, de: true }, { en: false, de: true })
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
+    await flushPromises()
+
+    expect(wrapper.findAll('button').some((b) => b.text() === en['common.delete'])).toBe(false)
     wrapper.unmount()
   })
 

@@ -102,7 +102,7 @@ const REASONS = {
     path: { cause: 'reason.content.path' },
     conflict: { cause: 'reason.content.conflict' },
     confirm: { cause: 'reason.content.confirm' },
-    lastTranslation: { cause: 'reason.content.lastTranslation' },
+    lastTranslation: { cause: 'reason.content.lastTranslation', fix: 'reason.content.lastTranslation.fix' },
     'language-removed': { cause: 'reason.content.language-removed', fix: 'reason.content.language-removed.fix', adminFix: 'reason.content.language-removed.adminFix' },
     'no-field': { cause: 'reason.content.no-field', fix: 'reason.content.no-field.fix' },
     'value-mismatch': { cause: 'reason.content.value-mismatch', fix: 'reason.content.value-mismatch.fix' },

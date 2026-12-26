@@ -2538,6 +2538,16 @@
 
 ### Changed
 
+- A language of an entry is there once it was saved, also with every text empty. The editor, the language bar and "delete
+  translation" read this from the translation state: a language with an emptied title is no longer offered to be added or
+  taken over, and one that was only begun, for example without its address, can be edited and deleted. Deleting the only
+  language that is there is offered as deleting the whole entry, and the dialog names the languages that are only begun,
+  which go with it. The texts that move an entry to the trash speak of all its languages. An override without the
+  translation state of a collection shows none of these marks, and a content module of your own whose translation state
+  answers no `stored` does not offer "delete translation". A component of your own that
+  renders `KestrelLocaleBar` passes `stored` where it passed `translations`. New admin strings:
+  `list.deleteOnlyPresentNote` and `reason.content.lastTranslation.fix`; check your texts for `reason.content.lastTranslation`,
+  `translationRefusal.lastTranslation` and its `.fix`. Upgrade rule: none.
 - Admin: the list of a collection without a text field heads its first column "Name" instead of "Title", also on a site without
   field grants. Where such a collection has a slug, that column shows it, and there is no second column with the slug.
 - A `schemas/<name>.body.json` needs no marks any more: the server adds to it, when it starts, what it protects in the blocks

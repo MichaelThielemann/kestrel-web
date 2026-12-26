@@ -43,6 +43,7 @@ const { schema } = vi.hoisted(() => {
     capabilities: {
       readAny: { method: 'GET', path: '/admin/hidePages/:id' },
       update: { method: 'PATCH', path: '/hidePages/:id' },
+      translationState: { method: 'GET', path: '/admin/state/hidePages/:id' },
     },
   }
   const schema: AdminSchema = {
@@ -230,6 +231,10 @@ describe('copying a language with hidden blocks', () => {
         handler: (event) => getQuery(event).locale === 'de'
           ? { id: 'p1', title: 'Start', body: source, createdAt: 0, updatedAt: 0, _translations: { de: true, en: false } }
           : { id: 'p1', createdAt: 0, updatedAt: 0, _translations: { de: true, en: false } },
+      }),
+      registerEndpoint('/api/admin/state/hidePages/p1', {
+        method: 'GET',
+        handler: () => ({ id: 'p1', source: 'de', sourceChangedAt: null, locales: { en: { translated: false, stored: false, changedAt: null, basedOn: null, stale: false } } }),
       }),
       registerEndpoint('/api/hidePages/p1', {
         method: 'PATCH',

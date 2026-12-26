@@ -693,7 +693,7 @@ describe('CollectionEditor with a stored address above its bound', () => {
     return posts
   }
 
-  it('refuses the address a new translation takes along, though only the title was changed', async () => {
+  it('sends only the changed title of a language that was begun, not its stored address', async () => {
     addressField()
     const bodies: unknown[] = []
     const stored = record({ slug: long, status: 'draft', _translations: { en: false } })
@@ -706,9 +706,7 @@ describe('CollectionEditor with a stored address above its bound', () => {
     await wrapper.get('input[type=text]').setValue('New title')
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(wrapper.find('.editor__error').exists()).toBe(true))
-    expect(wrapper.get('[data-field-key="slug"]').find('.ui-field__error').exists()).toBe(true)
-    expect(bodies).toEqual([])
+    await vi.waitFor(() => expect(bodies).toEqual([{ locale: 'en', title: 'New title' }]))
   })
 
   it('refuses the address a record deleted meanwhile is created again with', async () => {

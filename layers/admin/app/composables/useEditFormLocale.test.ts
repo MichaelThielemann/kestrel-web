@@ -28,23 +28,74 @@ function deps(overrides: Partial<ActionDeps> = {}): ActionDeps {
   }
 }
 
-describe('useEditFormLocale', () => {
-  it('reports the record as missing a translation once loaded translations say so', () => {
-    const locale = ref('fr')
-    const form = useEditFormLocale({
-      deps: deps(),
-      collection: 'articles',
-      id: 'p1',
-      mode: ref('multi'),
-      translatable: ref(true),
-      locale,
-      primaryLocale: ref('en'),
-      contentLocales: ref(['en', 'fr']),
-    })
+function stateWith(stored: Record<string, boolean>, translated: Record<string, boolean> = stored) {
+  const locales = Object.fromEntries(Object.entries(stored).map(([loc, there]) => [loc, { translated: translated[loc] === true, stored: there, changedAt: null, basedOn: null, stale: false }]))
+  return { id: 'p1', source: 'en', sourceChangedAt: null, locales }
+}
 
+function frenchForm(overrides: Partial<ActionDeps> = {}) {
+  return useEditFormLocale({
+    deps: deps(overrides),
+    collection: 'articles',
+    id: 'p1',
+    mode: ref('multi'),
+    translatable: ref(true),
+    locale: ref('fr'),
+    primaryLocale: ref('en'),
+    contentLocales: ref(['en', 'fr']),
+  })
+}
+
+describe('useEditFormLocale', () => {
+  it('reports a language as missing when the translation state says nothing is stored in it', async () => {
+    const form = frenchForm({ api: vi.fn().mockResolvedValue(stateWith({ en: true, fr: false })) })
     form.setTranslations(documentWith({ en: true, fr: false }))
+    await form.refreshState()
 
     expect(form.missingTranslation.value).toBe(true)
+    expect(form.showCopyTranslation.value).toBe(true)
+  })
+
+  it('counts a language that was stored as there, though it lacks what makes it translated', async () => {
+    const form = frenchForm({ api: vi.fn().mockResolvedValue(stateWith({ en: true, fr: true }, { en: true, fr: false })) })
+    form.setTranslations(documentWith({ en: true, fr: false }))
+    await form.refreshState()
+
+    expect(form.stored.value).toEqual({ en: true, fr: true })
+    expect(form.missingTranslation.value).toBe(false)
+    expect(form.showCopyTranslation.value).toBe(false)
+  })
+
+  it('claims nothing about a language before the translation state has answered, or when it cannot be read', async () => {
+    const api = vi.fn().mockRejectedValue(new Error('offline'))
+    const form = frenchForm({ api })
+    form.setTranslations(documentWith({ en: true, fr: false }))
+
+    expect(form.missingTranslation.value).toBe(false)
+    expect(form.showCopyTranslation.value).toBe(false)
+
+    await form.refreshState()
+
+    expect(form.stored.value).toEqual({})
+    expect(form.missingTranslation.value).toBe(false)
+    expect(form.showCopyTranslation.value).toBe(false)
+  })
+
+  it('forgets what was stored when a new row arrives, and takes no answer asked for before it', async () => {
+    let answer: (state: unknown) => void = () => {}
+    const api = vi.fn()
+      .mockResolvedValueOnce(stateWith({ en: true, fr: false }))
+      .mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    const form = frenchForm({ api })
+    await form.refreshState()
+    expect(form.missingTranslation.value).toBe(true)
+
+    const late = form.refreshState()
+    form.setTranslations(documentWith({ en: true, fr: true }))
+    answer(stateWith({ en: true, fr: false }))
+    await late
+
+    expect(form.missingTranslation.value).toBe(false)
   })
 
   it('offers the primary locale as the copy source when it already has content', () => {
@@ -66,19 +117,10 @@ describe('useEditFormLocale', () => {
     expect(form.copySourceDefault.value).toBe('en')
   })
 
-  it('hides the copy-translation prompt once a translation has been copied', () => {
-    const locale = ref('fr')
-    const form = useEditFormLocale({
-      deps: deps(),
-      collection: 'articles',
-      id: 'p1',
-      mode: ref('multi'),
-      translatable: ref(true),
-      locale,
-      primaryLocale: ref('en'),
-      contentLocales: ref(['en', 'fr']),
-    })
+  it('hides the copy-translation prompt once a translation has been copied', async () => {
+    const form = frenchForm({ api: vi.fn().mockResolvedValue(stateWith({ en: true, fr: false })) })
     form.setTranslations(documentWith({ en: true, fr: false }))
+    await form.refreshState()
     expect(form.showCopyTranslation.value).toBe(true)
 
     form.markCopied()
@@ -237,7 +279,7 @@ describe('useEditFormLocale', () => {
   })
 
   it('reports which locales are older than the primary language, and none when the state cannot be read', async () => {
-    const state = { id: 'p1', source: 'en', sourceChangedAt: 5, locales: { en: { translated: true, changedAt: 5, basedOn: null, stale: false }, fr: { translated: true, changedAt: 1, basedOn: 1, stale: true } } }
+    const state = { id: 'p1', source: 'en', sourceChangedAt: 5, locales: { en: { translated: true, stored: true, changedAt: 5, basedOn: null, stale: false }, fr: { translated: true, stored: true, changedAt: 1, basedOn: 1, stale: true } } }
     const api = vi.fn().mockResolvedValueOnce(state).mockRejectedValueOnce(new Error('offline'))
     const form = useEditFormLocale({
       deps: deps({ api }),
@@ -279,7 +321,7 @@ describe('useEditFormLocale', () => {
   })
 
   it('reads the source and the state of a single collection by its own routes', async () => {
-    const state = { id: 'site', source: 'en', sourceChangedAt: 5, locales: { en: { translated: true, changedAt: 5, basedOn: null, stale: false }, fr: { translated: true, changedAt: 1, basedOn: 1, stale: true } } }
+    const state = { id: 'site', source: 'en', sourceChangedAt: 5, locales: { en: { translated: true, changedAt: 5, basedOn: null, stale: false }, fr: { translated: true, stored: true, changedAt: 1, basedOn: 1, stale: true } } }
     const verbs: string[] = []
     const api = vi.fn().mockImplementation((route: { path: string }) => Promise.resolve(route.path.includes('translations') ? state : { title: 'Site', updatedAt: 1 }))
     const verbRoute = vi.fn((_collection: string, verb: string) => { verbs.push(verb); return { method: 'GET' as const, path: verb === 'translationState' ? '/admin/translations/of/site' : '/admin/site' } })

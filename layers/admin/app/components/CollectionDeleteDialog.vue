@@ -23,6 +23,8 @@ import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 export interface TranslationScope {
   locale: string
   others: string[]
+  /** The further languages that were only begun, which `others` leaves out. */
+  begun?: string[]
   defaultLocale: string
 }
 
@@ -114,13 +116,13 @@ const confirmLabel = computed(() => {
 })
 const summary = computed(() => {
   if (severalGo.value) return t(trash.value ? 'list.trashSummaryPlural' : 'list.deleteSummaryIrreversible')
-  if (trash.value) return t(props.translation?.others.length === 0 || siteLocales.value.length === 1 ? 'list.trashSummaryOnly' : 'list.trashSummary')
+  if (trash.value) return t((props.translation?.others.length === 0 && !props.translation.begun?.length) || siteLocales.value.length === 1 ? 'list.trashSummaryOnly' : 'list.trashSummary')
   return t(props.name || several.value ? 'list.deleteSummaryIrreversible' : 'list.deleteSummary')
 })
 
 const canDeleteTranslationOnly = computed(() => (props.translation?.others.length ?? 0) > 0)
 const localeLabel = computed(() => props.translation?.locale.toUpperCase() ?? '')
-const allLocales = computed(() => (props.translation ? [props.translation.locale, ...props.translation.others] : []))
+const allLocales = computed(() => (props.translation ? [props.translation.locale, ...props.translation.others, ...(props.translation.begun ?? [])] : []))
 const allLocalesLabel = computed(() => allLocales.value.map((locale) => locale.toUpperCase()).join(', '))
 
 const allBlocked = computed(() => blockedCount.value > 0)
@@ -186,6 +188,7 @@ onUnmounted(() => {
       <template v-if="translation">
         <p v-if="translationRefused && !onlyTranslation && !reasonUnnamed">{{ t('list.translationRefusedIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
         <p v-else-if="canDeleteTranslationOnly && !translationRefused">{{ t(trash ? 'list.trashTranslationIntro' : 'list.deleteTranslationIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
+        <p v-else-if="!canDeleteTranslationOnly && !blocked && translation.begun?.length">{{ t('list.deleteOnlyPresentNote', { locale: localeLabel, locales: translation.begun.join(', ').toUpperCase() }) }}</p>
         <p v-else-if="!canDeleteTranslationOnly && !blocked">{{ t('list.deleteLastTranslationNote') }}</p>
         <KestrelCollectionDeleteTranslationReasons v-if="translationRefused && report?.translation" :refusals="report.translation" :locale="translation.locale" />
         <KestrelUiAlert v-else-if="translationBlocked && canDeleteTranslationOnly" variant="warning"><KestrelUiMessageLines :text="{ message: t('list.deleteTranslationLive'), fix: t('list.deleteTranslationLive.fix') }" /></KestrelUiAlert>

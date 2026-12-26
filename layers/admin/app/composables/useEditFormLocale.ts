@@ -6,6 +6,7 @@ import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { apiErrorDisplay, isAnsweredRefusal } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import { recordTitle } from '../utils/record-title'
+import { storedInLocale } from '../utils/stored-values'
 
 export interface UseEditFormLocaleOptions {
   deps: ActionDeps
@@ -17,7 +18,9 @@ export interface UseEditFormLocaleOptions {
   primaryLocale: Ref<string>
   contentLocales: Ref<string[]>
   /** The collection's fields, which tell how a record is named; without them the name is the `title`. */
-  fields?: Ref<Record<string, { type: string }>>
+  fields?: Ref<Record<string, { type: string; localized?: boolean }>>
+  /** The field of the workflow. */
+  statusField?: Ref<string | undefined>
 }
 
 export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
@@ -25,6 +28,9 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
   const { api, capabilities } = deps
 
   const translations = ref<Record<string, boolean>>({})
+  const stored = ref<Record<string, boolean>>({})
+  let asked = 0
+  const row = shallowRef<Document | null>(null)
   const copied = ref(false)
   const source = shallowRef<Document | null>(null)
   const sourceFailure = ref<DisplayText>('')
@@ -32,7 +38,12 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
   const primaryTitle = computed(() => recordTitle(opts.fields?.value ?? { title: { type: 'text' } }, source.value ?? {}))
 
   const missingTranslation = computed(
-    () => mode.value === 'multi' && id !== 'new' && translatable.value && translations.value[locale.value] === false,
+    () => mode.value === 'multi' && id !== 'new' && translatable.value && stored.value[locale.value] === false,
+  )
+
+  const newInRow = computed(
+    () => mode.value === 'multi' && id !== 'new' && translatable.value && row.value !== null
+      && !storedInLocale(row.value, { fields: opts.fields?.value ?? {}, locale: locale.value, primaryLocale: primaryLocale.value, statusField: opts.statusField?.value }),
   )
 
   const copySourceLocales = computed(() =>
@@ -48,8 +59,10 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
     return row._translations ? { ...row._translations } : { [locale.value]: row.title != null }
   }
 
-  function setTranslations(row: Document | null) {
-    translations.value = readTranslations(row)
+  function setTranslations(next: Document | null) {
+    row.value = next
+    translations.value = readTranslations(next)
+    forgetState()
   }
 
   async function readSource() {
@@ -68,19 +81,31 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
     }
   }
 
+  function forgetState() {
+    asked += 1
+    stored.value = {}
+  }
+
   function applyState(state: TranslationState) {
+    asked += 1
     staleByLocale.value = Object.fromEntries(Object.entries(state.locales).map(([loc, entry]) => [loc, entry.stale]))
+    stored.value = Object.fromEntries(Object.entries(state.locales).map(([loc, entry]) => [loc, entry.stored]))
   }
 
   async function refreshState() {
     if ((mode.value === 'multi' && id === 'new') || !translatable.value || !capabilities.hasVerb(collection, 'translationState')) {
       staleByLocale.value = {}
+      forgetState()
       return
     }
+    const mine = ++asked
     try {
-      applyState(await api<TranslationState>(capabilities.verbRoute(collection, 'translationState', { id })))
+      const state = await api<TranslationState>(capabilities.verbRoute(collection, 'translationState', { id }))
+      if (mine === asked) applyState(state)
     } catch {
+      if (mine !== asked) return
       staleByLocale.value = {}
+      stored.value = {}
     }
   }
 
@@ -96,6 +121,7 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
 
   return {
     translations,
+    stored,
     copied,
     source,
     sourceFailure,
@@ -106,6 +132,7 @@ export function useEditFormLocale(opts: UseEditFormLocaleOptions) {
     refreshState,
     primaryTitle,
     missingTranslation,
+    newInRow,
     copySourceLocales,
     copySourceDefault,
     showCopyTranslation,

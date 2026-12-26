@@ -49,6 +49,7 @@ function loader(verbs: CollectionVerb[], row: Record<string, unknown> = { update
     rowErrors: reactive({}),
     resetHistory: () => {},
     setTranslations: () => {},
+    refreshState: () => Promise.resolve(),
     loadTranslationContext: () => Promise.resolve(),
     loadDelivery: () => Promise.resolve(),
   })

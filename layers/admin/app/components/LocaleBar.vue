@@ -11,7 +11,7 @@ const props = defineProps<{
   mode: 'single' | 'multi'
   current: string
 
-  translations?: Record<string, boolean>
+  stored?: Record<string, boolean>
   stale?: Record<string, boolean>
   disabled?: boolean
 }>()
@@ -24,7 +24,7 @@ const locked = computed(() => props.disabled === true && !viewOnly.value)
 const linkTo = (loc: string): string => recordAddress(props.collection, props.id, props.mode, loc)
 const translated = (loc: string): boolean => {
   if (props.mode === 'single') return true
-  return props.id === 'new' ? loc === props.current : props.translations?.[loc] !== false
+  return props.id === 'new' ? loc === props.current : props.stored?.[loc] !== false
 }
 const stale = (loc: string): boolean => props.mode === 'multi' && props.stale?.[loc] === true
 const up = (s: string) => s.toUpperCase()

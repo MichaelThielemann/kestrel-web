@@ -20,7 +20,7 @@ mockNuxtImport('useSchema', () => () => ({
   clear: () => {},
 }))
 
-const props = { collection: 'pages', id: 'p1', mode: 'multi' as const, current: 'de', translations: { de: true, en: false, fr: true } }
+const props = { collection: 'pages', id: 'p1', mode: 'multi' as const, current: 'de', stored: { de: true, en: false, fr: true } }
 
 async function mountBar(viewOnly: boolean) {
   const Host = {
@@ -59,6 +59,12 @@ describe('LocaleBar', () => {
     expect(writer.get('a.locale-bar__btn:not(.locale-bar__btn--add)').find('svg').exists()).toBe(true)
   })
 
+  it('offers no language as new while nothing is known about what is stored', async () => {
+    const wrapper = await mountSuspended(LocaleBar, { props: { ...props, stored: {} } })
+    expect(wrapper.find('a.locale-bar__btn--add').exists()).toBe(false)
+    expect(wrapper.findAll('a.locale-bar__btn')).toHaveLength(2)
+  })
+
   it('marks the current language with a check besides its colour, and as current for assistive technology', async () => {
     const wrapper = await mountBar(false)
     const current = wrapper.get('[aria-current="true"]')
@@ -86,7 +92,7 @@ describe('LocaleBar', () => {
   })
 
   it('offers to create the other languages of an entry that has never been saved', async () => {
-    const wrapper = await mountSuspended(LocaleBar, { props: { collection: 'pages', id: 'new', mode: 'multi' as const, current: 'de', translations: {} } })
+    const wrapper = await mountSuspended(LocaleBar, { props: { collection: 'pages', id: 'new', mode: 'multi' as const, current: 'de', stored: {} } })
     expect(wrapper.findAll('a.locale-bar__btn--add').map((link) => link.text())).toEqual(['EN', 'FR'])
     expect(wrapper.get('[aria-current="true"]').classes()).not.toContain('locale-bar__item--missing')
   })

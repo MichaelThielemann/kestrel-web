@@ -44,6 +44,7 @@ export interface UseEditFormLoadOptions {
   rowErrors: RowErrors
   resetHistory: () => void
   setTranslations: (row: Document | null) => void
+  refreshState: () => Promise<void>
   loadTranslationContext: () => Promise<void>
   loadDelivery: () => Promise<void>
   /** Puts what the editor shows over a multi entry as read, such as its working copy. */
@@ -59,7 +60,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, storedNulls, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery, overlay, taken, replaced, prepare,
+    setTranslations, refreshState, loadTranslationContext, loadDelivery, overlay, taken, replaced, prepare,
   } = opts
   const { api, capabilities } = deps
 
@@ -165,6 +166,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   function rebaseOnto(record: StoredRecord, keep: Record<string, unknown>) {
     setTranslations(record.row)
     takeRow(record.row, keep)
+    void refreshState()
   }
 
   async function reload(apply: (row: Document | null) => void) {

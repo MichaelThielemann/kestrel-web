@@ -26,11 +26,13 @@ export interface StoredValuesOptions {
   statusField?: string
 }
 
-function storedInLocale(source: Record<string, unknown>, { fields, locale, primaryLocale }: StoredValuesOptions): boolean {
-  if (Object.entries(fields).some(([name, field]) => field.localized && source[name] != null)) return true
+/** Whether the row `source`, read in `locale`, holds that language: a value in a localized field other than `statusField`, which a status change alone writes, or `_translations` naming it. */
+export function storedInLocale(source: Record<string, unknown>, { fields, locale, primaryLocale, statusField }: { fields: Record<string, { localized?: boolean }>, locale: string, primaryLocale: string, statusField?: string }): boolean {
+  if (Object.entries(fields).some(([name, field]) => field.localized && name !== statusField && source[name] != null)) return true
   const translations = source._translations
   if (typeof translations !== 'object' || translations === null) return true
-  return locale === primaryLocale && !Object.values(translations).includes(true)
+  const there = Object.entries(translations).filter(([, translated]) => translated === true).map(([name]) => name)
+  return there.includes(locale) || (locale === primaryLocale && there.length === 0)
 }
 
 /**

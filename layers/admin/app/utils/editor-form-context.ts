@@ -40,7 +40,7 @@ export interface PageFieldsBindings {
   rowGaps?: Record<string, RowErrorMap>
   disabled?: boolean
 
-  translations?: Record<string, boolean>
+  stored?: Record<string, boolean>
   /** The locales whose translation is older than the primary language. */
   stale?: Record<string, boolean>
 }

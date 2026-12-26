@@ -120,7 +120,7 @@ const { schema, hero, uploads } = vi.hoisted(() => {
     status: false,
     workflow: undefined,
     fields: { title: { ...text('Title'), localized: true }, cover: { ...media('Cover'), localized: true } },
-    capabilities: { readAny: { method: 'GET', path: '/admin/upLang/:id' }, update: { method: 'PATCH', path: '/upLang/:id' } },
+    capabilities: { readAny: { method: 'GET', path: '/admin/upLang/:id' }, update: { method: 'PATCH', path: '/upLang/:id' }, translationState: { method: 'GET', path: '/admin/state/upLang/:id' } },
   }
   const schema: AdminSchema = {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
@@ -1099,6 +1099,7 @@ async function copyALanguage(): Promise<Flow> {
   const row = { id: 'p1', title: '', cover: null, createdAt: 0, updatedAt: 1, _translations: { de: true, en: false } }
   const held = gate()
   let hold = false
+  unregister.push(registerEndpoint('/api/admin/state/upLang/p1', { method: 'GET', handler: () => ({ id: 'p1', source: 'de', sourceChangedAt: null, locales: { en: { translated: false, stored: false, changedAt: null, basedOn: null, stale: false } } }) }))
   unregister.push(registerEndpoint('/api/admin/upLang/p1', { method: 'GET', handler: async (event) => {
     if (!event.path.includes('locale=de')) return row
     if (hold && await held.wait()) {

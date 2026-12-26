@@ -234,7 +234,7 @@ export interface TranslationState {
   source: string
   /** When the localized content of the primary language last changed; `null` if never recorded. */
   sourceChangedAt: number | null
-  locales: Record<string, { translated: boolean; changedAt: number | null; basedOn: number | null; stale: boolean }>
+  locales: Record<string, { translated: boolean; stored: boolean; changedAt: number | null; basedOn: number | null; stale: boolean }>
 }
 
 export type PageStatus = 'draft' | 'finished' | 'published'

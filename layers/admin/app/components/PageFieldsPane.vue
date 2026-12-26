@@ -24,7 +24,7 @@ const shownFields = computed(() => {
 <template>
   <div class="page-fields-pane u-stack" data-history-panel="">
     <KestrelUiFieldset v-if="translatable" :label="t('localeBar.fieldLabel')">
-      <KestrelLocaleBar :id="id" :collection="collection" :mode="mode" :current="locale" :translations="translations" :stale="stale" :disabled="disabled" />
+      <KestrelLocaleBar :id="id" :collection="collection" :mode="mode" :current="locale" :stored="stored" :stale="stale" :disabled="disabled" />
     </KestrelUiFieldset>
     <KestrelPageFields
       :fields="shownFields"

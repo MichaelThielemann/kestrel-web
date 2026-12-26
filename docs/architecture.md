@@ -1115,9 +1115,17 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
   every submit path read: a stored, unchanged record cannot be saved (the button is `disabled`, carries
   `title`/`aria-describedby` "No changes to save", and `CollectionEditor.onSave` returns early, so a form
   submit from anywhere is a no-op). A record that does not exist yet (`new`, or a singleton the backend
-  answers `NOT_FOUND` for) and a locale whose translation is still missing stay saveable, because saving
+  answers `NOT_FOUND` for) and a language nothing is stored in stay saveable, because saving
   is what creates them. Publish/unpublish go through `setStatus` and are unaffected, and a restore or a
-  locale switch re-baselines, so neither leaves the form falsely dirty. `missingTranslation` drives
+  locale switch re-baselines, so neither leaves the form falsely dirty. Whether something is stored in a
+  language is the `stored` of the translation state (`content.translationState`), never `_translations`: a language was
+  stored once it was saved, also with every text empty, and one begun without its address has `stored` and no
+  translation. While the state loads, or when it cannot be read, the editor claims nothing: no "not translated yet",
+  no "not saved yet", no blocked publishing, no take over, no "add" in the language bar (`LocaleBar.vue`, which reads
+  the same map) and no removal of the translation alone. The state is asked again whenever the stored record replaces
+  the form. What a save sends never depends on it: the row itself says whether it holds the language
+  (`storedInLocale`, `utils/stored-values.ts`), and a language it does not hold is sent with every localized field.
+  `missingTranslation` drives
   `CollectionEditor.vue`'s translation-copy banner (`TranslationCopyBanner.vue`, placed above the
   field/blocks body so it renders for either editor kind), whose source picker defaults to the primary
   locale when translated, else the first translated locale from `_translations`. The copy itself runs
@@ -1126,8 +1134,9 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
 - On a translatable `multi` collection with more than one remaining translation, the delete dialog
   (`CollectionDeleteDialog.vue`'s `translation` prop) offers deleting only the current locale
   (`deleteTranslation`, **UI actions**) next to deleting the whole document, and lands the editor on the
-  default locale afterwards if that one survives, else the first remaining one. On the last translation it
-  offers only the whole-document delete, with a note explaining why.
+  default locale afterwards if that one survives, else the first remaining one. Deleting the current locale alone is offered
+  when something is stored in it. On the last language that is there it
+  offers only the whole-document delete, with a note explaining why, which names the languages that are only begun.
   The referrers answer of that one entry, asked with `?locale=`, carries `translation.refusals` for this delete
   (`translationRefusalSteps` in `features/references.ts`); the dialog words one sentence per reason
   (`utils/translation-refusals.ts`) and names pages the reader may read by title, counting the others. A missing

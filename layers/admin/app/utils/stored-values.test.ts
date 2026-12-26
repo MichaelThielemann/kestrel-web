@@ -50,6 +50,16 @@ describe('storedValues', () => {
     expect(read({ ...nothing, teaser: 'Hello', _translations: { de: true, en: false } }, 'en')).toEqual({ name: 'Ada', since: null, tone: null, teaser: 'Hello' })
   })
 
+  it('reads a language the server counts as translated as stored, though every localized field is empty', () => {
+    expect(read({ ...nothing, _translations: { de: true, en: true } }, 'en')).toEqual({ name: 'Ada', since: null, tone: null, teaser: '' })
+  })
+
+  it('reads a language that holds a status alone as never stored, and keeps that status', () => {
+    const withStatus = { ...fields, status: field('choice', { localized: true, options: choices('draft', 'ready') }) }
+    const source = { ...nothing, status: 'ready', _translations: { de: true, en: false } }
+    expect(storedValues(source, { fields: withStatus, locale: 'en', primaryLocale: 'de', statusField: 'status' })).toEqual({ name: 'Ada', since: null, tone: 'calm', teaser: 'News', status: 'ready' })
+  })
+
   it('reads an entry without any localized value as stored in the primary language', () => {
     const untranslated = { ...nothing, _translations: { de: false, en: false } }
     expect(read(untranslated)).toEqual({ name: 'Ada', since: null, tone: null, teaser: '' })

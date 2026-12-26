@@ -51,6 +51,7 @@ const { schema } = vi.hoisted(() => {
       readAny: { method: 'GET', path: `/admin/${name}/:id` },
       create: { method: 'POST', path: `/${name}` },
       update: { method: 'PATCH', path: `/${name}/:id` },
+      translationState: { method: 'GET', path: `/admin/state/${name}/:id` },
     },
     ...over,
   })
@@ -147,10 +148,16 @@ async function open(collection: string, id = 'e1', locale?: string): Promise<Ret
   return form
 }
 
+function stateOf(row: Document) {
+  const locales = Object.fromEntries(Object.entries(row._translations ?? {}).map(([locale, there]) => [locale, { translated: there, stored: there, changedAt: null, basedOn: null, stale: false }]))
+  return { id: row.id, source: 'de', sourceChangedAt: null, locales }
+}
+
 function backend(path: string, write: { path: string, method: 'PATCH' | 'PUT' }, initial: Document) {
   let current = initial
   const bodies: Fields[] = []
   serve(path, { method: 'GET', handler: () => current })
+  if (path.startsWith('/api/admin/')) serve(path.replace('/api/admin/', '/api/admin/state/'), { method: 'GET', handler: () => stateOf(current) })
   serve(write.path, {
     method: write.method,
     handler: async (event) => {
@@ -519,6 +526,44 @@ describe('the defaults of a new entry and a new translation', () => {
   it('send every localized text of the new translation of an entry, an empty one as empty', async () => {
     const server = backend('/api/admin/halls/h1', { path: '/api/halls/h1', method: 'PATCH' }, hall({}))
     const form = await open('halls', 'h1', 'en')
+    form.setField('title', 'Hall')
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([{ locale: 'en', title: 'Hall', hint: '', intro: '' }])
+  })
+
+  it('send every localized text of a new translation again after the entry was saved elsewhere meanwhile', async () => {
+    const server = backend('/api/admin/halls/h1', { path: '/api/halls/h1', method: 'PATCH' }, hall({}))
+    const form = await open('halls', 'h1', 'en')
+    form.setField('title', 'Hall')
+    server.store({ remark: 'elsewhere' })
+    if (!(await form.submit()).ok) expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies.length).toBeGreaterThan(1)
+    expect(server.bodies.at(-1)).toEqual({ locale: 'en', title: 'Hall', hint: '', intro: '' })
+  })
+
+  it('know what is stored again after the stored version replaces the form', async () => {
+    const server = backend('/api/admin/halls/h1', { path: '/api/halls/h1', method: 'PATCH' }, hall({ title: 'Old hall' }))
+    const form = await open('halls', 'h1', 'en')
+    form.setField('title', 'Mine')
+    server.store({ title: 'Theirs' })
+    expect((await form.submit()).ok).toBe(false)
+    form.takeStored()
+    await vi.waitFor(() => expect(form.stored.value).toEqual({ de: true, en: true }))
+  })
+
+  it('send every localized text of a translation that holds a status alone', async () => {
+    const server = backend('/api/admin/stages/e1', { path: '/api/stages/e1', method: 'PATCH' }, entry({ title: null, level: 'high', status: 'draft' }))
+    const form = await open('stages', 'e1', 'en')
+    form.setField('title', 'Fair')
+    expect((await form.submit()).ok).toBe(true)
+    expect(server.bodies).toEqual([expect.objectContaining({ locale: 'en', title: 'Fair', tone: 'calm' })])
+  })
+
+  it('send every localized text of a new translation while the translation state cannot be read', async () => {
+    const server = backend('/api/admin/halls/h1', { path: '/api/halls/h1', method: 'PATCH' }, hall({}))
+    serve('/api/admin/state/halls/h1', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom', code: 'INTERNAL', retryable: false } } })
+    const form = await open('halls', 'h1', 'en')
+    expect(form.missingTranslation.value).toBe(false)
     form.setField('title', 'Hall')
     expect((await form.submit()).ok).toBe(true)
     expect(server.bodies).toEqual([{ locale: 'en', title: 'Hall', hint: '', intro: '' }])

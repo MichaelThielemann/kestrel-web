@@ -59,6 +59,9 @@ export interface EditorExpose {
 
   translations: Record<string, boolean>
 
+  /** Per language whether something is stored in it; empty while the translation state is not known. */
+  stored: Record<string, boolean>
+
   deliveryEnabled: boolean
 
   hasDelivery: boolean

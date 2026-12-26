@@ -61,7 +61,7 @@ test("a bulk action on selected pages withdraws, publishes and deletes exactly t
     await select(page, ["Sammel Alpha", "Sammel Beta"]);
     await page.getByRole("button", { name: "Löschen", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "2 Einträge löschen?" });
-    await expect(dialog.getByText(/^Die Einträge kommen in allen vorhandenen Sprachen und mit ihren Versionen in den Papierkorb/)).toBeVisible();
+    await expect(dialog.getByText(/^Die Einträge kommen mit allen Sprachen und Versionen in den Papierkorb/)).toBeVisible();
     await dialog.getByRole("button", { name: "2 Einträge löschen" }).click();
     await expect(page.getByRole("row", { name: /Sammel Alpha/ })).toHaveCount(0);
     await expect(page.getByRole("row", { name: /Sammel Beta/ })).toHaveCount(0);

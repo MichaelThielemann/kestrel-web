@@ -112,7 +112,7 @@ const pageFieldsBindings = computed(() => ({
   translatable: f.translatable.value, collection: props.collection, id: props.id, mode: f.mode.value,
   locale: f.locale.value, fields: renderable.value, fieldLayout: f.fieldLayout.value,
   seoLocalized: f.fields.value.seo?.localized === true,
-  values: fieldValues, errors: f.errors, gaps: f.gaps.value, rowErrors: f.rowErrors, rowGaps: f.quiet.value.rows, disabled: f.locked.value || !canWrite.value, translations: f.translations.value, stale: f.staleByLocale.value,
+  values: fieldValues, errors: f.errors, gaps: f.gaps.value, rowErrors: f.rowErrors, rowGaps: f.quiet.value.rows, disabled: f.locked.value || !canWrite.value, stored: f.stored.value, stale: f.staleByLocale.value,
 }))
 
 const pageFieldsHandlers = { update: f.setField }
@@ -181,7 +181,7 @@ defineExpose({
   dirty, hasUnsavedInput: f.hasUnsavedInput, leaveText: f.leaveText, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, corrected: f.corrected, setStatus, save: onSave, saveBeforeStep,
   recordTitle: heading,
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
-  locale: f.locale, translations: f.translations,
+  locale: f.locale, translations: f.translations, stored: f.stored,
   deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait, slug,
   redirected: useDeliveredRedirect(useActionDeps(), () => deliveryEntry.value, () => savedAddress(props.collection, props.id, f.locale.value, savedValues.value, fieldKeys.value)),
   values: fieldValues,
