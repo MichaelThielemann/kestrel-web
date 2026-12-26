@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick } from 'vue'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import MediaViewer from './MediaViewer.vue'
 import { currentQuestion } from '../composables/useConfirmQuestion'
 
@@ -81,6 +82,35 @@ describe('MediaViewer footer', () => {
 
       expect(status()?.textContent).toContain(en['editorStatus.detail.unsaved'])
       expect(saveButton()?.getAttribute('data-state')).toBe('save')
+      wrapper.unmount()
+    })
+
+    it('takes no stored text above the longest length for one that is sent', async () => {
+      const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1', { alt: 'x'.repeat(2001) })), attachTo: document.body })
+      await type(titleInput(), 'Harbour')
+      expect(q('#media-viewer-alt-warning')).not.toBeNull()
+      expect(q('.ui-dialog__footer')?.textContent).not.toContain(en['input.textTooLong'])
+      saveButton()?.click()
+      expect(wrapper.emitted('save')?.[0]?.[0]).toMatchObject({ meta: { fields: { title: 'Harbour' } } })
+      wrapper.unmount()
+    })
+
+    it.each(['title', 'description'])('refuses to save a %s above the longest length and says why at the field and the button', async (field) => {
+      const wrapper = await mountSuspended(MediaViewer, { props: props(file('f1')), attachTo: document.body })
+      const input = q<HTMLInputElement>(`#media-viewer-${field}`) ?? undefined
+
+      await type(input, 'x'.repeat(2001))
+
+      expect(input?.value).toHaveLength(2001)
+      expect(q(`#media-viewer-${field}-warning .ui-message-lines__message`)?.textContent?.trim()).toBe(interpolate(en['validation.overLength'], { n: '2,001', max: '2,000' }))
+      expect(saveButton()?.getAttribute('aria-disabled')).toBe('true')
+      expect(q('.ui-dialog__footer')?.textContent).toContain(en['input.textTooLong'])
+      saveButton()?.click()
+      expect(wrapper.emitted('save')).toBeUndefined()
+
+      await type(input, 'x'.repeat(2000))
+      saveButton()?.click()
+      expect(wrapper.emitted('save')).toHaveLength(1)
       wrapper.unmount()
     })
 

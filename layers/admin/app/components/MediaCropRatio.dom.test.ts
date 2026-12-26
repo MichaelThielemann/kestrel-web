@@ -58,8 +58,8 @@ describe('MediaCropRatio', () => {
     expect(toggle.attributes('role')).toBe('switch')
     expect(toggle.attributes('aria-checked')).toBe('true')
     expect(toggle.text()).toBe(en['mediaCrop.snap'])
-    const order = Array.from(aside(wrapper).element.querySelectorAll('fieldset, [data-test="crop-snap"], [data-test="crop-status"]')).map((node) => node.getAttribute('data-test') ?? node.tagName.toLowerCase())
-    expect(order).toEqual(['fieldset', 'crop-snap', 'crop-status'])
+    const order = Array.from(aside(wrapper).element.querySelectorAll('.ui-fieldset, [data-test="crop-snap"], [data-test="crop-status"]')).map((node) => node.getAttribute('data-test') ?? node.classList[0])
+    expect(order).toEqual(['ui-fieldset', 'crop-snap', 'crop-status'])
     wrapper.unmount()
   })
 

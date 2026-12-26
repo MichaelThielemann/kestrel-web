@@ -129,7 +129,8 @@ podman and network access for the first image build; Playwright's flags pass thr
   stored sessions) and `visitor` (a request context without any session, for what the public sees).
 - `e2e/fixtures/layer/` — a Nuxt layer with blocks only specs need (`Lists.vue`, two repeaters in one
   panel; `Fields.vue`, one field of every type; `Inputs.vue`, one field of every kind the admin edits, in the block and
-  in the rows of its list; `Trimmed.vue`, a field that drops spaces without a word, which the input specs must find).
+  in the rows of its list; `Bounds.vue`, fields with a lower and an upper bound; `Trimmed.vue`, a field that drops
+  spaces without a word, which the input specs must find).
   `e2e/serve.ts` builds the playground with it, except for the screenshot run.
 - `e2e/support/editor.ts` — `save(page)` clicks Save, waits for the answer to the write request it
   started, requires a 2xx and waits until the Save button is disabled again. `submitSave(page)` returns

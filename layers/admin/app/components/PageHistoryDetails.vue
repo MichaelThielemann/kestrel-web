@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { LENGTH_LIMITS } from '@michaelthielemann/kestrel-contracts/helpers/length-limits'
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import type { DisplayText } from '../utils/display-text'
@@ -8,6 +9,7 @@ import { statusLabel, type StatusChoice } from '../utils/workflow-status'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { typedText } from '../utils/typed-names'
 import { useCorrectedInput } from '#kestrel-admin/composables/useCorrectedInput'
+import { useTextLimit } from '#kestrel-admin/composables/useTextLimit'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 
@@ -50,7 +52,14 @@ const labelDraft = ref('')
 const { note: labelNote, leave: leaveLabel, settle: settleLabel, clear: clearLabelNote } = useCorrectedInput(labelDraft, typedText)
 watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?? ''; clearLabelNote() }, { immediate: true })
 
+const { counter: labelCounter, warning: labelWarning, over: labelTooLong, spoken: labelSpoken } = useTextLimit(() => labelDraft.value, () => LENGTH_LIMITS.versionName, () => t('revisions.labelField'))
+
 const labelDirty = computed(() => labelDraft.value !== (props.summary?.label ?? ''))
+const labelLocked = computed(() => {
+  if (props.busy) return undefined
+  if (!labelDirty.value) return t('editor.noChangesToSave')
+  return labelTooLong.value ? t('input.textTooLong') : undefined
+})
 
 const { diff, changedFields, absentFields, equalButAbsent, blockEntries, aliasEntries } = useRevisionComparison({
   snapshot: () => props.detail?.snapshot ?? null,
@@ -158,12 +167,15 @@ defineExpose({ focusTitle: () => title.value?.focus() })
       </section>
 
       <section v-if="canLabel" class="history-details__section">
-        <KestrelUiField class="history-details__label" :label="t('revisions.labelField')" :hint="t('revisions.labelHint')" :note="labelNote">
+        <KestrelUiField class="history-details__label" :label="t('revisions.labelField')" :hint="t('revisions.labelHint')" :note="labelNote" :counter="labelCounter" :warning="labelWarning" :counter-warning="labelTooLong">
           <template #default="f">
-            <KestrelUiTextInput v-model="labelDraft" :disabled="busy" maxlength="200" v-bind="f" @change="leaveLabel" />
+            <KestrelUiTextInput v-model="labelDraft" :disabled="busy" v-bind="f" @change="leaveLabel" />
+            <KestrelUiLiveStatus :message="labelSpoken" />
           </template>
         </KestrelUiField>
-        <KestrelUiButton variant="secondary" size="sm" icon="save" :disabled="busy || !labelDirty" :aria-label="t('revisions.labelSaveLabel')" @click="onLabel">{{ t('revisions.labelSave') }}</KestrelUiButton>
+        <KestrelUiDisabledHint :reason="labelLocked">
+          <KestrelUiButton variant="secondary" size="sm" icon="save" :disabled="busy || !labelDirty || labelTooLong" :aria-label="t('revisions.labelSaveLabel')" @click="onLabel">{{ t('revisions.labelSave') }}</KestrelUiButton>
+        </KestrelUiDisabledHint>
       </section>
 
       <section v-if="canRestore" class="history-details__section history-details__actions">

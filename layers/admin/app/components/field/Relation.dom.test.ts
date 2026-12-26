@@ -1,11 +1,12 @@
 import { computed, reactive } from 'vue'
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { createError } from 'h3'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, PageTreeNode } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { useSchema } from '../../composables/useSchema'
+import type { FieldOption } from '../../utils/field-component'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import type { EditorFormContext } from '../../utils/editor-form-context'
 import { en } from '#kestrel-admin/i18n/en'
@@ -182,5 +183,45 @@ describe('field/Relation that points at an entry that does not exist', () => {
     await vi.waitFor(() => expect(read.get('input').element.value).toBe(en['combobox.not_found']))
     expect(read.find('.ui-field__warning').exists()).toBe(false)
     read.unmount()
+  })
+})
+
+describe('field/Relation that takes several entries up to a maximum', () => {
+  const branches = [{ value: 'a', label: 'Berlin' }, { value: 'b', label: 'Bonn' }, { value: 'c', label: 'Bremen' }]
+
+  async function mounted(modelValue: string[], max: number, gap?: string) {
+    const unregister = registerEndpoint('/api/admin/branches', { method: 'GET', handler: () => ({ items: branches.map(({ value, label }) => ({ id: value, title: label, createdAt: 0, updatedAt: 0 })), total: branches.length }) })
+    onTestFinished(unregister)
+    unregisterSchema.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, collections: [{ ...schema.collections[0]!, name: 'branches', capabilities: { listAll: { method: 'GET', path: '/admin/branches' } } }] }) }))
+    await useSchema().load()
+    const field = boundaryCast<FieldDef>({ type: 'relation', label: 'Offices', relation: { collection: 'branches', many: true }, options: { max } }, 'json')
+    const wrapper = await mountSuspended(FieldRelation, { props: { field, name: 'Offices', locale: 'de', modelValue, gap } })
+    onTestFinished(() => { wrapper.unmount(); useSchema().clear() })
+    return wrapper
+  }
+  const unregisterSchema: (() => void)[] = []
+  afterEach(() => { unregisterSchema.splice(0).forEach((unregister) => unregister()) })
+
+  it('offers only the chosen entries once it is full, and says why in the list, not at the field, which is in order', async () => {
+    const wrapper = await mounted(['a', 'b'], 2)
+    const box = wrapper.getComponent(UiCombobox)
+    const options = () => boundaryCast<FieldOption[]>(box.props('options'), 'host')
+    await vi.waitFor(() => expect(options()).toHaveLength(3))
+    expect(options().map((option) => [option.value, option.disabled])).toEqual([['a', false], ['b', false], ['c', true]])
+    const said = interpolate(en['field.relation.limit_reached_other'], { count: 2 })
+    expect(box.props('limit')).toBe(said)
+    expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
+    expect(box.props('warning')).toBe(false)
+    expect(wrapper.get('.ui-field__counter').classes()).not.toContain('ui-field__counter--warning')
+    await wrapper.setProps({ modelValue: ['a'] })
+    expect(options().some((option) => option.disabled)).toBe(false)
+    expect(box.props('limit')).toBeUndefined()
+  })
+
+  it('says what the form says about too many entries, with the frame and the counter of a warning', async () => {
+    const wrapper = await mounted(['a', 'b', 'c'], 1, 'Three are too many.')
+    expect(wrapper.get('.ui-field__warning').text()).toBe('Three are too many.')
+    expect(wrapper.getComponent(UiCombobox).props('warning')).toBe(true)
+    expect(wrapper.get('.ui-field__counter').classes()).toContain('ui-field__counter--warning')
   })
 })

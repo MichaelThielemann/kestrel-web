@@ -379,14 +379,11 @@ export function unwordedAnswer(t: Translate, message: string, lead: string): Fai
   return unworded(t, lead, serverDetail(message))
 }
 
-const TEXT_LIMIT = /\b(alt|title|description) must be plain text \(max (\d+) chars\)/
-
 const TEXT_LABELS: Readonly<Record<string, CatalogKey>> = { alt: 'mediaViewer.alt', title: 'mediaViewer.titleLabel', description: 'mediaViewer.descriptionLabel' }
 
-function refusedText(t: Translate, lead: string, message: string): FailureParts | null {
-  const [, field = '', max] = TEXT_LIMIT.exec(message) ?? []
-  const label = TEXT_LABELS[field]
-  return label ? { message: withDetail(t, lead, t('media.textRefused', { field: t(label), max })), fix: t('media.textRefused.fix') } : null
+function refusedText(t: Translate, lead: string, { reason, field = '', limit }: ApiErrorDetails = {}): FailureParts | null {
+  const label = reason === 'too-long' && Object.hasOwn(TEXT_LABELS, field) ? TEXT_LABELS[field] : undefined
+  return label && limit !== undefined ? { message: withDetail(t, lead, t('media.textRefused', { field: t(label), max: limit })), fix: t('media.textRefused.fix') } : null
 }
 
 function blockedRemoval(t: Translate, lead: string, details: ApiErrorDetails | undefined, collection: (name: string) => string): FailureParts | null {
@@ -427,6 +424,8 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
   if (key) return withDetail(t, lead, t(key))
   const language = languageRefusal(t, err.details)
   if (language) return { message: withDetail(t, lead, language.message), fix: language.fix }
+  const text = refusedText(t, lead, err.details)
+  if (text) return text
   const worded = reasonText(t, err)
   if (worded) return withDetail(t, lead, worded.message)
   const unknown = unknownPause(t, err, serverDetail(err.message ?? ''))
@@ -447,8 +446,6 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
     const message = withDetail(t, lead, block.message)
     return block.fix === undefined ? message : { message, fix: block.fix }
   }
-  const text = status === 400 && err.message ? refusedText(t, lead, err.message) : null
-  if (text) return text
   const detail = serverDetail(err.message ?? '')
   if (!detail || BARE_STATUS_PHRASE.test(detail)) return isAnsweredRefusal(err) ? { message: withDetail(t, lead, ''), unworded: 'all' } : withDetail(t, lead, '')
   if (err.code !== undefined && Object.hasOwn(PARTIAL_ACCOUNT_KEYS, err.code)) return withDetail(t, lead, detail)

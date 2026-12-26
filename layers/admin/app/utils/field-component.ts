@@ -12,6 +12,8 @@ export interface FieldOption {
   placeholder?: boolean
   /** Marks the stand-in for a record that does not exist; it is shown in the tone of a value, not muted. */
   missing?: boolean
+  /** Listed, but not to be chosen now, such as while the field holds as many entries as it may. */
+  disabled?: boolean
   /** Heading the option is listed under in the open list; options without one come first, without a heading. */
   group?: string
 }

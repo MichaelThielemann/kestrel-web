@@ -27,8 +27,8 @@ describe('validationText', () => {
   })
 
   it('takes the plural form of an item count', () => {
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.minItems', params: { count: 1 } })).toBe('Mindestens 1 Zeile hinzufügen.')
-    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.minItems', params: { count: 2 } })).toBe('Mindestens 2 Zeilen hinzufügen.')
+    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.underItems', params: { count: 1, min: 3 } })).toBe('Diese Liste hat 1 Zeile, nötig sind mindestens 3.\nLösung: Weitere Zeilen hinzufügen.')
+    expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.underItems', params: { count: 2, min: 3 } })).toBe('Diese Liste hat 2 Zeilen, nötig sind mindestens 3.\nLösung: Weitere Zeilen hinzufügen.')
     expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 1 } })).toBe('At most 1 is allowed.')
     expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 4 } })).toBe('At most 4 are allowed.')
   })

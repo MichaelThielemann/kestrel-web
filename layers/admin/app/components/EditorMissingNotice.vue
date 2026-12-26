@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMissingReferences, type MissingPlace } from '../composables/useMissingReferences'
 import { useEditorFormContext } from '../utils/editor-form-context'
-import type { LimitPlace } from '../composables/useEditFormValidation'
+import type { LimitPlace } from '../composables/useLimitPlaces'
 import { hiddenFix, liesIn, missingKind } from '../utils/notice-place'
 import { pluralRule } from '../utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'

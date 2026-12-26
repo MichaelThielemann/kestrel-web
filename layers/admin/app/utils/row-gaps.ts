@@ -2,10 +2,13 @@ import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import { gapPlaces } from './gap-places'
-import type { RepeaterRowError } from './row-errors'
+import { rowProblems, type RepeaterRowError } from './row-errors'
 
 /** Whether a mark says that its required place is empty. */
 export const isGapMessage = (t: Translate, message: string) => message === t('validation.required') || message === t('validation.dateRangeBothEnds')
+
+/** What a field says about a place marked before any save was refused: an empty one is required once the content goes live. */
+export const quietText = (t: Translate, message: string) => (isGapMessage(t, message) ? t('validation.requiredLive') : message)
 
 function emptyText(pointers: string[], fields: Record<string, unknown>, t: Translate, lang: string): string {
   if (!pointers.length) return ''
@@ -25,6 +28,12 @@ function emptyPointers(entry: string | RepeaterRowError | undefined, t: Translat
 /** The sentence that names the empty required fields of one repeater row; empty for a row without any. */
 export function rowGapText(entry: string | RepeaterRowError | undefined, fields: Record<string, unknown>, t: Translate, lang: string): string {
   return emptyText(emptyPointers(entry, t), fields, t, lang)
+}
+
+/** What the mark of one repeater row says before any save was refused: its empty required fields by name, then every other problem in it once; empty for a row without any. */
+export function quietRowText(entry: string | RepeaterRowError | undefined, fields: Record<string, unknown>, t: Translate, lang: string): string {
+  const others = entry === undefined ? [] : rowProblems('', { 0: entry }).map(({ cause }) => cause).filter((cause) => !isGapMessage(t, cause))
+  return [rowGapText(entry, fields, t, lang), ...new Set(others)].filter(Boolean).join(' ')
 }
 
 /** What the mark of a block says: `name` names its empty required fields, `lines` hold that and every other problem once. */

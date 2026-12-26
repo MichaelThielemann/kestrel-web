@@ -6,6 +6,7 @@ import type { BlockRow } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { blockRowErrors, cloneDefault, withPropDefaults } from '../utils/edit-form'
 import { besides } from '../utils/row-errors'
+import { quietText } from '../utils/row-gaps'
 import { blockImageSizesKey } from '../utils/media-crop'
 import { pictureFieldCount, singlePictureSizesKey } from '../utils/picture-size'
 import type { FieldSource } from '../utils/field-source'
@@ -64,7 +65,7 @@ const showVisibility = computed(() => (props.hideable || props.block.hidden === 
 const fieldRowErrors = computed(() => blockRowErrors((props.errors ?? []).filter((e) => e.field && hasRows(e.field))))
 
 const fieldGaps = computed<Record<string, string>>(() =>
-  Object.fromEntries((props.gaps ?? []).flatMap((mark) => (mark.field && mark.field in subFields.value && !mark.path?.length ? [[mark.field, t('validation.requiredLive')]] : []))),
+  Object.fromEntries((props.gaps ?? []).flatMap((mark) => (mark.field && mark.field in subFields.value && !mark.path?.length ? [[mark.field, quietText(t, mark.message)]] : []))),
 )
 const fieldRowGaps = computed(() => blockRowErrors((props.gaps ?? []).filter((mark) => mark.field && hasRows(mark.field))))
 

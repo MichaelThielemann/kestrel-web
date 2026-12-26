@@ -487,6 +487,9 @@
   split: `renameMedia` renames one file or folder, `moveItems` of `actions/media-move.ts` moves several and returns the
   `results`, one per file or folder, and the keys of what was `left`. The admin string `media.moveFailed` is removed. Upgrade rule: none, by hand; code that runs
   `renameOrMove` itself calls the one it needs.
+- `KestrelUiFieldset` renders a `div` with `role="group"` instead of a `fieldset`, and its label no `legend`. The classes
+  `ui-fieldset` and `ui-fieldset__legend` stay. Upgrade rule: none, by hand; a selector
+  of your own for the elements uses the classes.
 - The admin repeater renders inside `KestrelUiFieldset`. Its invalid state and description are no longer on the group:
   `aria-invalid` and `aria-describedby` sit on the add button. The hint sits behind the "Help for <field>" button like
   every field hint, and the required star is hidden in view-only. The classes `ui-repeater__legend`, `ui-repeater__hint`,
@@ -1031,13 +1034,15 @@
   single picture field of a block with `imageSizes`; `sizeHint: false` switches it off for a field.
 - The crop window says in the same form when a crop is too small: the pixels it has, the pixels needed, the use and
   what to do, instead of naming the size.
+- Admin: a one-line text input says when line breaks of a pasted text were replaced with spaces.
 - Admin: the address field counts its characters and refuses more than an address can have (255) before the save,
   with the bound and the step; a stored longer address is only warned about while the save does not send it (a live
   entry with a working copy sends it, so there it is an error). `error` and
   `warning` of `KestrelUiField` also take a message with its fix; `counterWarning` marks the counter beside an error
   too.
-- `min` of a `choiceField` and a `mediaField` with `multiple`, and `min` and `max` of a `relationField` with `many`, checked by
-  the server. `min` or `max` of a relation without `many`, and `min` of a choice without `multiple`, throws in the factory. A
+- `min` of a `choiceField` and a `mediaField` with `multiple`, and `min` and `max` of a `relationField` with `many`,
+  checked by the server and before the save by the admin. At its `max` a relation field offers no further entry and says
+  why. `min` or `max` of a relation without `many`, and `min` of a choice without `multiple`, throws in the factory. A
   field factory that refuses its options now fails the build with the file, the prop and the cause.
 - While kestrel rebuilds its reference index, the server works and the admin says what waits for it. Delete dialogs, the
   media trash, usage lists, bulk results, **Broken references** and the dashboard show the cause and the step instead of an
@@ -1619,8 +1624,8 @@
   upload past it is cut the same way, each with a message that names what was kept. Content stored above `max` stays
   loadable and saveable, with a note under the field that names the excess. The server and the block schema still do
   not check these limits, so the admin is the only place they hold. New admin strings `field.repeater.count_of_one` /
-  `_other`, `field.repeater.limit_reached_one` / `_other`, `field.repeater.over_limit`, `field.media.count_of_one` /
-  `_other`, `field.media.limit_reached_one` / `_other`, `field.media.over_limit`, `field.media.pickCapped_one` /
+  `_other`, `field.repeater.limit_reached_one` / `_other`, `validation.overItems`, `validation.overFiles`,
+  `field.media.count_of_one` / `_other`, `field.media.limit_reached_one` / `_other`, `field.media.pickCapped_one` /
   `_other`, `field.media.pickFull`, `field.media.uploadCapped_one` / `_other` and `field.media.uploadFull`.
 - `EditFormPort` has the optional member `formErrorTone(): 'error' | 'warning'`, which the editor actions read to show a
   save notice that the editor can fix, such as a request that is too large, as a warning. A port without it reads as
@@ -1800,7 +1805,8 @@
   head is a button that opens a popover with the detail, the time, the note and the support reference, which has a copy
   action; nothing opens by itself.
 - `KestrelUiField` and `KestrelUiFieldset` take `warning`, a message in the warning colours that shows while there
-  is no `error`. The control gets the class `is-warning` from the slot; `KestrelUiCombobox`, `KestrelUiDatePicker`
+  is no `error`; `KestrelUiFieldset` also `note`, a neutral message below it. The control gets the class `is-warning`
+  from the slot; `KestrelUiCombobox`, `KestrelUiDatePicker`
   and `KestrelUiDateRangePicker` take a `warning` flag that draws the warning frame; the two pickers also take
   `readonly`. `KestrelUiBadge` has a `chip` variant for a value shown as a chip, and `KestrelUiSlider` a `showValue`
   flag that shows the current value (or `valueText`) next to the track.
@@ -3567,6 +3573,30 @@
   `content.set:<collection>`.
 - `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer, and reads every field
   stored as `richtext` for `data/unclean-html`, a `body` as well.
+- A text field with `maxLength` no longer cuts a text that is too long. The whole text stays in the field, the counter and
+  the field say how far it is over, and a save that sends the field is refused until it fits. The name of a version works
+  the same way, the texts of a file above 2,000 characters are named before the save, and the name of a block takes any
+  length, as the server does. Characters are counted as the server counts them, an emoji as one. A stored text above
+  the limit locks no save that leaves it as it is.
+- Admin: the fields in the rows of a repeater are checked before the save like those of a block. Before, the server refused
+  them.
+- Admin: a number with more decimal places than `decimals` allows is refused at the field, also in a block. A fraction the
+  server refuses in a whole-number field is no longer called a missing value.
+- Admin: a stored value outside any bound of its field is named when the entry opens, above the editor with a link and at
+  the field, in rows too. Before, only lists above their `max` were. It no longer holds up a change to another field.
+- Admin: a value outside a bound of its field is a warning until a save is refused for it, and an error from then on. A
+  value below its minimum is named once the editor leaves the field, and not while entering it.
+- Admin: a value of a field its condition hides is checked before the save, as the server checks it, and named with the
+  fields that hide it.
+- Admin: a stored choice whose option no longer exists holds up only a save that sends the field.
+- Admin: a save refused for a text or a list that is too long names each place with its cause in the notice above the form,
+  like every other refused save, instead of in a message at the edge of the window.
+- Admin: after a refused save, correcting one field, deleting a row, undo and redo leave the notice above the form and the
+  marks of the other fields as they are. Before, the first change took the notice away, and the marks of the other fields
+  of the same block with it.
+- Admin: an address, an email address or a phone number pasted with line breaks into a link says that they were replaced
+  with spaces.
+- Admin: the button that saves the name of a version or the text of a file says why it is locked.
 - An empty slug field that is not required no longer refuses the save of a block or a row: the server takes the empty text the
   admin writes for it. A required one is a gap, like every other required field.
 - What the server refuses in a row is marked in the repeater its answer names, not in the first one of the form: in page
@@ -3581,7 +3611,7 @@
   the blocks. It names three and counts the others, also where fields, rows and blocks are refused together, and names a
   fourth instead of counting it. A refused save takes the focus to the first place listed, and every place says what is
   wrong there. A refused publish says "Not published." before them. The notice about content that breaks the rules of its field
-  leaves out the places the refusal below it names. The notices about limits and about files and entries that do not exist
+  leaves out the places the refusal below it names or counts. The notices about limits and about files and entries that do not exist
   keep the same order, before a save and after it, and the count is that of the places listed.
 - The question before a page with unsaved changes is taken offline lists the places that stop the save as the notice does, each
   with its cause, and names the way out: in the order of the form, the row and the block included, and also a number that

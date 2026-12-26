@@ -137,6 +137,16 @@ describe("project-specific eslint rules have a violating fixture", () => {
     expect(identifiers.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
   });
 
+  it("kestrel/no-backend-in-ui-layers: allows contracts' field-bounds helper subpath, which counts characters and decimal places as the server does", async () => {
+    const bounds = await lintVirtual('import { textLength } from "@michaelthielemann/kestrel-contracts/helpers/field-bounds";\n', "layers/admin/app/probe.ts");
+    expect(bounds.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+  });
+
+  it("kestrel/no-backend-in-ui-layers: allows contracts' length-limits helper subpath, which holds the bounds of names and texts", async () => {
+    const limits = await lintVirtual('import { LENGTH_LIMITS } from "@michaelthielemann/kestrel-contracts/helpers/length-limits";\n', "layers/admin/app/probe.ts");
+    expect(limits.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+  });
+
   it("kestrel/no-backend-in-ui-layers: allows contracts' mediaType helper subpath in a UI layer", async () => {
     const mediaType = await lintVirtual('import { mediaTypeMatches } from "@michaelthielemann/kestrel-contracts/helpers/mediaType";\n', "layers/core/app/utils/probe.ts");
     expect(mediaType.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);

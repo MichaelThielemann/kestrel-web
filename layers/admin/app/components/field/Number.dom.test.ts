@@ -254,6 +254,18 @@ describe('a number field', () => {
     expect(state.amount).toBe(1000)
     expect(validation.validateAll()).toBe(false)
   })
+
+  it.each([
+    ['too many decimal places', { decimals: 2 }, '1,239', 1.239, 'Darf höchstens 2 Nachkommastellen haben.'],
+    ['a fraction', undefined, '1,5', 1.5, 'Muss eine ganze Zahl sein.'],
+  ])('keeps %s as typed, and the check refuses it', async (_, options, typed, value, message) => {
+    const { validation, state } = await mountEntry(null, 'de', boundaryCast<SerializedField>({ ...meta, options }, 'json'))
+    await enter(typed)
+    expect(input().value).toBe(typed)
+    expect(state.amount).toBe(value)
+    expect(validation.validateAll()).toBe(false)
+    expect(validation.errors.amount).toBe(message)
+  })
 })
 
 describe('a number field in a repeater row', () => {

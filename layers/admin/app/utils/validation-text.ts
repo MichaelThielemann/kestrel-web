@@ -23,7 +23,11 @@ function numberText(value: number, lang: string | undefined): string {
 const INPUT_BOUNDS: ReadonlySet<ValidationKey> = new Set<ValidationKey>(['validation.min', 'validation.max', 'validation.greaterThan', 'validation.lessThan'])
 
 const PLURAL_KEYS: Partial<Record<ValidationKey, { one: string, other: string }>> = {
-  'validation.minItems': { one: 'validation.minItems_one', other: 'validation.minItems_other' },
+  'validation.decimals': { one: 'validation.decimals_one', other: 'validation.decimals_other' },
+  'validation.underItems': { one: 'validation.underItems_one', other: 'validation.underItems_other' },
+  'validation.underFiles': { one: 'validation.underFiles_one', other: 'validation.underFiles_other' },
+  'validation.underChoices': { one: 'validation.underChoices_one', other: 'validation.underChoices_other' },
+  'validation.underEntries': { one: 'validation.underEntries_one', other: 'validation.underEntries_other' },
   'validation.minEntries': { one: 'validation.minEntries_one', other: 'validation.minEntries_other' },
   'validation.maxEntries': { one: 'validation.maxEntries_one', other: 'validation.maxEntries_other' },
 }
@@ -33,12 +37,30 @@ const FIX_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
   'validation.invalidSelections': 'validation.invalidSelections.fix',
   'validation.linkAddress': 'validation.linkAddress.fix',
   'validation.invalidJson': 'validation.invalidJson.fix',
+  'validation.underItems': 'validation.underItems.fix',
+  'validation.underFiles': 'validation.underFiles.fix',
+  'validation.underChoices': 'validation.underChoices.fix',
+  'validation.underEntries': 'validation.underEntries.fix',
+  'validation.overItems': 'validation.overItems.fix',
+  'validation.overFiles': 'validation.overFiles.fix',
+  'validation.overChoices': 'validation.overChoices.fix',
+  'validation.overEntries': 'validation.overEntries.fix',
+  'validation.overLength': 'validation.overLength.fix',
 }
+
+const FIX_OR_EMPTY_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
+  'validation.underItems': 'validation.underItems.fixOrEmpty',
+  'validation.underFiles': 'validation.underFiles.fixOrEmpty',
+  'validation.underChoices': 'validation.underChoices.fixOrEmpty',
+  'validation.underEntries': 'validation.underEntries.fixOrEmpty',
+}
+
+const fixKey = ({ key, mayStayEmpty }: ValidationProblem): ValidationKey | undefined => (mayStayEmpty ? FIX_OR_EMPTY_KEYS[key] : undefined) ?? FIX_KEYS[key]
 
 /** Every catalog key `validationText` can look up for `problem`: the key itself, or both plural forms of it, and that of its fix. */
 export function validationKeys(problem: ValidationProblem): string[] {
   const plural = PLURAL_KEYS[problem.key]
-  const fix = FIX_KEYS[problem.key]
+  const fix = fixKey(problem)
   return [...(plural ? [plural.one, plural.other] : [problem.key]), ...(fix === undefined ? [] : [fix])]
 }
 
@@ -47,14 +69,18 @@ const fixMark = (t: Translate) => `\n${t('fix.label')}: `
 /** The text of a mark at a field that names `cause` and, on a line of its own, what to do about it. */
 export const causeAndFix = (t: Translate, cause: string, fix: string): string => `${cause}${fixMark(t)}${fix}`
 
-/** The text of a problem in the admin language: its numbers in that language's format, a count in the right plural, and on a line of its own what to do about it where the catalog says so. */
+/**
+ * The text of a problem in the admin language: its numbers in that language's format, a count in the right plural, and on
+ * a line of its own what to do about it where the catalog says so.
+ */
 export function validationText(t: Translate, lang: string | undefined, problem: ValidationProblem): string {
   const params = problem.params && Object.fromEntries(Object.entries(problem.params).map(([name, value]) => [name, INPUT_BOUNDS.has(problem.key) ? writeNumberText(value, lang ?? 'en') : numberText(value, lang)]))
   const plural = PLURAL_KEYS[problem.key]
   const count = problem.params?.count
   const key = plural ? plural[pluralRule(lang, count ?? 0)] : problem.key
-  const fix = FIX_KEYS[problem.key]
-  return fix === undefined ? t(key, params) : causeAndFix(t, t(key, params), t(fix))
+  const cause = t(key, params)
+  const fix = fixKey(problem)
+  return fix === undefined ? cause : causeAndFix(t, cause, t(fix))
 }
 
 /** The text of a field that holds no JSON. */

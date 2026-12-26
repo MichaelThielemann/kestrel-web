@@ -36,6 +36,7 @@ const props = withDefaults(
     contentClass?: string
     breakNames?: boolean
     textLang?: string
+    limit?: string
   }>(),
   { multiple: false, loading: false, loadFailed: false, disabled: false, invalid: false, warning: false, required: false, clearable: true, breakNames: false },
 )
@@ -109,6 +110,10 @@ const listStatus = computed(() => {
 watch(listStatus, (message) => {
   if (message) liveMessage.value = message
 }, { immediate: true })
+
+watch(() => props.limit, (limit) => {
+  if (open.value) liveMessage.value = limit ?? ''
+})
 
 function announceMove(label: string, to: number) {
   liveMessage.value = t('combobox.moved', { label, pos: to + 1, total: props.selected.length })
@@ -244,6 +249,7 @@ function moveChip(from: number, to: number) {
           :count="chosen.length"
           :break-names="breakNames"
           :text-lang="textLang"
+          :limit="limit"
           @pick="pick"
           @clear="clear"
           @retry="emit('retry')"

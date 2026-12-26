@@ -274,8 +274,8 @@ describe('UserNewDialog', () => {
     onTestFinished(() => wrapper.unmount())
 
     await vi.waitFor(() => expect(document.body.querySelector('.ui-checkbox-group__item')).not.toBeNull())
-    const fieldset = document.body.querySelector('fieldset.ui-fieldset')
-    expect(fieldset?.querySelector('legend')?.textContent?.trim()).toBe(en['users.colRoles'])
+    const fieldset = document.body.querySelector('.ui-fieldset[role="group"]')
+    expect(fieldset?.querySelector('.ui-fieldset__legend')?.textContent?.trim()).toBe(en['users.colRoles'])
     const describedby = fieldset?.querySelector('[role="group"]')?.getAttribute('aria-describedby')
     expect(describedby).toBeTruthy()
     expect(document.getElementById(describedby!)?.textContent).toBe(en['users.rolesHint'])

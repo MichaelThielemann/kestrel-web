@@ -1,10 +1,11 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import Dialog from './Dialog.vue'
 import Field from './Field.vue'
 import Fieldset from './Fieldset.vue'
+import TextInput from './TextInput.vue'
 
 describe('KestrelUiField messages', () => {
   it('marks an error with a circle-x icon and a warning with a triangle icon', async () => {
@@ -195,7 +196,7 @@ describe('KestrelUiFieldset legend row', () => {
     const legend = wrapper.get('.ui-fieldset__legend')
     expect(legend.get('button').attributes('aria-label')).toBe(helpName('Spalten'))
     expect(legend.get('.ui-fieldset__counter').text()).toBe('3 von 6')
-    const labelId = wrapper.get('fieldset').attributes('aria-labelledby') ?? ''
+    const labelId = wrapper.get('.ui-fieldset[role="group"]').attributes('aria-labelledby') ?? ''
     expect(wrapper.get(`#${CSS.escape(labelId)}`).text()).toBe('Spalten')
     expect(wrapper.get('.ui-fieldset__hint').classes()).toContain('ui-fieldset__hint--described')
     wrapper.unmount()
@@ -231,6 +232,70 @@ describe('the help popover in a dialog', () => {
 
     escape()
     await vi.waitFor(() => expect(open.value).toBe(false))
+    wrapper.unmount()
+  })
+})
+
+describe('KestrelUiField around a one-line input into which text with line breaks is pasted', () => {
+  const said = en['input.lineBreaksReplaced']
+
+  async function pasteInto(props: Record<string, unknown>, text: string, inputType = 'insertFromPaste') {
+    const wrapper = await mountSuspended(Field, { props: { label: 'Titel', id: 'title' }, slots: { default: (f: Record<string, unknown>) => h(TextInput, { ...f, ...props, modelValue: '' }) } })
+    const input = wrapper.get('input')
+    await input.trigger('focus')
+    const paste = Object.assign(new Event('paste', { bubbles: true }), { clipboardData: { getData: () => text } })
+    input.element.dispatchEvent(paste)
+    input.element.dispatchEvent(new InputEvent('input', { inputType, bubbles: true }))
+    await nextTick()
+    return { wrapper, input }
+  }
+
+  it.each(['one\ntwo', 'one\r\ntwo\n', '\none'])('says that spaces took their place (%j), until the next change', async (text) => {
+    const { wrapper, input } = await pasteInto({}, text)
+    const line = wrapper.get('.ui-note-line--info')
+    expect(line.text()).toBe(said)
+    expect(input.attributes('aria-describedby')).toContain(line.attributes('id'))
+    expect(wrapper.get('[role="status"]').text()).toBe(`Titel: ${said}`)
+    input.element.dispatchEvent(new InputEvent('input', { inputType: 'insertText', bubbles: true }))
+    await nextTick()
+    expect(wrapper.find('.ui-note-line').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each(['text', 'email', 'url', 'tel'])('says it for an input of type %s', async (type) => {
+    const { wrapper } = await pasteInto({ type }, 'one\ntwo')
+    expect(wrapper.get('.ui-note-line--info').text()).toBe(said)
+    wrapper.unmount()
+  })
+
+  it('says it no longer once the form writes another text into the input', async () => {
+    const text = ref('')
+    const wrapper = await mountSuspended(Field, { props: { label: 'Adresse', id: 'slug' }, slots: { default: (f: Record<string, unknown>) => h(TextInput, { ...f, 'modelValue': text.value, 'onUpdate:modelValue': (value: string | null | undefined) => { text.value = value ?? '' } }) } })
+    const input = wrapper.get('input')
+    await input.trigger('focus')
+    input.element.dispatchEvent(Object.assign(new Event('paste', { bubbles: true }), { clipboardData: { getData: () => 'one\ntwo' } }))
+    input.element.value = 'one two'
+    input.element.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', bubbles: true }))
+    await nextTick()
+    expect(text.value).toBe('one two')
+    expect(wrapper.get('.ui-note-line--info').text()).toBe(said)
+    text.value = 'one-two'
+    await nextTick()
+    await nextTick()
+    expect(input.element.value).toBe('one-two')
+    expect(wrapper.find('.ui-note-line').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['text without a line break', {}, 'one two', 'insertFromPaste'],
+    ['a line break at the end only, which leaves no space', {}, 'one two\r\n', 'insertFromPaste'],
+    ['a search', { type: 'search' }, 'one\ntwo', 'insertFromPaste'],
+    ['a password', { type: 'password' }, 'one\ntwo', 'insertFromPaste'],
+    ['typing after a paste that changed nothing', {}, 'one\ntwo', 'insertText'],
+  ])('says nothing for %s', async (_case, props, text, inputType) => {
+    const { wrapper } = await pasteInto(props, text, inputType)
+    expect(wrapper.find('.ui-note-line').exists()).toBe(false)
     wrapper.unmount()
   })
 })

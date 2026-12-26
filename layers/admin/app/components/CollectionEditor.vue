@@ -27,6 +27,7 @@ import { stateLabel } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import { useEditorNotices } from '../composables/useEditorNotices'
+import { useFieldLeave } from '../composables/useFieldLeave'
 import { useFocusAfterQuestion } from '../composables/useFocusAfterQuestion'
 import type { DisplayText } from '../utils/display-text'
 import { useRenderRights } from '../composables/useRenderRights'
@@ -54,7 +55,7 @@ const f = useEditForm({ collection: props.collection, id: props.id, locale: prop
 const {
   formError, formErrorTone, unreadView, sessionNotice, saving, dirty, canSave, canWrite, partialRead, editorType, workflow, savedStatus, savedValues, undo, redo, canUndo, canRedo, deliveryEnabled, hasDelivery, delivery, deliveryLoading, deliveryWait,
   locale, showCopyTranslation, copySourceLocales, copySourceDefault, blockErrors, revealError, revealMoves, draftOffer, restoreDraft, discardDraft,
-  conflict, storedChange, limitPlaces, limitBlocked,
+  conflict, storedChange, limitPlaces, limitBlocked, markedPointers,
 } = f
 
 const formId = props.formId ?? useId()
@@ -226,9 +227,11 @@ await f.ready.catch((e: unknown) => {
 
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
-const { formEl, showLimit, leadTo, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock, form: () => ({ blocksField: f.blocksField.value, values: f.values }), notice: () => formError.value })
+const { formEl, showLimit, leadTo, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, revealBlock: f.revealLimitBlock, form: () => ({ blocksField: f.blocksField.value, values: f.values }), notice: () => formError.value })
 f.uploads.onReveal(leadTo)
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
+
+const onFocusOut = useFieldLeave(formEl, ({ name, blockId }) => f.leaveField(name, blockId))
 
 async function onCopyTranslation(source: string) {
   await f.copyTranslation(source, async () => !dirty.value || await ask(copyQuestion(t, source.toUpperCase())))
@@ -236,10 +239,10 @@ async function onCopyTranslation(source: string) {
 </script>
 
 <template>
-  <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
+  <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave" @focusout="onFocusOut">
     <div class="editor__notices">
       <div class="editor__refusals">
-        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :unread="unreadView" :jumps="blockErrors.size > 0 && revealMoves" :corrected="f.corrected.value?.notice" @jump="showLimit" @lead="leadTo" @reveal="revealError" @dismiss-corrected="f.corrected.value = null" />
+        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :unread="unreadView" :marked="markedPointers" :jumps="blockErrors.size > 0 && revealMoves" :corrected="f.corrected.value?.notice" @jump="showLimit" @lead="leadTo" @reveal="revealError" @dismiss-corrected="f.corrected.value = null" />
       </div>
       <div class="editor__rest">
         <KestrelPresenceNotice :names="present" />

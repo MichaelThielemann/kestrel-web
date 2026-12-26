@@ -2891,8 +2891,13 @@ refused naming the field; an entry from the trash comes back with the list as it
 types" below). `min` never refuses an empty list, which only `required` does. In the editor, a list with a `max` shows "n of max" and, at the limit, a reason, and blocks adding (the add
 button stays focusable and names the reason; insert and duplicate are hidden; a library pick or upload past the
 limit keeps as many files as fit and says how many were free). Content stored above `max` stays readable and is delivered: the field names the
-excess, the block tree marks the block, and a notice above the editor links to each place until the list is back within the limit. A write that carries the field must meet the bound: the editor refuses it before the request when the field of the collection was changed, when the blocks were changed and a block holds a list above its `max`, and always when the entry is created or a single document is saved; a change to other fields, and a status change, are saved. A multiple choice stops offering further values at `max` and counts "n of max options". A `min` or `max` that is no positive whole number is ignored, and a `min` above
+excess, the block tree marks the block, and a notice above the editor links to each place until the list is back within the limit. A write that carries the field must meet the bound: the editor refuses it before the request when the field of the collection was changed, when the blocks were changed and a block holds a list above its `max`, and always when the entry is created or a single document is saved; a change to other fields, and a status change, are saved. A multiple choice and a relation with `many` stop offering further values at `max` and count "n of max". A `min` or `max` that is no positive whole number is ignored, and a `min` above
 `max` stops the start (`preset/field-bounds-conflict`) or the build of the block.
+
+**Text limits.** A `textField` with `maxLength` shows how many characters it holds. The input takes any length: a longer
+text, typed or pasted, stays in the field, the counter changes its colour, the field names both numbers, and a save that
+sends the field is refused until the text fits. Stored text above the limit is in the notice above the editor, like a
+list above its `max`.
 
 **Whole numbers and decimal places.** A `numberField`, and a number field of a collection, takes whole numbers only.
 `decimals: 2` allows up to two decimal places, `integer: false` any fraction; `decimals: 0` means whole numbers.
@@ -3528,8 +3533,8 @@ Who checks which bound:
 |---|---|---|
 | `minLength`, `maxLength` | `textField`, a text field of a collection | the server, and the admin |
 | `min`, `max`, whole numbers | `numberField`, a number field of a collection | the server, and the admin |
-| `decimals` | `numberField`, a number field of a collection | the server |
-| `min`, `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, `relationField({ many: true })`, a collection `json` field the admin shows as a repeater, as several files or as a multiple choice | the server; the admin checks `min` of a repeater and `max` of all but a relation before the request |
+| `decimals` | `numberField`, a number field of a collection | the server, and the admin |
+| `min`, `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, `relationField({ many: true })`, a collection `json` field the admin shows as a repeater, as several files or as a multiple choice | the server, and the admin |
 | `choices` | `choiceField`, a collection `text` or `json` field the admin shows as a choice | the server, and the admin |
 | `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field (with `multiple` every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
 | `required`, non-blank | any | the admin, and the server when content goes live (see "Required fields of live content") |
@@ -3539,6 +3544,15 @@ A `slug`, `json`, `enum`, `date` or `richtext` field that `collectionsUi` shows 
 included.
 
 An empty text and an empty list pass `minLength` and `min`: whether the field may stay empty is the matter of `required`.
+
+The admin checks a field of the entry, a prop of a block and every field in their rows before it sends them, and only what
+the save sends: a stored value outside a bound does not hold up a change to another field. When such an entry opens, a
+notice above the editor names each of these places with a link to it, and its field says what is wrong. A value below its
+minimum counts as wrong only once the editor has left the field, so nobody is told about a missing second row while filling
+in the first. A field outside a bound is marked amber, and red once a save was refused for it; one the save did not send
+stays amber. The notice about a refused save and the red marks stay until the last refused place is corrected. A field a
+condition hides is checked as well, since the server checks it, and is named together with the field that hides it.
+Characters are counted as the server counts them, an emoji as one.
 
 A row of a collection field shown as `repeater` is judged like a row in a block, at any depth: each field takes only values
 of its type and within its bounds, and a member that no field declares is refused. After a field was renamed or removed,

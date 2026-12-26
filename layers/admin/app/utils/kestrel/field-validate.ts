@@ -1,5 +1,7 @@
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
 import { SLUG_MAX_LENGTH } from '@michaelthielemann/kestrel-contracts/helpers/content-schema'
+import { isDecimals, textLength, withinDecimals } from '@michaelthielemann/kestrel-contracts/helpers/field-bounds'
+import { lengthBound, valueBound } from '#kestrel-core/bound-keywords'
 import { TIME_OF_DAY_PATTERN } from '#kestrel-core/field-type-names'
 import { boundaryCast } from '#kestrel/cast'
 import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
@@ -10,12 +12,23 @@ import { dateRangeMode, dateRangeProblem } from './date-range-value'
 import { entryLimits } from './entry-limits'
 import { isKnownZone } from '../time-zones'
 
-export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.minItems' | 'validation.minEntries' | 'validation.maxEntries'
+const LIST_PROBLEMS = {
+  repeater: { under: 'validation.underItems', over: 'validation.overItems' },
+  media: { under: 'validation.underFiles', over: 'validation.overFiles' },
+  choice: { under: 'validation.underChoices', over: 'validation.overChoices' },
+  relation: { under: 'validation.underEntries', over: 'validation.overEntries' },
+} as const
+
+type UnderKey = (typeof LIST_PROBLEMS)[keyof typeof LIST_PROBLEMS]['under']
+
+export type ValidationKey = Exclude<Extract<CatalogKey, `validation.${string}`>, `${string}_${'one' | 'other'}`> | 'validation.decimals' | 'validation.minEntries' | 'validation.maxEntries' | UnderKey
 
 /** A rejected value as a catalog key and the values its text names; `useEditFormValidation` translates it. */
 export interface ValidationProblem {
   key: ValidationKey
   params?: Record<string, number>
+  /** Whether the field may stay empty, the other way out of too few entries. */
+  mayStayEmpty?: true
 }
 
 export const REQUIRED: ValidationProblem = { key: 'validation.required' }
@@ -33,11 +46,21 @@ const DATE_RANGE_PROBLEMS = {
   invalid: INVALID_DATE_TIME,
 } satisfies Record<NonNullable<ReturnType<typeof dateRangeProblem>>, ValidationProblem>
 
-function tooManyItems(field: FieldDef, value: unknown, key: 'validation.overItems' | 'validation.overFiles' | 'validation.overChoices'): ValidationProblem | null {
-  const { max } = entryLimits(field)
-  return max !== undefined && Array.isArray(value) && value.length > max ? { key, params: { n: value.length, max } } : null
+function listProblem(field: FieldDef, value: unknown, { under, over }: (typeof LIST_PROBLEMS)[keyof typeof LIST_PROBLEMS]): ValidationProblem | null {
+  if (!Array.isArray(value)) return null
+  const { min, max } = entryLimits(field)
+  const count = value.length
+  if (min !== undefined && count < min) return { key: under, params: { count, min }, ...(field.required ? {} : { mayStayEmpty: true }) }
+  return max !== undefined && count > max ? { key: over, params: { n: count, max } } : null
 }
 
+/** What is wrong with a text of more than `max` characters, or null. */
+export function overLength(text: string, max: number | undefined): ValidationProblem | null {
+  const n = textLength(text)
+  return max !== undefined && n > max ? { key: 'validation.overLength', params: { n, max } } : null
+}
+
+/** What is wrong with `value` in `field`, or null; of several causes the first of `fieldProblems`. */
 export function validateField(field: FieldDef, value: unknown, options: { entryField?: boolean } = {}): ValidationProblem | null {
   if (fieldIs(field, 'dateRange')) {
     const mode = dateRangeMode(field)
@@ -59,17 +82,18 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
 
   if (fieldIs(field, 'text')) {
     if (typeof value !== 'string') return null
-    const { minLength, maxLength } = field.options ?? {}
-    if (minLength !== undefined && value.length < minLength) return { key: 'validation.minLength', params: { min: minLength } }
-    if (maxLength !== undefined && value.length > maxLength) return { key: 'validation.maxLength', params: { max: maxLength } }
-    return null
+    const min = lengthBound(field.options?.minLength)
+    if (min !== undefined && textLength(value) < min) return { key: 'validation.minLength', params: { min } }
+    return overLength(value, lengthBound(field.options?.maxLength))
   }
 
   if (fieldIs(field, 'number')) {
     if (typeof value !== 'number' || Number.isNaN(value)) return { key: 'validation.number' }
     const opts = field.options
-    const { min, max } = opts ?? {}
+    const { decimals } = opts ?? {}
+    const [min, max] = [valueBound(opts?.min), valueBound(opts?.max)]
     if (numberIsInteger(opts) && !Number.isInteger(value)) return { key: 'validation.integer' }
+    if (isDecimals(decimals) && !withinDecimals(value, decimals)) return { key: 'validation.decimals', params: { count: decimals } }
     if (min !== undefined && value < min) return { key: 'validation.min', params: { min } }
     if (max !== undefined && value > max) return { key: 'validation.max', params: { max } }
     return null
@@ -85,13 +109,7 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     return null
   }
 
-  if (fieldIs(field, 'repeater')) {
-    const { min } = entryLimits(field)
-    if (min !== undefined && Array.isArray(value) && value.length < min) return { key: 'validation.minItems', params: { count: min } }
-    return tooManyItems(field, value, 'validation.overItems')
-  }
-
-  if (fieldIs(field, 'media')) return tooManyItems(field, value, 'validation.overFiles')
+  if (fieldIs(field, 'repeater') || fieldIs(field, 'media') || fieldIs(field, 'relation')) return listProblem(field, value, LIST_PROBLEMS[field.type])
 
   if (fieldIs(field, 'datetime')) {
     return typeof value === 'number' && Number.isFinite(value) ? null : INVALID_DATE_TIME
@@ -110,10 +128,17 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     const allowed = new Set(choiceValues(opts))
     if (opts.multiple) {
       if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || !allowed.has(v))) return INVALID_SELECTIONS
-      return tooManyItems(field, value, 'validation.overChoices')
+      return listProblem(field, value, LIST_PROBLEMS.choice)
     }
     return typeof value === 'string' && allowed.has(value) ? null : INVALID_SELECTION
   }
 
   return null
+}
+
+/** Everything that is wrong with `value` in `field`: a list can hold what its field does not offer and have too few or too many entries at once. */
+export function fieldProblems(field: FieldDef, value: unknown, options: { entryField?: boolean } = {}): ValidationProblem[] {
+  const problem = validateField(field, value, options)
+  const count = problem?.key === 'validation.invalidSelections' ? listProblem(field, value, LIST_PROBLEMS.choice) : null
+  return [problem, count].filter((one) => one !== null)
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { copyRowMemory, restoreRowMemory, rowsAreStored, type RowMemory } from './row-memory'
+import { copyRowMemory, pointerOfSteps, restoreRowMemory, rowsAreStored, stepsOfWay, type RowMemory } from './row-memory'
 
 const rowsOf = (...labels: string[]) => labels.map((label) => ({ label }))
 const entry = (labels: string[], keys: number[], rest: Partial<RowMemory> = {}): RowMemory => ({ rows: rowsOf(...labels), keys, next: 9, open: [], ...rest })
@@ -12,6 +12,26 @@ describe('copyRowMemory', () => {
     expect([...memory.keys()].slice(3)).toEqual(['rows/rows#5/list', 'rows/rows#5/list#4/deep'])
     expect(memory.get('rows/rows#5/list')).toEqual(inner)
     expect(memory.get('rows/rows#5/list')?.copies).not.toBe(inner.copies)
+  })
+})
+
+describe('stepsOfWay', () => {
+  const values = { list: [{ label: 'a', deep: [{ label: 'x' }] }, { label: 'b', deep: [{ label: 'y' }, { label: 'z' }] }] }
+  const memory = new Map<string, RowMemory>([
+    ['list/list', { rows: values.list, keys: [4, 7], next: 9, open: [] }],
+    ['list/list#7/deep', { rows: values.list[1]!.deep, keys: [3, 1], next: 9, open: [] }],
+  ])
+
+  it('reads the row indexes of a place as the keys that lead back to it', () => {
+    const steps = stepsOfWay(values, ['list', '1', 'deep', '1', 'label'], 'list', memory)
+    expect(steps).toEqual(['list#7', 'deep#1', 'label'])
+    expect(pointerOfSteps(values, steps, 'list', memory)).toBe('/list/1/deep/1/label')
+    expect(stepsOfWay(values, ['title'], 'title', memory)).toEqual(['title'])
+  })
+
+  it('takes the indexes for the rows of a list that was not on screen yet, and no known key for a new row', () => {
+    expect(stepsOfWay(values, ['list', '0', 'deep', '0', 'label'], 'list', new Map())).toEqual(['list#0', 'deep#0', 'label'])
+    expect(stepsOfWay({ list: [{ label: 'new' }, ...values.list] }, ['list', '0', 'label'], 'list', memory)).toEqual(['list#-1', 'label'])
   })
 })
 

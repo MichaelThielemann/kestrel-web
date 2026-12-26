@@ -56,6 +56,12 @@ const { schema } = vi.hoisted(() => {
   return { schema }
 })
 
+vi.mock('#kestrel/blocks', async (importOriginal) => {
+  const own = await importOriginal<{ blockDefinitions: unknown[] }>()
+  const text = (label: string, options = {}) => ({ type: 'text', required: false, unique: false, label, options })
+  return { ...own, blockDefinitions: [...own.blockDefinitions, { name: 'bounded', label: 'Bounded', fields: { heading: text('Heading'), teaser: text('Teaser', { minLength: 3 }) } }] }
+})
+
 mockNuxtImport('useSchema', () => () => ({
   schema: computed(() => schema),
   error: computed(() => null),
@@ -146,6 +152,89 @@ describe('the blocks editor form without a blockAliases field', () => {
     expect(() => form.setField('blockAliases', { de: {} })).toThrow(/"blockAliases"/)
     expect(form.values).not.toHaveProperty('blockAliases')
     expect(form.dirty.value).toBe(false)
+  })
+})
+
+describe('the marks of a refused save in a block', () => {
+  it('keeps the mark of a value still outside its bounds while another field of the block is edited, and drops it once corrected', async () => {
+    const stored = () => storedPage({ body: [{ id: 'b1', type: 'bounded', props: { heading: 'Willkommen' } }] })
+    unregisterAll.push(registerEndpoint('/api/admin/plainPages/p1', { method: 'GET', handler: stored }))
+    const patches = recordPatches('plainPages', stored)
+    const { form, tree } = await mountBlocksForm('plainPages')
+    tree.setProp('b1', 'teaser', 'ab')
+    expect((await form.submit()).ok).toBe(false)
+    expect(patches).toEqual([])
+    const marked = () => form.blockErrors.value.get('b1')?.map((mark) => mark.field)
+    expect(marked()).toEqual(['teaser'])
+    expect(plainText(form.formError.value)).toContain('Teaser')
+
+    tree.setProp('b1', 'heading', 'Hallo')
+    expect(marked()).toEqual(['teaser'])
+    expect(form.limitPlaces.value.map((place) => place.place)).toEqual(['/body/0/props/teaser'])
+    tree.setProp('b1', 'teaser', 'abc')
+    expect(marked()).toBeUndefined()
+    expect(form.limitPlaces.value).toEqual([])
+  })
+})
+
+describe('the notice of a save the server refused, while the places are corrected', () => {
+  const said = (form: BlocksForm) => plainText(form.formError.value)
+
+  async function refused(collection: string, field: string, paths: string[], page: Record<string, unknown>) {
+    unregisterAll.push(registerEndpoint(`/api/admin/${collection}/p1`, { method: 'GET', handler: () => storedPage(page) }))
+    unregisterAll.push(registerEndpoint(`/api/${collection}/p1`, {
+      method: 'PATCH',
+      handler: (event) => {
+        setResponseStatus(event, 422)
+        return { error: 'invalid', code: 'VALIDATION', retryable: false, step: `validate.check:${collection}.${field}`, details: { problems: paths.map((path) => ({ path, message: 'must NOT have more than 3 characters' })) } }
+      },
+    }))
+    const mounted = await mountBlocksForm(collection)
+    mounted.form.setField('title', 'Neu')
+    expect((await mounted.form.submit()).ok).toBe(false)
+    return mounted
+  }
+
+  it('stays with the mark of the other property of the block, and goes with the last one', async () => {
+    const { form, tree } = await refused('plainPages', 'body', ['/0/props/heading', '/0/props/teaser'], { body: [{ id: 'b1', type: 'bounded', props: { heading: 'Willkommen', teaser: 'Text' } }] })
+    const marked = () => form.blockErrors.value.get('b1')?.map((mark) => mark.field)
+    expect(marked()).toEqual(['heading', 'teaser'])
+    expect(said(form)).toContain('Heading')
+
+    tree.setProp('b1', 'heading', 'Hey')
+    expect(marked()).toEqual(['teaser'])
+    expect(said(form)).toContain('Teaser')
+    expect(said(form)).not.toContain('Heading')
+
+    form.setField('title', 'Neuer')
+    form.undo()
+    expect(said(form)).toContain('Teaser')
+
+    tree.setProp('b1', 'teaser', 'Hey')
+    expect(marked()).toBeUndefined()
+    expect(form.formError.value).toBe('')
+  })
+
+  it('goes with the block that is taken out', async () => {
+    const { form } = await refused('plainPages', 'body', ['/0/props/heading'], { body: [{ id: 'b1', type: 'bounded', props: { heading: 'Willkommen' } }] })
+    form.setField('body', [])
+    expect(form.blockErrors.value.size).toBe(0)
+    expect(form.formError.value).toBe('')
+  })
+
+  it('names the row that is left where it now is after another one was deleted', async () => {
+    const { form } = await refused('listPages', 'links', ['/0/title', '/2/title'], { body: [], links: [{ title: 'Start' }, { title: 'Weg' }, { title: 'Kontakt' }] })
+    expect(said(form)).toContain('Row 1')
+    expect(said(form)).toContain('Row 3')
+
+    form.setField('links', [{ title: 'Weg' }, { title: 'Kontakt' }])
+    expect(Object.keys(form.rowErrors.links ?? {})).toEqual(['1'])
+    expect(said(form)).toContain('Row 2')
+    expect(said(form)).not.toContain('Row 1')
+
+    form.setField('links', [{ title: 'Weg' }])
+    expect(form.rowErrors.links).toBeUndefined()
+    expect(form.formError.value).toBe('')
   })
 })
 

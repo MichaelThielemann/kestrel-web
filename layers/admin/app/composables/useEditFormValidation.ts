@@ -1,26 +1,26 @@
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { keptInputs } from '../utils/kept-inputs'
 import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
-import { fieldShownAt, pointerOfSteps, type RowMemory } from '../utils/row-memory'
+import { fieldProblems, type ValidationProblem } from '#kestrel-admin/utils/kestrel/field-validate'
+import { fieldShownAt, pointerOfSteps, stepsOfWay, type RowMemory } from '../utils/row-memory'
 import type { Translate } from '../actions/types'
-import { invalidJsonText, validationText } from '../utils/validation-text'
+import { invalidJsonText, validationParts, validationText } from '../utils/validation-text'
 import { formGaps } from '#kestrel-core/app/utils/form-gaps'
 import { withBlockMarks } from '../utils/form-marks'
 import { gapMarks, nestedGaps } from '../utils/gap-marks'
-import { inFormOrder, placeName, type GapSchema } from '../utils/gap-places'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import { findInTree, type BlockRow } from '../utils/block-tree'
-import { humanizeFieldName } from '../utils/humanize'
-import { byField, documentReferences, referencePlace, type DocumentForm, type DocumentReference } from '../utils/document-references'
-import { mediaTypeFieldText } from '../utils/media-type-text'
-import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
-import { resolveLocalized } from '../utils/localized'
-import type { RowErrorMap } from '../utils/row-errors'
+import type { DocumentForm } from '../utils/document-references'
+import type { GapSchema } from '../utils/gap-places'
+import { formSpots, type FormSpot } from '../utils/form-spots'
+import { isBelow, isOutOfBounds, spotProblems, useFieldBounds, type BrokenSpot } from './useFieldBounds'
+import { besides, insert, rowErrorAt, rowProblems, type RowErrorMap } from '../utils/row-errors'
 import { BLOCK_SCOPE_PREFIX, type BlockReveal } from '../utils/editor-form-context'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { useLimitPlaces } from './useLimitPlaces'
 
 /** The key under which the fields of one block report `markInvalid`; no field name starts with it. */
 export const blockScopeKey = (blockId: string) => `${BLOCK_SCOPE_PREFIX}${blockId}`
@@ -41,42 +41,20 @@ export interface UseEditFormValidationOptions {
   written: () => readonly string[]
   /** The held input of a listed field changed: a notice that names the marked places has to be built again. */
   heldChanged?: () => void
+  /** The document as it is stored; absent, no value counts as stored. */
+  saved?: () => Record<string, unknown>
   /** Whether a write that does not go live may leave the required field `name` empty; absent, every empty required field refuses the save. */
   mayBeEmpty?: (name: string) => boolean
   /** Whether the next save creates the entry, which needs every required field, also one its condition hides. */
   creates?: () => boolean
   /** Whether the next save makes the content live or leaves it live; absent, every save counts as live. */
   savesLive?: () => boolean
+  /** Whether the reader may not change the values: what is wrong with one is then named without a way out. */
+  readOnly?: () => boolean
   /** The definitions the order of the places comes from; absent, they stand as their fields are declared. */
   placeSchema?: () => GapSchema
   /** The content type of each of the files, by id, that the library holds; the form checks stored files against the types their fields accept with it. */
   mediaTypes?: (ids: string[]) => Promise<Record<string, string>>
-}
-
-/** A place where stored content breaks the rules of its field. */
-export interface LimitPlace {
-  key: string
-  /** The place in the words of the admin. */
-  where: string
-  /** What the field says about its rule. */
-  message: string
-  /** The field of the document a write carries the place with. */
-  field: string
-  /** The label of that field. */
-  fieldLabel: string
-  blockId?: string
-  /** The JSON Pointer of the place itself. */
-  place: string
-  /** The JSON Pointer a link to the place leads to. */
-  pointer: string
-  /** The labels of the fields whose values hide the place; empty for a place on screen. */
-  hiddenBy: readonly string[]
-  /** What the place breaks: the maximum of its list, or the file types its field accepts. */
-  kind: 'limit' | 'type'
-  /** Whether the next write carries the place, which the server then refuses. */
-  blocking: boolean
-  /** The files at the place whose type its field does not accept. */
-  references?: readonly DocumentReference[]
 }
 
 export function useEditFormValidation(opts: UseEditFormValidationOptions) {
@@ -176,18 +154,20 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     })
   }
 
-  const OVER_LIMIT_KEYS: readonly string[] = ['validation.overItems', 'validation.overFiles', 'validation.overChoices']
-
   const EMPTY_KEYS: readonly string[] = ['validation.required', 'validation.selectAtLeastOne']
 
-  const SERVER_BOUND_KEYS: readonly string[] = ['validation.addressTooLong', 'validation.maxLength', 'validation.max', 'validation.min']
+  const documentForm = (): DocumentForm => ({ fields: fields.value, values, blocksField: blocksField.value, blocks: blocksField.value ? useBlocks().blocks.value : [] })
+  const bounds = useFieldBounds(documentForm, opts.saved ?? (() => ({})))
 
-  function problemText(field: SerializedField, value: unknown, carrier?: string): string {
-    const problem = validateField(asFieldDef(field), value, { entryField: carrier === undefined || carrier !== blocksField.value })
-    if (!problem || OVER_LIMIT_KEYS.includes(problem.key)) return ''
-    if (carrier !== undefined && SERVER_BOUND_KEYS.includes(problem.key) && !written().includes(carrier)) return ''
-    return validationText(t, lang?.(), problem)
+  const wording = (problems: readonly ValidationProblem[]) => problems.map((problem) => validationText(t, lang?.(), problem)).reduce((said, text) => besides(said || undefined, text), '')
+  const spotText = ({ problem }: BrokenSpot) => (opts.readOnly?.() ? validationParts(t, wording([problem])).cause : wording([problem]))
+
+  function refusedProblems(field: SerializedField, value: unknown, carrier?: string): ValidationProblem[] {
+    return fieldProblems(asFieldDef(field), value, { entryField: carrier === undefined || carrier !== blocksField.value })
+      .filter((problem) => carrier === undefined || isGapProblem(field, problem) || written().includes(carrier))
   }
+
+  const problemText = (field: SerializedField, value: unknown, carrier?: string): string => wording(refusedProblems(field, value, carrier))
 
   function emptyFields(): string[] {
     return Object.entries(fields.value)
@@ -222,6 +202,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     const empty = new Set(paths.map((path) => path.split('/')[1]))
     const texts = [t('validation.required'), t('validation.dateRangeBothEnds')]
     const otherProblem = Object.entries(errors).some(([name, message]) => message && !empty.has(name))
+      || Object.values(rowErrors).some((rows) => rowProblems('', rows).some(({ cause }) => !texts.includes(cause)))
       || [...blockErrors.value.values()].some((marks) => marks.some((mark) => !texts.includes(mark.message)))
     return otherProblem ? [] : paths
   }
@@ -233,16 +214,103 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   }
 
   const gapsShown = ref(false)
-  const gaps = computed<Record<string, string>>(() =>
-    Object.fromEntries((gapsShown.value ? openGaps() : []).filter((name) => !errors[name]).map((name) => [name, t('validation.requiredLive')])))
+  const gaps = computed<Record<string, string>>(() => ({
+    ...Object.fromEntries(shownBroken.value.filter(({ blockId, way }) => blockId === undefined && way.length === 1).map((spot) => [spot.carrier, spotText(spot)])),
+    ...Object.fromEntries((gapsShown.value ? openGaps() : []).filter((name) => !errors[name]).map((name) => [name, t('validation.requiredLive')])),
+  }))
 
-  const quiet = computed(() => (gapsShown.value && !savesLive() ? nested() : { fields: [], rows: {}, blocks: new Map<string, BlockMarks>() }))
+  const quiet = computed(() => {
+    const marks = gapsShown.value && !savesLive() ? nested() : { fields: [], rows: {}, blocks: new Map<string, BlockMarks>() }
+    for (const spot of shownBroken.value) {
+      const { blockId, way: [name = '', ...rows] } = spot
+      if (blockId !== undefined) marks.blocks.set(blockId, [...(marks.blocks.get(blockId) ?? []), { field: name, message: spotText(spot), ...(rows.length ? { path: rows } : {}) }])
+      else if (rows.length) insert(marks.rows[name] ??= {}, rows, spotText(spot))
+    }
+    return marks
+  })
 
   function validateOne(name: string) {
     const field = fields.value[name]
     if (!field) return
     Reflect.deleteProperty(errorReasons, name)
-    errors[name] = isFieldVisible(field, values) && !openGaps().includes(name) ? problemText(field, values[name]) : ''
+    const shown = isFieldVisible(field, values)
+    const problems = openGaps().includes(name) ? [] : refusedProblems(field, values[name], name)
+    errors[name] = wording(problems.filter((problem) => (errors[name] ? shown || !isGapProblem(field, problem) : shown && !isOutOfBounds(problem))))
+  }
+
+  type MarkedSpot = Pick<FormSpot, 'blockId' | 'way'>
+  const spotKey = ({ blockId = '', way }: MarkedSpot) => [blockId, ...way].join('/')
+  const blockMarkAt = ({ blockId = '', way: [name, ...rows] }: MarkedSpot) => blockErrors.value.get(blockId)?.filter((mark) => mark.field === name && (mark.path ?? []).join('/') === rows.join('/')) ?? []
+
+  function isMarked(spot: MarkedSpot): boolean {
+    const { blockId, way: [name = '', ...rows] } = spot
+    if (blockId !== undefined) return blockMarkAt(spot).length > 0
+    return rows.length ? rowErrorAt(rowErrors[name], rows) !== undefined : !!errors[name]
+  }
+
+  function markSpot(spot: MarkedSpot, message: string): void {
+    const { blockId, way: [name = '', ...rows] } = spot
+    if (blockId !== undefined) {
+      if (blockMarkAt(spot).some((mark) => mark.message === message)) return
+      blockErrors.value = withBlockMarks(blockErrors.value, blockId, [...(blockErrors.value.get(blockId) ?? []), { field: name, message, ...(rows.length ? { path: rows } : {}) }])
+      return
+    }
+    if (!rows.length) {
+      errors[name] = besides(errors[name] || undefined, message)
+      return
+    }
+    const marked = rowErrors[name] ?? {}
+    insert(marked, rows, message)
+    rowErrors[name] = marked
+  }
+
+  const isHeld = ({ blockId, way: [name = '', ...path] }: FormSpot): boolean =>
+    blockId === undefined ? heldPlaces().some(({ pointer }) => pointer === ['', name, ...path].join('/')) : heldCause(blockId, name, path) !== undefined
+
+  const judged = reactive(new Set<string>())
+
+  const holderOf = (blockId?: string): Record<string, unknown> => (blockId === undefined ? values : findInTree(blocksOf(values, blocksField.value), blockId)?.block.props ?? {})
+  function judgedKey({ blockId, way }: MarkedSpot): string {
+    const at = blockId === undefined ? way[0] ?? '' : blockScopeKey(blockId)
+    return [at, ...stepsOfWay(holderOf(blockId), way, at, rowMemory)].join('/')
+  }
+
+  function leaveField(name: string, blockId?: string): void {
+    for (const spot of bounds.broken.value) if (spot.blockId === blockId && spot.way[0] === name && !isHeld(spot)) judged.add(judgedKey(spot))
+  }
+
+  function rowCount({ blockId, way: [name = ''] }: MarkedSpot): number {
+    const rows = holderOf(blockId)[name]
+    return Array.isArray(rows) ? rows.length : 0
+  }
+
+  const marksAny = () => blockErrors.value.size > 0 || Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0)
+
+  function wrongSpots(): (FormSpot & { message: string })[] {
+    return [...formSpots(documentForm())].flatMap((spot) => {
+      const problems = isHeld(spot) ? [] : spotProblems(spot).filter((problem) => !isGapProblem(spot.field, problem))
+      return problems.length ? [{ ...spot, message: wording(problems) }] : []
+    })
+  }
+
+  function holdRefused(): () => void {
+    const refused = new Map((marksAny() ? wrongSpots() : []).filter(isMarked).map((spot) => [spotKey(spot), rowCount(spot)]))
+    return () => {
+      for (const spot of refused.size ? wrongSpots() : []) {
+        const inPlace = spot.way.length === 1 || refused.get(spotKey(spot)) === rowCount(spot)
+        if (refused.has(spotKey(spot)) && inPlace && !isMarked(spot)) markSpot(spot, spot.message)
+      }
+    }
+  }
+
+  function refuseValues(inBlocks: boolean): boolean {
+    const values = wrongSpots().map(({ blockId, way, carrier, message }) => ({ blockId, way, field: carrier, message }))
+    const refused = [...values, ...limitPlaces.value.filter(({ kind }) => kind === 'type')].filter(({ blockId, field }) => (blockId !== undefined) === inBlocks && written().includes(field))
+    for (const spot of refused) {
+      markSpot(spot, spot.message)
+      judged.add(judgedKey(spot))
+    }
+    return refused.length === 0
   }
 
   function hiddenByCondition(name: string): boolean {
@@ -257,13 +325,14 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     for (const [name, field] of Object.entries(fields.value)) {
       Reflect.deleteProperty(errorReasons, name)
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
-      const own = open.includes(name) ? '' : problemText(field, values[name], name)
+      const own = isGap(field, values[name]) && !open.includes(name) ? problemText(field, values[name]) : ''
       const held = holdsInvalidInput(name)
       const listed = field.type !== 'repeater' && listedInputs().some((input) => input.place === `/${name}`)
       errors[name] = listed ? heldMessage(name) : own || (held && field.type !== 'repeater' ? heldMessage(name) : '')
       if (own || held) ok = false
     }
     if (savesLive() && !refuseRows()) ok = false
+    if (!refuseValues(false)) ok = false
     if (hiddenRefused().length) ok = false
     return ok
   }
@@ -297,29 +366,22 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return emptyPlaces()
   }
 
+  const isGapProblem = (field: SerializedField, { key }: ValidationProblem): boolean => EMPTY_KEYS.includes(key) || (field.required && key === 'validation.dateRangeBothEnds')
+
   function isGap(field: SerializedField, value: unknown): boolean {
-    const key = validateField(asFieldDef(field), value)?.key ?? ''
-    return EMPTY_KEYS.includes(key) || (field.required && key === 'validation.dateRangeBothEnds')
+    const problem = validateField(asFieldDef(field), value)
+    return problem !== null && isGapProblem(field, problem)
   }
 
   function validateBlocksClientSide(): boolean {
     if (!blocksField.value) return true
-    const { blocks: defs } = useBlocks()
-    const byName = Object.fromEntries(defs.value.map((d) => [d.name, d]))
     const map: BlockErrors = new Map()
     const unread = new Set(listedInputs().map((input) => input.place))
     function walk(arr: BlockRow[]) {
       for (const b of arr) {
-        const def = byName[b.type]
         const list: { field?: string; message: string; path?: string[] }[] = []
         const props = b.props ?? {}
-        const shown = withPropDefaults(props, def?.fields ?? {})
         const scope = blockScopeKey(b.id)
-        for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (!isFieldVisible(field, shown) || isGap(field, props[name]) || unread.has(`${scope}/${name}`)) continue
-          const msg = problemText(field, props[name], blocksField.value)
-          if (msg) list.push({ field: name, message: msg })
-        }
         for (const held of invalidInputs.get(scope)?.values() ?? []) {
           const text = held.message ?? invalidJsonText(t)
           const at = held.place === undefined ? null : pointerOfSteps(props, held.place.split('/').slice(1), scope, rowMemory)
@@ -341,7 +403,8 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       }
     }
     blockErrors.value = map
-    return map.size === 0
+    refuseValues(true)
+    return blockErrors.value.size === 0
   }
 
   function stillEmpty(id: string, marks: BlockMarks): BlockMarks {
@@ -351,97 +414,13 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return (nested().blocks.get(id) ?? []).filter((mark) => mark.field !== undefined && marked.has(mark.field))
   }
 
-  const overLimit = (field: SerializedField, value: unknown): string | undefined => {
-    const problem = validateField(asFieldDef(field), value)
-    return problem !== null && OVER_LIMIT_KEYS.includes(problem.key) ? validationText(t, lang?.(), problem) : undefined
-  }
-  const fieldName = (name: string, field: SerializedField) => resolveLocalized(field.label, lang?.() ?? 'en') ?? humanizeFieldName(name)
+  const shownBroken = computed(() => bounds.broken.value.filter((spot) => !isBelow(spot.problem) || bounds.isStored(spot) || judged.has(judgedKey(spot))))
 
-  interface Spot { name: string, field: SerializedField, value: unknown, pointer: string, block?: BlockRow }
+  const { limitPlaces, limitBlocked, limitBlocks } = useLimitPlaces({ form: documentForm, broken: shownBroken, wording: spotText, written, placeSchema, mediaTypes, t, lang })
 
-  function spots(): Spot[] {
-    const found: Spot[] = []
-    for (const [name, field] of Object.entries(fields.value)) {
-      if (name !== blocksField.value && isFieldVisible(field, values)) found.push({ name, field, value: values[name], pointer: `/${name}` })
-    }
-    if (!blocksField.value) return found
-    const byName = Object.fromEntries(useBlocks().blocks.value.map((d) => [d.name, d]))
-    const walk = (list: BlockRow[], at: string) => {
-      for (const [index, block] of list.entries()) {
-        const here = `${at}/${index}`
-        const def = byName[block.type]
-        const props = block.props ?? {}
-        const shown = withPropDefaults(props, def?.fields ?? {})
-        for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (isFieldVisible(field, shown)) found.push({ name, field, value: props[name], block, pointer: `${here}/props/${name}` })
-        }
-        if (block.slots) for (const [slot, sub] of Object.entries(block.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'), `${here}/slots/${slot}`)
-      }
-    }
-    walk(blocksOf(values, blocksField.value), `/${blocksField.value}`)
-    return found
-  }
-
-  const documentForm = (): DocumentForm => ({ fields: fields.value, values, blocksField: blocksField.value, blocks: blocksField.value ? useBlocks().blocks.value : [] })
-  const references = computed(() => documentReferences(documentForm()))
-  const contentTypes = reactive(new Map<string, string | null>())
-  const asked = new Set<string>()
-  const mediaIds = computed(() => [...new Set(references.value.flatMap(({ accept, id }) => (accept === null ? [] : [id])))])
-  watch(mediaIds, (ids) => {
-    const missing = ids.filter((id) => !asked.has(id))
-    if (!missing.length || !mediaTypes) return
-    for (const id of missing) asked.add(id)
-    mediaTypes(missing).then((found) => {
-      for (const id of missing) contentTypes.set(id, found[id] ?? null)
-    }, () => {
-      for (const id of missing) asked.delete(id)
-    })
-  }, { immediate: true })
-
-  function typePlaces(): LimitPlace[] {
-    const form = documentForm()
-    const wrong = references.value.filter(({ accept, id }) => {
-      const contentType = contentTypes.get(id)
-      return accept !== null && !!contentType && !matchesMediaAccept(contentType, accept)
-    })
-    return byField(wrong).map(([reference, ...others]): LimitPlace => ({
-      ...referencePlace(reference, form, lang?.() ?? 'en', t),
-      ...carried(reference.carrier),
-      ...(reference.blockId === undefined ? {} : { blockId: reference.blockId }),
-      key: `${reference.pointer}/type`,
-      place: reference.pointer,
-      message: mediaTypeFieldText(t, reference.accept ?? [], contentTypes.get(reference.id) ?? ''),
-      kind: 'type',
-      references: [reference, ...others],
-    }))
-  }
-
-  function carried(name: string): Pick<LimitPlace, 'field' | 'fieldLabel' | 'blocking'> {
-    const field = fields.value[name]
-    return { field: name, fieldLabel: name === blocksField.value || !field ? t('error.blocksField') : fieldName(name, field), blocking: written().includes(name) }
-  }
-
-  const limitPlaces = computed(() => {
-    const form = documentForm()
-    const schema = placeSchema?.() ?? { fields: form.fields, blocks: form.blocks }
-    const found: LimitPlace[] = []
-    for (const { block, name, field, value, pointer } of spots()) {
-      const message = overLimit(field, value)
-      const where = block ? placeName(pointer, values, schema, lang?.() ?? 'en', t) : fieldName(name, field)
-      if (message !== undefined) found.push({ where, message, ...carried(block ? blocksField.value : name), ...(block ? { blockId: block.id } : {}), key: pointer, place: pointer, pointer, hiddenBy: [], kind: 'limit' })
-    }
-    return inFormOrder([...found, ...typePlaces()], ({ place }) => place, values, schema, lang?.() ?? 'en', t)
-  })
   const blockReveal = ref<BlockReveal | null>(null)
   const reveal = (id: string, inStructure: boolean) => { blockReveal.value = { id, n: (blockReveal.value?.n ?? 0) + 1, inStructure } }
   const revealLimitBlock = (id: string) => reveal(id, false)
   const showBlock = (id: string) => reveal(id, true)
-  const limitBlocked = computed(() => limitPlaces.value.some((place) => place.blocking))
-  const limitBlocks = computed(() => {
-    const byBlock = new Map<string, string[]>()
-    for (const { blockId, message } of limitPlaces.value) if (blockId !== undefined) byBlock.set(blockId, [...new Set([...(byBlock.get(blockId) ?? []), message])])
-    return byBlock
-  })
-
-  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, heldCause, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, leaveField, holdRefused, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, heldCause, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

@@ -10,14 +10,20 @@ describe('entryLimits', () => {
     expect(entryLimits(field('repeater', { fields: {}, min: 1, max: 4 }))).toEqual({ min: 1, max: 4 })
   })
 
-  it('reads the maximum of a media field that takes several files, and nothing for a single file', () => {
-    expect(entryLimits(field('media', { multiple: true, max: 3 }))).toEqual({ max: 3 })
-    expect(entryLimits(field('media', { max: 3 }))).toEqual({})
+  it('reads both limits of a media field that takes several files, and nothing for a single file', () => {
+    expect(entryLimits(field('media', { multiple: true, min: 2, max: 3 }))).toEqual({ min: 2, max: 3 })
+    expect(entryLimits(field('media', { min: 2, max: 3 }))).toEqual({})
   })
 
-  it('reads the maximum of a choice field that takes several choices, and nothing for a single choice', () => {
-    expect(entryLimits(field('choice', { choices: [], multiple: true, max: 2 }))).toEqual({ max: 2 })
-    expect(entryLimits(field('choice', { choices: [], max: 2 }))).toEqual({})
+  it('reads both limits of a choice field that takes several choices, and nothing for a single choice', () => {
+    expect(entryLimits(field('choice', { choices: [], multiple: true, min: 1, max: 2 }))).toEqual({ min: 1, max: 2 })
+    expect(entryLimits(field('choice', { choices: [], min: 1, max: 2 }))).toEqual({})
+  })
+
+  it('reads both limits of a relation field that takes several entries, and nothing for a single entry', () => {
+    const relation = (many: boolean) => boundaryCast<FieldDef>({ type: 'relation', required: false, unique: false, relation: { collection: 'pages', many }, options: { min: 2, max: 4 } }, 'json')
+    expect(entryLimits(relation(true))).toEqual({ min: 2, max: 4 })
+    expect(entryLimits(relation(false))).toEqual({})
   })
 
   it('ignores a value that is no positive whole number', () => {

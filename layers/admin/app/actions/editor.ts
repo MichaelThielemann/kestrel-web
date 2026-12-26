@@ -166,12 +166,6 @@ function saveAlways<I extends SaveInput>(failedLead?: (input: I) => string | und
       if (form.sessionExpired()) return
       const failure = ctx.result.failure ?? {}
       if (isStaleConflict(failure) || isAccountRefusal(failure)) return
-      if (form.limitsBlock() && !form.formError()) {
-        const refused = { message: deps.t('editor.limit.refused'), fix: deps.t('editor.limit.refused.fix') }
-        if (deps.toast.warning) deps.toast.warning(refused)
-        else deps.toast.error(refused)
-        return
-      }
       if (form.marksInput()) return
       const lead = failedLead?.(ctx.input)
       if (form.formError()) {

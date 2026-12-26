@@ -109,8 +109,7 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     setSaving: (on) => { state.saving = on; state.savingLog.push(on) },
     validateAll: () => opts.valid !== false,
     validateBlocks: () => opts.blockProblems ?? 0,
-    limitsBlock: () => false,
-    marksInput: () => overrides.limitsBlock?.() === true || opts.valid === false || (opts.blockProblems ?? 0) > 0 || Object.keys(state.fieldErrors).length > 0 || Object.keys(state.rowErrors).length > 0 || (state.blockErrors instanceof Map && state.blockErrors.size > 0),
+    marksInput: () => opts.valid === false || (opts.blockProblems ?? 0) > 0 || Object.keys(state.fieldErrors).length > 0 || Object.keys(state.rowErrors).length > 0 || (state.blockErrors instanceof Map && state.blockErrors.size > 0),
     applySaved: (record) => { state.applied.push(record) },
     loadDelivery: () => { state.deliveryLoads++; return Promise.resolve() },
     snapshotDelivery: () => Promise.resolve(),
@@ -283,30 +282,6 @@ describe('saveRecord', () => {
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
     expect(state.formError).toEqual({ message: 'editor.notSaved editor.invalidFields_one', lines: ['block 1: refused'], places: [{ label: 'block 1' }], fix: 'editor.invalidFields.fix_one' })
-  })
-
-  it('sends nothing while the write carries a list above its maximum, and says so in a warning beside the notice of the form', async () => {
-    const { deps, calls, toast } = fakeDeps([doc()])
-    const warning = vi.fn()
-    const { form, state } = fakeForm({ limitsBlock: () => true })
-
-    const result = await runAction(saveRecord, { deps: { ...deps, toast: { ...toast, warning } }, form })
-
-    expect(result.ok).toBe(false)
-    expect(calls).toHaveLength(0)
-    expect(state.formError).toBe('')
-    expect(warning).toHaveBeenCalledWith(askFix('editor.limit.refused'))
-    expect(toast.error).not.toHaveBeenCalled()
-  })
-
-  it('sends a write that carries no list above its maximum', async () => {
-    const { deps, calls } = fakeDeps([doc()])
-    const { form } = fakeForm({ limitsBlock: () => false })
-
-    const result = await runAction(saveRecord, { deps, form })
-
-    expect(result.ok).toBe(true)
-    expect(calls).toHaveLength(1)
   })
 
   it('maps a 400 body error onto the blocks', async () => {

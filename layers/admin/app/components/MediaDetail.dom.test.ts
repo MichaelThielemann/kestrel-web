@@ -2,8 +2,10 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import { holdSystemManager } from '../utils/reason-text'
 import MediaDetail from './MediaDetail.vue'
+import UiDisabledHint from './ui/DisabledHint.vue'
 
 function file(over: Partial<MediaItem> = {}): MediaItem {
   return {
@@ -42,6 +44,46 @@ describe('MediaDetail text origin mark', () => {
     const old = await mountDetail(withoutOrigin)
     expect(badges(old)).toHaveLength(0)
     old.unmount()
+  })
+})
+
+describe('MediaDetail alternative text length', () => {
+  it('names a text above the longest length at the field and does not save it', async () => {
+    const wrapper = await mountDetail(file(), 'x'.repeat(2001))
+    await wrapper.setProps({ dirty: true })
+    const save = () => wrapper.get('[data-test="media-detail-save"]')
+    const reason = (): unknown => wrapper.getComponent(UiDisabledHint).props('reason')
+    expect(wrapper.get('textarea').element.value).toHaveLength(2001)
+    expect(wrapper.get('.ui-field__warning .ui-message-lines__message').text()).toBe(interpolate(en['validation.overLength'], { n: '2,001', max: '2,000' }))
+    expect(wrapper.get('.ui-field__counter--warning').text()).toBe('2,001 / 2,000')
+    expect(save().attributes('disabled')).toBeDefined()
+    expect(reason()).toBe(en['input.textTooLong'])
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.emitted('save')).toBeUndefined()
+
+    await wrapper.setProps({ draft: { filename: 'f1.png', alt: '👍'.repeat(2000) } })
+    expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
+    expect(wrapper.findAll('.ui-field__counter').map((c) => c.text())).toContain('2,000 / 2,000')
+    expect(save().attributes('disabled')).toBeUndefined()
+    expect(reason()).toBeUndefined()
+    await wrapper.setProps({ dirty: false })
+    expect(reason()).toBe(en['editor.noChangesToSave'])
+    wrapper.unmount()
+  })
+})
+
+describe('MediaDetail lock of the save', () => {
+  it('counts the text as it is sent, and takes no stored text for one that is sent', async () => {
+    const stored = 'x'.repeat(2002)
+    const wrapper = await mountDetail({ ...file(), alt: stored })
+    await wrapper.setProps({ dirty: true, draft: { filename: 'renamed.png', alt: stored } })
+    const save = () => wrapper.get('[data-test="media-detail-save"]')
+    expect(wrapper.get('.ui-field__counter--warning').text()).toBe('2,002 / 2,000')
+    expect(save().attributes('disabled')).toBeUndefined()
+    await wrapper.setProps({ draft: { filename: 'renamed.png', alt: `${'x'.repeat(2000)}\n` } })
+    expect(wrapper.get('.ui-field__counter--warning').text()).toBe('2,001 / 2,000')
+    expect(save().attributes('disabled')).toBeDefined()
+    wrapper.unmount()
   })
 })
 

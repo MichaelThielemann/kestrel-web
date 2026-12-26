@@ -8,7 +8,7 @@ import { ADMIN_FIELD_TYPES } from "../layers/core/field-type-names";
 import { BUILTIN_FIELD_TYPES, fieldTypeSchemas, STORAGE_FIELD_TYPES } from "../layers/core/field-types";
 import type { SerializedField } from "../layers/core/app/types/kestrel";
 import declaredTypes from "../playground/shared/field-types";
-import { emptyForField } from "../layers/admin/app/utils/edit-form";
+import { asFieldDef, emptyForField } from "../layers/admin/app/utils/edit-form";
 import { registerFieldEmpty } from "../layers/admin/app/utils/field-empty";
 import { validateField } from "../layers/admin/app/utils/kestrel/field-validate";
 
@@ -89,6 +89,30 @@ describe("the server takes the value the admin writes for an empty field that is
     const ui = { pages: { fieldOverrides: Object.fromEntries(stored.map((name) => [name, { type, options: field.options }])) } };
     const schemas = { ...fieldBoundSchemas(types, ui, declaredTypes), ...fieldTypeSchemas(types, declaredTypes, ui) };
     expect(await problemsOf(schemas, empty === null ? [] : [empty])).toEqual([]);
+  });
+
+  it.each<[string, Partial<SerializedField>, unknown[], unknown[]]>([
+    ["text", { options: { minLength: 3, maxLength: 5 } }, ["abc", "abcde", "👍👍👍👍👍", ""], ["ab", "👍👍", "abcdef", "👍👍👍👍👍👍"]],
+    ["number", {}, [0, -3, 1e21], [1.5]],
+    ["number", { options: { integer: false } }, [1.5, 1.23456], []],
+    ["number", { options: { decimals: 2 } }, [0.07, 19.99, 1.5, 3], [1.005, 1.239]],
+    ["number", { options: { decimals: 0 } }, [3], [1.5]],
+    ["number", { options: { min: 2, max: 5 } }, [2, 5], [1, 6]],
+    ["media", { options: { multiple: true, min: 2, max: 3 } }, [["a", "b"], ["a", "b", "c"], []], [["a"], ["a", "b", "c", "d"]]],
+    ["choice", { options: { choices: ["a", "b", "c", "d"].map((value) => ({ value })), multiple: true, min: 2, max: 3 } }, [["a", "b"], ["a", "b", "c"], []], [["a"], ["a", "b", "c", "d"]]],
+    ["relation", { relation: { collection: "pages", many: true }, options: { min: 2, max: 3 } }, [["a", "b"], ["a", "b", "c"], []], [["a"], ["a", "b", "c", "d"]]],
+    ["repeater", { options: { fields: {}, min: 2, max: 3 } }, [[{}, {}], [{}, {}, {}], []], [[{}], [{}, {}, {}, {}]]],
+  ])("takes and refuses a bounded %s as the admin does (%j)", async (type, own, taken, refused) => {
+    const field: SerializedField = { type, required: false, unique: false, ...own };
+    const body = bodySchema(field);
+    const row = rowSchemas(field);
+    for (const [values, expected] of [[taken, true], [refused, false]] as const) {
+      for (const value of values) {
+        const inBlock = await problemsOf({ "pages.body": body }, [bodyOf(value)]);
+        const inRow = await problemsOf(row, [rowOf(value)]);
+        expect({ value, admin: validateField(asFieldDef(field), value) === null, block: inBlock.length === 0, row: inRow.length === 0 }).toEqual({ value, admin: expected, block: expected, row: expected });
+      }
+    }
   });
 
   it("bounds the length of a slug in a block or a row as little as the admin, which bounds only the address of an entry", async () => {

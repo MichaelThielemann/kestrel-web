@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, provide, ref } from 'vue'
 import UiFieldHelp from './FieldHelp.vue'
 import UiNoteLine from './NoteLine.vue'
 import UiMessageLines from './MessageLines.vue'
 import UiLiveStatus from './LiveStatus.vue'
 import { spokenText, type DisplayText } from '../../utils/display-text'
+import { pasteNoteKey } from '../../utils/paste-note'
 import { fieldText } from '../../utils/validation-text'
 import { useFieldA11y } from '../../utils/useFieldA11y'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -36,8 +37,12 @@ const warningText = computed(() => fieldText(t, props.warning))
 const warnId = computed(() => `${fieldId.value}-warning`)
 const showWarning = computed(() => !!props.warning && !props.error)
 const noteId = computed(() => `${fieldId.value}-note`)
-const spokenNote = computed(() => (props.note ? [props.label, spokenText(props.note)].filter(Boolean).join(': ') : ''))
-const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId.value : undefined, props.note ? noteId.value : undefined].filter(Boolean).join(' ') || undefined)
+const pasteNote = ref<string | null | undefined>()
+provide(pasteNoteKey, pasteNote)
+const shownNote = computed(() => props.note ?? pasteNote.value)
+const speaksNote = computed(() => props.note !== undefined || pasteNote.value !== undefined)
+const spokenNote = computed(() => (shownNote.value ? [props.label, spokenText(shownNote.value)].filter(Boolean).join(': ') : ''))
+const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId.value : undefined, shownNote.value ? noteId.value : undefined].filter(Boolean).join(' ') || undefined)
 
 const slotProps = computed(() => ({
   'id': fieldId.value,
@@ -62,8 +67,8 @@ const slotProps = computed(() => ({
     <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>
     <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert"><template v-if="typeof errorText === 'string'">{{ errorText }}</template><UiMessageLines v-else :text="errorText" /></UiNoteLine>
     <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning"><template v-if="typeof warningText === 'string'">{{ warningText }}</template><UiMessageLines v-else :text="warningText" /></UiNoteLine>
-    <UiNoteLine v-if="note" :id="noteId" tone="info" size="sm" as="div"><UiMessageLines :text="note" /></UiNoteLine>
-    <UiLiveStatus v-if="note !== undefined" :message="spokenNote" />
+    <UiNoteLine v-if="shownNote" :id="noteId" tone="info" size="sm" as="div"><UiMessageLines :text="shownNote" /></UiNoteLine>
+    <UiLiveStatus v-if="speaksNote" :message="spokenNote" />
   </div>
 </template>
 

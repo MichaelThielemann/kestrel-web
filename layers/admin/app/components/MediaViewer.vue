@@ -3,7 +3,7 @@ import { beforeAccountLeave } from '../utils/account-state'
 import { ref, computed, nextTick, onUnmounted, useId, watch } from 'vue'
 import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
-import { changedMetaFields, mediaInputLines, metaOf, noMeta, versionUnknownText, type MediaViewerSave } from '../utils/media-meta'
+import { changedMetaFields, isMediaTextTooLong, mediaInputLines, metaOf, noMeta, versionUnknownText, type MediaViewerSave } from '../utils/media-meta'
 import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame } from '../utils/media-crop'
 import { originalSrc } from '../utils/media-src'
@@ -172,7 +172,8 @@ watch(() => props.open, (o) => {
 watch(metaLocale, (loc) => { if (props.open) void loadMeta(loc) })
 
 const dirty = computed(() => provenanceDirty.value || metaDirty.value)
-const saveState = computed(() => saveButtonState({ saving: props.busy === true && dirty.value, dirty: dirty.value, canSave: dirty.value && !metaLoading.value, neverSaved: false, notStored: metaLocked.value, gone: gone.value }))
+const tooLong = computed(() => Object.values(metaFields.value).some((text) => isMediaTextTooLong(text ?? '')))
+const saveState = computed(() => saveButtonState({ saving: props.busy === true && dirty.value, dirty: dirty.value, canSave: dirty.value && !metaLoading.value && !tooLong.value, neverSaved: false, notStored: metaLocked.value, gone: gone.value }))
 const announced = computed(() => (!dirty.value ? '' : t(props.busy ? 'editorStatus.detail.saving' : 'editorStatus.detail.unsaved')))
 const ask = useConfirmQuestion()
 const fileLoss = () => fileQuestion(t, props.file?.filename ?? '', gone.value)
@@ -202,7 +203,7 @@ async function onOpenChange(value: boolean) {
 }
 
 function save() {
-  if (!dirty.value || props.busy || metaLoading.value || gone.value || toolRefused()) return
+  if (!dirty.value || props.busy || metaLoading.value || gone.value || tooLong.value || toolRefused()) return
   const payload: MediaViewerSave = {}
   if (provenanceDirty.value) payload.provenance = typedProvenance()
   if (metaDirty.value) {
@@ -267,19 +268,17 @@ function save() {
               v-bind="{ ...textLock, ...unsaved('alt' in metaFields) }" @submit="save"
             />
             <KestrelMediaSuggestOffer v-if="suggest.offers.alt" :field="t('mediaViewer.alt')" :text="suggest.offers.alt.text" @accept="suggest.accept('alt')" @dismiss="suggest.dismiss('alt')" />
-            <KestrelUiField id="media-viewer-title" :label="t('mediaViewer.titleLabel')">
-              <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('title')" /></template>
+            <KestrelMediaTextField id="media-viewer-title" :label="t('mediaViewer.titleLabel')" :origin="suggest.originOf('title')" :text="title">
               <template #default="f">
                 <KestrelUiTextInput v-model="title" :placeholder="titlePlaceholder" :disabled="fieldsLocked" v-bind="{ ...f, ...textLock, ...unsaved('title' in metaFields) }" @keydown.enter="save" />
               </template>
-            </KestrelUiField>
+            </KestrelMediaTextField>
             <KestrelMediaSuggestOffer v-if="suggest.offers.title" :field="t('mediaViewer.titleLabel')" :text="suggest.offers.title.text" @accept="suggest.accept('title')" @dismiss="suggest.dismiss('title')" />
-            <KestrelUiField id="media-viewer-description" :label="t('mediaViewer.descriptionLabel')">
-              <template #aside><KestrelMediaTextOriginBadge :kind="suggest.originOf('description')" /></template>
+            <KestrelMediaTextField id="media-viewer-description" :label="t('mediaViewer.descriptionLabel')" :origin="suggest.originOf('description')" :text="description">
               <template #default="f">
                 <KestrelUiTextarea v-model="description" :placeholder="descriptionPlaceholder" :disabled="fieldsLocked" v-bind="{ ...f, ...textLock, ...unsaved('description' in metaFields) }" />
               </template>
-            </KestrelUiField>
+            </KestrelMediaTextField>
             <KestrelMediaSuggestOffer v-if="suggest.offers.description" :field="t('mediaViewer.descriptionLabel')" :text="suggest.offers.description.text" @accept="suggest.accept('description')" @dismiss="suggest.dismiss('description')" />
           </div>
 
@@ -300,7 +299,7 @@ function save() {
       <KestrelUiButton v-if="canDelete" variant="danger" icon="trash" class="media-viewer__delete" :disabled="busy || gone" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
       <span v-if="editable" class="media-viewer__status"><KestrelUiLiveStatus :message="announced" /></span>
       <KestrelUiDialogCancel :alone="!editable" :label="t('common.close')" :disabled="busy" @cancel="onOpenChange(false)" />
-      <KestrelUiSaveButton v-if="editable" type="button" :state="saveState.state" :off="busy || saveState.off" :reason="t('editor.noChangesToSave')" @press="save" />
+      <KestrelUiSaveButton v-if="editable" type="button" :state="saveState.state" :off="busy || saveState.off" :reason="t(tooLong ? 'input.textTooLong' : 'editor.noChangesToSave')" @press="save" />
     </template>
     <KestrelMediaReplaceDialog v-if="replaceAvailable" v-model:open="replaceOpen" :file="file" @replaced="onReplaced" @changed="onReplaced" @gone="onGone" />
     <KestrelMediaCropEditor v-if="canCrop" v-model:open="cropOpen" :item="file" @saved="(item) => emit('framed', item)" />

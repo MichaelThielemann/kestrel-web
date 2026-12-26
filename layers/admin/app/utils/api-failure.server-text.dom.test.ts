@@ -105,15 +105,15 @@ describe('text the admin has no wording for', () => {
     ['alt', 'mediaViewer.alt'],
     ['title', 'mediaViewer.titleLabel'],
     ['description', 'mediaViewer.descriptionLabel'],
-  ])('words a media %s that is too long or has control characters, with the limit, for everybody', (field, label) => {
-    const error = refused(400, 'VALIDATION', `media/default: ${field} must be plain text (max 2000 chars)`)
+  ])('words a media %s that is too long, with the limit, for everybody', (field, label) => {
+    const error = refused(400, 'VALIDATION', `media/default: ${field} has 2005 characters, more than the 2000 allowed`, { reason: 'too-long', field, limit: 2000 })
     for (const manages of [false, true]) {
       holdSystemManager(manages)
       const shown = apiErrorDisplay(t, error, LEAD)
-      expect(messageOf(shown)).toContain(t('media.textRefused', { field: t(label), max: '2000' }))
+      expect(messageOf(shown)).toContain(t('media.textRefused', { field: t(label), max: 2000 }))
       expect(fixOf(shown)).toBe(t('media.textRefused.fix'))
       expect(technicalOf(shown).filter((part) => part.server)).toEqual([])
-      expect(plainText(shown)).not.toContain('plain text (max')
+      expect(plainText(shown)).not.toContain('2005')
     }
   })
 })

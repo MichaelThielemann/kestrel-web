@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onUnmounted, useId, watch } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
-import { draftChanged, draftOf, type MediaDetailDraft } from '../utils/media-detail'
+import { draftChanged, draftOf, draftSave, type MediaDetailDraft } from '../utils/media-detail'
 import { dimensionsLabel } from '../utils/media-crop'
 import { typeLabel } from '../utils/library'
 import { typedFileName } from '../utils/typed-names'
-import { metaOf, versionUnknownText } from '../utils/media-meta'
+import { isMediaTextTooLong, metaOf, versionUnknownText } from '../utils/media-meta'
 import { originKind, storedOriginsOf } from '../utils/text-origin'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { judgeFileName } from '@michaelthielemann/kestrel-media-default/names'
@@ -53,7 +53,13 @@ function unsaved(name: keyof MediaDetailDraft): Record<string, string> {
   const stored = draftOf(props.file)
   return props.gone && draftChanged(stored, { ...stored, [name]: draft.value[name] }) ? { 'data-unsaved': '' } : {}
 }
-const canSubmit = computed(() => editable.value && props.dirty && !props.busy)
+const tooLong = computed(() => isMediaTextTooLong(draftSave(draftOf(props.file), draft.value).alt ?? ''))
+const canSubmit = computed(() => editable.value && props.dirty && !tooLong.value && !props.busy)
+const lockedBecause = computed(() => {
+  if (!editable.value || props.busy) return undefined
+  if (!props.dirty) return t('editor.noChangesToSave')
+  return tooLong.value ? t('input.textTooLong') : undefined
+})
 const { field: nameField, focus: focusName } = useFieldFocus()
 const showDelete = computed(() => props.canDelete && (props.gone || !props.diverged))
 
@@ -109,7 +115,9 @@ function submit() {
         <KestrelUiAlert v-if="diverged && !error" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
         <div v-if="canSave" class="media-detail__save">
-          <KestrelUiButton v-if="!gone" type="submit" size="sm" variant="primary" :loading="busy" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
+          <KestrelUiDisabledHint v-if="!gone" :reason="lockedBecause">
+            <KestrelUiButton type="submit" size="sm" variant="primary" :loading="busy" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
+          </KestrelUiDisabledHint>
           <KestrelUiButton v-if="dirty" size="sm" variant="ghost" :disabled="busy" data-test="media-detail-discard" @click="emit('discard')">{{ t('mediaDetail.discard') }}</KestrelUiButton>
         </div>
       </form>

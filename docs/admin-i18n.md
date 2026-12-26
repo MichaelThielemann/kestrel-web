@@ -122,15 +122,17 @@ The editor's own checks and the messages of the server's JSON schema are worded 
 
 | keys | used for |
 |---|---|
-| `validation.required`, `validation.minLength`, `validation.maxLength`, `validation.number`, `validation.integer`, `validation.min`, `validation.max`, `validation.linkAddress`, `validation.invalidDateTime`, `validation.selectAtLeastOne`, `validation.invalidSelection` (a single choice), `validation.invalidSelections` (several), `validation.invalidJson` | what a field reports before the save, in the field and in a block's field list |
-| `validation.minEntries_one` / `_other`, `validation.maxEntries_one` / `_other`, `validation.invalidFormat`, `validation.allowedValue` (a fixed value), `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
+| `validation.required`, `validation.minLength`, `validation.overLength`, `validation.number`, `validation.integer`, `validation.decimals_one` / `_other`, `validation.min`, `validation.max`, `validation.under<what>_one` / `_other` and `validation.over<what>` for `Items` (rows), `Files`, `Choices` and `Entries`, `validation.linkAddress`, `validation.invalidDateTime`, `validation.selectAtLeastOne`, `validation.invalidSelection` (a single choice), `validation.invalidSelections` (several), `validation.invalidJson` | what a field reports before the save, in the field and in a block's field list |
+| `validation.maxLength`, `validation.minEntries_one` / `_other`, `validation.maxEntries_one` / `_other`, `validation.invalidFormat`, `validation.allowedValue` (a fixed value), `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
 
 A text at a field that names a way out holds it apart from the cause: `causeAndFix()` joins both with a line break and
 `fix.label`, `KestrelUiField` and `KestrelUiFieldset` show the way out on a line of its own, and a notice takes it off each place and
-gives it once. `validation.invalidJson`, for example, has it in `validation.invalidJson.fix`. A choice that holds a value it
-does not offer shows the text of `validation.invalidSelection` or `validation.invalidSelections` as a warning before a save too.
+gives it once. `validation.invalidJson`, for example, has it in `validation.invalidJson.fix`; the keys with `under` have a
+second one, `validation.under<what>.fixOrEmpty`, for a field that may also stay empty. A choice that holds a value it does not
+offer shows the text of `validation.invalidSelection` or `validation.invalidSelections` as a warning before a save too, and
+beside it that it has too few or too many.
 
-`{min}`, `{max}` and `{count}` carry the limit, written in the number format of the admin language (`1,5` and `10.000` in German). A schema message that no rule knows is shown as the server wrote it.
+`{min}` and `{max}` carry the limit, `{n}` what the field holds, and `{count}` the number the plural follows: the limit in `minEntries`, `maxEntries` and `decimals`, what the field holds in the keys with `under`. All are written in the number format of the admin language (`1,5` and `10.000` in German), the bounds in `validation.min` and `validation.max` without the thousands separator. Where no rule knows the schema message, the field shows `validation.refused`.
 After the lead of the action, as a sentence of its own (`error.detail`), a failure shows the first of these that applies:
 the catalog text of a known `details.reason` (`error.reason.scopeTimeout` for `scope-timeout`); `error.referenced` for a
 409 that names the records referring to the target; the sentence `error.status.<code>` for an answer

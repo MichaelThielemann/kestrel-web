@@ -1,3 +1,4 @@
+import { isLongerThan, LENGTH_LIMITS } from '@michaelthielemann/kestrel-contracts/helpers/length-limits'
 import type { Provenance } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import type { FailureParts } from './display-text'
@@ -13,6 +14,8 @@ export interface MediaMetaLoaded {
 
 /** The texts of a file, in the order they are shown. */
 export const MEDIA_TEXTS = ['alt', 'title', 'description'] as const
+
+export const isMediaTextTooLong = (text: string): boolean => isLongerThan(text, LENGTH_LIMITS.mediaText)
 
 /** What the texts of a file are called, each with the language of `locale` where one is given. */
 export function mediaTextLabels(t: Translate, locale?: string): Record<typeof MEDIA_TEXTS[number], string> {

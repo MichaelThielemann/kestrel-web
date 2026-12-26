@@ -156,9 +156,9 @@ const richText = (kind: string, probes: readonly InputProbe[], sample = "Text"):
 /** The fields of the test site that are filled with text. */
 export const TEXT_ENTRIES = {
   text: text("one-line text"),
-  textLimit: text("one-line text with a limit", { maxLength: 60 }),
+  textLimit: text("one-line text with a limit", { maxLength: 60, refuses: ["one over the limit"] }),
   lines: text("text of several lines", { multiline: true }),
-  linesLimit: text("text of several lines with a limit", { multiline: true, maxLength: 60 }),
+  linesLimit: text("text of several lines with a limit", { multiline: true, maxLength: 60, refuses: ["one over the limit"] }),
   prose: richText("rich text", RICH_TEXT_PROBES),
   slug: text("address part", { sample: "text" }),
   number: numberEntry("whole number", Number.isInteger),

@@ -147,10 +147,10 @@ const renderNodes = computed<RenderNode[]>(() => {
 <template>
   <template v-for="node in renderNodes" :key="node.key">
 
-    <fieldset v-if="node.kind === 'group'" class="ui-field-group">
-      <legend class="ui-field-group__legend">
+    <div v-if="node.kind === 'group'" class="ui-field-group" role="group" :aria-label="resolveLocalized(node.label, lang) ?? undefined">
+      <div class="ui-field-group__legend">
         <KestrelSectionLabel :label="resolveLocalized(node.label, lang) ?? ''" :hint="resolveLocalized(node.hint, lang)" />
-      </legend>
+      </div>
       <div
         v-for="row in node.rows"
         :key="row.key"
@@ -188,7 +188,7 @@ const renderNodes = computed<RenderNode[]>(() => {
           />
         </div>
       </div>
-    </fieldset>
+    </div>
 
     <div v-else class="ui-field-row" :style="{ '--ui-field-cols': node.row.cols }">
       <div v-for="fname in node.row.fields" :key="fname" class="ui-field-cell" :data-field-key="fname">
@@ -242,15 +242,12 @@ const renderNodes = computed<RenderNode[]>(() => {
     min-inline-size: 0;
   }
   .ui-field-group {
-    margin: 0;
-    padding: 0;
-    border: 0;
     display: flex;
     flex-direction: column;
     gap: var(--k-space-8);
   }
   .ui-field-group__legend {
-    padding: 0;
+    margin-block-end: calc(var(--k-space-8) * -1);
     font-size: var(--k-text-md);
     line-height: var(--k-leading-md);
     font-weight: var(--k-weight-medium);

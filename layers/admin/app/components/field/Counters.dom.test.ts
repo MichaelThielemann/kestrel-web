@@ -43,20 +43,21 @@ describe('the counter in the label row of a field', () => {
     expect(await counterOf(single, 'a')).toBeNull()
   })
 
-  it.each<[string, FieldDef, unknown[]]>([
-    ['files', { type: 'media', label: 'Gallery', options: { multiple: true, max: 1 } }, ['f1']],
-    ['values', { type: 'choice', label: 'Share', options: { multiple: true, max: 1, choices: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } }, ['a']],
-    ['sortable values', { type: 'choice', label: 'Share', options: { multiple: true, sortable: true, max: 1, choices: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } }, ['a']],
-    ['rows', { type: 'repeater', label: 'Rows', options: { max: 1, fields: { label: { type: 'text' } } } }, [{ label: 'First' }]],
-  ])('takes the warning colour where the number of %s is what the field warns about, not for another warning', async (_name, field, full) => {
+  it.each<[string, FieldDef, unknown[], unknown[]]>([
+    ['files', { type: 'media', label: 'Gallery', options: { multiple: true, max: 1 } }, ['f1'], ['f1', 'f2']],
+    ['values', { type: 'choice', label: 'Share', options: { multiple: true, max: 1, choices: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } }, ['a'], ['a', 'b']],
+    ['sortable values', { type: 'choice', label: 'Share', options: { multiple: true, sortable: true, max: 1, choices: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }] } }, ['a'], ['a', 'b']],
+    ['rows', { type: 'repeater', label: 'Rows', options: { max: 1, fields: { label: { type: 'text' } } } }, [{ label: 'First' }], [{ label: 'First' }, { label: 'Second' }]],
+  ])('takes the warning colour for more %s than allowed, not for the largest allowed number or another warning', async (_name, field, full, tooMany) => {
     const coloured = async (modelValue: unknown, gap?: string) => {
       const wrapper = await mountSuspended(FieldRenderer, { props: { field, name: 'f', locale: 'en', modelValue, gap } })
-      expect(wrapper.find('.ui-field__warning, .ui-fieldset__warning').exists()).toBe(true)
+      expect(wrapper.find('.ui-field__warning, .ui-fieldset__warning').exists()).toBe(!!gap)
       const found = wrapper.find('.ui-field__counter--warning, .ui-fieldset__counter--warning').exists()
       wrapper.unmount()
       return found
     }
-    expect(await coloured(full)).toBe(true)
+    expect(await coloured(full)).toBe(false)
+    expect(await coloured(tooMany, 'Too many')).toBe(true)
     expect(await coloured([], 'Required')).toBe(false)
   })
 })

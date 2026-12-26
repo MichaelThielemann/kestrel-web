@@ -3,7 +3,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { catalogEntry } from '../../i18n/__fixtures__/catalog-translate'
 import { validationKeys } from '../validation-text'
-import { validateField, type ValidationProblem } from './field-validate'
+import { fieldProblems, validateField, type ValidationProblem } from './field-validate'
 
 const link: FieldDef = { type: 'link', required: false, unique: false }
 
@@ -51,8 +51,9 @@ describe('validateField for a repeater field', () => {
   const rows = (n: number) => Array.from({ length: n }, () => ({}))
   const repeater = (options: Record<string, unknown>, required = false) => boundaryCast<FieldDef>({ type: 'repeater', required, unique: false, options: { fields: {}, ...options } }, 'json')
 
-  it('refuses a list with fewer rows than its minimum, naming the minimum', () => {
-    expect(validateField(repeater({ min: 2 }), rows(1))).toEqual({ key: 'validation.minItems', params: { count: 2 } })
+  it('refuses a list with fewer rows than its minimum, naming both numbers, and says of an optional one that it may stay empty', () => {
+    expect(validateField(repeater({ min: 2 }), rows(1))).toEqual({ key: 'validation.underItems', params: { count: 1, min: 2 }, mayStayEmpty: true })
+    expect(validateField(repeater({ min: 2 }, true), rows(1))).toEqual({ key: 'validation.underItems', params: { count: 1, min: 2 } })
     expect(validateField(repeater({ min: 2 }), rows(2))).toBeNull()
     expect(validateField(repeater({ min: 2 }), rows(5))).toBeNull()
   })
@@ -76,6 +77,26 @@ describe('validateField for a repeater field', () => {
     expect(validateField(choice({ multiple: true, max: 2 }), ['a', 'b', 'c'])).toEqual({ key: 'validation.overChoices', params: { n: 3, max: 2 } })
     expect(validateField(choice({ multiple: true, max: 2 }), ['a', 'b'])).toBeNull()
     expect(validateField(choice({ multiple: true }), ['a', 'b', 'c'])).toBeNull()
+  })
+
+  it('refuses fewer files, choices and entries than the minimum, and takes none at all', () => {
+    const several = (type: string, own: Record<string, unknown>) => boundaryCast<FieldDef>({ type, required: false, unique: false, ...own }, 'json')
+    const cases: [FieldDef, ValidationProblem['key']][] = [
+      [several('media', { options: { multiple: true, min: 3 } }), 'validation.underFiles'],
+      [several('choice', { options: { multiple: true, min: 3, choices: ['a', 'b', 'c'].map((value) => ({ value, label: value })) } }), 'validation.underChoices'],
+      [several('relation', { relation: { collection: 'pages', many: true }, options: { min: 3 } }), 'validation.underEntries'],
+    ]
+    for (const [field, key] of cases) {
+      expect(validateField(field, ['a', 'b'])).toEqual({ key, params: { count: 2, min: 3 }, mayStayEmpty: true })
+      expect(validateField(field, ['a', 'b', 'c'])).toBeNull()
+      expect(validateField(field, [])).toBeNull()
+    }
+  })
+
+  it('refuses more entries than the maximum of a relation field that takes several', () => {
+    const relation = boundaryCast<FieldDef>({ type: 'relation', required: false, unique: false, relation: { collection: 'pages', many: true }, options: { max: 1 } }, 'json')
+    expect(validateField(relation, ['a', 'b'])).toEqual({ key: 'validation.overEntries', params: { n: 2, max: 1 } })
+    expect(validateField(relation, ['a'])).toBeNull()
   })
 
   it('ignores a minimum that is no positive whole number', () => {
@@ -136,7 +157,9 @@ describe('validateField for the other field types', () => {
     ['short text', validateField(field('text', { minLength: 3 }), 'ab')],
     ['long text', validateField(field('text', { maxLength: 3 }), 'abcd')],
     ['no number', validateField(field('number'), 'x')],
+    ['too few rows', validateField(field('repeater', { fields: {}, min: 2 }), [{}])],
     ['fraction', validateField(field('number', { integer: true }), 1.5)],
+    ['too many decimal places', validateField(field('number', { decimals: 2 }), 1.005)],
     ['below min', validateField(field('number', { min: 2 }), 1)],
     ['above max', validateField(field('number', { max: 2 }), 3)],
     ['link', validateField(field('link'), { type: 'external', url: 'kontakt' })],
@@ -148,11 +171,37 @@ describe('validateField for the other field types', () => {
 
   it('names the parameters of a text, number and range problem', () => {
     expect(validateField(field('text', { minLength: 3 }), 'ab')).toEqual({ key: 'validation.minLength', params: { min: 3 } })
-    expect(validateField(field('text', { maxLength: 3 }), 'abcd')).toEqual({ key: 'validation.maxLength', params: { max: 3 } })
+    expect(validateField(field('text', { maxLength: 3 }), 'abcd')).toEqual({ key: 'validation.overLength', params: { n: 4, max: 3 } })
     expect(validateField(field('number', { min: 2 }), 1)).toEqual({ key: 'validation.min', params: { min: 2 } })
     expect(validateField(field('number', { max: 2 }), 3)).toEqual({ key: 'validation.max', params: { max: 2 } })
     expect(validateField(field('number'), 'x')).toEqual({ key: 'validation.number' })
     expect(validateField(field('number', { integer: true }), 1.5)).toEqual({ key: 'validation.integer' })
+  })
+
+  it('counts characters as the server does, an emoji as one', () => {
+    expect(validateField(field('text', { maxLength: 3 }), '👍👍👍')).toBeNull()
+    expect(validateField(field('text', { maxLength: 3 }), '👍👍👍👍')).toEqual({ key: 'validation.overLength', params: { n: 4, max: 3 } })
+    expect(validateField(field('text', { minLength: 3 }), '👍👍')).toEqual({ key: 'validation.minLength', params: { min: 3 } })
+  })
+
+  it('refuses more decimal places than the field takes, and takes a number that only looks inexact', () => {
+    expect(validateField(field('number', { decimals: 2 }), 1.239)).toEqual({ key: 'validation.decimals', params: { count: 2 } })
+    expect(validateField(field('number', { decimals: 0 }), 1.5)).toEqual({ key: 'validation.integer' })
+    for (const value of [0.07, 19.99, 1.5, 3, -4.25]) expect(validateField(field('number', { decimals: 2 }), value)).toBeNull()
+  })
+
+  it('takes no bound that is no number the server could hold', () => {
+    const numbers = field('number', { min: Number.NEGATIVE_INFINITY, max: Number.POSITIVE_INFINITY })
+    for (const def of [numbers, field('number', { min: null, max: null })]) expect(validateField(def, 5)).toBeNull()
+  })
+
+  it('names every cause of a list: what is not offered first, then too few or too many', () => {
+    const tones = field('choice', { choices: [{ label: 'A', value: 'a' }], multiple: true, min: 2, max: 3 })
+    expect(fieldProblems(tones, ['z'])).toEqual([{ key: 'validation.invalidSelections' }, { key: 'validation.underChoices', params: { count: 1, min: 2 }, mayStayEmpty: true }])
+    expect(fieldProblems(tones, ['a', 'w', 'x', 'y'])).toEqual([{ key: 'validation.invalidSelections' }, { key: 'validation.overChoices', params: { n: 4, max: 3 } }])
+    expect(fieldProblems(tones, ['a', 'z'])).toEqual([{ key: 'validation.invalidSelections' }])
+    expect(fieldProblems(tones, 'z')).toEqual([{ key: 'validation.invalidSelections' }])
+    expect(fieldProblems(tones, ['a', 'a'])).toEqual([])
   })
 
   it('names the selection problems', () => {

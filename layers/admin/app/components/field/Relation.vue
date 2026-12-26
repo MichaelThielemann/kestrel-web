@@ -10,7 +10,7 @@ import { descendantsOf, usePageTree } from '../../composables/usePageTree'
 import { PARENT_FIELD } from '../../composables/usePathPreview'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import type { FieldComponentProps, FieldOption } from '../../utils/field-component'
-import { entryLimits } from '#kestrel-admin/utils/kestrel'
+import { entryLimits, limitState } from '#kestrel-admin/utils/kestrel'
 import { causeAndFix, pluralRule } from '../../utils/validation-text'
 import { resolveLocalized } from '../../utils/localized'
 import { missingFieldText } from '../../utils/refusal-lines'
@@ -56,7 +56,14 @@ const { t, lang } = useT()
 const viewOnly = useViewOnly()
 const gone = computed(() => !cfg.value.many && props.fieldKey === PARENT_FIELD && form?.errorReasons[PARENT_FIELD] === 'parentMissing')
 const shownSelected = computed<FieldOption[]>(() => (gone.value ? selected.value.map((o) => ({ value: o.value, label: t('combobox.not_found'), placeholder: true, missing: true })) : selected.value))
-const shownOptions = computed(() => (gone.value ? options.value.filter((o) => !selected.value.some((s) => s.value === o.value)) : options.value))
+const max = computed(() => entryLimits(props.field).max)
+const limit = computed(() => limitState(ids.value.length, max.value))
+const atLimit = computed(() => limit.value.full || limit.value.over)
+const limitReached = computed(() => (max.value !== undefined && atLimit.value ? t(`field.relation.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined))
+const shownOptions = computed(() => {
+  if (gone.value) return options.value.filter((o) => !selected.value.some((s) => s.value === o.value))
+  return atLimit.value ? options.value.map((o) => ({ ...o, disabled: !ids.value.includes(o.value) })) : options.value
+})
 const missing = computed(() => {
   const n = selected.value.filter((option) => option.missing).length
   if (n === 0) return undefined
@@ -64,8 +71,8 @@ const missing = computed(() => {
   const rule = pluralRule(lang.value, n)
   return causeAndFix(t, t(`field.relation.missingInList_${rule}`, { n }), t(`field.relation.missingInList.fix_${rule}`))
 })
+const warning = computed(() => (limit.value.over ? props.gap : undefined) ?? missing.value ?? props.gap)
 const { collections } = useCollections()
-const max = computed(() => entryLimits(props.field).max)
 const counter = computed(() => {
   if (!cfg.value.many) return undefined
   if (max.value !== undefined) return t(`field.relation.count_of_${pluralRule(lang.value, max.value)}`, { n: ids.value.length, max: max.value })
@@ -87,7 +94,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
   <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
     <UiValueChips :labels="selectedLabels" />
   </UiFieldset>
-  <UiField v-else :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="missing ?? gap" :required="required">
+  <UiField v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="limit.over" :error="error" :warning="warning" :required="required">
     <template #default="f">
       <UiCombobox
         v-model="model"
@@ -105,6 +112,7 @@ const selectedLabels = computed(() => shownSelected.value.map((option) => option
         :describedby="f['aria-describedby']"
         :required="f.required"
         :text-lang="locale"
+        :limit="limitReached"
         @search="onSearch"
         @retry="retry"
       />

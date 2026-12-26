@@ -68,7 +68,6 @@ describe('the refusal too-long of the server', () => {
 const app = fileURLToPath(new URL('..', import.meta.url))
 const sources = readdirSync(app, { recursive: true, encoding: 'utf8' }).filter((file) => /\.(vue|ts)$/.test(file) && !/\.test\.ts$|__fixtures__/.test(file)).map((file) => ({ file, text: readFileSync(`${app}/${file}`, 'utf8') }))
 const LIMITED_FIELDS = ['UserNewDialog', 'UserEditDialog', 'MediaNewFolderDialog', 'MediaRenameDialog', 'MediaDetail', 'MediaToolField', 'LoginSecondFactor', 'LoginSecondFactorSetup', 'LoginEnrollmentCode'].map((name) => `components/${name}.vue`)
-const OWN_BOUNDS = ['components/BlockAlias.vue', 'components/PageHistoryDetails.vue']
 
 describe('a limit of the server', () => {
   it.each(LIMITED_FIELDS)('reaches %s from the length helper, and no attribute cuts what is typed', (file) => {
@@ -78,7 +77,7 @@ describe('a limit of the server', () => {
   })
 
   it('stands nowhere in the admin as a number of its own', () => {
-    expect(sources.filter(({ text }) => /maxlength="\d+"/i.test(text)).map(({ file }) => file).sort()).toEqual(OWN_BOUNDS)
+    expect(sources.filter(({ text }) => /maxlength="\d+"/i.test(text)).map(({ file }) => file)).toEqual([])
     const numbers = [...new Set(kinds.map(({ limit }) => limit))].join('|')
     const counted = new RegExp(`(?:length|textLength\\([^)]*\\))\\s*(?:>=?|<=?)\\s*(?:${numbers})\\b`)
     expect(sources.filter(({ text }) => counted.test(text)).map(({ file }) => file)).toEqual([])

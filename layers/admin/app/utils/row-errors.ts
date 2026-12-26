@@ -42,6 +42,14 @@ function fieldRowsOf(row: RepeaterRowError, name: string): RowErrorMap {
   return field.rows
 }
 
+/** What `tree` says is wrong at the field `segments` leads to; undefined where it marks nothing there. */
+export function rowErrorAt(tree: RowErrorMap | undefined, [index, name = '', ...deeper]: readonly string[]): string | undefined {
+  const row = tree?.[Number(index)]
+  const field = typeof row === 'object' ? row.fields?.[name] : undefined
+  if (deeper.length > 0) return typeof field === 'object' ? rowErrorAt(field.rows, deeper) : undefined
+  return typeof field === 'object' ? field.message : field
+}
+
 /** Adds `message` at the place `segments` leads to, beside what is wrong there or in the rows below it. */
 export function insert(tree: RowErrorMap, segments: string[], message: string): void {
   const [head, ...rest] = segments

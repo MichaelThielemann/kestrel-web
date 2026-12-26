@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, useTemplateRef, type ComponentPublicInstance } from 'vue'
-import type { LimitPlace } from '../composables/useEditFormValidation'
+import type { LimitPlace } from '../composables/useLimitPlaces'
 import { useT } from '#kestrel-admin/composables/useT'
 import { placesOf, pointersOf, type DisplayText } from '../utils/display-text'
 import { goToReachable } from '../utils/go-to-place'
@@ -16,13 +16,14 @@ const props = defineProps<{
   jumps: boolean
   unread?: DisplayText
   corrected?: DisplayText
+  marked?: readonly string[]
 }>()
 const emit = defineEmits<{ jump: [place: LimitPlace], lead: [pointer: string], reveal: [], dismissCorrected: [] }>()
 
 const { t } = useT()
 
 const said = computed(() => placesOf(props.error ?? '').places ?? [])
-const named = computed(() => said.value.flatMap(({ place, pointer }) => place ?? pointer ?? []))
+const named = computed(() => (said.value.length ? [...said.value.flatMap(({ place, pointer }) => place ?? pointer ?? []), ...(props.marked ?? [])] : []))
 const pointers = computed(() => pointersOf(props.error ?? ''))
 const offersJump = computed(() => props.jumps && pointers.value.length === 0)
 

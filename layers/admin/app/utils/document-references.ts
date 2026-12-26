@@ -51,6 +51,13 @@ export function byField(references: readonly DocumentReference[]): [DocumentRefe
   return [...found.values()]
 }
 
+/** The way to `reference` from the document or, in a block, from the block: a field, then the position of a row and a field of it, and so on. */
+export function wayTo({ path, blockId }: DocumentReference): string[] {
+  let from = 0
+  if (blockId !== undefined) for (from = 2; path[from] === 'slots';) from += 3
+  return path.slice(blockId === undefined ? 0 : from + 1).map(String)
+}
+
 /** The place of `reference` for a notice above the form; a hidden field leads where `pastHidden` says. */
 export function referencePlace(reference: DocumentReference, form: DocumentForm, lang: string, t: Translate): ReferencePlace {
   const { hidden, pointer, item } = reference

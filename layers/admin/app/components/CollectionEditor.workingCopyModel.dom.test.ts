@@ -808,9 +808,9 @@ describe('CollectionEditor before taking an entry offline', () => {
 
     await vi.waitFor(() => expect(dialogText()).toContain(en['editor.invalidFields_one']))
     const listed = [...document.querySelectorAll('[role="dialog"] .ui-place-list__item')]
-    expect(listed.map((item) => item.textContent)).toEqual([`Title: ${interpolate(en['validation.maxLength'], { max: 40 })}`])
+    expect(listed.map((item) => item.textContent)).toEqual([`Title: ${interpolate(en['validation.overLength'], { n: 41, max: 40 })}`])
     expect(document.querySelector('[role="dialog"] .ui-place-list a')).toBeNull()
-    expect(document.querySelector('[role="dialog"] .fix-line')?.textContent).toContain(en['editor.invalidFields.fix_one'])
+    expect(document.querySelector('[role="dialog"] .fix-line')?.textContent).toContain(en['validation.overLength.fix'])
     await press(en['common.cancel'])
     await step
   })

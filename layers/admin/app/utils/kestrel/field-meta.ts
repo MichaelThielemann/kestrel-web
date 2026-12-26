@@ -1,4 +1,5 @@
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
+import { lengthBound } from '#kestrel-core/bound-keywords'
 import { numberIsInteger } from './field-constraints.js'
 
 export interface FieldConstraints {
@@ -15,8 +16,8 @@ export function fieldConstraints(field: FieldDef): FieldConstraints {
   const c: FieldConstraints = { required: !!field.required }
 
   if (fieldIs(field, 'text')) {
-    if (field.options?.minLength !== undefined) c.minlength = field.options.minLength
-    if (field.options?.maxLength !== undefined) c.maxlength = field.options.maxLength
+    c.minlength = lengthBound(field.options?.minLength)
+    c.maxlength = lengthBound(field.options?.maxLength)
     if (field.options?.multiline) c.multiline = true
   } else if (fieldIs(field, 'number')) {
     if (field.options?.min !== undefined) c.min = field.options.min

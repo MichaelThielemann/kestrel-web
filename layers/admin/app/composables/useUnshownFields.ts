@@ -13,7 +13,7 @@ import { seesServerDetail } from '../utils/reason-text'
 import { missingText } from '../utils/refusal-lines'
 import { rowProblems } from '../utils/row-errors'
 import { pluralRule } from '../utils/validation-text'
-import type { LimitPlace } from './useEditFormValidation'
+import type { LimitPlace } from './useLimitPlaces'
 import type { MissingPlace } from './useMissingReferences'
 import { useT } from '#kestrel-admin/composables/useT'
 

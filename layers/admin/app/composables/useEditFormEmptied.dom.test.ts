@@ -379,10 +379,21 @@ describe('applying a working copy whose save is refused', () => {
     form.setField('note', 'x'.repeat(41))
     expect(await form.applyWorkingCopy()).toBe(false)
     expect(sent).toEqual([])
-    expect(form.errors.note).toBe(en['validation.maxLength'].replace('{max}', '40'))
+    expect(form.limitPlaces.value).toMatchObject([{ pointer: '/note', blocking: true, message: `${interpolate(en['validation.overLength'], { n: 41, max: 40 })}\n${en['fix.label']}: ${en['validation.overLength.fix']}` }])
+    expect(form.errors.note).toContain(interpolate(en['validation.overLength'], { n: 41, max: 40 }))
     form.setField('note', 'Bring a coat')
     expect(await form.applyWorkingCopy()).toBe(true)
     expect(sent.map((entry) => entry.path)).toEqual(['copy', 'apply'])
+  })
+})
+
+describe('taking an entry offline after a save was refused', () => {
+  it('names a text above its longest length among the refused fields', async () => {
+    events(entry({ level: 'high' }))
+    const form = await open('events')
+    form.setField('note', 'x'.repeat(41))
+    expect((await form.submit()).ok).toBe(false)
+    expect(plainText(form.takeRefusal().text)).toContain(`Note: ${interpolate(en['validation.overLength'], { n: 41, max: 40 })}`)
   })
 })
 

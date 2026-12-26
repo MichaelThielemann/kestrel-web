@@ -14,7 +14,7 @@ import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-con
 import { copyRowMemory, rowMemoryKey, rowPathKey, rowsReplacedKey } from '../../utils/row-memory'
 import { rowHeading, rowSummary } from '../../utils/row-title'
 import { rowNotesKey } from '../../utils/row-notes'
-import { rowGapText } from '../../utils/row-gaps'
+import { quietRowText, quietText, rowGapText } from '../../utils/row-gaps'
 import { useRowNoteAnnouncer } from '../../composables/useRowNoteAnnouncer'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { localizedSubFields } from '../../utils/field-lang'
@@ -56,15 +56,14 @@ const counter = computed(() => {
   if (max.value !== undefined) return t(`field.repeater.count_of_${pluralRule(lang.value, max.value)}`, { n: rows.value.length, max: max.value })
   return rows.value.length ? t(`field.repeater.count_${pluralRule(lang.value, rows.value.length)}`, { n: rows.value.length }) : undefined
 })
-const warning = computed(() => {
+const limitNote = computed(() => {
   if (viewOnly.value || max.value === undefined) return undefined
-  if (limit.value.over) return t('field.repeater.over_limit', { n: rows.value.length, max: max.value })
   return limit.value.full ? t(`field.repeater.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
 
 const { rowAlert, rowScalarErrors, rowNestedErrors } = useRepeaterRowErrors(() => props.rowErrors)
 const gaps = useRepeaterRowErrors(() => props.rowGaps)
-const rowScalarGaps = (i: number) => Object.fromEntries(Object.keys(gaps.rowScalarErrors(i)).map((name) => [name, t('validation.requiredLive')]))
+const rowScalarGaps = (i: number) => Object.fromEntries(Object.entries(gaps.rowScalarErrors(i)).map(([name, message]) => [name, quietText(t, message)]))
 
 const { rowsEl, ...focus } = useRepeaterFocus(keys)
 const addEl = ref<{ focus: () => void } | null>(null)
@@ -126,7 +125,7 @@ function announceMoved(to: number) {
 }
 
 function addButton(f: { class?: string; 'aria-invalid'?: 'true'; 'aria-describedby'?: string }) {
-  return { 'icon': 'plus' as const, 'class': 'ui-repeater__add', 'disabled': props.disabled, 'aria-disabled': atLimit.value || undefined, 'aria-invalid': limit.value.over ? undefined : f['aria-invalid'], 'aria-describedby': f['aria-describedby'] }
+  return { 'icon': 'plus' as const, 'class': ['ui-repeater__add', atLimit.value ? undefined : f.class], 'disabled': props.disabled, 'aria-disabled': atLimit.value || undefined, 'aria-invalid': limit.value.over ? undefined : f['aria-invalid'], 'aria-describedby': f['aria-describedby'] }
 }
 
 function focusControl(key: number, control: 'grip' | 'up' | 'down') {
@@ -217,9 +216,10 @@ function insertRowAt(at: number) {
     :label="name"
     :hint="hint"
     :error="error"
-    :warning="warning ?? gap"
+    :warning="gap"
+    :note="limitNote"
     :counter="counter"
-    :counter-warning="!!warning"
+    :counter-warning="limit.over"
     :required="!!field.required"
   >
     <template #default="f">
@@ -253,7 +253,7 @@ function insertRowAt(at: number) {
           :hint-id="hintId"
           :error="!!rowErrors?.[i]"
           :problem="rowGapText(rowErrors?.[i], subFields, t, lang)"
-          :gap-text="rowGapText(rowGaps?.[i], subFields, t, lang) || undefined"
+          :gap-text="quietRowText(rowGaps?.[i], subFields, t, lang) || undefined"
           :notes="scopeNotes[i]"
           :disabled="disabled"
           :duplicate-blocked="atLimit"
@@ -360,6 +360,9 @@ function insertRowAt(at: number) {
     }
     > .ui-repeater__add[aria-invalid='true'] {
       @include mixins.invalid-frame($focus: true);
+    }
+    > .ui-repeater__add.is-warning {
+      @include mixins.warning-frame;
     }
     &__empty.ui-empty.is-warning {
       @include mixins.warning-frame($shadow: false);

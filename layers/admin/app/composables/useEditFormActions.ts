@@ -66,7 +66,6 @@ export interface UseEditFormActionsOptions {
   validateAll: () => boolean
   validateBlocksClientSide: () => boolean
   refusedGaps: () => string[]
-  limitBlocked: Ref<boolean>
   applySaved: (record: Document) => void
   loadDelivery: () => Promise<void>
   snapshotDelivery: EditFormPort['snapshotDelivery']
@@ -100,7 +99,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
     deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField, blockFields,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
-    validateAll, validateBlocksClientSide, refusedGaps, limitBlocked, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, savedStatus, holdGaps, setInFlightSnapshot, onTranslationCopied, recheckSession,
+    validateAll, validateBlocksClientSide, refusedGaps, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, savedStatus, holdGaps, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
   } = opts
 
@@ -126,13 +125,15 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   let followed: { shown: DisplayText, build: () => DisplayText } | null = null
 
-  function followHeld(): void {
+  function followMarks(): boolean {
     if (!followed || toRaw(formError.value) !== followed.shown) {
       followed = null
-      return
+      return false
     }
-    formError.value = marks().length > 0 ? followed.build() : ''
-    followed.shown = toRaw(formError.value)
+    formError.value = followed.build()
+    if (formError.value === '') followed = null
+    else followed.shown = toRaw(formError.value)
+    return true
   }
 
   function port(): EditFormPort {
@@ -189,6 +190,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       clearErrors: () => {
         formError.value = ''
         opts.corrected.value = null
+        followed = null
         for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
         for (const k of Object.keys(errorReasons)) Reflect.deleteProperty(errorReasons, k)
         for (const k of Object.keys(rowErrors)) Reflect.deleteProperty(rowErrors, k)
@@ -222,8 +224,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         validateBlocksClientSide()
         return blockErrors.value.size
       },
-      limitsBlock: () => limitBlocked.value,
-      marksInput: () => limitBlocked.value || Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
+      marksInput: () => Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
       applySaved,
       sayCorrected: (saved) => { opts.corrected.value = saved },
       loadDelivery,
@@ -377,5 +378,5 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     if (pending) writeField(pending.field, pending.value)
   }
 
-  return { dismissFailureToasts, submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict, followHeld, port }
+  return { dismissFailureToasts, submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict, followMarks, marks, port }
 }

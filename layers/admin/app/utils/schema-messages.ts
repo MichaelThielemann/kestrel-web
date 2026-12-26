@@ -1,3 +1,4 @@
+import { decimalsOfSentence } from '@michaelthielemann/kestrel-contracts/helpers/field-bounds'
 import { SAFE_LINK_URL_PATTERN } from '#kestrel-core/app/utils/link-url'
 import type { Translate } from '../actions/types'
 import { REQUIRED, type ValidationProblem } from './kestrel/field-validate'
@@ -9,7 +10,8 @@ const LINK_ADDRESS = `must match pattern "${SAFE_LINK_URL_PATTERN}"`
 
 const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must have required property '[^']+'$/, () => REQUIRED],
-  [/^must be (?:object|string|number|integer|boolean|array)$/, () => REQUIRED],
+  [/^must be integer(?:,null)?$/, () => ({ key: 'validation.integer' })],
+  [/^must be (?:object|string|number|boolean|array)$/, () => REQUIRED],
   [/^must be (?:object|string|number|integer|boolean|array)(?:,(?:object|string|number|integer|boolean|array))*,null$/, () => ({ key: 'validation.invalidFormat' })],
   [/^must NOT have fewer than (\d+) items$/, (m) => ({ key: 'validation.minEntries', params: { count: Number(m[1]) } })],
   [/^must NOT have more than (\d+) items$/, (m) => ({ key: 'validation.maxEntries', params: { count: Number(m[1]) } })],
@@ -45,6 +47,8 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
 /** The catalog key and values of a JSON-schema message the server sent, or null for a message no rule knows. */
 export function schemaMessageProblem(message: string): ValidationProblem | null {
   if (message === LINK_ADDRESS) return { key: 'validation.linkAddress' }
+  const decimals = decimalsOfSentence(message)
+  if (decimals !== undefined) return decimals === 0 ? { key: 'validation.integer' } : { key: 'validation.decimals', params: { count: decimals } }
   for (const [pattern, render] of RULES) {
     const m = pattern.exec(message)
     if (m) return render(m)

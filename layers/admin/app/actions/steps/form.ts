@@ -58,7 +58,9 @@ function say(t: Translate, lang: string | undefined, unsaid: string[], place: st
 
 type SetFormError = (text: DisplayText, tone?: 'error' | 'warning') => void
 
-type Refuse = (text: DisplayText, causes: readonly string[], keepsFix?: boolean) => void
+type Refuse = (build: () => DisplayText, causes: readonly string[], more?: { keepsFix?: boolean, left?: () => boolean }) => void
+
+const marksAny = (form: EditFormPort): boolean => (form.markedPlaces?.() ?? []).length > 0
 
 function wordless(t: Translate, causes: readonly string[]): boolean {
   const general = [t('validation.refused'), t('validation.rowRefused')]
@@ -90,19 +92,26 @@ function ownMarks(form: EditFormPort): { own: MarkedPlace[], noticed: boolean } 
 }
 
 function refuseLost(t: Translate, lang: string | undefined, form: EditFormPort, lost: readonly LostPlace[], marked: { causes: readonly string[], lead?: string, fix?: string }, unsaid: string[], refuse: Refuse): void {
+  const valueOf = ({ field }: LostPlace) => JSON.stringify(field === undefined ? form.values?.() : form.values?.()[field])
+  const sent = new Map(lost.map((place) => [place.field, valueOf(place)]))
+  const left = () => lost.filter((place) => valueOf(place) === sent.get(place.field))
   const found = lostPlaces(t, lang, form, lost)
   unsaid.push(...found.unsaid)
-  const own = fixApart(t, ownMarks(form).own)
-  const places = fixApart(t, [...own.problems, ...found.places]).problems
-  if (found.unlisted) {
-    const n = new Set(lost.map(({ path }) => path[0])).size
-    refuse(placesText(t, t(`editor.refusedRow_${pluralRule(lang, n)}`, { n }), listedPlaces(places), marked.lead, t(n === 1 ? 'editor.refusedRow.fix_one' : 'editor.refusedRow.fix')), found.causes, true)
-    return
+  const build = (): DisplayText => {
+    if (!left().length) return markedText(t, lang, form, marked.lead, { fix: marked.fix })
+    const now = lostPlaces(t, lang, form, left())
+    const own = fixApart(t, ownMarks(form).own)
+    const places = fixApart(t, [...own.problems, ...now.places]).problems
+    if (now.unlisted) {
+      const n = new Set(left().map(({ path }) => path[0])).size
+      return placesText(t, t(`editor.refusedRow_${pluralRule(lang, n)}`, { n }), listedPlaces(places), marked.lead, t(n === 1 ? 'editor.refusedRow.fix_one' : 'editor.refusedRow.fix'))
+    }
+    const fixes = [...(own.problems.length ? [markedFix(t, lang, own.problems, own.fix ?? marked.fix)] : []), ...(seesServerDetail() ? [t('editor.refusedPlace.adminFix')] : [])]
+    const listed = listedPlaces(places)
+    const n = countOf(listed)
+    return placesText(t, t(`editor.refusedPlace_${pluralRule(lang, n)}`, { n }), listed, marked.lead, fixes.join(' ') || undefined)
   }
-  const fixes = [...(own.problems.length ? [markedFix(t, lang, own.problems, marked.fix ?? own.fix)] : []), ...(seesServerDetail() ? [t('editor.refusedPlace.adminFix')] : [])]
-  const listed = listedPlaces(places)
-  const n = countOf(listed)
-  refuse(placesText(t, t(`editor.refusedPlace_${pluralRule(lang, n)}`, { n }), listed, marked.lead, fixes.join(' ') || undefined), marked.causes)
+  refuse(build, found.unlisted ? found.causes : marked.causes, { keepsFix: found.unlisted, left: () => left().length > 0 })
 }
 
 function markedText(t: Translate, lang: string | undefined, form: EditFormPort, lead: string | undefined, { said = [], elsewhere = [], fix }: { said?: readonly string[], elsewhere?: readonly MarkedPlace[], fix?: string } = {}): DisplayText {
@@ -113,7 +122,7 @@ function markedText(t: Translate, lang: string | undefined, form: EditFormPort, 
   const own = fixApart(t, marked)
   const all = [...own.problems, ...said.map((label) => ({ label }))]
   const places = listedPlaces(all)
-  return placesText(t, t(`editor.invalidFields_${pluralRule(lang, countOf(places))}`), { ...places, links: places.links.filter(({ label }) => !said.includes(label)) }, lead, markedFix(t, lang, own.problems, fix ?? own.fix))
+  return placesText(t, t(`editor.invalidFields_${pluralRule(lang, countOf(places))}`), { ...places, links: places.links.filter(({ label }) => !said.includes(label)) }, lead, markedFix(t, lang, own.problems, own.fix ?? fix))
 }
 
 const causesOf = (marks: BlockErrors): string[] => [...marks.values()].flatMap((list) => list.map((mark) => mark.message))
@@ -143,7 +152,7 @@ function mapBodyError(t: Translate, lang: string | undefined, form: EditFormPort
   if (map.size) form.setBlockErrors(map)
   const lead = refusedLead(t, form, change)
   if (lost.length) refuseLost(t, lang, form, lost, { causes: causesOf(map), lead }, unsaid, refuse)
-  else refuse(markedText(t, lang, form, lead), causesOf(map))
+  else refuse(() => markedText(t, lang, form, lead), causesOf(map))
   return true
 }
 
@@ -192,7 +201,11 @@ function markPlaces(t: Translate, lang: string | undefined, form: EditFormPort, 
   causes.push(...causesOf(blockMarks))
   const lead = refusedLead(t, form, change)
   if (lost.length) refuseLost(t, lang, form, lost, { causes, lead }, unsaid, refuse)
-  else if (causes.length) form.setFormError(markedText(t, lang, form, lead), 'warning')
+  else if (causes.length) {
+    const build = () => markedText(t, lang, form, lead)
+    form.setFormError(build(), 'warning')
+    form.followNotice?.(() => (marksAny(form) ? build() : ''))
+  }
 }
 
 function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change, unsaid: string[], refuse: Refuse): boolean {
@@ -213,7 +226,7 @@ function mapUnreadText(t: Translate, lang: string | undefined, form: EditFormPor
     return true
   }
   const elsewhere = [{ label: `${placeName(pointer, null, schema, lang ?? 'en', t)} (${locale.toUpperCase()})`, cause: message, ...(form.locales?.().locales.includes(locale) ? { locale } : {}) }]
-  refuse(markedText(t, lang, form, refusedLead(t, form, change), { elsewhere }), [message])
+  refuse(() => markedText(t, lang, form, refusedLead(t, form, change), { elsewhere }), [message], { left: () => true })
   return true
 }
 
@@ -230,7 +243,7 @@ function mapMissingReferences(t: Translate, lang: string | undefined, form: Edit
   const causes = held.map(({ to }) => missingText(t, to))
   const lead = refusedLead(t, form, change)
   if (lost.length) refuseLost(t, lang, form, lost, { causes, lead, fix }, unsaid, refuse)
-  else refuse(markedText(t, lang, form, lead, { fix }), causes)
+  else refuse(() => markedText(t, lang, form, lead, { fix }), causes)
   return true
 }
 
@@ -262,7 +275,7 @@ function mapAliasError(t: Translate, lang: string | undefined, form: EditFormPor
   if (map.size) form.setBlockErrors(map)
   if (unmapped || !map.size) return false
 
-  refuse(markedText(t, lang, form, refusedLead(t, form, change)), causesOf(map))
+  refuse(() => markedText(t, lang, form, refusedLead(t, form, change)), causesOf(map))
   return true
 }
 
@@ -335,7 +348,7 @@ function refusedElsewhere(t: Translate, form: EditFormPort, { details, addressFi
 function refusePaths(t: Translate, lang: string | undefined, form: EditFormPort, problems: PathProblems, marked: readonly { field: string, text: string }[], change: Change, refuse: Refuse): boolean {
   const elsewhere = refusedElsewhere(t, form, problems, marked)
   if (elsewhere === undefined) return false
-  refuse(markedText(t, lang, form, refusedLead(t, form, change), { elsewhere }), [...marked.map(({ text }) => text), ...elsewhere.flatMap(({ cause }) => cause ?? [])])
+  refuse(() => markedText(t, lang, form, refusedLead(t, form, change), { elsewhere }), [...marked.map(({ text }) => text), ...elsewhere.flatMap(({ cause }) => cause ?? [])], { left: () => elsewhere.length > 0 })
   return true
 }
 
@@ -352,7 +365,7 @@ function mapFieldSchemaError(t: Translate, lang: string | undefined, form: EditF
   const [first = '', ...others] = (worded.length > 0 ? worded : problems).map((problem) => humanizeSchemaMessage(t, lang, problem.message))
   const text = others.reduce(besides, first)
   form.setFieldError(field, text)
-  refuse(markedText(t, lang, form, refusedLead(t, form, change)), [text])
+  refuse(() => markedText(t, lang, form, refusedLead(t, form, change)), [text])
   return true
 }
 
@@ -427,7 +440,7 @@ function mapRedirectRule(t: Translate, lang: string | undefined, form: EditFormP
   insert(rows, place, text)
   if (place.length) form.setRowErrors(list, rows)
   else form.setFieldError(list, text)
-  refuse(markedText(t, lang, form, lead), [text])
+  refuse(() => markedText(t, lang, form, lead), [text])
   return true
 }
 
@@ -460,16 +473,11 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
       if (!refusedForGaps()) {
         const build = () => markedText(deps.t, deps.lang?.(), form, lead)
         form.setFormError(build(), 'warning')
-        form.followNotice?.(build)
+        form.followNotice?.(() => (marksAny(form) ? build() : ''))
       }
       noteLead(form, out, lead)
       out.failed = true
       ctx.fail(plainText(form.formError()))
-    }
-
-    if (form.limitsBlock()) {
-      out.failed = true
-      ctx.fail(deps.t('editor.limit.refused'))
     }
   })
 }
@@ -594,22 +602,31 @@ function showSaveFailure(
   const retry = statusRetry(t, form, change.status, change.previousStatus)
   const saveFailed = retry === undefined ? t('editor.saveFailed') : ''
   const unsaid: string[] = []
-  const show = (text: DisplayText, alone: boolean, tone?: 'error' | 'warning') => {
+  const worded = (text: DisplayText, alone: boolean) => {
     const own = seesServerDetail() ? text : beforeAdministrator(t, text, alone)
     const said = unsaid.length === 0 ? text : withServerText(t, own, unsaid.join('; '))
-    form.setFormError(withFix(failureDisplay(t, said, sent, { save: retry === undefined }), fix), tone)
+    return withFix(failureDisplay(t, said, sent, { save: retry === undefined }), fix)
   }
-  const setFormError: SetFormError = (text, tone) => show(text, true, tone)
-  const refuse: Refuse = (text, causes, keepsFix = false) => {
+  const setFormError: SetFormError = (text, tone) => {
+    form.setFormError(worded(text, true), tone)
+    const refused = form.markedPlaces?.().length ?? 0
+    if (refused > 0) form.followNotice?.(() => {
+      if (!marksAny(form)) return ''
+      return form.markedPlaces?.().length === refused ? worded(text, true) : markedText(t, deps.lang?.(), form, refusedLead(t, form, change))
+    })
+  }
+  const refuse: Refuse = (build, causes, { keepsFix = false, left } = {}) => {
     const alone = wordless(t, causes)
-    show(text, alone && !keepsFix, alone ? 'error' : 'warning')
+    const text = () => worded(build(), alone && !keepsFix)
+    form.setFormError(text(), alone ? 'error' : 'warning')
+    if (marksAny(form) || left?.()) form.followNotice?.(() => (marksAny(form) || left?.() ? text() : ''))
   }
   const answered = (lead: string) => answeredMessage(t, failure, lead, { field: (field) => knownLabel(form, field) })
 
   if (code === 'UNAUTHENTICATED') return
 
   if (pauseOf(failure)) {
-    show(retryableMessage(t, details, retry === undefined ? t('editor.notSaved') : ''), true, 'warning')
+    setFormError(retryableMessage(t, details, retry === undefined ? t('editor.notSaved') : ''), 'warning')
     return
   }
 
@@ -642,8 +659,8 @@ function showSaveFailure(
         unsaid.unshift(...rows.unmapped)
         const lead = refusedLead(t, form, change)
         if (rows.lost.length) refuseLost(t, deps.lang?.(), form, rows.lost, { causes: rows.marked, lead }, unsaid, refuse)
-        else if (rows.marked.length) refuse(markedText(t, deps.lang?.(), form, lead), rows.marked)
-        else refuse(saveFailed, [])
+        else if (rows.marked.length) refuse(() => markedText(t, deps.lang?.(), form, lead), rows.marked)
+        else refuse(() => saveFailed, [])
       } else setFormError(shown, problems.text ? 'warning' : undefined)
       return
     }
@@ -655,8 +672,8 @@ function showSaveFailure(
       const texts = marked.map(({ text }) => text)
       if (marked.length) {
         if (said.rest) unsaid.unshift(...raw)
-        refuse(markedText(t, deps.lang?.(), form, refusedLead(t, form, change), { said: said.lines }), [...texts, ...said.lines])
-      } else refuse(refusedDetail(t, saveFailed, { lines: said.lines, rest: said.rest }, raw.join('; ')), said.lines)
+        refuse(() => markedText(t, deps.lang?.(), form, refusedLead(t, form, change), { said: said.lines }), [...texts, ...said.lines])
+      } else refuse(() => refusedDetail(t, saveFailed, { lines: said.lines, rest: said.rest }, raw.join('; ')), said.lines)
       return
     }
     if (hasAdditionalPropertiesProblem(details)) {

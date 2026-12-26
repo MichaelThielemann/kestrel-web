@@ -76,3 +76,19 @@ describe('KestrelUiComboboxList', () => {
     wrapper.unmount()
   })
 })
+
+describe('KestrelUiComboboxList with entries that cannot be chosen now', () => {
+  it('marks them, picks none of them by click or key, and says why below the list', async () => {
+    const wrapper = await mountList({ multiple: true, chosen: ['b'], count: 1, limit: 'Limit reached.', options: [{ value: 'a', label: 'Alpha', disabled: true }, { value: 'b', label: 'Beta' }] })
+    const [alpha, beta] = wrapper.findAll('[role="option"]')
+    expect([alpha?.attributes('aria-disabled'), beta?.attributes('aria-disabled')]).toEqual(['true', undefined])
+    await alpha?.trigger('click')
+    await alpha?.trigger('pointermove')
+    await wrapper.get('[role="combobox"]').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('pick')).toBeUndefined()
+    await beta?.trigger('click')
+    expect(wrapper.emitted('pick')).toEqual([['b']])
+    expect(wrapper.get('.ui-combobox__limit').text()).toBe('Limit reached.')
+    wrapper.unmount()
+  })
+})

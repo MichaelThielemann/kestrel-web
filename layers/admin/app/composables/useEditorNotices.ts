@@ -4,11 +4,10 @@ import { goToPlace, goToReachable, refusedControl, type PlaceForm } from '../uti
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 import { pointersOf, type DisplayText } from '../utils/display-text'
 import { revealInvalid } from '../utils/reveal'
-import type { LimitPlace } from './useEditFormValidation'
+import type { LimitPlace } from './useLimitPlaces'
 
 export interface UseEditorNoticesOptions {
   places: Readonly<Ref<readonly LimitPlace[]>>
-  blocked: Readonly<Ref<boolean>>
   revealBlock: (blockId: string) => void
   /** What the editor's document holds, to lead to a place in it. */
   form: () => Omit<PlaceForm, 'showBlock'>
@@ -36,11 +35,6 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     await nextTick()
     if (formEl.value && await goToReachable(formEl.value, pointersOf(opts.notice?.() ?? ''), placeForm(), { marks: false })) return
     const unshown = formEl.value?.querySelector<HTMLElement>('.editor__unshown-lead[data-stops-save]')
-    if (opts.blocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
-      const place = formEl.value?.querySelector<HTMLElement>('.editor__limits-places a') ?? unshown
-      place?.focus()
-      return
-    }
     const target = (formEl.value && refusedControl(formEl.value))
       ?? formEl.value?.querySelector<HTMLElement>('[data-row-invalid] > .ui-sort-row__head > .ui-repeater__toggle')
     if (!target) {

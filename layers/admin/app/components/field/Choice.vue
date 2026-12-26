@@ -14,7 +14,8 @@ import { entryLimits, limitState } from '#kestrel-admin/utils/kestrel'
 import { conflictValueText } from '../../utils/conflict-values'
 import { notOffered, serverRefusals } from '../../utils/choice-refusal'
 import { storedChoices } from '../../utils/stored-choices'
-import { pluralRule, validationText } from '../../utils/validation-text'
+import { besides } from '../../utils/row-errors'
+import { pluralRule, validationParts, validationText } from '../../utils/validation-text'
 import { resolveLocalized } from '../../utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -70,9 +71,8 @@ const counter = computed(() => {
   if (max.value !== undefined) return t(`field.choice.count_of_${pluralRule(lang.value, max.value)}`, { n: count.value, max: max.value })
   return t('field.choice.count', { n: held.value.length, total: offered.value.length })
 })
-const limitWarning = computed(() => {
+const limitNote = computed(() => {
   if (!cfg.value.multiple || max.value === undefined) return undefined
-  if (limit.value.over) return t('field.choice.over_limit', { n: count.value, max: max.value })
   return limit.value.full ? t(`field.choice.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
 
@@ -81,12 +81,10 @@ const goneText = computed(() => {
   if (!gone.value.length) return undefined
   return viewOnly.value ? t(goneProblem.value.key) : validationText(t, lang.value, goneProblem.value)
 })
-const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? goneText.value ?? limitWarning.value ?? props.gap)
-const counterWarns = computed(() => !!limitWarning.value && warning.value === limitWarning.value)
+const warning = computed(() => (goneText.value && props.gap ? besides(goneText.value, props.gap) : goneText.value ?? props.gap))
 const refusesValue = computed(() => gone.value.length > 0 && [t(goneProblem.value.key), ...serverRefusals(t, lang.value)].some((text) => props.error?.includes(text)))
 const refusal = computed(() => (gone.value.length && serverRefusals(t, lang.value).includes(props.error ?? '') ? goneText.value : props.error))
-const refusedWhole = computed(() => !!props.error && !refusesValue.value)
-const framed = (shell: { class?: string }) => (warning.value === goneText.value || !limit.value.full ? shell : { ...shell, class: undefined })
+const refusedWhole = computed(() => !!refusal.value && (!refusesValue.value || validationParts(t, refusal.value).cause !== t(goneProblem.value.key)))
 const marks = computed(() => Object.fromEntries(goneKeys.value.map((key) => [key, refusesValue.value ? 'error' as const : 'warning' as const])))
 const warningLabels = computed(() => Object.fromEntries(goneKeys.value.map((key) => [key, t('field.choice.unavailable')])))
 
@@ -138,7 +136,7 @@ const removeChoice = (key: string) => { store(keys.value.filter((one) => one !==
       <UiSelect :model-value="keys[0] ?? ''" :options="singleOptions" :placeholder="t('field.choice.placeholder')" :disabled="disabled" v-bind="f" @update:model-value="storeSingle" />
     </template>
   </UiField>
-  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="counterWarns" :error="refusal" :warning="warning" :required="required">
+  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="cfg.multiple && limit.over" :error="refusal" :warning="warning" :note="limitNote" :required="required">
     <template #default="f">
       <div class="field-choice-sort">
         <UiSortList
@@ -166,13 +164,13 @@ const removeChoice = (key: string) => { store(keys.value.filter((one) => one !==
           :aria-label="t('field.choice.addTo', { name })"
           :aria-describedby="f['aria-describedby']"
           :aria-invalid="refusedWhole ? f['aria-invalid'] : undefined"
-          :class="warning === goneText ? undefined : f.class"
+          :class="gap ? f.class : undefined"
           @update:model-value="addChoice"
         />
       </div>
     </template>
   </UiFieldset>
-  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="counterWarns" :error="refusal" :warning="warning" :required="required">
+  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="cfg.multiple && limit.over" :error="refusal" :warning="warning" :note="limitNote" :required="required">
     <template #default="f">
       <div ref="options" class="field-choice-options">
         <UiButtonGroup
@@ -182,10 +180,10 @@ const removeChoice = (key: string) => { store(keys.value.filter((one) => one !==
           :multiple="cfg.multiple"
           :block="!cfg.multiple"
           :disabled="disabled"
-          v-bind="framed(f)"
+          v-bind="f"
           @update:model-value="pick"
         />
-        <UiCheckboxGroup v-else :model-value="keys" :options="pickable" :disabled="disabled" v-bind="framed(f)" @update:model-value="pick" />
+        <UiCheckboxGroup v-else :model-value="keys" :options="pickable" :disabled="disabled" v-bind="f" @update:model-value="pick" />
         <UiLiveStatus :message="removed" />
       </div>
     </template>

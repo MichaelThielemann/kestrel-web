@@ -8,7 +8,8 @@ import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { viewOnlyKey } from '../../composables/useViewOnly'
 import { chooseOption, selectOptionLabels } from '../../utils/__fixtures__/select'
-import { validationText } from '../../utils/validation-text'
+import { besides } from '../../utils/row-errors'
+import { causeAndFix, validationText } from '../../utils/validation-text'
 import FieldChoice from './Choice.vue'
 
 const choices = [{ label: 'Red', value: 'red' }, { label: 'Green', value: 'green' }, { label: 'Blue', value: 'blue' }]
@@ -135,7 +136,7 @@ describe('field/Choice sortable', () => {
 
   it('draws no frame of a warning around the options while the largest number is chosen, but around too many', async () => {
     const at = async (display: string | undefined, value: string[]) => {
-      const { wrapper } = await mountChoice({ multiple: true, max: 2, ...(display === undefined ? {} : { display }) }, value)
+      const { wrapper } = await mountChoice({ multiple: true, max: 2, ...(display === undefined ? {} : { display }) }, value, value.length > 2 ? { gap: 'Too many' } : {})
       const marked = wrapper.get('.ui-btngroup, .ui-checkbox-group').classes().includes('is-warning')
       wrapper.unmount()
       return marked
@@ -210,8 +211,10 @@ describe('field/Choice with a maximum', () => {
   })
 
   it('names stored values above the limit and what to do, and lets the editor remove them', async () => {
-    const { wrapper, updates } = await mountChoice({ multiple: true, max: 1, sortable: true }, ['red', 'green'])
-    expect(wrapper.text()).toContain('2 options are chosen, more than the 1 allowed. Remove options to save.')
+    const { wrapper, updates } = await mountChoice({ multiple: true, max: 1, sortable: true }, ['red', 'green'], { gap: '2 options are chosen, more than the 1 allowed.\nFix: Remove options.' })
+    expect(wrapper.get('.ui-fieldset__warning .ui-message-lines__message').text()).toBe('2 options are chosen, more than the 1 allowed.')
+    expect(wrapper.get('.ui-fieldset__warning .fix-line').text()).toBe('Fix: Remove options.')
+    expect(wrapper.get('.ui-fieldset__counter').classes()).toContain('ui-fieldset__counter--warning')
     await wrapper.get('li[data-key="green"] [data-sort="remove"]').trigger('click')
     expect(updates.at(-1)).toEqual(['red'])
     wrapper.unmount()
@@ -278,21 +281,30 @@ describe('field/Choice with a stored value that is no choice', () => {
     expect(en['validation.invalidSelection.fix']).not.toContain(gone)
   })
 
-  it('says it even while the largest number is chosen, and names too many values first', async () => {
-    for (const [max, text, counted] of [[2, en['validation.invalidSelections'], false], [1, 'more than the 1 allowed', true]] as const) {
-      const { wrapper } = await mountChoice({ multiple: true, max }, ['red', 'fax'])
-      expect(wrapper.get('.ui-fieldset__warning').text()).toContain(text)
+  it('says it even while the largest number is chosen, and beside it that there are too many values', async () => {
+    const many = { cause: '2 options are chosen, more than the 1 allowed.', fix: 'Remove options.' }
+    const isGone = { cause: en['validation.invalidSelections'], fix: en['validation.invalidSelections.fix'] }
+    for (const [max, gap, said, counted] of [[2, undefined, [isGone], false], [1, causeAndFix(say, many.cause, many.fix), [isGone, many], true]] as const) {
+      const { wrapper } = await mountChoice({ multiple: true, max }, ['red', 'fax'], { gap })
+      expect(wrapper.get('.ui-fieldset__warning .ui-message-lines__message').text()).toBe(said.map(({ cause }) => cause).join(' '))
+      expect(wrapper.get('.ui-fieldset__warning .fix-line').text()).toBe(`Fix: ${said.map(({ fix }) => fix).join(' ')}`)
       expect(wrapper.get('.ui-checkbox-group').classes()).toContain('is-warning')
       expect(wrapper.find('.ui-fieldset__counter--warning').exists()).toBe(counted)
       wrapper.unmount()
     }
   })
 
-  it('leaves the control that adds a value unmarked, the row carries the mark', async () => {
-    const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'fax'])
-    expect(wrapper.get('[role="combobox"]').classes()).not.toContain('is-warning')
-    expect(wrapper.get('li[data-key="fax"]').classes()).toContain('is-warning')
-    wrapper.unmount()
+  it('leaves the control that adds a value unmarked, the row carries the mark, unless the list is too short as well', async () => {
+    const options = { multiple: true, sortable: true, min: 3 }
+    const isGone = validationText(say, 'en', { key: 'validation.invalidSelections' })
+    for (const [gap, error] of [[undefined, undefined], ['Too few.', undefined], [undefined, isGone], [undefined, besides(isGone, 'Too few.')]]) {
+      const { wrapper } = await mountChoice(options, ['red', 'fax'], { gap, error })
+      const add = wrapper.get('[role="combobox"]')
+      expect(add.classes().includes('is-warning')).toBe(gap !== undefined)
+      expect(add.attributes('aria-invalid') === 'true').toBe(error?.includes('Too few.') ?? false)
+      expect(wrapper.get('li[data-key="fax"]').classes()).toContain(error === undefined ? 'is-warning' : 'is-invalid')
+      wrapper.unmount()
+    }
   })
 
   it.each(lists)('counts it among the chosen and the shown %s', async (_name, options) => {

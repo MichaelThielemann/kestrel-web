@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onUnmounted, ref, useTemplateRef } from 'vue'
-import type { LimitPlace } from '../composables/useEditFormValidation'
+import type { LimitPlace } from '../composables/useLimitPlaces'
 import type { MissingPlace } from '../composables/useMissingReferences'
 import { useUnshownFields, type UnshownAction } from '../composables/useUnshownFields'
 import { useEditorFormContext } from '../utils/editor-form-context'

@@ -219,8 +219,10 @@ ctx.registerRevealError(() => {
     void revealFieldError(flagged)
     return
   }
+  const failed = Object.values(ctx.errors).some(Boolean)
+  if (!failed && selectedId.value && limitMessages.value.has(selectedId.value)) return
   if (selectedId.value) tree.select(null)
-  if (!Object.values(ctx.errors).some(Boolean)) return
+  if (!failed) return
   if (panel.isPhone.value) panel.showFields()
   void revealFieldError(null)
 }, () => {

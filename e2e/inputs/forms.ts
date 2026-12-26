@@ -88,7 +88,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
       await headerAction(page, "Versionen");
       return page.locator(".history-details__label input");
     },
-    button: (page) => page.locator(".history-details__label + button"),
+    button: (page) => page.locator(".history-details__label + * button"),
     disabled: "no text",
     sent: at("label"),
   },

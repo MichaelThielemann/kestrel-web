@@ -8,9 +8,9 @@ import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
 import { addressOf, isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
-import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
+import { assertFormField, blocksOf, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
-import { withBlockMarks } from '../utils/form-marks'
+import { followBlockMarks } from '../utils/form-marks'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
@@ -117,14 +117,16 @@ export function useEditForm(opts: UseEditFormOptions) {
     order: formOrder(fields.value, fieldLayout.value, findCollection(schema.value, collection)?.seoFields),
   })
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, quiet, openGaps, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, heldCause, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, leaveField, holdRefused, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, quiet, openGaps, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, heldCause, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
     t: deps.t,
     lang: deps.lang,
     written: () => writtenKeys.value,
-    heldChanged: () => actions.followHeld(),
+    heldChanged: () => void actions.followMarks(),
+    saved: () => baseline.value,
+    readOnly: () => !canWrite.value,
     mayBeEmpty,
     creates: () => id === 'new',
     savesLive,
@@ -159,19 +161,43 @@ export function useEditForm(opts: UseEditFormOptions) {
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
 
   let edited: (depth: number) => void = () => {}
+  let followRestore: () => readonly string[] = () => []
   const { canUndo, canRedo, recordHistory, ownStep, peek, undo, redo, resetHistory, depth, restores } = useEditFormHistory({
     values,
     versions,
     rowMemory,
     onRecord: (count) => edited(count),
+    beforeRestore: () => { followRestore = watchEdits() },
     onRestore: () => {
-      for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
-      for (const k of Object.keys(errorReasons)) Reflect.deleteProperty(errorReasons, k)
-      for (const k of Object.keys(rowErrors)) Reflect.deleteProperty(rowErrors, k)
-      blockErrors.value = new Map()
-      if (!gapRefusal.follow()) formError.value = ''
+      for (const name of followRestore()) validateOne(name)
+      followNotice()
     },
   })
+
+  function watchEdits(): (edited?: readonly string[]) => readonly string[] {
+    const markRefused = holdRefused()
+    const before = { ...toRaw(values) }
+    return (edited) => {
+      const names = edited ?? Object.keys({ ...before, ...values }).filter((name) => JSON.stringify(before[name]) !== JSON.stringify(values[name]))
+      for (const name of names) {
+        const marked = rowErrors[name]
+        if (marked) followRowErrors(marked, before[name], toRaw(values[name]))
+        if (marked && !Object.keys(marked).length) Reflect.deleteProperty(rowErrors, name)
+        if (name === blocksField.value && blockErrors.value.size) blockErrors.value = followBlockMarks(blockErrors.value, blocksOf(before, name), blocksOf(values, name), (message) => isGapMessage(deps.t, message), stillEmpty)
+      }
+      markRefused()
+      return names
+    }
+  }
+
+  function followNotice(): void {
+    for (const [name, field] of Object.entries(fields.value)) {
+      if (!errors[name] || isFieldVisible(field, values) || !isGapMessage(deps.t, errors[name])) continue
+      errors[name] = ''
+      Reflect.deleteProperty(errorReasons, name)
+    }
+    if (!gapRefusal.follow() && !actions.followMarks()) formError.value = ''
+  }
 
   const heard = shallowRef<{ status: unknown } | null>(null)
   const readStatus = (): unknown => (workflow.value === undefined ? undefined : baseline.value[workflow.value.field])
@@ -452,24 +478,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   function setField(name: string, value: unknown, coalesceAs: string = name) {
     assertFormField(name, fields.value, collection)
     recordHistory(coalesceAs)
-    const before: unknown = toRaw(values[name])
+    const followEdits = watchEdits()
     values[name] = value
+    followEdits([name])
     versions.bump(name)
-
-    if (name === blocksField.value && blockErrors.value.size) {
-      const [, edit, editedId] = /^content:(prop|hidden):([^:]+)/.exec(coalesceAs) ?? []
-      if (editedId && blockErrors.value.has(editedId)) {
-        const marks = blockErrors.value.get(editedId) ?? []
-        const others = edit === 'hidden' ? marks.filter((mark) => !isGapMessage(deps.t, mark.message)) : []
-        blockErrors.value = withBlockMarks(blockErrors.value, editedId, [...others, ...stillEmpty(editedId, marks)])
-      }
-    }
-
-    const marked = rowErrors[name]
-    if (marked) {
-      followRowErrors(marked, before, value)
-      if (!Object.keys(marked).length) Reflect.deleteProperty(rowErrors, name)
-    }
 
     if (name in derived.value) following[name] = false
     for (const [target, from] of Object.entries(derived.value)) {
@@ -480,8 +492,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     }
     validateOne(name)
 
-    for (const [n, f] of Object.entries(fields.value)) if (!isFieldVisible(f, values)) { errors[n] = ''; Reflect.deleteProperty(errorReasons, n) }
-    if (!gapRefusal.follow()) formError.value = ''
+    followNotice()
   }
 
   function listLabel(address: string): string {
@@ -676,7 +687,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     refusedGaps: correctingAddresses(refusedGaps),
     confirmRemoval: removedContent.confirmRemoval,
     onSaved: removedContent.forgetAgreed,
-    limitBlocked,
     applySaved,
     loadDelivery,
     snapshotDelivery,
@@ -700,6 +710,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     rebaseOnto,
   })
   const { copyTranslation, revealError, revealMoves, registerRevealError, conflict } = actions
+  const markedPointers = computed(() => actions.marks().flatMap(({ place, pointer }) => place ?? pointer ?? []))
   replacingWhile(() => conflict.value !== null)
   replacingWhile(() => copyLoad.conflict.value !== null)
   watch(conflict, (open) => {
@@ -1141,7 +1152,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     placeSchema,
     writtenKeys,
     addressUntouched,
+    leaveField,
     limitBlocked,
+    markedPointers,
     blockReveal,
     revealLimitBlock,
     showBlock,

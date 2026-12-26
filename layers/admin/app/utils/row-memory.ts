@@ -118,3 +118,19 @@ export function pointerOfSteps(values: Record<string, unknown>, steps: readonly 
   const below = index < 0 ? null : pointerOfSteps(boundaryCast<Record<string, unknown>>(rows[index], 'json'), rest, `${list}#${key}`, memory)
   return below === null ? null : `/${name}/${index}${below}`
 }
+
+/**
+ * The steps to the place that `way` leads to, whose row indexes are read as the `list#key` steps of `pointerOfSteps`. The
+ * rows of a list that was not on screen yet have the keys they get there, which are their indexes.
+ */
+export function stepsOfWay(values: Record<string, unknown>, way: readonly string[], at: string, memory: ReadonlyMap<string, RowMemory>): string[] {
+  const [name = '', index, ...rest] = way
+  if (index === undefined) return [name]
+  const list = `${at}/${name}`
+  const known = memory.get(list)
+  const rows: unknown[] = Array.isArray(values[name]) ? values[name] : []
+  const row = Number(index)
+  const step = `${name}#${known ? reconcileKeys(known.rows, known.keys, rows.map((one) => (isRecord(one) ? one : {})), () => -1).keys[row] : row}`
+  const below = rows[row]
+  return rest.length ? [step, ...stepsOfWay(isRecord(below) ? below : {}, rest, `${at}/${step}`, memory)] : [step]
+}

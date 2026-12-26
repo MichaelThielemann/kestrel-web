@@ -13,6 +13,8 @@ export interface UseEditFormHistoryOptions {
   versions: ValueVersionsHandle
   /** The memory of the lists of the form, whose keys an undo brings back with the rows. */
   rowMemory?: Map<string, RowMemory>
+  /** Called before an undo or redo writes the values. */
+  beforeRestore?: () => void
   onRestore: () => void
   /** Called before every edit with the number of undo steps. */
   onRecord?: (depth: number) => void
@@ -29,7 +31,7 @@ function bounded(stack: HistoryStep[]): HistoryStep[] {
 }
 
 export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
-  const { values, versions, onRestore } = opts
+  const { values, versions, beforeRestore, onRestore } = opts
 
   const past = shallowRef<HistoryStep[]>([])
   const future = shallowRef<HistoryStep[]>([])
@@ -67,6 +69,7 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
 
   function restore(snap: HistoryStep) {
     const fresh = readSnapshot(snap)
+    beforeRestore?.()
     if (opts.rowMemory) restoreRowMemory(opts.rowMemory, snap.rowMemory)
     for (const k of Object.keys(fresh)) values[k] = fresh[k]
     for (const k of Object.keys(values)) if (!(k in fresh)) Reflect.deleteProperty(values, k)

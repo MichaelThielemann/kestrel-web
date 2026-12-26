@@ -85,8 +85,8 @@ async function fill(page: Page, run: TextRun, text: string, block?: string): Pro
   return { run, text, block, shown, corrected };
 }
 
-/** What an error at a field shows as: on the field, or only on its control where the control judges the text itself. */
-export const ERROR_MARK = '[data-invalid="true"], [aria-invalid="true"]';
+/** What an error at a field shows as: on the field, only on its control where the control judges the text itself, or on the counter of a text above its limit. */
+export const ERROR_MARK = '[data-invalid="true"], [aria-invalid="true"], .ui-field__counter--warning';
 
 /** The fields of the open block or entry that show an error, as `block name`, `row name` or `collection name`. */
 export async function invalidIn(page: Page, block?: string): Promise<string[]> {
@@ -145,7 +145,7 @@ async function runOnePage(page: Page, api: Api, tap: WriteTap, slug: string, que
       if (next !== undefined) entered.push(await fill(page, next.run, next.text, block));
     }
   }
-  const write = await saveValid(page, tap, page.locator(".block-tree__node--error"), async (marks) => {
+  const write = await saveValid(page, tap, page.locator(".block-tree__node--error, .block-tree__node--limit"), async (marks) => {
     for (const block of await marks.evaluateAll((nodes) => nodes.map((node) => node.closest("[data-block-id]")?.getAttribute("data-block-id") ?? "?"))) {
       await chooseBlock(page, block);
       await refuseInvalid(page, entered, block);

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, useAttrs } from 'vue'
+import { ref, computed, inject, useAttrs, watch } from 'vue'
 import type { IconName } from '../../utils/icons'
+import { breaksInside, pasteNoteKey } from '../../utils/paste-note'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import UiButton from './Button.vue'
@@ -38,6 +39,29 @@ const inputType = computed(() => (revealable.value && revealed.value ? 'text' : 
 const field = ref<HTMLInputElement | null>(null)
 const clearable = computed(() => props.type === 'search' && !props.disabled && !isReadonly.value && Boolean(model.value))
 
+const pasteNote = inject(pasteNoteKey, null)
+let replacesBreaks = false
+
+const plain = computed(() => props.type !== 'search' && !revealable.value)
+
+function listenForPaste(): void {
+  if (pasteNote && pasteNote.value === undefined && plain.value) pasteNote.value = null
+}
+
+function readInserted(data: DataTransfer | null): void {
+  replacesBreaks = plain.value && breaksInside(data?.getData('text/plain') ?? '')
+}
+
+function notePaste(event: Event): void {
+  const replaced = replacesBreaks && event instanceof InputEvent && ['insertFromPaste', 'insertFromDrop'].includes(event.inputType)
+  replacesBreaks = false
+  if (pasteNote && (replaced || pasteNote.value)) pasteNote.value = replaced ? t('input.lineBreaksReplaced') : null
+}
+
+watch(model, (value) => {
+  if (pasteNote?.value && (value ?? '') !== field.value?.value) pasteNote.value = null
+})
+
 function clear(): void {
   model.value = ''
   field.value?.focus()
@@ -71,6 +95,10 @@ function clear(): void {
       class="ui-input"
       :class="{ 'ui-input--revealable': revealable, 'ui-input--slim': slim, 'ui-input--icon': icon, 'ui-input--search': type === 'search' }"
       v-bind="$attrs"
+      @focus="listenForPaste"
+      @paste="readInserted($event.clipboardData)"
+      @drop="readInserted($event.dataTransfer)"
+      @input="notePaste"
     >
     <UiButton v-if="clearable" variant="icon" size="xs" icon="x" class="ui-input__clear" :aria-label="t('input.clearSearch')" @click="clear" />
     <button

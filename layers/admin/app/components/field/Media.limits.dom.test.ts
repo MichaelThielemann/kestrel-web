@@ -57,8 +57,8 @@ describe('field/Media file limit', () => {
     document.body.innerHTML = ''
   })
 
-  const mount = (max: number | undefined, modelValue: string[]) => mountSuspended(FieldMedia, {
-    props: { field: gallery(max), name: 'Gallery', locale: 'en', modelValue },
+  const mount = (max: number | undefined, modelValue: string[], gap?: string) => mountSuspended(FieldMedia, {
+    props: { field: gallery(max), name: 'Gallery', locale: 'en', modelValue, gap },
     global: { stubs: { KestrelMediaPicker: PickerStub } },
     attachTo: document.body,
   })
@@ -73,13 +73,23 @@ describe('field/Media file limit', () => {
     wrapper.unmount()
   })
 
+  it('frames the add button of a list with too few files like the field it stands for', async () => {
+    const wrapper = await mount(3, ['f1'], 'Too few files.')
+    await vi.waitFor(() => expect(wrapper.findAll('.field-media__filename')).toHaveLength(1))
+    expect(addButton(wrapper).classes()).toContain('is-warning')
+    await wrapper.setProps({ gap: undefined })
+    expect(addButton(wrapper).classes()).not.toContain('is-warning')
+    wrapper.unmount()
+  })
+
   it('blocks the add button at the limit and gives the reason through aria-describedby, keeping the button focusable', async () => {
     const wrapper = await mount(2, ['f1', 'f2'])
     await vi.waitFor(() => expect(wrapper.findAll('.field-media__filename')).toHaveLength(2))
     const button = addButton(wrapper)
     expect(button.attributes('aria-disabled')).toBe('true')
     expect(button.attributes('disabled')).toBeUndefined()
-    const reason = wrapper.get('.ui-field__warning')
+    const reason = wrapper.get('.ui-field > .ui-note-line')
+    expect(wrapper.find('.ui-field__warning, .ui-field__counter--warning').exists()).toBe(false)
     expect(reason.text()).toBe(interpolate(en['field.media.limit_reached_other'], { count: 2 }))
     expect(button.attributes('aria-describedby')?.split(' ')).toContain(reason.attributes('id'))
     await button.trigger('click')
@@ -88,9 +98,10 @@ describe('field/Media file limit', () => {
   })
 
   it('names a list above the limit, keeps its files and still lets the editor remove one', async () => {
-    const wrapper = await mount(2, ['f1', 'f2', 'f3'])
+    const wrapper = await mount(2, ['f1', 'f2', 'f3'], 'Three are too many.')
     await vi.waitFor(() => expect(wrapper.findAll('.field-media__filename')).toHaveLength(3))
-    expect(wrapper.get('.ui-field__warning').text()).toBe(interpolate(en['field.media.over_limit'], { n: 3, max: 2 }))
+    expect(wrapper.get('.ui-field__warning').text()).toBe('Three are too many.')
+    expect(wrapper.get('.ui-field__counter').classes()).toContain('ui-field__counter--warning')
     expect(addButton(wrapper).attributes('aria-disabled')).toBe('true')
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     await wrapper.get('li[data-key="f3"] [data-sort="remove"]').trigger('click')

@@ -2,8 +2,10 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import { boundaryCast } from '#kestrel/cast'
 import PageHistoryDetails from './PageHistoryDetails.vue'
+import UiDisabledHint from './ui/DisabledHint.vue'
 
 const summary: RevisionSummary = {
   id: 'r1',
@@ -235,5 +237,27 @@ describe('PageHistoryDetails', () => {
       expect(wrapper.text()).toContain('Changed fields: Title')
       expect(wrapper.text()).not.toContain('Period')
     })
+  })
+})
+
+describe('the name of a version', () => {
+  it('keeps a text that is too long and refuses to save it, with the reason', async () => {
+    const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false } })
+    const section = wrapper.get('.history-details__label')
+    const input = section.get('input')
+    expect(input.attributes('maxlength')).toBeUndefined()
+    const save = () => wrapper.get(`button[aria-label="${en['revisions.labelSaveLabel']}"]`)
+    const reason = (): unknown => wrapper.getComponent(UiDisabledHint).props('reason')
+    expect(reason()).toBe(en['editor.noChangesToSave'])
+    await input.setValue('x'.repeat(201))
+    expect(section.get('.ui-field__counter').text()).toBe('201 / 200')
+    expect(section.get('.ui-field__warning .ui-message-lines__message').text()).toBe(interpolate(en['validation.overLength'], { n: 201, max: 200 }))
+    expect(save().attributes('disabled')).toBeDefined()
+    expect(reason()).toBe(en['input.textTooLong'])
+    await input.setValue('x'.repeat(200))
+    expect(reason()).toBeUndefined()
+    await save().trigger('click')
+    expect(wrapper.emitted('label')).toEqual([['x'.repeat(200)]])
+    wrapper.unmount()
   })
 })

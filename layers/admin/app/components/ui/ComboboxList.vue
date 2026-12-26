@@ -6,6 +6,7 @@ import UiComboboxDetail from './ComboboxDetail.vue'
 import UiSpinner from './Spinner.vue'
 import UiButton from './Button.vue'
 import UiIcon from './Icon.vue'
+import UiNoteLine from './NoteLine.vue'
 import UiBreakableText from './BreakableText.vue'
 import type { FieldOption } from '../../utils/field-component'
 import { groupOptions } from '../../utils/option-groups'
@@ -30,6 +31,7 @@ const props = defineProps<{
   breakNames?: boolean
   moreBelow?: boolean
   textLang?: string
+  limit?: string
 }>()
 
 const emit = defineEmits<{ 'update:query': [term: string]; pick: [value: string]; clear: []; retry: [] }>()
@@ -95,10 +97,14 @@ function onInput(event: Event) {
   if (event.target instanceof HTMLInputElement) emit('update:query', event.target.value)
 }
 
+function pick(option: FieldOption | undefined) {
+  if (option && !option.disabled) emit('pick', option.value)
+}
+
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'ArrowDown') move(1)
   else if (event.key === 'ArrowUp') move(-1)
-  else if (event.key === 'Enter' && activeValue.value !== null) emit('pick', activeValue.value)
+  else if (event.key === 'Enter' && activeValue.value !== null) pick(flat.value.find((o) => o.value === activeValue.value))
   else return
   event.preventDefault()
 }
@@ -140,12 +146,13 @@ defineExpose({ focus: () => search.value?.focus() })
             :class="{ 'is-multiple': multiple, 'is-stacked': stacked }"
             role="option"
             :aria-selected="chosen.includes(o.value)"
+            :aria-disabled="o.disabled || undefined"
             :aria-label="optionName(o)"
             :data-active="activeValue === o.value || undefined"
             :data-state="chosen.includes(o.value) ? 'checked' : 'unchecked'"
             @pointermove="activeValue = o.value; viaKeyboard = false"
             @mousedown.prevent
-            @click="emit('pick', o.value)"
+            @click="pick(o)"
           >
             <span v-if="multiple" class="ui-combobox__box" aria-hidden="true"><UiIcon v-if="chosen.includes(o.value)" name="check" :size="12" /></span>
             <span class="ui-combobox__option">
@@ -172,6 +179,7 @@ defineExpose({ focus: () => search.value?.focus() })
       <KestrelUiMessageLines :text="loadError ?? t('combobox.load_failed')" />
       <UiButton type="button" size="sm" variant="secondary" @click="emit('retry')">{{ t('common.retry') }}</UiButton>
     </div>
+    <UiNoteLine v-if="limit" tone="warning" size="sm" class="ui-combobox__limit">{{ limit }}</UiNoteLine>
     <div v-if="multiple" class="ui-combobox__foot">
       <span class="ui-combobox__count">{{ countMessage(t, 'selection.count', count) }}</span>
       <UiButton type="button" size="sm" variant="secondary" :disabled="count === 0" @click="emit('clear')">{{ t('combobox.clear_all') }}</UiButton>

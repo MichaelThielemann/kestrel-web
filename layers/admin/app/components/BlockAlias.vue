@@ -31,7 +31,6 @@ watch(() => props.error, (error) => {
             :model-value="alias ?? ''"
             :disabled="disabled && !viewOnly"
             :readonly="viewOnly"
-            maxlength="200"
             v-bind="f"
             :aria-labelledby="labelId"
             @update:model-value="(v) => emit('update', v ?? '')"

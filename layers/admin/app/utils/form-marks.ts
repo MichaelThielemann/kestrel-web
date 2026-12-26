@@ -1,12 +1,12 @@
 import type { Translate } from '../actions/types'
 import type { BlockErrors, BlockMarks, RowErrors } from '../composables/useEditFormValidation'
-import { findInTree } from './block-tree'
+import { findInTree, type BlockRow } from './block-tree'
 import { blocksOf } from './edit-form'
 import { fieldLabel } from './field-label'
 import { blockPointers } from './gap-marks'
 import { markedPlaces, type FormMark, type GapSchema, type MarkedPlace } from './gap-places'
 import { onePerPlace } from './one-per-place'
-import { rowProblems } from './row-errors'
+import { followRowErrors, insert, rowProblems, type RowErrorMap } from './row-errors'
 
 /** What a form marks in its fields, in the rows of its repeaters and in its blocks, with the document they stand in. */
 export interface MarkedDocument {
@@ -62,4 +62,37 @@ export function formMarks(form: MarkedDocument, lang: string, t: Translate): Mar
   const marked = [...fieldMarks(form, lang, t), ...rows, ...blockMarks(form)]
   const unmarked = form.held.filter(({ pointer }) => !marked.some((mark) => mark.pointer === pointer))
   return markedPlaces(onePerPlace([...marked, ...unmarked], form.held), form.values, form.schema, lang, t)
+}
+
+const same = (one: unknown, other: unknown) => JSON.stringify(one) === JSON.stringify(other)
+
+function followedRows(field: string, marks: BlockMarks, before: unknown, after: unknown): BlockMarks {
+  const rows: RowErrorMap = {}
+  for (const { path, message } of marks) if (path?.length) insert(rows, path, message)
+  followRowErrors(rows, before, after)
+  return rowProblems('', rows).map(({ pointer, cause }) => ({ field, message: cause, path: pointer.split('/').slice(1) }))
+}
+
+function followed(marks: BlockMarks, was: BlockRow | undefined, now: BlockRow): BlockMarks {
+  const [before, after] = [was?.props ?? {}, now.props ?? {}]
+  const kept = marks.filter(({ field, alias }) => alias || (field !== undefined && same(before[field], after[field])))
+  const edited = new Set(marks.filter((mark) => !kept.includes(mark)).flatMap(({ field }) => field ?? []))
+  return [...kept, ...[...edited].flatMap((field) => followedRows(field, marks.filter((mark) => mark.field === field), before[field], after[field]))]
+}
+
+/**
+ * The marks of the blocks after an edit from `before` to `after`: each stays with its value, also in a row that moved,
+ * and goes with a value that changed, a block that changed as a whole or one that is gone. `empty` gives the marks of a
+ * changed block that ask for a value, for the values it has now.
+ */
+export function followBlockMarks(marks: BlockErrors, before: BlockRow[], after: BlockRow[], isGap: (message: string) => boolean, empty: (id: string, marks: BlockMarks) => BlockMarks): BlockErrors {
+  const next: BlockErrors = new Map()
+  for (const [id, list] of marks) {
+    const now = findInTree(after, id)?.block
+    if (!now) continue
+    const was = findInTree(before, id)?.block
+    const left = was && same([was.props, was.hidden], [now.props, now.hidden]) ? list : [...followed(list.filter((mark) => !isGap(mark.message)), was, now), ...empty(id, list)]
+    if (left.length) next.set(id, left)
+  }
+  return next
 }

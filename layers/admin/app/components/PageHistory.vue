@@ -297,6 +297,8 @@ async function onLabel(label: string | null): Promise<void> {
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins' as mixins;
+
 .page-history__tabs {
   margin-block-end: var(--k-space-12);
 }
@@ -321,6 +323,7 @@ async function onLabel(label: string | null): Promise<void> {
   padding-inline-end: var(--k-space-10);
 }
 .page-history__details {
+  @include mixins.focus-room;
   min-width: 0;
   overflow-y: auto;
   display: flex;

@@ -210,16 +210,20 @@ describe('useEditFormValidation for blocks', () => {
     const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
 
     expect([...validation.limitBlocks.value.keys()]).toEqual(['g1'])
-    expect(validation.limitBlocks.value.get('g1')).toEqual(['This field holds 3 files, more than the 2 allowed. Remove files to save.'])
+    expect(validation.limitBlocks.value.get('g1')).toEqual(['This field holds 3 files, more than the 2 allowed.\nFix: Remove files.'])
     expect(validation.limitPlaces.value.map((place) => place.where)).toEqual(['Gallery (position 1) › Images'])
   })
 
-  it('does not count a block list above its maximum as a problem of the block, whether or not the write carries it', () => {
+  it('refuses a block list above its maximum at its field, and only in a write that carries it', () => {
+    const written = ref<string[]>([])
     const values = reactive<Record<string, unknown>>({ body: [{ id: 'g1', type: 'gallery', props: { images: ['a', 'b', 'c'] } }] })
-    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
+    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => written.value })
 
     expect(validation.validateBlocksClientSide()).toBe(true)
+    written.value = ['body']
     expect(validation.limitBlocked.value).toBe(true)
+    expect(validation.validateBlocksClientSide()).toBe(false)
+    expect(validation.blockErrors.value.get('g1')).toEqual([{ field: 'images', message: 'This field holds 3 files, more than the 2 allowed.\nFix: Remove files.' }])
   })
 
   it('refuses a block whose time range ends before it starts', () => {
@@ -273,14 +277,60 @@ describe('useEditFormValidation stored limits', () => {
     expect(validation.validateAll()).toBe(true)
     written.value = ['title', 'score']
     expect(validation.validateAll()).toBe(false)
-    expect(validation.errors.title).toBe('Must be at most 5 characters.')
     expect(validation.errors.score).toBe('Must be at least 3.')
   })
 
-  it('keeps refusing a text below its minimum length although the write does not carry it', () => {
-    const { values, validation } = setup({ title: field('text', { options: { minLength: 3 } }) }, 'en', () => [])
-    values.title = 'ab'
+  it('refuses a stored value below a minimum, with a fraction or with too many decimal places only in a write that carries it', () => {
+    const written = ref<string[]>([])
+    const several = { choices: [{ label: 'A', value: 'a' }, { label: 'B', value: 'b' }], multiple: true, min: 2 }
+    const defs = {
+      title: field('text', { options: { minLength: 3 } }),
+      amount: field('number'),
+      price: field('number', { options: { decimals: 2 } }),
+      rows: field('repeater', { options: { fields: {}, min: 2 } }),
+      files: field('media', { options: { multiple: true, min: 2 } }),
+      tags: field('choice', { options: several }),
+      pages: field('relation', { relation: { collection: 'pages', many: true }, options: { min: 2 } }),
+    }
+    const { values, validation } = setup(defs, 'en', () => written.value)
+    Object.assign(values, { title: 'ab', amount: 1.5, price: 1.239, rows: [{}], files: ['f'], tags: ['a'], pages: ['p'] })
+    expect(validation.validateAll()).toBe(true)
+    written.value = Object.keys(defs)
     expect(validation.validateAll()).toBe(false)
+    expect(validation.errors).toEqual({
+      title: 'Must be at least 3 characters.',
+      amount: 'Must be a whole number.',
+      price: 'Must have at most 2 decimal places.',
+      rows: 'This list holds 1 row, fewer than the 2 required.\nFix: Add more rows or delete all rows.',
+      files: 'This field holds 1 file, fewer than the 2 required.\nFix: Add more files or empty the field.',
+      tags: '1 option is chosen, fewer than the 2 required.\nFix: Choose more options or empty the field.',
+      pages: '1 entry is chosen, fewer than the 2 required.\nFix: Choose more entries or empty the field.',
+    })
+  })
+
+  it('lists a text above its longest length like a list above its maximum, and blocks only a write that carries it', () => {
+    const written = ref<string[]>(['other'])
+    const { values, validation } = setup({ title: field('text', { label: 'Title', options: { maxLength: 5 } }) }, 'en', () => written.value)
+    values.title = 'far too long'
+    const cause = 'This text has 12 characters, more than the 5 allowed.'
+    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ where: 'Title', kind: 'length', message: `${cause}\nFix: Shorten the text.`, blocking: false })])
+    expect(validation.validateAll()).toBe(true)
+    expect(validation.errors.title).toBe('')
+    written.value = ['title']
+    expect(validation.limitBlocked.value).toBe(true)
+    expect(validation.validateAll()).toBe(false)
+    expect(validation.errors.title).toBe(`${cause}\nFix: Shorten the text.`)
+    values.title = 'fits'
+    expect(validation.limitPlaces.value).toEqual([])
+  })
+
+  it('names a text of a block above its longest length at the block', () => {
+    blocks.definitions.length = 0
+    blocks.definitions.push({ name: 'teaser', label: 'Teaser', fields: { lead: field('text', { label: 'Lead', options: { maxLength: 5 } }) } })
+    const values = reactive<Record<string, unknown>>({ body: [{ id: 't1', type: 'teaser', props: { lead: 'far too long' } }] })
+    const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'] })
+    expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ where: 'Teaser (position 1) › Lead', kind: 'length', blockId: 't1', blocking: true })])
+    expect(validation.limitBlocks.value.get('t1')).toEqual(['This text has 12 characters, more than the 5 allowed.\nFix: Shorten the text.'])
   })
 
   it('lists a stored file of a type its field does not accept, and blocks only when the write carries the field', async () => {

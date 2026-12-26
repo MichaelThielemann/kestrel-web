@@ -15,6 +15,8 @@ const KNOWN = [
   'must be object',
   'must be string',
   'must be array,null',
+  'must be integer,null',
+  'must have at most 2 decimal places',
   'must NOT have fewer than 2 items',
   'must NOT have more than 3 items',
   'must NOT have fewer than 2 characters',
@@ -51,6 +53,14 @@ describe('humanizeSchemaMessage', () => {
 
   it('says of a value that is no choice what a choice field says, with the way out', () => {
     expect(humanizeSchemaMessage(t, 'en', 'must be equal to one of the allowed values')).toBe(validationText(t, 'en', { key: 'validation.invalidSelection' }))
+  })
+
+  it('names whole numbers and decimal places as the cause', () => {
+    expect(humanizeSchemaMessage(t, 'en', 'must be integer')).toBe('Must be a whole number.')
+    expect(humanizeSchemaMessage(t, 'en', 'must be integer,null')).toBe('Must be a whole number.')
+    expect(humanizeSchemaMessage(t, 'en', 'must have at most 2 decimal places')).toBe('Must have at most 2 decimal places.')
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must have at most 1 decimal place')).toBe('Darf höchstens 1 Nachkommastelle haben.')
+    expect(humanizeSchemaMessage(t, 'en', 'must have at most 0 decimal places')).toBe('Must be a whole number.')
   })
 
   it('rewrites length and range keywords', () => {

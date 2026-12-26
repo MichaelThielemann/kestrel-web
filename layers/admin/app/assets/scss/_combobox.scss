@@ -308,6 +308,11 @@
       justify-content: center;
       color: var(--k-on-accent);
     }
+    &__item[aria-disabled='true'] {
+      color: var(--k-disabled-text);
+      cursor: not-allowed;
+    }
+    &__limit { padding: var(--k-space-6) var(--k-space-8) 0; }
     &__item[data-state='checked'] .ui-combobox__box {
       border-color: var(--k-accent);
       background: var(--k-accent);

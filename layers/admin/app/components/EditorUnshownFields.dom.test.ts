@@ -5,7 +5,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { interpolate, useT } from '#kestrel-admin/composables/useT'
-import type { LimitPlace } from '../composables/useEditFormValidation'
+import type { LimitPlace } from '../composables/useLimitPlaces'
 import type { MissingPlace } from '../composables/useMissingReferences'
 import type { DocumentReference } from '../utils/document-references'
 import type { RowErrorMap } from '../utils/row-errors'
@@ -25,7 +25,7 @@ const panels = (extra: Partial<SerializedField> = {}) => field('Panels', { type:
 type At = (string | number)[]
 const held = (at: At, id: string, extra: Partial<DocumentReference> = {}): DocumentReference => ({ path: at, field: field(''), target: 'media', id, accept: null, pointer: `/${at.join('/')}`, carrier: String(at[0]), ...extra })
 const missing = (name: string, extra: Partial<MissingPlace> = {}): MissingPlace => ({ key: `/${name}`, where: name[0]?.toUpperCase() + name.slice(1), pointer: `/${name}`, hiddenBy: [], kind: 'entry', blocking: true, references: [], ...extra })
-const wrong = (at: At, ids: string[], message = 'Not an image.'): LimitPlace => ({ key: `/${at.join('/')}/type`, where: at.join(' '), message, field: String(at[0]), fieldLabel: '', place: `/${at.join('/')}`, pointer: `/${at.join('/')}`, hiddenBy: [], kind: 'type', blocking: true, references: ids.map((id) => held(at, id)) })
+const wrong = (at: At, ids: string[], message = 'Not an image.'): LimitPlace => ({ key: `/${at.join('/')}/type`, way: at.map(String), where: at.join(' '), message, field: String(at[0]), fieldLabel: '', place: `/${at.join('/')}`, pointer: `/${at.join('/')}`, hiddenBy: [], kind: 'type', blocking: true, references: ids.map((id) => held(at, id)) })
 
 const holds = (values: Record<string, unknown>, { path, id }: DocumentReference) => JSON.stringify(values[String(path[0])] ?? null).includes(id)
 

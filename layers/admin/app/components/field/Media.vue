@@ -114,15 +114,15 @@ const counter = computed(() => {
   if (!ids.value.length) return undefined
   return t(`field.media.count_${pluralRule(lang.value, ids.value.length)}`, { n: ids.value.length })
 })
-const limitWarning = computed(() => {
+const limitNote = computed(() => {
   if (!multiple.value || viewOnly.value || max.value === undefined) return undefined
-  if (limit.value.over) return t('field.media.over_limit', { n: ids.value.length, max: max.value })
   return limit.value.full ? t(`field.media.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
 const { typeWarning, missingWarning, marks, refusedWhole, problemOf } = useMediaFileProblems({
   files: resolved, absent, trashed, accept: () => accept.value, multiple: () => multiple.value, viewOnly: () => viewOnly.value, error: () => props.error,
 })
-const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? typeWarning.value ?? missingWarning.value ?? limitWarning.value ?? props.gap ?? sizeWarning.value)
+const warning = computed(() => (limit.value.over ? props.gap : undefined) ?? typeWarning.value ?? missingWarning.value ?? props.gap ?? sizeWarning.value)
+const tooFew = computed(() => !limit.value.over && !!props.gap && warning.value === props.gap)
 const addable = computed(() => multiple.value && !!ids.value.length && !viewOnly.value && canLibrary.value)
 const listed = computed(() => (loadFailure.value !== null ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
 
@@ -247,7 +247,7 @@ async function onConfirm(picked: string[]) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="warning" :required="required" :counter="counter" :counter-warning="!!limitWarning">
+  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="warning" :required="required" :counter="counter" :counter-warning="multiple && limit.over" :note="limitNote">
     <template #default="f">
       <div ref="root" class="field-media">
         <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>
@@ -311,6 +311,7 @@ async function onConfirm(picked: string[]) {
           variant="secondary"
           icon="plus"
           class="field-media__pick"
+          :class="tooFew ? f.class : undefined"
           :disabled="disabled"
           :aria-disabled="atLimit || undefined"
           :aria-label="name ? `${t('field.media.add')}, ${name}` : undefined"
@@ -347,6 +348,9 @@ async function onConfirm(picked: string[]) {
 .field-media__locked { opacity: 0.5; }
 .field-media__pick[aria-invalid='true'] {
   @include mixins.invalid-frame($focus: true);
+}
+.field-media__pick.is-warning {
+  @include mixins.warning-frame;
 }
 .field-media__row-thumb { display: grid; place-items: center; width: 32px; height: 28px; object-fit: cover; }
 .field-media__list :deep(.field-media__row-thumb svg) { width: var(--k-icon-md); height: var(--k-icon-md); }
