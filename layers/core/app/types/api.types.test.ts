@@ -178,7 +178,7 @@ interface ExpectedExportOutcome {
 
 interface ExpectedLlmsOutcome extends ExpectedExportOutcome { withoutText?: number }
 
-interface ExpectedUser { id: string; username: string; roles: string[]; active: boolean; createdAt: number }
+interface ExpectedUser { id: string; username: string; roles: string[]; active: boolean; createdAt: number; _changeable: boolean }
 
 interface ExpectedMediaFolder { folder: string; count: number }
 

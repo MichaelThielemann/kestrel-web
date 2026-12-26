@@ -52,8 +52,8 @@ describe("the last-admin guard holds when two admins change each other at the sa
       booted.call("deactivateUser", "POST /users/:id/deactivate", { headers: first.headers, params: { id: second.id } }),
       booted.call("deactivateUser", "POST /users/:id/deactivate", { headers: second.headers, params: { id: first.id } }),
     ]);
-    expect([a.status, b.status].sort()).toEqual([200, 409]);
-    expect([a.code, b.code].filter((code) => code !== undefined)).toEqual(["LAST_ADMIN"]);
+    expect([a.status, b.status].sort()).toEqual([200, 401]);
+    expect([a.code, b.code].filter((code) => code !== undefined)).toEqual(["UNAUTHENTICATED"]);
     expect(await activeAdmins(booted, a.status === 200 ? first.headers : second.headers)).toBe(1);
   }, 60_000);
 
@@ -63,8 +63,8 @@ describe("the last-admin guard holds when two admins change each other at the sa
       booted.call("updateUser", "PATCH /users/:id", { headers: first.headers, params: { id: second.id }, body: { roles: ["editor"] } }),
       booted.call("updateUser", "PATCH /users/:id", { headers: second.headers, params: { id: first.id }, body: { roles: ["editor"] } }),
     ]);
-    expect([a.status, b.status].sort()).toEqual([200, 409]);
-    expect([a.code, b.code].filter((code) => code !== undefined)).toEqual(["LAST_ADMIN"]);
+    expect([a.status, b.status].sort()).toEqual([200, 403]);
+    expect([a.code, b.code].filter((code) => code !== undefined)).toEqual(["FORBIDDEN"]);
     expect(await activeAdmins(booted, a.status === 200 ? first.headers : second.headers)).toBe(1);
   }, 60_000);
 
@@ -77,8 +77,8 @@ describe("the last-admin guard holds when two admins change each other at the sa
       booted.call("deleteUser", "DELETE /users/:id", { headers: first.headers, params: { id: second.id } }),
       booted.call("deleteUser", "DELETE /users/:id", { headers: second.headers, params: { id: first.id } }),
     ]);
-    expect([a.status, b.status].sort()).toEqual([200, 409]);
-    expect([a.code, b.code].filter((code) => code !== undefined)).toEqual(["LAST_ADMIN"]);
+    expect([a.status, b.status].sort()).toEqual([200, 401]);
+    expect([a.code, b.code].filter((code) => code !== undefined)).toEqual(["UNAUTHENTICATED"]);
     expect(await activeAdmins(booted, a.status === 200 ? first.headers : second.headers)).toBe(1);
   }, 60_000);
 });

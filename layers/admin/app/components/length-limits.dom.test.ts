@@ -26,7 +26,7 @@ const schema: AdminSchema = {
     createUser: { method: 'POST', path: '/users' }, updateUser: { method: 'PATCH', path: '/users/:id' }, listAssignableRoles: { method: 'GET', path: '/users/roles' },
   },
 }
-const user: User = { id: 'u1', username: 'bob', roles: ['editor'], active: true, createdAt: 0 }
+const user: User = { id: 'u1', username: 'bob', roles: ['editor'], active: true, createdAt: 0, _changeable: true }
 
 function file(over: Partial<MediaItem> = {}): MediaItem {
   return {

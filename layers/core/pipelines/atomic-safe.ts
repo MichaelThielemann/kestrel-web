@@ -27,6 +27,7 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "content.planComplete",
   "authn.checkRecipient",
   "validate.check",
+  "validate.findUnrestorable",
   "validate.sanitize",
   "validate.sanitizeHtml",
   "inbox.list",

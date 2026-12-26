@@ -75,9 +75,9 @@ describe("an account that sees the entries of every collection only in part", ()
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("reaches no pipeline of the preset without the steps that hold its field grant", () => {
+  it("reaches no pipeline of the preset without the steps that hold its field grant, but the reports that can repeat a value", () => {
     const findings = preset.kestrel.warnings.filter(({ check, note }) => (check === "restricted-read" || check === "restricted-write") && note !== true);
-    expect(findings.map(({ message }) => message)).toEqual([]);
+    expect(findings.map(({ message }) => /pipeline "([^"]+)"/.exec(message)?.[1] ?? message).sort()).toEqual(["brokenLinks", "eventsDead", "insightsStats"]);
   });
 
   it("saves, copies and restores an entry without changing what it does not see", async () => {

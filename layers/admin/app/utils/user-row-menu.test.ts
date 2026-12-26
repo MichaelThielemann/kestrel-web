@@ -3,7 +3,7 @@ import type { User } from '#kestrel-admin/types/api'
 import type { CapabilityResolver } from './capabilities'
 import { userRowMenu } from './user-row-menu'
 
-const user: User = { id: 'u1', username: 'author', roles: ['editor'], active: true, createdAt: 0 }
+const user: User = { id: 'u1', username: 'author', roles: ['editor'], active: true, createdAt: 0, _changeable: true }
 const t = (key: string) => key
 
 function resolverWith(pipelines: string[]): CapabilityResolver {

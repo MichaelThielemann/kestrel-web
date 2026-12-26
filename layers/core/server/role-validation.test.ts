@@ -123,7 +123,7 @@ describe("createUser and updateUser reject an unknown role name before writing a
     try {
       const listed = await kestrel.run("listAssignableRoles", { trigger: { kind: "http", name: "GET /users/roles" }, headers: { authorization: `Bearer ${token}` } });
       expect(listed.status).toBe(200);
-      expect(boundaryCast<{ roles: string[] }>(listed.result, "host")).toEqual({ roles: ["admin", "editor"] });
+      expect(listed.result).toEqual({ roles: ["admin", "editor"], grantableRoles: ["admin", "editor"] });
 
       const create = await kestrel.run("createUser", {
         trigger: { kind: "http", name: "POST /users" },

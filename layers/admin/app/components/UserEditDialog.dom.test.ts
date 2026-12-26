@@ -12,7 +12,7 @@ import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
 import { replyToQuestion } from '../utils/__fixtures__/answer-question'
 import { mountOnPage } from '../utils/__fixtures__/mount-on-page'
 
-const user: User = { id: 'u1', username: 'bob', roles: ['editor'], active: true, createdAt: 0 }
+const user: User = { id: 'u1', username: 'bob', roles: ['editor'], active: true, createdAt: 0, _changeable: true }
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },

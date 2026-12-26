@@ -9,7 +9,7 @@ import { useSchema } from '../composables/useSchema'
 import { chooseOption, selectOptionLabels } from '../utils/__fixtures__/select'
 import UserDeleteDialog from './UserDeleteDialog.vue'
 
-const doomed: User = { id: 'u1', username: 'bob', roles: ['editor'], active: true, createdAt: 0 }
+const doomed: User = { id: 'u1', username: 'bob', roles: ['editor'], active: true, createdAt: 0, _changeable: true }
 
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
@@ -17,8 +17,8 @@ const schema: AdminSchema = {
   features: [],
   capabilities: { deleteUser: { method: 'DELETE', path: '/users/:id' } },
 }
-const berta: User = { id: 'u2', username: 'berta', roles: ['editor'], active: true, createdAt: 0 }
-const retired: User = { id: 'u3', username: 'retired', roles: ['editor'], active: false, createdAt: 0 }
+const berta: User = { id: 'u2', username: 'berta', roles: ['editor'], active: true, createdAt: 0, _changeable: true }
+const retired: User = { id: 'u3', username: 'retired', roles: ['editor'], active: false, createdAt: 0, _changeable: true }
 
 const users = [doomed, berta, retired]
 

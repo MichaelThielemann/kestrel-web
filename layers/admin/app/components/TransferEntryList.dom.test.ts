@@ -261,7 +261,7 @@ describe('TransferEntryList for entries with empty required fields', () => {
 })
 
 it('says what is left out of an entry before the import as to come, and in the report as done', async () => {
-  const problems = { undeclaredInFile: { total: 2, unhidden: 0 } }
+  const problems = { undeclaredInFile: { places: [], total: 2, unhidden: 0 } }
   const choice = { conflictMode: 'overwrite' as const, includeBroken: false, removeHiddenBlocks: false, removeUndeclared: true }
   const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ outcome: null, check: 'new', problems })], total: 1, areaOf, choice } })
   expect(wrapper.text()).toContain(interpolate(en['transfer.entry.undeclaredLeavingOut_other'], { n: 2 }))
