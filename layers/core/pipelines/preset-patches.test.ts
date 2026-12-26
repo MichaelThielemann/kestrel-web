@@ -31,12 +31,14 @@ describe("preset patches", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
+      "authz.keepFields:users",
       "authn.requireRecentAuth:120",
       "authn.requireRecentAuth:300",
       "authz.validateRoles:roles",
       { atomic: ["authn.updateUser"] },
       "events.emit:user.updated",
       "events.relay",
+      "authz.fields:users?shape=item",
     ]);
     expect(composed).toContain("authz.require:users.manage");
   });

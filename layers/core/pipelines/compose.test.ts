@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PresetStep } from "../module-registry";
-import { appendRelay, applyExclude, applyFeaturePatches, applyOverrides, applySchedules, foldTrailingEmit, groupSignatureOf, mergePipelines, placeIndexStepsLast } from "./compose";
+import { appendRelay, applyExclude, applyFeaturePatches, applyOverrides, applySchedules, entriesWithout, foldTrailingEmit, groupSignatureOf, mergePipelines, placeIndexStepsLast } from "./compose";
 import type { Patch } from "./compose";
 
 type F = "a" | "b";
@@ -146,6 +146,20 @@ describe("applySchedules", () => {
     const triggers = [{ http: "GET /x", pipeline: "q" }] as const;
     expect(() => applySchedules(triggers, { q: "5 * * * *" })).toThrow();
     expect(() => applySchedules(triggers, { missing: "5 * * * *" })).toThrow();
+  });
+});
+
+describe("entriesWithout", () => {
+  const update = ["authn.requireUser", "authz.require:pages.write", "project.log", { atomic: ["content.update:pages"] }, "events.emit:page.updated"];
+
+  it("drops the named steps wherever they stand and keeps the group and every other step", () => {
+    expect(entriesWithout("updatePage", update, ["authn.requireUser", "authz.require:pages.write", "events.emit:page.updated"])).toEqual(["project.log", { atomic: ["content.update:pages"] }]);
+    expect(entriesWithout("updatePage", ["project.first", ...update], ["authn.requireUser", "authz.require:pages.write", "events.emit:page.updated"])).toEqual(["project.first", "project.log", { atomic: ["content.update:pages"] }]);
+  });
+
+  it("throws and names a step that is missing or stands in the group", () => {
+    expect(() => entriesWithout("updatePage", update, ["authz.require:pages.publish"])).toThrow('pipeline "updatePage" was expected to run "authz.require:pages.publish" outside its atomic group');
+    expect(() => entriesWithout("updatePage", update, ["content.update:pages"])).toThrow('"content.update:pages"');
   });
 });
 

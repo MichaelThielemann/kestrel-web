@@ -39,7 +39,7 @@ describe("media trash pipelines", () => {
     expect(stepsOf(preset, "trashMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.trash", "events.emit:media.trashed", "events.relay"]);
     expect(stepsOf(preset, "trashMediaFolder")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.trashFolder", "events.emit:media.trashed", "events.relay"]);
     expect(stepsOf(preset, "restoreMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.restore", "events.emit:media.restored", "events.relay"]);
-    expect(stepsOf(preset, "listMediaTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.listTrash"]);
+    expect(stepsOf(preset, "listMediaTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.listTrash", "authz.fields:media?shape=list"]);
     expect(stepsOf(preset, "purgeMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.selectTrash", "media.purge", "events.emit:media.deleted", "events.relay"]);
     expect(stepsOf(preset, "purgeMediaItem")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.removeTrashed", "events.emit:media.deleted", "events.relay"]);
     expect(stepsOf(preset, "emptyMediaTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.selectAllTrash", "media.purge", "events.emit:media.deleted", "events.relay"]);
@@ -85,7 +85,7 @@ describe("media trash pipelines", () => {
     expect(stepsOf(preset, "trashMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.trash", "images.hideMany", "events.emit:media.trashed", "events.relay"]);
     expect(stepsOf(preset, "trashMediaFolder")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", "media.trashFolder", "images.hideMany", "events.emit:media.trashed", "events.relay"]);
     expect(stepsOf(preset, "restoreMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.restore", "images.showMany", "events.emit:media.restored", "events.relay"]);
-    expect(stepsOf(preset, "listMediaTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.listTrash"]);
+    expect(stepsOf(preset, "listMediaTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.listTrash", "authz.fields:media?shape=list"]);
     for (const [name, select] of [["purgeMedia", "media.selectTrash"], ["emptyMediaTrash", "media.selectAllTrash"]] as const) {
       expect(stepsOf(preset, name), name).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.delete", select, "media.purge", "images.removeMany", "events.emit:media.deleted", "events.relay"]);
     }

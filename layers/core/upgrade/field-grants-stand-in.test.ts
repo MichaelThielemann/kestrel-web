@@ -72,10 +72,10 @@ describe("the upgrade tool's stand-in for definePreset() and a real boot agree",
     expect(await boots(modules, real)).toBeUndefined();
   });
 
-  it("on the same project when presetModuleConfig was not given the exclude: both refuse, naming news", async () => {
+  it("on a project whose file reads are all excluded when presetModuleConfig was not given the exclude: both refuse, naming mediaFile", async () => {
     const modules = modulesFor({});
-    const standIn = standInDefinePreset({ modules, features, collections: types, exclude: ["listNews", "readNews"] });
-    expect(await boots(modules, standIn)).toContain('anonymousFields grants fields of "news", but no pipeline ends with authz.fields:news');
+    const standIn = standInDefinePreset({ modules, features, collections: types, exclude: ["downloadMedia", "serveMediaFile"] });
+    expect(await boots(modules, standIn)).toContain('anonymousFields grants fields of "mediaFile", but no pipeline ends with authz.fields:mediaFile');
   });
 
   it("on a delivery project whose hand-written grants leave out the index files: both refuse, naming indexFile", async () => {

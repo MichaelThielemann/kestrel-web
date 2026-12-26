@@ -12,6 +12,7 @@ import { appendRelay, applyFeaturePatches, emitEntryIndex, foldTrailingEmit, gro
 import type { GroupSignature, Patch, PresetEntry } from "./compose";
 import { basePipelines } from "./base";
 import { anonymousHolds, appendFieldCut, fieldCutSteps } from "./field-grants";
+import { withFieldGrantsKept } from "./kept-fields";
 import type { PresetContext } from "./base";
 import { LAYER_ROUTES } from "../fixed-routes";
 import { canonicalTriggers } from "./triggers";
@@ -1101,7 +1102,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   const fieldCuts = fieldCutSteps(collections);
   pipelines = Object.fromEntries(Object.entries(folded).map(([name, entries]) => {
     const step = fieldCuts[name];
-    return [name, step === undefined ? entries : appendFieldCut(entries, step)];
+    return [name, withFieldGrantsKept(step === undefined ? entries : appendFieldCut(entries, step))];
   }));
 
   const groupedSignatures = new Map<string, GroupSignature>();

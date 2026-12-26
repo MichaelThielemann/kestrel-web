@@ -62,6 +62,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -76,7 +77,8 @@
       "site.indexPath:pages",
       "site.announcePaths",
       "events.emit:page.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "references": [
       {
@@ -143,6 +145,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
+      "authz.keepFields:pages",
       "content.trashTranslation:pages",
       "content.removeTranslation:pages?expectedUpdatedAt=required",
       "references.index:pages",
@@ -150,7 +153,8 @@
       "site.indexPath:pages",
       "site.announcePaths",
       "events.emit:page.translationRemoved",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "references": [
       {
@@ -376,6 +380,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "revisions.restore:pages",
       "validate.check:pages.body?origin=revision",
       "validate.sanitize:pages.body?origin=revision",
@@ -392,7 +397,8 @@
       "site.announcePaths",
       "revisions.reportRestore",
       "events.emit:page.restored",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "references": [
       {
@@ -449,6 +455,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:redirects.write",
+      "authz.keepFields:redirects",
       "validate.check:redirects.rules",
       "redirects.validate",
       "content.complete:redirects",
@@ -457,7 +464,8 @@
       "delivery.deliveredPaths",
       "redirects.export",
       "events.emit:redirects.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:redirects?shape=item"
     ],
     "references": [
       {
@@ -480,6 +488,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:settings.write",
+      "authz.keepFields:settings",
       "validate.check:settings.navigation",
       "validate.check:settings.mounts",
       "references.check:settings",
@@ -489,7 +498,8 @@
       "site.indexMounts",
       "site.announcePaths",
       "events.emit:settings.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:settings?shape=item"
     ],
     "references": [
       {
@@ -512,6 +522,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "authz.keepFields:media",
       "images.expectFraming",
       "images.setFraming",
       "images.generate",
@@ -540,10 +551,12 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "authz.keepFields:media",
       "media.expectTexts",
       "media.update",
       "events.emit:media.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:media?shape=item"
     ],
     "references": [
       {
@@ -564,6 +577,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -578,7 +592,8 @@
       "site.indexPath:pages",
       "site.announcePaths",
       "events.emit:page.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "references": [
       {
@@ -643,6 +658,295 @@
           "delivery.deliveredPaths",
           "redirects.skipCurrent",
           "redirects.export"
+        ]
+      }
+    ]
+  },
+  "createUser": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authz.keepFields:users",
+      "authn.requireRecentAuth:300",
+      "authz.validateRoles:roles",
+      "authn.createUser",
+      "events.emit:user.created",
+      "events.relay",
+      "authz.fields:users?shape=item"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.requireRecentAuth:300",
+          "authz.validateRoles:roles",
+          "authn.createUser",
+          "events.emit:user.created",
+          "events.relay"
+        ]
+      }
+    ]
+  },
+  "getUser": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.getUser",
+      "authz.fields:users?shape=item"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.getUser"
+        ]
+      }
+    ]
+  },
+  "labelPageRevision": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "authz.keepFields:pages",
+      "revisions.label:pages"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.write",
+          "revisions.label:pages"
+        ]
+      }
+    ]
+  },
+  "listAllPages": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.list:pages",
+      "site.attachPaths:pages",
+      "authz.fields:pages?shape=list"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.manage",
+          "content.list:pages",
+          "site.attachPaths:pages"
+        ]
+      }
+    ]
+  },
+  "listMediaTrash": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "media.listTrash",
+      "authz.fields:media?shape=list"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:media.write",
+          "media.listTrash"
+        ]
+      }
+    ]
+  },
+  "listUsers": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authn.listUsers",
+      "authz.fields:users?shape=array"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.listUsers"
+        ]
+      }
+    ]
+  },
+  "pageRevision": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "authz.keepFields:pages",
+      "revisions.read:pages"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.manage",
+          "revisions.read:pages"
+        ]
+      }
+    ]
+  },
+  "pageRevisions": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "authz.keepFields:pages",
+      "revisions.list:pages"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.manage",
+          "revisions.list:pages"
+        ]
+      }
+    ]
+  },
+  "pageTree": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "authz.keepFields:pages",
+      "site.readTree:pages"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.manage",
+          "site.readTree:pages"
+        ]
+      }
+    ]
+  },
+  "previewPagePath": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.write",
+      "authz.keepFields:pages",
+      "site.previewPath:pages"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.write",
+          "site.previewPath:pages"
+        ]
+      }
+    ]
+  },
+  "readAnyPage": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:pages.manage",
+      "content.get:pages",
+      "site.attachPaths:pages",
+      "authz.fields:pages?shape=item"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:pages.manage",
+          "content.get:pages",
+          "site.attachPaths:pages"
+        ]
+      }
+    ]
+  },
+  "updateUser": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:users.manage",
+      "authz.keepFields:users",
+      "authn.requireRecentAuth:300",
+      "authz.validateRoles:roles",
+      "authn.updateUser",
+      "events.emit:user.updated",
+      "events.relay",
+      "authz.fields:users?shape=item"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:users.manage",
+          "authn.requireRecentAuth:300",
+          "authz.validateRoles:roles",
+          "authn.updateUser",
+          "events.emit:user.updated",
+          "events.relay"
+        ]
+      }
+    ]
+  },
+  "uploadMedia": {
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "preset": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:media.write",
+      "authz.keepFields:media",
+      "sanitize.svg",
+      "media.upload",
+      "events.emit:media.uploaded",
+      "events.relay",
+      "authz.fields:media?shape=item"
+    ],
+    "references": [
+      {
+        "steps": [
+          "authn.requireUser",
+          "authz.requireRole",
+          "authz.require:media.write",
+          "sanitize.svg",
+          "media.upload",
+          "events.emit:media.uploaded",
+          "events.relay"
         ]
       }
     ]

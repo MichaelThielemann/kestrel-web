@@ -2575,6 +2575,7 @@ use it, and that the new file must be of the same type; only then does it ask fo
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -2583,6 +2584,7 @@ use it, and that the new file must be of the same type; only then does it ask fo
       "site.announcePaths",
       "events.emit:page.created",
       "events.relay",
+      "authz.fields:pages?shape=item",
     ],
   }
   ```

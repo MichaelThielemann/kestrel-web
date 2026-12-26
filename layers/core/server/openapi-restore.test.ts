@@ -19,14 +19,16 @@ interface OpenApiResponseSchema {
 }
 
 interface OpenApiDoc {
-  paths: Record<string, { post?: { responses: { "200": { content: { "application/json": { schema: OpenApiResponseSchema } } } } } }>;
+  paths: Record<string, { post?: { responses: { "200": { content: { "application/json": { schema: { anyOf: { $ref: string }[] } } } } } } }>;
+  components: { schemas: Record<string, OpenApiResponseSchema> };
 }
 
 function restoreResponseSchema(doc: Record<string, unknown>): OpenApiResponseSchema {
   const typed = boundaryCast<OpenApiDoc>(doc, "json");
   const operation = typed.paths[RESTORE_PATH]?.post;
   if (operation === undefined) throw new Error(`expected a POST operation at "${RESTORE_PATH}"`);
-  return operation.responses["200"].content["application/json"].schema;
+  const [whole] = operation.responses["200"].content["application/json"].schema.anyOf;
+  return typed.components.schemas[whole?.$ref.split("/").at(-1) ?? ""] ?? {};
 }
 
 describe("the restore response keeps `restore` in both delivery modes", () => {

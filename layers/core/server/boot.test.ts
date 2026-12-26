@@ -957,10 +957,10 @@ describe("boot", () => {
       });
 
       it("refuses to boot when presetModuleConfig was not given the exclude definePreset was, naming the resource and the fix", async () => {
-        const modules = modulesFor([...publicReads, "news.read"], {});
-        const boot = bootComposed(modules, { exclude: ["listNews", "readNews"] });
-        await expect(boot).rejects.toThrow('anonymousFields grants fields of "news", but no pipeline ends with authz.fields:news');
-        await expect(bootComposed(modules, { exclude: ["listNews", "readNews"] })).rejects.toThrow("pass the same exclude and overrides to presetModuleConfig({ pipelines }) and definePreset()");
+        const modules = modulesFor(publicReads, {});
+        const boot = bootComposed(modules, { exclude: ["downloadMedia", "serveMediaFile"] });
+        await expect(boot).rejects.toThrow('anonymousFields grants fields of "mediaFile", but no pipeline ends with authz.fields:mediaFile');
+        await expect(bootComposed(modules, { exclude: ["downloadMedia", "serveMediaFile"] })).rejects.toThrow("pass the same exclude and overrides to presetModuleConfig({ pipelines }) and definePreset()");
       });
 
       it("still refuses a news read anonymous callers reach that an override leaves without the cut", async () => {

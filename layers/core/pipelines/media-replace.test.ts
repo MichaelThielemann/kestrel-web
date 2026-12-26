@@ -34,7 +34,7 @@ describe("media replace pipeline", () => {
     expect(pipelineNames(definePreset({ modules: modulesFor({ trashRetentionDays: 30 }), features: [] }))).not.toContain("replaceMedia");
     expect(pipelineNames(definePreset({ modules: modulesFor({ replaceOriginals: false }), features: [] }))).not.toContain("replaceMedia");
     const preset = definePreset({ modules: modulesFor({ replaceOriginals: true }), features: [] });
-    expect(steps(preset, "replaceMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.replace", "events.emit:media.replaced", "events.relay"]);
+    expect(steps(preset, "replaceMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "authz.keepFields:media", "media.replace", "events.emit:media.replaced", "events.relay", "authz.fields:media?shape=item"]);
   });
 
   it("routes PUT /media/:id/file to it and to nothing else", () => {
@@ -48,13 +48,13 @@ describe("media replace pipeline", () => {
     const features: readonly Feature[] = ["sanitizeSvg"];
     const sanitize = ["@michaelthielemann/kestrel-sanitize-svg"];
     const withOption = definePreset({ modules: modulesFor({ replaceOriginals: true }, sanitize), features });
-    expect(steps(withOption, "replaceMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "sanitize.svg", "media.replace", "events.emit:media.replaced", "events.relay"]);
+    expect(steps(withOption, "replaceMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "authz.keepFields:media", "sanitize.svg", "media.replace", "events.emit:media.replaced", "events.relay", "authz.fields:media?shape=item"]);
     expect(() => definePreset({ modules: modulesFor({}, sanitize), features })).not.toThrow();
   });
 
   it("fits a stored framing to the new original inside the replacement, before the event goes out", () => {
     const preset = definePreset({ modules: modulesFor({ replaceOriginals: true }, ["@michaelthielemann/kestrel-images-default"]), features: ["images"] });
-    expect(steps(preset, "replaceMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "media.replace", "images.reframe", "events.emit:media.replaced", "events.relay"]);
+    expect(steps(preset, "replaceMedia")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:media.write", "authz.keepFields:media", "media.replace", "images.reframe", "events.emit:media.replaced", "events.relay", "authz.fields:media?shape=item"]);
   });
 
   it("renders images again when media.replaced is emitted", () => {

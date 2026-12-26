@@ -56,7 +56,7 @@ describe("trash feature", () => {
 
   it("lists the trash for writers and restores through the import steps under the old id", () => {
     const preset = presetOf(["trash"]);
-    expect(stepsOf(preset, "listPagesTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "content.listTrash:pages"]);
+    expect(stepsOf(preset, "listPagesTrash")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "authz.keepFields:pages", "content.listTrash:pages"]);
     const restore = JSON.stringify(stepsOf(preset, "restorePageFromTrash"));
     for (const step of ["content.loadTrash:pages?kind=document", "content.planImport:pages", "site.planImport:pages", "content.requireRestorable:pages?liveField=status&live=published", "content.createWithId:pages", "content.dropTrash:pages", "events.emit:page.restoredFromTrash"]) expect(restore).toContain(step);
     expect(restore.indexOf("content.requireRestorable")).toBeLessThan(restore.indexOf("content.createWithId"));

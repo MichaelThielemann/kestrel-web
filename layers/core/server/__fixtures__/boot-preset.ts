@@ -19,7 +19,7 @@ export interface BootedPreset {
   /** Signs in and answers the bearer headers of the new session. */
   login(username: string, password: string, code?: string): Promise<Record<string, string>>;
   /** Runs the pipeline behind `trigger` ("METHOD /path") with the given input. */
-  call(pipeline: string, trigger: string, input?: { headers?: Record<string, string>; body?: Record<string, unknown>; query?: Record<string, unknown>; params?: Record<string, string>; ip?: string }): ReturnType<Kestrel["run"]>;
+  call(pipeline: string, trigger: string, input?: { headers?: Record<string, string>; body?: Record<string, unknown>; query?: Record<string, unknown>; params?: Record<string, string>; ip?: string; files?: { field: string; filename: string; contentType: string; data: Uint8Array }[] }): ReturnType<Kestrel["run"]>;
 }
 
 export interface BootOptions {
@@ -84,7 +84,7 @@ function withIndexes(types: Record<string, ContentModelType<string>>, indexes: R
 }
 
 /** Boots the playground's content model through the preset into `appRoot`, with the given roles. */
-export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Record<string, string[]>; anonymous: string[] } = { roles: { admin: ["*"], editor: ["pages.*"] }, anonymous: ["media.read"] }, options: BootOptions = {}): Promise<BootedPreset> {
+export async function bootPlaygroundPreset(appRoot: string, roles: { roles: Record<string, string[]>; anonymous: string[]; fields?: Record<string, Record<string, string[]>>; anonymousFields?: Record<string, string[]> } = { roles: { admin: ["*"], editor: ["pages.*"] }, anonymous: ["media.read"] }, options: BootOptions = {}): Promise<BootedPreset> {
   const playground = await import("../../../../playground/shared/model");
   const { features: playgroundFeatures } = playground;
   const pageFields = options.pageFields;

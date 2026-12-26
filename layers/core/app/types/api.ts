@@ -2,13 +2,27 @@ import type { Correction, Corrections } from '@michaelthielemann/kestrel-contrac
 import type { ApplyResult, Migrations } from '@michaelthielemann/kestrel-contracts/migrations'
 import type { Document as PersistedDocument } from '@michaelthielemann/kestrel-contracts/persistence2'
 import type { Ok } from '@michaelthielemann/kestrel/result'
-import type { RestoreReport, Revision, RevisionAuthor, RevisionKind, RevisionPage, RevisionSummary } from '@michaelthielemann/kestrel-contracts/revisions'
+import type { RestoreReport, RevisionAuthor, RevisionKind, RevisionPage as WholeRevisionPage, RevisionSummary as WholeRevisionSummary } from '@michaelthielemann/kestrel-contracts/revisions'
 import type { Feature } from '#kestrel/pipelines'
 import type { components, operations } from './openapi.generated'
 import type { AdminCollection, Capability } from './kestrel'
 
 export type { Correction, Corrections }
-export type { RestoreReport, Revision, RevisionAuthor, RevisionKind, RevisionPage, RevisionSummary }
+export type { RestoreReport, RevisionAuthor, RevisionKind }
+
+/** A version of an entry. `bytes` is missing for an account that does not see every field of the entry. */
+export interface RevisionSummary extends Omit<WholeRevisionSummary, 'bytes'> {
+  bytes?: number
+}
+
+/** A version with its saved fields, `null` where none were kept. */
+export interface Revision extends RevisionSummary {
+  snapshot: Record<string, unknown> | null
+}
+
+export interface RevisionPage extends Omit<WholeRevisionPage, 'items'> {
+  items: RevisionSummary[]
+}
 
 type ResponseOf<Operation extends keyof operations, Status extends keyof operations[Operation]['responses']> =
   operations[Operation]['responses'][Status] extends { content: { 'application/json': infer Body } } ? Body : never
@@ -20,7 +34,7 @@ type MemberOf<Union, Key extends string> = Union extends unknown ? (Key extends 
 /** The documented answer of an operation to a caller whose roles keep every field. */
 export type FullOf<Operation extends keyof Schemas & keyof operations> = Schemas[Operation]
 
-/** The operations that document an answer for a caller without a session: the reads ending with `authz.fields`. */
+/** The operations that document an answer for a caller without a session: those ending with `authz.fields`. */
 export type AnonymousOperation = { [Operation in keyof operations & string]: `${Operation}.anonymous` extends keyof Schemas ? Operation : never }[keyof operations & string]
 
 /** The documented answer of an operation to a caller without a session: only the fields the anonymous grant keeps. */
@@ -316,7 +330,7 @@ export type MediaFolderRenameResponse = ResponseOf<'renameMediaFolder', 200>
 export type MediaFolderDeleteResponse = ResponseOf<'deleteMediaFolder', 200>
 
 /** One page of `GET /media/trash`: trashed items with no public path, newest first. */
-export type MediaTrashPage = ResponseOf<'listMediaTrash', 200>
+export type MediaTrashPage = FullOf<'listMediaTrash'>
 
 export type MediaTrashItem = MediaTrashPage['items'][number]
 
@@ -413,7 +427,7 @@ export type DeliveryState = PublishStatusEntry['state']
 
 export type DeliveryEntry = Omit<PublishStatusEntry, 'updatedAt' | 'sourceUpdatedAt'>
 
-export type EventRelayStatus = ResponseOf<'createPage', 200>['_events']
+export type EventRelayStatus = FullOf<'createPage'>['_events']
 
 export type EventDeliveryStatus = ResponseOf<'eventsDeliveryStatus', 200>
 
@@ -633,6 +647,10 @@ export interface AdminSchema {
   presenceInLists?: boolean
   /** The served `updateMedia` names `textOrigin` in its input; the admin sends the origin of a text only then, since an earlier server answers a request that carries one with `400`. */
   mediaTextOrigin?: boolean
+  /** The members of a media item the caller sees whole and may change, when a field grant keeps the caller to some; absent when that is every one. */
+  mediaFields?: string[]
+  /** The members of an account the caller sees whole and may change, when a field grant keeps the caller to some; absent when that is every one. */
+  userFields?: string[]
   /** Static delivery goes on showing a moved page at its old address until the page is delivered at the new one: nothing writes redirects.json, or `redirects-default` waits for the delivery (`waitForDelivery`). Absent when a move redirects the old address at once; the admin then does not say where the previous version stays. */
   keepsPreviousAddress?: boolean
   /** delivery-static writes llms-full.txt (`llms.full`); absent otherwise. */

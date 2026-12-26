@@ -7,6 +7,8 @@ import { contentTypes, defaultLocale, features, locales, prefixPrimary } from "~
 import { customFieldTypes } from "../../../collections-ui";
 import { getKestrel, getKestrelState } from "../../plugins/kestrel";
 import { accessLists, probeDetailsSetting } from "../../plugins/access";
+import { fieldAccessOf } from "../../utils/field-access";
+import { partialSchema } from "../../utils/partial-schema";
 import { reportScopesOf } from "../../utils/report-scope";
 import { fieldSchemasOf } from "../../utils/bundled-schemas";
 import { bootFailure } from "../../utils/boot-failure";
@@ -17,6 +19,7 @@ import config from "~~/kestrel.config";
 
 const TRIGGER_NAME = "GET /admin/schema";
 const REPORT_SCOPE_TRIGGER = "report scope";
+const FIELD_ACCESS_TRIGGER = "field access";
 
 export default defineEventHandler((event) => {
   const begin = performance.now();
@@ -73,9 +76,11 @@ export default defineEventHandler((event) => {
     });
 
     if (schema.status === 200) {
+      const ask = (pipeline: string, name: string) => kestrel.run(pipeline, { trigger: { kind: "http", name }, headers, ...(ip === undefined ? {} : { ip }) });
       const scoped = new Set(described.pipelines.map((pipeline) => pipeline.name));
-      const reports = await reportScopesOf(scoped, (pipeline) => kestrel.run(pipeline, { trigger: { kind: "http", name: REPORT_SCOPE_TRIGGER }, headers, ...(ip === undefined ? {} : { ip }) }));
+      const reports = await reportScopesOf(scoped, (pipeline) => ask(pipeline, REPORT_SCOPE_TRIGGER));
       if (reports !== undefined) schema.body.reports = reports;
+      if (scoped.has("me")) schema.body = partialSchema(schema.body, fieldAccessOf(config.modules, await ask("me", FIELD_ACCESS_TRIGGER)));
     }
 
     outcome.status = schema.status;

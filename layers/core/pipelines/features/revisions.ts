@@ -2,7 +2,7 @@ import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
-import { bodyOf, lastStepOf } from "../compose";
+import { entriesWithout, lastStepOf } from "../compose";
 import type { PresetEntry } from "../compose";
 import { collectionNames, hasLocalizedField, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
@@ -55,7 +55,7 @@ function restorePipeline(name: string, update: readonly PresetEntry[], migrate: 
   }
   const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `revisions.restore:${name}`, ...(migrate ? [`migrations.upgrade:${name}`] : [])];
   const tail: PresetEntry[] = ["revisions.reportRestore", `events.emit:${event}.restored`];
-  return [...head, ...judgedAsVersion(bodyOf(update, 2, 1), name), ...tail];
+  return [...head, ...judgedAsVersion(entriesWithout(`update${singular}`, update, ["authn.requireUser", `authz.require:${name}.write`, updated]), name), ...tail];
 }
 
 export default function revisions(context: PresetContext): FeatureModule {

@@ -50,6 +50,7 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "revisions.removeTrashed",
   "revisions.restore",
   "revisions.reportRestore",
+  "revisions.reportCopy",
   "revisions.saveCopy",
   "revisions.readCopy",
   "revisions.applyCopy",

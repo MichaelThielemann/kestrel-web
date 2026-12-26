@@ -3,7 +3,7 @@ import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
 import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
-import { bodyOf, lastStepOf } from "../compose";
+import { entriesWithout, lastStepOf } from "../compose";
 import type { Patch, PresetEntry } from "../compose";
 import { fieldOptions, resolveWorkflow } from "../../collections-ui/workflow";
 import type { Workflow } from "../../app/types/kestrel";
@@ -69,10 +69,9 @@ export function workingCopyPatches(name: string): Patch<Feature, PresetStep>[] {
   ];
 }
 
-function validationHead(update: readonly PresetEntry[]): PresetEntry[] {
-  const body = bodyOf(update, 2, 1);
+function validationHead(body: readonly PresetEntry[]): PresetEntry[] {
   const group = body.findIndex(isAtomicGroup);
-  return group === -1 ? body : body.slice(0, group);
+  return body.slice(0, group === -1 ? undefined : group);
 }
 
 function withoutKeepLive(entry: PresetEntry, name: string): PresetEntry {
@@ -92,10 +91,11 @@ export function workingCopyPipelines(context: PresetContext, name: string, updat
   if (lastStepOf(update) !== updated) {
     throw new Error(`preset: feature "revisions" expects pipeline "update${singular}" to end with "${updated}"`);
   }
+  const written = entriesWithout(`update${singular}`, update, [...write, updated]);
   const pipelines: Record<string, PresetEntry[]> = {
     [names.read]: [...write, `revisions.readCopy:${name}`],
-    [names.save]: [...write, ...validationHead(update), `revisions.saveCopy:${name}${distinct}`],
-    [names.apply]: ["authn.requireUser", `authz.require:${permission}`, `revisions.applyCopy:${name}${distinct}`, ...bodyOf(update, 2, 1).map((entry) => withoutKeepLive(entry, name)), updated],
+    [names.save]: [...write, ...validationHead(written), `revisions.saveCopy:${name}${distinct}`],
+    [names.apply]: ["authn.requireUser", `authz.require:${permission}`, `revisions.applyCopy:${name}${distinct}`, ...written.map((entry) => withoutKeepLive(entry, name)), "revisions.reportCopy", updated],
     [names.discard]: [...write, `revisions.dropCopy:${name}`],
   };
   if (listAll !== undefined) {

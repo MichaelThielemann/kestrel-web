@@ -64,10 +64,12 @@ describe("settings and single collections report their writes", () => {
         "authn.requireUser",
         "authz.requireRole",
         "authz.require:settings.write",
+        "authz.keepFields:settings",
         "validate.check:settings.navigation",
         { atomic: ["content.complete:settings", "content.set:settings?expectedUpdatedAt=required"] },
         "events.emit:settings.updated",
         "events.relay",
+        "authz.fields:settings?shape=item",
       ]);
     }
   });
@@ -78,9 +80,11 @@ describe("settings and single collections report their writes", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:settings.write",
+      "authz.keepFields:settings",
       "validate.check:settings.navigation",
       { atomic: ["content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "events.emit:settings.updated"] },
       "events.relay",
+      "authz.fields:settings?shape=item",
     ]);
   });
 
@@ -89,9 +93,11 @@ describe("settings and single collections report their writes", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:profile.write",
+      "authz.keepFields:profile",
       { atomic: ["content.complete:profile", "content.set:profile?expectedUpdatedAt=required"] },
       "events.emit:profile.updated",
       "events.relay",
+      "authz.fields:profile?shape=item",
     ]);
   });
 

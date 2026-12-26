@@ -70,6 +70,27 @@ const CUT_READS_WITH_IMAGES: Record<string, string> = {
   serveLlmsFullTxt: "authz.fields:indexFile?shape=file",
 };
 
+function editorCuts(singular: string, plural: string, collection: string): Record<string, string> {
+  const item = `authz.fields:${collection}?shape=item`;
+  const written = [`create${singular}`, `update${singular}`, `delete${singular}Translation`, `restore${singular}Revision`, `restore${singular}FromTrash`, `restore${singular}TranslationFromTrash`];
+  return { ...Object.fromEntries([`readAny${singular}`, ...written].map((name) => [name, item])), [`listAll${plural}`]: `authz.fields:${collection}?shape=list` };
+}
+
+const CUT_EDITOR_ANSWERS: Record<string, string> = {
+  ...editorCuts("Page", "Pages", "pages"),
+  ...editorCuts("Blog", "Blog", "blog"),
+  ...editorCuts("Team", "Team", "team"),
+  ...editorCuts("Departments", "Departments", "departments"),
+  setSettings: "authz.fields:settings?shape=item",
+  setRedirects: "authz.fields:redirects?shape=item",
+  uploadMedia: "authz.fields:media?shape=item",
+  updateMedia: "authz.fields:media?shape=item",
+  createUser: "authz.fields:users?shape=item",
+  updateUser: "authz.fields:users?shape=item",
+  getUser: "authz.fields:users?shape=item",
+  listUsers: "authz.fields:users?shape=array",
+};
+
 function cutSteps(preset: ReturnType<typeof definePreset>): Record<string, string> {
   const cuts: Record<string, string> = {};
   for (const pipeline of preset.pipelines) {
@@ -82,15 +103,15 @@ function cutSteps(preset: ReturnType<typeof definePreset>): Record<string, strin
   return cuts;
 }
 
-describe("the preset's field cut on public reads", () => {
-  it("ends exactly the public reads, the editor read of the settings and the media framing write of the playground composition with authz.fields, and nothing else", () => {
+describe("the preset's field cut", () => {
+  it("ends exactly the public reads and the answers to an editor that name an entry, a media item or an account with authz.fields, and nothing else", () => {
     const preset = definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    expect(cutSteps(preset)).toEqual(CUT_READS_WITH_IMAGES);
+    expect(cutSteps(preset)).toEqual({ ...CUT_READS_WITH_IMAGES, ...CUT_EDITOR_ANSWERS });
   });
 
   it("does the same with queued event delivery", () => {
     const preset = definePreset({ modules: queuedModules, features: [...allFeatures, "eventsQueue"], collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    expect(cutSteps(preset)).toEqual(CUT_READS_WITH_IMAGES);
+    expect(cutSteps(preset)).toEqual({ ...CUT_READS_WITH_IMAGES, ...CUT_EDITOR_ANSWERS });
   });
 
   it("cuts after images.attach and after the redirect lookup's page read", () => {
@@ -110,15 +131,16 @@ describe("the preset's field cut on public reads", () => {
     ]);
   });
 
-  it("leaves serveImageVariant, setMediaFraming, renderRedirects and getRedirects out without their features", () => {
+  it("leaves the pipelines of images and redirects out without their features", () => {
     const modules = allModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-images-default" && entry.use !== "@michaelthielemann/kestrel-redirects-default");
     const features = allFeatures.filter((feature) => feature !== "images" && feature !== "redirects");
     const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, exportDir: EXPORT_DIR });
-    const { serveImageVariant: _variant, setMediaFraming: _framing, renderRedirects: _rules, getRedirects: _redirects, ...expected } = CUT_READS_WITH_IMAGES;
-    expect(cutSteps(preset)).toEqual(expected);
+    const { serveImageVariant: _variant, setMediaFraming: _framing, renderRedirects: _rules, getRedirects: _redirects, ...reads } = CUT_READS_WITH_IMAGES;
+    const { setRedirects: _saved, ...answers } = CUT_EDITOR_ANSWERS;
+    expect(cutSteps(preset)).toEqual({ ...reads, ...answers });
   });
 
-  it("ends every collection's public list, read and get with a cut named after the collection", () => {
+  it("ends every collection's list, read and get, public or not, with a cut named after the collection", () => {
     const modules = [
       { use: "@michaelthielemann/kestrel-redirects-default" },
       { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "redirects.rules": "y" } } },
@@ -132,8 +154,7 @@ describe("the preset's field cut on public reads", () => {
     expect(cuts.readNews).toBe("authz.fields:news?shape=item");
     expect([cuts.getProfile, cuts.getAnyProfile]).toEqual(["authz.fields:profile?shape=item", "authz.fields:profile?shape=item"]);
     expect(cuts.getNotifications).toBe("authz.fields:notifications?shape=item");
-    expect(cuts.listAllNews).toBeUndefined();
-    expect(cuts.readAnyNews).toBeUndefined();
+    expect([cuts.listAllNews, cuts.readAnyNews]).toEqual(["authz.fields:news?shape=list", "authz.fields:news?shape=item"]);
   });
 
   it("keeps a consumer's override exactly as written, without appending the cut", () => {

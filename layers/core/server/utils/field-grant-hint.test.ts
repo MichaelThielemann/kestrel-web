@@ -28,18 +28,18 @@ describe("fieldGrantHint against authz-roles", () => {
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
       model: { types },
       features: [],
-      roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read", "news.read"] },
+      roles: { roles: { admin: ["*"] }, anonymous: ["pages.read", "settings.read", "news.read", "media.read"] },
       bootstrap: { username: "admin", passwordHash: "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc38a76b21973d7c6f6d310a09506581c665f1f6601fd8fb3fa9bc3959689aea3e389f4d53eb8c7e70791ad4065e308763dd44609904134f0f5ee98" },
       overrides: { "@michaelthielemann/kestrel-persistence-sqlite": { file: ":memory:" } },
     });
-    const composed = definePreset({ modules, features: [], collections: types, exclude: ["listNews", "readNews"] });
+    const composed = definePreset({ modules, features: [], collections: types, exclude: ["downloadMedia", "serveMediaFile"] });
     const config = defineConfig({ modules, triggers: composed.triggers, http: null });
     const failure = await boot({ config, modules: presetModules(config.modules), pipelines: composed.pipelines }).then(
       () => undefined,
       (err: unknown) => err,
     );
     if (!(failure instanceof KestrelBootError)) throw new Error("expected the boot to fail with a boot error");
-    expect(fieldGrantHint(failure.module, failure.reason)).toContain('"news": pass the same exclude and overrides');
+    expect(fieldGrantHint(failure.module, failure.reason)).toContain('"mediaFile": pass the same exclude and overrides');
   });
 });
 

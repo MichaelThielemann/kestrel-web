@@ -40,6 +40,7 @@ describe("path index wiring of page writes", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -47,6 +48,7 @@ describe("path index wiring of page writes", () => {
       "site.announcePaths",
       "events.emit:page.created",
       "events.relay",
+      "authz.fields:pages?shape=item",
     ]);
     expect(stepsOf(preset, "deletePage")).toEqual([
       "authn.requireUser",
@@ -61,10 +63,12 @@ describe("path index wiring of page writes", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
+      "authz.keepFields:pages",
       { atomic: ["content.removeTranslation:pages?expectedUpdatedAt=required", "revisions.removeTranslation:pages", "references.index:pages", "links.extract:pages", "site.indexPath:pages"] },
       "site.announcePaths",
       "events.emit:page.translationRemoved",
       "events.relay",
+      "authz.fields:pages?shape=item",
     ]);
   });
 
@@ -73,6 +77,7 @@ describe("path index wiring of page writes", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "revisions.restore:pages",
       "migrations.upgrade:pages",
       "validate.check:pages.body?origin=revision",
@@ -83,6 +88,7 @@ describe("path index wiring of page writes", () => {
       "revisions.reportRestore",
       "events.emit:page.restored",
       "events.relay",
+      "authz.fields:pages?shape=item",
     ]);
   });
 
@@ -96,12 +102,14 @@ describe("path index wiring of page writes", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
       { atomic: ["references.check:pages", "content.complete:pages?status=published&initial=draft", "content.update:pages?expectedUpdatedAt=required", "revisions.record:pages", "references.index:pages", "links.extract:pages", "events.emit:page.updated", "site.indexPath:pages"] },
       "site.announcePaths",
       "events.relay",
+      "authz.fields:pages?shape=item",
     ]);
   });
 });
@@ -115,15 +123,15 @@ describe("path reads", () => {
   });
 
   it("adds every valid path, drafts included, to the admin list and read", () => {
-    expect(stepsOf(preset, "listAllPages")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.list:pages", "site.attachPaths:pages"]);
-    expect(stepsOf(preset, "readAnyPage")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.get:pages", "site.attachPaths:pages"]);
+    expect(stepsOf(preset, "listAllPages")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.list:pages", "site.attachPaths:pages", "authz.fields:pages?shape=list"]);
+    expect(stepsOf(preset, "readAnyPage")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.get:pages", "site.attachPaths:pages", "authz.fields:pages?shape=item"]);
   });
 });
 
 describe("path pipelines", () => {
   it("composes the preview, the rebuild and the resume cron with a pages collection", () => {
     const preset = definePreset({ modules: direct, features: [], collections: { pages } });
-    expect(stepsOf(preset, "previewPagePath")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "site.previewPath:pages"]);
+    expect(stepsOf(preset, "previewPagePath")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "authz.keepFields:pages", "site.previewPath:pages"]);
     expect(stepsOf(preset, "rebuildPaths")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:system.manage", "site.planRebuild", { atomic: ["site.applyRebuild"] }, "site.announcePaths"]);
     expect(stepsOf(preset, "resumePaths")).toEqual(["site.resumePaths"]);
     expect(preset.triggers).toContainEqual({ http: "POST /admin/pages/path-preview", pipeline: "previewPagePath" });
@@ -187,7 +195,7 @@ describe("subpages", () => {
 
   it("composes the page tree for pages with a parent field, behind pages.manage", () => {
     const preset = definePreset({ modules: direct, features: [], collections: { pages: nested } });
-    expect(stepsOf(preset, "pageTree")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "site.readTree:pages"]);
+    expect(stepsOf(preset, "pageTree")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "authz.keepFields:pages", "site.readTree:pages"]);
     expect(preset.triggers).toContainEqual({ http: "GET /admin/pages/tree", pipeline: "pageTree" });
   });
 
@@ -240,6 +248,7 @@ describe("mounted collections", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
@@ -247,13 +256,14 @@ describe("mounted collections", () => {
       "site.announcePaths",
       "events.emit:blog.created",
       "events.relay",
+      "authz.fields:blog?shape=item",
     ]);
     expect(stepsOf(preset, "listBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "content.list:blog?status=published", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.attachPaths:blog?reachable", "authz.fields:blog?shape=list"]);
   });
 
   it("gives it a public resolve route, a path preview, delivery and referrers of its own", () => {
     expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published&fallback=true", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.resolveLinks:blog?status=published&fallback=true", "authz.fields:blog?shape=item"]);
-    expect(stepsOf(preset, "previewBlogPath")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.write", "site.previewPath:blog"]);
+    expect(stepsOf(preset, "previewBlogPath")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.write", "authz.keepFields:blog", "site.previewPath:blog"]);
     expect(stepsOf(preset, "publishBlog")).toEqual(["delivery.publish:blog", "delivery.requestIndexes"]);
     expect(stepsOf(preset, "unpublishBlog")).toEqual(["delivery.unpublish:blog", "delivery.requestIndexes"]);
     expect(stepsOf(preset, "blogPublishStatus")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:blog.manage", "delivery.readStatus:blog"]);
@@ -286,12 +296,14 @@ describe("mounted collections", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:settings.write",
+      "authz.keepFields:settings",
       "validate.check:settings.navigation",
       "validate.check:settings.mounts",
       { atomic: ["references.check:settings", "content.complete:settings", "content.set:settings?expectedUpdatedAt=required", "references.index:settings", "site.indexMounts"] },
       "site.announcePaths",
       "events.emit:settings.updated",
       "events.relay",
+      "authz.fields:settings?shape=item",
     ]);
   });
 

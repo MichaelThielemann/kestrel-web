@@ -174,11 +174,13 @@ export function lastStepOf<S extends string>(entries: readonly PresetEntry<S>[])
 }
 
 /**
- * Drops the first `head` and last `dropLast` entries of a composed pipeline, keeping any atomic group
- * intact. The caller guarantees the dropped entries are plain steps, never part of a group.
+ * The entries of the composed pipeline `name` without the plain steps `dropped`, keeping any atomic group intact. Throws
+ * when one of them is missing or stands in a group: a pipeline built from the rest would run it twice, or not at all.
  */
-export function bodyOf<S extends string>(entries: readonly PresetEntry<S>[], head: number, dropLast: number): PresetEntry<S>[] {
-  return entries.slice(head, entries.length - dropLast).map((entry) => (isAtomicGroup(entry) ? { atomic: [...entry.atomic] } : entry));
+export function entriesWithout<S extends string>(name: string, entries: readonly PresetEntry<S>[], dropped: readonly string[]): PresetEntry<S>[] {
+  const missing = dropped.filter((step) => !entries.some((entry) => entry === step));
+  if (missing.length > 0) throw new Error(`preset: pipeline "${name}" was expected to run ${missing.map((step) => `"${step}"`).join(", ")} outside its atomic group`);
+  return entries.filter((entry) => isAtomicGroup(entry) || !dropped.includes(entry)).map((entry) => (isAtomicGroup(entry) ? { atomic: [...entry.atomic] } : entry));
 }
 
 /**

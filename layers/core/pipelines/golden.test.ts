@@ -216,7 +216,7 @@ describe("restorePageRevision inherits the group; the fold moves only the emit, 
     expect(group?.atomic).toContain("content.update:pages?expectedUpdatedAt=required");
     expect(group?.atomic).not.toContain("revisions.reportRestore");
     const flat = pipelineSteps(restore?.steps ?? []);
-    expect(flat.slice(-3)).toEqual(["revisions.reportRestore", "events.emit:page.restored", "events.relay"]);
+    expect(flat.slice(-4)).toEqual(["revisions.reportRestore", "events.emit:page.restored", "events.relay", "authz.fields:pages?shape=item"]);
   });
 
   it("queue: the emit joins the group right before the path index; the announcement and the relay follow it and reportRestore stays outside, after them, so the response keeps `restore`", () => {
@@ -226,6 +226,6 @@ describe("restorePageRevision inherits the group; the fold moves only the emit, 
     expect(group?.atomic.slice(-2)).toEqual(["events.emit:page.restored", "site.indexPath:pages"]);
     expect(group?.atomic).not.toContain("revisions.reportRestore");
     const flat = pipelineSteps(restore?.steps ?? []);
-    expect(flat.slice(-3)).toEqual(["site.announcePaths", "events.relay", "revisions.reportRestore"]);
+    expect(flat.slice(-4)).toEqual(["site.announcePaths", "events.relay", "revisions.reportRestore", "authz.fields:pages?shape=item"]);
   });
 });

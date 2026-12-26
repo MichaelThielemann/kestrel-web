@@ -130,7 +130,7 @@ describe("definePreset image-variant queue guards", () => {
 describe("definePreset media framing", () => {
   const directModules = [...baseModules, { use: "@michaelthielemann/kestrel-images-default" }];
   const queuedModules = [...withQueueInsteadOfDirect(baseModules, VARIANT_LANES), { use: "@michaelthielemann/kestrel-images-default" }];
-  const framingSteps = ["authn.requireUser", "authz.requireRole", "authz.require:media.write", "images.expectFraming", "images.setFraming", "images.generate", "media.get", "images.attach", "authz.fields:media?shape=item"];
+  const framingSteps = ["authn.requireUser", "authz.requireRole", "authz.require:media.write", "authz.keepFields:media", "images.expectFraming", "images.setFraming", "images.generate", "media.get", "images.attach", "authz.fields:media?shape=item"];
 
   it("stores the framing, renders the re-cut variants in the request and answers the item with its variants cut like getMedia, in direct delivery", () => {
     const preset = definePreset({ modules: directModules, features: ["images"] });
@@ -1172,8 +1172,9 @@ describe("definePreset revisions feature", () => {
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "revisions.restore:pages",
-      ...stepsOf("updatePage").slice(3, -2).map((step) => {
+      ...stepsOf("updatePage").slice(4, -3).map((step) => {
         if (typeof step !== "string") return step;
         if (step.startsWith("content.complete:")) return `${step}&origin=revision`;
         return /^validate\.(check|sanitize):/.test(step) ? `${step}?origin=revision` : step;
@@ -1181,17 +1182,18 @@ describe("definePreset revisions feature", () => {
       "revisions.reportRestore",
       "events.emit:page.restored",
       "events.relay",
+      "authz.fields:pages?shape=item",
     ]);
   });
 
   it("reads the history with manage and writes it with write", () => {
-    expect(stepsOf("pageRevisions")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "revisions.list:pages"]);
-    expect(stepsOf("pageRevision")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "revisions.read:pages"]);
-    expect(stepsOf("labelPageRevision")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "revisions.label:pages"]);
+    expect(stepsOf("pageRevisions")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "authz.keepFields:pages", "revisions.list:pages"]);
+    expect(stepsOf("pageRevision")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "authz.keepFields:pages", "revisions.read:pages"]);
+    expect(stepsOf("labelPageRevision")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.write", "authz.keepFields:pages", "revisions.label:pages"]);
   });
 
   it("covers every multi collection, not just pages, and leaves single collections alone", () => {
-    expect(stepsOf("newsRevisions")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:news.manage", "revisions.list:news"]);
+    expect(stepsOf("newsRevisions")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:news.manage", "authz.keepFields:news", "revisions.list:news"]);
     expect(stepsOf("restoreNewsRevision")).toContain("revisions.restore:news");
     expect(preset.pipelines.some((pipeline) => pipeline.name.startsWith("profileRevision"))).toBe(false);
   });
@@ -1217,7 +1219,7 @@ describe("definePreset revisions feature", () => {
     const update = pipelineSteps(withDelivery.pipelines.find((pipeline) => pipeline.name === "updatePage")?.steps ?? []);
     expect(update.indexOf("revisions.record:pages")).toBe(update.indexOf("content.update:pages?expectedUpdatedAt=required") + 1);
     expect(update).not.toContain("delivery.publish:pages");
-    expect(update[update.length - 1]).toBe("events.relay");
+    expect(update.slice(-2)).toEqual(["events.relay", "authz.fields:pages?shape=item"]);
   });
 });
 
@@ -1309,7 +1311,7 @@ describe("definePreset user deletion", () => {
     expect(listening("auditRestore")).toEqual(["replication.restorePrepared"]);
     expect(listening("auditMigrations")).toEqual(["migrations.applied"]);
     for (const name of ["auditContentDeletions", "auditMediaDeletions", "auditSettings", "auditRedirects", "auditRestore", "auditMigrations"]) expect(stepsOf(preset, name), name).toEqual(["audit.recordAs:change"]);
-    expect(stepsOf(preset, "setRedirects").slice(-2)).toEqual(["events.emit:redirects.updated", "events.relay"]);
+    expect(stepsOf(preset, "setRedirects").slice(-3)).toEqual(["events.emit:redirects.updated", "events.relay", "authz.fields:redirects?shape=item"]);
     expect(stepsOf(preset, "removeAutoRedirect").slice(-2)).toEqual(["events.emit:redirects.autoRemoved", "events.relay"]);
     expect(stepsOf(preset, "replicationRestore").slice(-3)).toEqual(["replication.prepareRestore", "events.emit:replication.restorePrepared", "events.relay"]);
   });

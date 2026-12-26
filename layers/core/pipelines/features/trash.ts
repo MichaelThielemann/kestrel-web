@@ -1,10 +1,10 @@
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
-import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
+import { isAtomicGroup, pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../../module-registry";
 import { resolveWorkflow } from "../../collections-ui/workflow";
 import type { PresetContext } from "../base";
-import { bodyOf, lastStepOf } from "../compose";
+import { entriesWithout, lastStepOf } from "../compose";
 import type { PresetEntry } from "../compose";
 import { collectionNames, hasLocalizedField, isGenericCollection, DEFAULT_COLLECTIONS } from "../collections";
 import type { CollectionModel } from "../collections";
@@ -105,7 +105,8 @@ function restoreDocument(name: string, create: readonly PresetEntry[], routed: b
     ...(routed ? [`site.planImport:${name}`] : []),
     requireRestorable(name, live),
   ];
-  const body = judgedAsStored(withInGroup(bodyOf(create, 2, 1), `content.create:${name}`, [`content.createWithId:${name}?origin=trash`, `content.dropTrash:${name}`]), name);
+  const written = entriesWithout(`create${singular}`, create, ["authn.requireUser", `authz.require:${name}.write`, created]);
+  const body = judgedAsStored(withInGroup(written, `content.create:${name}`, [`content.createWithId:${name}?origin=trash`, `content.dropTrash:${name}`]), name);
   return [...head, ...body, `events.emit:${event}.${RESTORED_FROM_TRASH_CHANGE}`];
 }
 
@@ -116,9 +117,10 @@ function restoreTranslation(name: string, update: readonly PresetEntry[], live: 
     throw new Error(`preset: feature "trash" expects pipeline "update${singular}" to end with "events.emit:${collectionNames(name).event}.updated"`);
   }
   const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `content.loadTrash:${name}?kind=translation`, requireRestorable(name, live)];
-  const target = bodyOf(update, 2, 1).flatMap((entry) => (isAtomicGroup(entry) ? entry.atomic : [entry])).find((step) => step.startsWith(`content.update:${name}`));
+  const written = entriesWithout(`update${singular}`, update, ["authn.requireUser", `authz.require:${name}.write`, updated]);
+  const target = pipelineSteps(written).find((step) => step.startsWith(`content.update:${name}`));
   if (target === undefined) throw new Error(`preset: feature "trash" expects pipeline "update${singular}" to run "content.update:${name}"`);
-  const body = judgedAsStored(withInGroup(bodyOf(update, 2, 1), target, [`${target}${target.includes("?") ? "&" : "?"}origin=trash`, `content.dropTrash:${name}`]), name);
+  const body = judgedAsStored(withInGroup(written, target, [`${target}${target.includes("?") ? "&" : "?"}origin=trash`, `content.dropTrash:${name}`]), name);
   return [...head, ...body, updated];
 }
 

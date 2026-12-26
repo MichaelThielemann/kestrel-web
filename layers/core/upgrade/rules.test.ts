@@ -113,7 +113,7 @@ describe("overrideDriftRule", () => {
     const data = boundaryCast<{ presetOptions: { modules: unknown[]; features: string[] } }>(ctx.project.data, "json");
     data.presetOptions = { ...data.presetOptions, modules: [...data.presetOptions.modules, { use: "@michaelthielemann/kestrel-redirects-default" }], features: [...data.presetOptions.features, "redirects"] };
     const findings = await overrideDriftRule.check(ctx);
-    expect(findings.map((finding) => finding.message)).toEqual(['override for "setRedirects" lacks "redirects.validate", "redirects.export", which the preset\'s default runs']);
+    expect(findings.map((finding) => finding.message)).toEqual(['override for "setRedirects" lacks "authz.keepFields:redirects", "redirects.validate", "redirects.export", which the preset\'s default runs']);
   });
 
   it("names the step that asks what is delivered in an override that lists the redirects", async () => {
