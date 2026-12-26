@@ -97,6 +97,8 @@ export interface EditorFormContext {
   strays?: ComputedRef<readonly StrayValue[]>
   /** The name of a file among `strays`; undefined while it is not known. */
   strayTitle?: (id: string) => string | undefined
+  /** The blocks of a gone type for which a save was refused. */
+  refusedGone?: Readonly<Ref<ReadonlySet<string>>>
   /** Takes one of `strays` out of the form as an undo step of its own. */
   removeStray?: (stray: StrayValue) => void
   /** The collection's start page, `undefined` for one without. */

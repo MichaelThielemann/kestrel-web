@@ -22,6 +22,6 @@ const fix = computed(() => [t(`editor.missing.fix.${kind.value}`), hiddenFix(t, 
 </script>
 
 <template>
-  <KestrelEditorPlacesNotice :places="shown" :open="places.length" :lead="lead" :fix="fix" :cleared="t('editor.missing.cleared')" @jump="emit('jump', $event)" />
+  <KestrelEditorPlacesNotice :places="shown" :open="places.length" :lead="lead" :fix="fix" :cleared="t('editor.missing.cleared')" stacked @jump="emit('jump', $event)" />
   <KestrelEditorUnshownFields :names="unshown" :places="missing" :limits="limits" />
 </template>

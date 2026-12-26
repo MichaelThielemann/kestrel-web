@@ -469,6 +469,7 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
 
     const lead = form.applyingCopy?.() ? deps.t('workingCopy.applyFailed') : refusedLead(deps.t, form, { status, previousStatus })
     const fieldsValid = form.validateAll()
+    form.markGoneBlocks?.()
     if (form.validateBlocks() > 0 || !fieldsValid) {
       if (!refusedForGaps()) {
         const build = () => markedText(deps.t, deps.lang?.(), form, lead)

@@ -1,4 +1,4 @@
-import { computed, readonly, ref, toRaw, type ComputedRef, type Ref } from 'vue'
+import { computed, onScopeDispose, readonly, ref, shallowRef, toRaw, watch, type ComputedRef, type Ref } from 'vue'
 import type { ConfirmPort, Translate } from '../actions/types'
 import { valuesEqual } from '../utils/edit-form'
 import { placeName, type GapSchema } from '../utils/gap-places'
@@ -115,7 +115,18 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
     ])
   }
 
+  const refusedGone = shallowRef<ReadonlySet<string>>(new Set())
+  const stopForgetRefused = watch(opts.baseline, () => { refusedGone.value = new Set() })
+  onScopeDispose(stopForgetRefused)
+
   return {
+    /** The blocks of a gone type for which a save was refused. */
+    refusedGone,
+    /** Called by every save: notes the blocks of a gone type it would send, for which it is refused. */
+    markGone(): void {
+      const sent = opts.writtenKeys().includes(opts.blocksField.value)
+      refusedGone.value = new Set(sent ? strays.value.flatMap(({ kind, block }) => (kind === 'type' && block !== null ? [block] : [])) : [])
+    },
     /** What the form holds and has no field for, whether or not the next save sends it. */
     strays,
     /** The name of a file among them, once it is read. */

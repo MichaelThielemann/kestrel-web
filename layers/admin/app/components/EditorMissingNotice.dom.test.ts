@@ -91,6 +91,13 @@ describe('EditorMissingNotice', () => {
     wrapper.unmount()
   })
 
+  it('lists one place per line', async () => {
+    const { wrapper } = await mounted([{ picture: 'gone' }, { picture: 'gone' }])
+    expect(linksOf(wrapper)).toHaveLength(2)
+    expect(wrapper.get('.ui-place-list').classes()).not.toContain('ui-place-list--names')
+    wrapper.unmount()
+  })
+
   it('names the places in the order of the form, blocks last, however the fields are declared', async () => {
     const wrapper = await opened(reactive({ body: [{ id: 'h1', type: 'hero', props: { image: 'gone' } }], photo: 'gone', office: 'closed', panels: [{ office: 'closed' }] }), {
       fields: { body: field('blocks', { label: 'Body' }), photo: field('media', { label: 'Photo' }), office: field('relation', { label: 'Office', relation: { collection: 'offices', many: false } }), panels },

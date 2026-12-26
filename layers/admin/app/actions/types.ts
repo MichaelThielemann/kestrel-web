@@ -177,6 +177,8 @@ export interface EditFormPort {
   applyingCopy?: () => boolean
   /** The names of the blocks the write carries although their type is gone, for which the server refuses it. */
   goneBlocks?: () => readonly string[]
+  /** Marks the blocks of `goneBlocks` as what a save was refused for. */
+  markGoneBlocks?: () => void
   /** Whether the form marks a field, a repeater row, a block or a list above its maximum with the reason of the last refused save. */
   marksInput: () => boolean
   applySaved: (record: Document) => void
