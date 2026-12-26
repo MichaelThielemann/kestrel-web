@@ -619,7 +619,7 @@ describe('MediaTrash final delete with files in use', () => {
     await select(wrapper, 'b.png')
     await button(wrapper, en['media.trash.purge'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.unverified'].replace(/\.$/, '')))
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.unverifiedPlural'].replace(/\.$/, '')))
     expect(dialog()?.textContent).toContain(en['media.remove.purgeHint'])
     dialogButton('Delete 2 files permanently')?.click()
     await vi.waitFor(() => expect(posted).toEqual([{ path: '/media/trash/purge', body: { ids: ['f1', 'f2'] } }]))

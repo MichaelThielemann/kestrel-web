@@ -5,6 +5,7 @@ import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { collectionLabel, fieldPathLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import { askingAs } from '#kestrel-admin/utils/asking-as'
 import { pauseOf, pausePercent, type ServerPause } from '#kestrel-admin/utils/server-pause'
 import { formatCount } from '#kestrel-admin/utils/count-format'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
@@ -43,9 +44,9 @@ const refsPause = ref<ServerPause | null>(null)
 const refsBusy = ref(false)
 const linksBusy = ref(false)
 
-async function loadRefs() {
+async function loadRefs(background?: boolean) {
   try {
-    refs.value = await deps.api<BrokenReference[]>(deps.capabilities.route('brokenReferences'))
+    refs.value = await askingAs(deps.api, background)<BrokenReference[]>(deps.capabilities.route('brokenReferences'))
     refsError.value = null
     refsPause.value = null
   }
@@ -55,6 +56,9 @@ async function loadRefs() {
   }
 }
 usePauseRetry(() => refsPause.value, loadRefs)
+const alertId = useId()
+const rebuildRuns = computed(() => refsPause.value !== null && refsPause.value.retryable && !refsPause.value.failed)
+const offersRebuild = computed(() => canRebuildReferences.value && (refsError.value === null || refsPause.value?.retryable === true))
 const progress = computed(() => {
   const pause = refsPause.value
   if (pause === null || pause.done === undefined || !pause.total) return null
@@ -127,7 +131,7 @@ function targetText(target: string, id: string): string {
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 
 const refsPill = computed(() => (refsPause.value !== null
-  ? { variant: 'warning' as const, text: t(refsPause.value.retryable ? 'refs.pillWaiting' : 'refs.pillUnavailable') }
+  ? { variant: 'warning' as const, text: t(!refsPause.value.retryable ? 'refs.pillUnavailable' : refsPause.value.failed ? 'refs.pillFailed' : 'refs.pillWaiting') }
   : pillFor(refs.value.length, refsError.value, 'danger', refsLimited.value)))
 const linksPill = computed(() => pillFor(links.value.length, linksError.value, links.value.some((l) => linkProblem(l).tone === 'danger') ? 'danger' : 'warning', linksLimited.value))
 
@@ -153,19 +157,18 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
       <template #status>
         <KestrelUiBadge :variant="refsPill.variant">{{ refsPill.text }}</KestrelUiBadge>
       </template>
-      <template v-if="canRebuildReferences" #actions>
-        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
+      <template v-if="offersRebuild" #actions>
+        <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" :aria-disabled="rebuildRuns || undefined" :aria-describedby="rebuildRuns ? alertId : undefined" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
       </template>
-      <KestrelUiAlert v-if="refsError" :variant="refsPause ? 'warning' : 'error'">
-        <KestrelUiMessageLines :text="refsError" />
+      <KestrelPauseAlert :id="alertId" :pause="refsPause" :text="refsError" variant="error" @again="refsRetry.reload">
         <div v-if="progress" class="refs__progress">
           <KestrelUiProgress :value="progress.value" :label="t('refs.progressLabel')" :value-text="progress.text" />
           <span aria-hidden="true">{{ progress.text }}</span>
         </div>
         <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="refsRetry.reloading.value" @click="refsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
-      </KestrelUiAlert>
-      <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="emptyText.refsTitle" :description="emptyText.refsDesc" />
-      <KestrelUiTable v-else :sticky="false" stack class="refs__table">
+      </KestrelPauseAlert>
+      <KestrelUiEmptyState v-if="!refsError && !refs.length" icon="check" :title="emptyText.refsTitle" :description="emptyText.refsDesc" />
+      <KestrelUiTable v-else-if="!refsError" :sticky="false" stack class="refs__table">
         <template #head>
           <th scope="col" class="refs__col-entry">{{ t('refs.colReferrer') }}</th>
           <th scope="col">{{ t('refs.colField') }}</th>

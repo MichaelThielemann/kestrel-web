@@ -3,6 +3,7 @@ import type { MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
 import type { LibraryItem } from '../utils/library'
 import { keepsForUsage, readUse, type MediaUsageFilter } from '../utils/media-use'
 import { apiErrorDisplay } from '../utils/api-failure'
+import { askingAs } from '../utils/asking-as'
 import type { DisplayText } from '../utils/display-text'
 import { pauseOf, type ServerPause } from '../utils/server-pause'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
@@ -30,7 +31,7 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   const pause = ref<ServerPause | null>(null)
   let request = 0
 
-  async function load(ids: readonly string[], quiet = false): Promise<void> {
+  async function load(ids: readonly string[], quiet = false, background?: boolean): Promise<void> {
     const mine = ++request
     if (!ids.length || !available.value) {
       refs.value = new Map()
@@ -41,7 +42,7 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
     if (!quiet) state.value = 'loading'
     let found: ReadonlyMap<string, ReferenceTo[]>
     try {
-      found = await readUse(api, capabilities.route('mediaReferrersMany'), ids)
+      found = await readUse(askingAs(api, background), capabilities.route('mediaReferrersMany'), ids)
     } catch (e) {
       if (mine !== request) return
       failure.value = apiErrorDisplay(t, e, t('media.usage.listFailed'))
@@ -61,7 +62,7 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   }
 
   watch(files, refresh, { immediate: true })
-  usePauseRetry(() => pause.value, () => load(files.value.map((f) => f.id), true))
+  usePauseRetry(() => pause.value, (background) => load(files.value.map((f) => f.id), true, background))
 
   function onFocus(): void {
     if (state.value !== 'loading') refresh()
@@ -81,5 +82,5 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
     filter.value = value
   }
 
-  return { available, state, failure, filter, countOf, keeps, setFilter, refresh }
+  return { available, state, failure, pause, filter, countOf, keeps, setFilter, refresh }
 }

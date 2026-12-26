@@ -52,7 +52,7 @@ export type WaitingRow = Pick<ResultRow, 'id' | 'name' | 'to' | 'icon'>
 export type ResultPart = Pick<ResultRow, 'id' | 'reason' | 'refs' | 'refsLabel'>
 
 function notRunMarks(item: EachItemResult<unknown>): { notRun?: true, triable?: false } {
-  const pause = pauseOf(item)
+  const pause = 'tried' in item ? null : pauseOf(item)
   if (pause === null) return {}
   return { notRun: true, ...(pause.retryable ? {} : { triable: false }) }
 }

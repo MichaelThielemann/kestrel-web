@@ -1,8 +1,8 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
-import type { FailureParts } from './display-text'
-import { isWordedReason, seesServerDetail, type ReasonText } from './reason-text'
+import { withFix, type DisplayText, type FailureParts } from './display-text'
+import { seesServerDetail, type ReasonText } from './reason-text'
 
 interface PauseWords {
   cause: CatalogKey
@@ -26,6 +26,10 @@ const PAUSES: Readonly<Record<string, PauseWords>> = {
     fix: 'pause.wait.fix',
     failed: { cause: 'pause.pathsFailed', fix: 'pause.indexFailed.fix', adminFix: 'pause.indexFailed.adminFix' },
   },
+  'rebuild-outdated': { cause: 'pause.rebuildOutdated', fix: 'pause.rebuildOutdated.fix' },
+  'paths-building': { cause: 'pause.pathsLate', fix: 'pause.pathsLate.fix' },
+  'paths-failed': { cause: 'pause.pathsNotPublished', fix: 'pause.informAdmin.fix', adminFix: 'pause.pathsNotPublished.adminFix' },
+  'paths-stopping': { cause: 'pause.pathsStopped', fix: 'pause.pathsStopped.fix' },
   'reference-index-migration-pending': {
     cause: 'pause.migrationPending',
     fix: 'pause.informAdmin.fix',
@@ -95,18 +99,13 @@ export function pauseText(t: Translate, pause: ServerPause): ReasonText & Pick<F
   }
 }
 
-/**
- * A 503 for a reason this admin has no words for, with the text of the server set apart for accounts that may manage
- * the system; `null` for anything else.
- */
-export function unknownPause(t: Translate, trace: PauseTrace, detail: string): FailureParts | null {
-  const reason = trace.details?.reason
-  if (trace.status !== 503 || trace.reached === false || !reason || Object.hasOwn(PAUSES, reason) || reason === 'scope-timeout' || isWordedReason(reason)) return null
-  const fix = trace.retryable === true ? t('pause.wait.fix') : seesServerDetail() ? undefined : t('reason.details.editor')
-  return {
-    message: t('pause.unknown'),
-    ...(fix === undefined ? {} : { fix }),
-    ...(seesServerDetail() && detail ? { technical: [{ text: detail, server: true }] } : {}),
-    unworded: 'part',
-  }
+/** `text` for a view that asks again by itself: where only waiting helps, it says that the view updates. */
+export function watchedText(t: Translate, text: DisplayText, pause: ServerPause | null): DisplayText {
+  const asks = pause !== null && !pause.failed && pause.retryable && pause.retryAfterSeconds !== undefined
+  return asks ? withFix(text, t('pause.auto.fix')) : text
+}
+
+/** Whether `reason` is one of the pauses this admin has words for. */
+export function isPauseReason(reason: string): boolean {
+  return Object.hasOwn(PAUSES, reason)
 }

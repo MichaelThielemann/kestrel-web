@@ -7,7 +7,7 @@ import { answeredMessage, apiErrorDisplay, retryableMessage } from './api-failur
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { entryFailure } from './bulk-result'
 import { messageOf, fixOf, technicalOf } from './display-text'
-import { pauseOf, pauseText } from './server-pause'
+import { pauseOf, pauseText, watchedText } from './server-pause'
 
 const admin = vi.hoisted(() => ({ value: false }))
 
@@ -133,5 +133,50 @@ describe('an entry of a run that met the pause', () => {
   it('counts as not run, to be tried again', () => {
     const failure = entryFailure({ id: 'a', ok: false, ...answer }, 'reason')
     expect(failure).toMatchObject({ notRun: true, triable: true })
+  })
+})
+
+describe.each(['de', 'en'] as const)('in a view that asks again by itself (%s)', (lang) => {
+  const words = catalogs[lang]
+  const said = { message: 'Cause.', fix: words['pause.wait.fix'] }
+  const pause = { reason: 'reference-index-building', failed: false, retryable: true, retryAfterSeconds: 5 }
+  const t = catalogTranslate(lang)
+
+  it('says the view updates, not that the person should try again', () => {
+    expect(fixOf(watchedText(t, said, pause))).toBe(words['pause.auto.fix'])
+    expect(messageOf(watchedText(t, said, pause))).toBe('Cause.')
+  })
+
+  it('keeps the fix where a person has to act', () => {
+    expect(watchedText(t, said, { ...pause, failed: true })).toBe(said)
+    expect(watchedText(t, said, { ...pause, retryable: false })).toBe(said)
+    expect(watchedText(t, said, null)).toBe(said)
+  })
+
+  it('says what is locked for a missing migration as for a rebuild', () => {
+    const locked = words['pause.indexBuilding'].split('. ').slice(1).join('. ')
+    expect(words['pause.migrationPending']).toContain(locked)
+  })
+})
+
+describe.each(['de', 'en'] as const)('a publish or a rebuild that waits for the page addresses (%s)', (lang) => {
+  const t = catalogTranslate(lang)
+  const words = catalogs[lang]
+  const said = (reason: string) => answeredMessage(t, { status: 503, retryable: true, details: { reason } }, '')
+
+  it.each([
+    ['rebuild-outdated', 'pause.rebuildOutdated', 'pause.rebuildOutdated.fix'],
+    ['paths-building', 'pause.pathsLate', 'pause.pathsLate.fix'],
+    ['paths-failed', 'pause.pathsNotPublished', 'pause.informAdmin.fix'],
+    ['paths-stopping', 'pause.pathsStopped', 'pause.pathsStopped.fix'],
+  ] as const)('says cause and fix for %s', (reason, cause, fix) => {
+    expect(messageOf(said(reason))).toBe(words[cause])
+    expect(fixOf(said(reason))).toBe(words[fix])
+  })
+
+  it('sends an administrator to the log where the addresses failed', () => {
+    admin.value = true
+    expect(fixOf(said('paths-failed'))).toBe(words['pause.pathsNotPublished.adminFix'])
+    admin.value = false
   })
 })

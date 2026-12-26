@@ -334,7 +334,6 @@ const SERVER_TEXT: Readonly<Record<string, string>> = {
   'utils/api-failure.ts': 'builds the text of a failed request for every reader',
   'actions/media.ts': 'an upload refused for a reason the admin does not know, set apart for who manages the system',
   'actions/steps/form.ts': 'the errors of named fields',
-  'utils/server-pause.ts': 'a 503 for a reason the admin does not know, set apart for who manages the system',
 }
 
 const readsServerText = (code: string): boolean => /\bserverDetail\(|\{\s*text:\s*[\w.]+,\s*server:\s*true\s*\}/.test(code)

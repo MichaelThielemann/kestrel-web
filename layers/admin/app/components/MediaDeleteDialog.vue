@@ -6,7 +6,6 @@ import type { HeldUndo } from '../composables/useMediaUndo'
 import type { RemovalDialogState } from '../utils/media-removal'
 import { removalFacts, removalView } from '../utils/media-removal-view'
 import { useT } from '#kestrel-admin/composables/useT'
-import { usePauseRetry } from '#kestrel-admin/composables/usePauseRetry'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: DisplayText | null; startFailure?: StartFailure | null; undo?: HeldUndo | null; unsaved?: boolean }>()
@@ -31,7 +30,6 @@ const running = computed(() => props.busy === true && props.state !== null && !p
 const contentsId = useId()
 const pauseId = useId()
 const paused = computed(() => (props.state && !props.state.finished ? props.state.pause : null))
-usePauseRetry(() => paused.value, () => emit('retry'))
 const describedBy = computed(() => (paused.value ? pauseId : view.value?.nothingLeft ? contentsId : undefined))
 watch(() => props.state === null, (closed) => { if (closed) recursive.value = false })
 
@@ -78,7 +76,7 @@ watch(() => props.state, (next, prev) => {
       <KestrelUiLiveStatus :message="spoken" />
       <div v-if="error && !state.failures.length && !state.skipped.length" ref="errorBox"><KestrelUiAlert variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
       <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />
-      <KestrelUiAlert v-if="paused && state.checkFailure" :id="pauseId" variant="warning" data-test="remove-paused"><KestrelUiMessageLines :text="state.checkFailure" /></KestrelUiAlert>
+      <KestrelPauseAlert :id="pauseId" :pause="paused" :text="paused ? state.checkFailure : null" data-test="remove-paused" @again="emit('retry')" />
     </div>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>

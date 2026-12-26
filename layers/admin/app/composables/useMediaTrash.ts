@@ -13,6 +13,7 @@ import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage } from '../utils/count-message'
 import { countIsKnown, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState, type RemovalEntry } from '../utils/media-removal'
 import { apiErrorDisplay } from '../utils/api-failure'
+import { askingAs } from '../utils/asking-as'
 import { onMediaChanged } from './useMediaChanges'
 import { useMediaJobs } from './useMediaJobs'
 import { usePauseRetry } from './usePauseRetry'
@@ -132,7 +133,9 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const error = ref<DisplayText | null>(null)
   const dialog = ref<RemovalDialogState | null>(null)
   const inUse = ref<ReadonlySet<string>>(new Set())
-  const usagePause = ref<ServerPause | null>(null)
+  const lookupPause = ref<ServerPause | null>(null)
+  const refusedPause = ref<ServerPause | null>(null)
+  const usagePause = computed(() => lookupPause.value ?? refusedPause.value)
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage.value)))
   const selection = useListSelection(computed(() => items.value))
   let pending: string[] = []
@@ -147,11 +150,16 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const knownName = (id: string) => names.get(id) ?? items.value.find((item) => item.id === id)?.filename
   const nameOf = (id: string) => (id === WHOLE_TRASH ? t('media.trash.title') : (knownName(id) ?? id))
 
-  async function readUse(ids: readonly string[], my: number) {
-    const found = await referencedIds(api, capabilities, ids)
+  async function readUse(ids: readonly string[], my: number, background?: boolean) {
+    const found = await referencedIds(askingAs(api, background), capabilities, ids)
     if (my !== token) return
     inUse.value = found.used
-    usagePause.value = found.pause
+    lookupPause.value = found.pause
+  }
+
+  function askUseAgain(background?: boolean) {
+    refusedPause.value = null
+    return readUse(items.value.map((item) => item.id), token, background)
   }
 
   async function load() {
@@ -163,6 +171,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
       })
       if (my !== token) return
       error.value = null
+      refusedPause.value = null
       items.value = res.items
       total.value = res.total
       void readUse(res.items.map((item) => item.id), my)
@@ -210,14 +219,14 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     await checkPurge(ids, entries, my)
   }
 
-  async function recheck() {
+  async function recheck(background?: boolean) {
     const current = dialog.value
     if (current?.mode !== 'purge' || !current.pause || busy.value) return
-    await checkPurge(current.entries.map((entry) => entry.id), current.entries, asked)
+    await checkPurge(current.entries.map((entry) => entry.id), current.entries, asked, background)
   }
 
-  async function checkPurge(ids: string[], entries: readonly RemovalEntry[], my: number) {
-    const report = await precheck({ fileIds: ids })
+  async function checkPurge(ids: string[], entries: readonly RemovalEntry[], my: number, background?: boolean) {
+    const report = await precheck({ fileIds: ids }, background)
     if (my !== asked || dialog.value?.mode !== 'purge') return
     const checked = entries.map((entry) => ({ ...entry, refs: report.references.get(entry.id) ?? [] }))
     const unused = checked.filter((entry) => !entry.refs.length).map((entry) => entry.id)
@@ -285,6 +294,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   function settle(report: BulkReport) {
     if (report.done.length) toasts.success(countMessage(t, 'media.trash.purged', report.done.length))
     const problems = reportProblems(t, report, nameOf)
+    refusedPause.value = report.failed.map(pauseOf).find((pause) => pause !== null) ?? null
     if (hasProblems(problems)) {
       if (dialog.value) dialog.value = { ...dialog.value, ...problems, through: countIsKnown(report.done.length, report.failed) ? report.done.length : undefined, progress: null, stoppable: false, finished: true }
       return
@@ -304,7 +314,8 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   }
 
   onMounted(load)
-  usePauseRetry(() => usagePause.value, () => readUse(items.value.map((item) => item.id), token))
+  usePauseRetry(() => usagePause.value, askUseAgain)
+  usePauseRetry(() => (dialog.value?.finished ? null : dialog.value?.pause ?? null), recheck)
   useJobReload({ collection: () => 'media', holding: () => busy.value || dialog.value !== null || selection.selected.size > 0, reload: async () => { await load(); return true } })
   onMediaChanged(async () => {
     await load()
@@ -313,6 +324,6 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
 
   return {
     items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection, inUse, usagePause, startFailure: jobs.failure,
-    canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge, askEmpty, recheck, confirm, cancel,
+    canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge, askEmpty, askUseAgain, recheck, confirm, cancel,
   }
 }

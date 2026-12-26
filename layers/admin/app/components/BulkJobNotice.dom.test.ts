@@ -29,7 +29,8 @@ const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publ
 const failure = (id: string, over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id, code: 'CONFLICT', message: 'content/default: raw text', retryable: false, step: 'content.expect:pages', details: { reason: 'stale', updatedAt: 9 }, ...over })
 
 const server: { jobs: BulkJob[] | ApiError, failures: BulkJobFailure[], left: string[] } = { jobs: [], failures: [], left: [] }
-const sent = () => api.mock.calls.map(([route]) => route.path).filter((path) => !path.startsWith('pages/') && path !== 'listBulkJobs')
+const countsFailures = (options: unknown) => boundaryCast<{ query?: { limit?: number } } | undefined>(options, 'host')?.query?.limit === 100
+const sent = () => api.mock.calls.filter(([, options]) => !countsFailures(options)).map(([route]) => route.path).filter((path) => !path.startsWith('pages/') && path !== 'listBulkJobs')
 
 function answer(path: string, options: unknown): unknown {
   if (path === 'listBulkJobs') {
@@ -446,5 +447,31 @@ describe('several jobs', () => {
     button('View jobs')?.click()
     await later(0)
     expect(textOf(dialog()?.querySelector('h2'))).toBe('Jobs')
+  })
+})
+
+describe('a job with entries the server did not run', () => {
+  const paused = (id: string) => failure(id, { code: 'TRANSIENT', retryable: true, step: 'references.guard:pages', details: { reason: 'reference-index-building' } })
+
+  it('counts them apart from the failed ones, in the line and aloud', async () => {
+    server.jobs = [job({ state: 'running' })]
+    await page()
+    server.jobs = [job({ state: 'finished', total: 6, done: 3, failed: 3, open: 0, retryable: 2 })]
+    server.failures = [failure('a'), paused('b'), paused('c')]
+    await later(5000)
+    await later(0)
+    expect(textOf(notice())).toContain(en['list.notRunCount'].replace('{n}', '2'))
+    expect(textOf(notice())).not.toContain(`3 ${en['bulkJob.partlyFailed'].split('{failed} ')[1]!.split(',')[0]}`)
+    expect(spoken()).toContain(en['list.notRunCount'].replace('{n}', '2'))
+    expect(button(en['bulkJob.failedCount'].replace('{n}', '1')) ?? button('View result')).toBeDefined()
+  })
+
+  it('counts an entry the job gave up on while the page addresses were recorded as failed', async () => {
+    server.jobs = [job({ state: 'finished', total: 4, done: 3, failed: 1, open: 0, retryable: 1 })]
+    server.failures = [failure('a', { code: 'TRANSIENT', retryable: true, step: 'site.indexPath:pages', details: { reason: 'site-paths-building' } })]
+    await page()
+    await later(0)
+    expect(textOf(notice())).toContain(`1 ${en['bulkJob.failedCount'].split('{n} ')[1]!}`)
+    expect(textOf(notice())).not.toContain(en['list.notRunCount'].replace('{n}', '1'))
   })
 })

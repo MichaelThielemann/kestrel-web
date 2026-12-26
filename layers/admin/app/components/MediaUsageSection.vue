@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue'
 import type { ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import { countMessage } from '../utils/count-message'
 import { uniquePages } from '../utils/media-removal'
+import type { ApiClient } from '../actions/types'
 import { apiErrorDisplay } from '../utils/api-failure'
+import { askingAs } from '../utils/asking-as'
 import type { DisplayText } from '../utils/display-text'
 import { pauseOf, type ServerPause } from '../utils/server-pause'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
@@ -12,7 +14,7 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ fileId: string | null; open: boolean }>()
+const props = defineProps<{ fileId: string | null; open: boolean; saidAbove?: boolean }>()
 const { t } = useT()
 const api = useAdminApi()
 const capabilities = useCapabilities()
@@ -24,21 +26,20 @@ const failure = ref<DisplayText | null>(null)
 const pause = ref<ServerPause | null>(null)
 let request = 0
 
-async function lookUp(id: string): Promise<ReferenceTo[]> {
-  if (single.value) return (await api<ReferrersAnswer>(capabilities.route('mediaReferrers', { id }))).referrers
-  const found = await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: id } })
+async function lookUp(id: string, client: ApiClient): Promise<ReferenceTo[]> {
+  if (single.value) return (await client<ReferrersAnswer>(capabilities.route('mediaReferrers', { id }))).referrers
+  const found = await client<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: id } })
   return found.referrers[id] ?? []
 }
 
-async function load(id: string, quiet = false): Promise<void> {
+async function load(id: string, quiet = false, background?: boolean): Promise<void> {
   const mine = ++request
   if (!quiet) {
     refs.value = null
     failure.value = null
-    pause.value = null
   }
   try {
-    const found = await lookUp(id)
+    const found = await lookUp(id, askingAs(api, background))
     if (mine !== request) return
     refs.value = found
     failure.value = null
@@ -50,14 +51,12 @@ async function load(id: string, quiet = false): Promise<void> {
   }
 }
 
-usePauseRetry(() => pause.value, () => (props.fileId ? load(props.fileId, true) : undefined))
+usePauseRetry(() => pause.value, (background) => (props.fileId ? load(props.fileId, true, background) : undefined))
 
 watch(() => [props.open, props.fileId] as const, ([open, id]) => {
+  pause.value = null
   if (open && id && available.value) void load(id)
-  else {
-    request++
-    pause.value = null
-  }
+  else request++
 }, { immediate: true })
 
 const pages = computed(() => (refs.value ? uniquePages(refs.value).length : 0))
@@ -73,12 +72,12 @@ const heading = computed(() => {
 <template>
   <section v-if="available" class="media-usage" data-test="media-usage-section" :aria-busy="(!refs && !failure) || undefined">
     <h3 class="media-usage__title" :data-test="refs && !failure ? 'media-usage-count' : undefined">{{ heading }}</h3>
-    <KestrelUiAlert v-if="failure" variant="warning" data-test="media-usage-section-failed">
-      <KestrelUiMessageLines :text="failure" />
+    <p v-if="saidAbove && pause" class="media-usage__above">{{ t('media.usage.seeAbove') }}</p>
+    <KestrelPauseAlert v-else :pause="pause" :text="failure" data-test="media-usage-section-failed" @again="retry">
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></template>
-    </KestrelUiAlert>
-    <KestrelUiLoadingText v-else-if="!refs">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
-    <KestrelReferrerList v-else-if="refs.length" :refs="refs" variant="rows" />
+    </KestrelPauseAlert>
+    <KestrelUiLoadingText v-if="!failure && !refs && !(saidAbove && pause)">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
+    <KestrelReferrerList v-else-if="refs?.length && !failure" :refs="refs" variant="rows" />
   </section>
 </template>
 
@@ -88,6 +87,12 @@ const heading = computed(() => {
   flex-direction: column;
   gap: var(--k-space-2);
   min-width: 0;
+}
+.media-usage__above {
+  margin: 0;
+  color: var(--k-text-secondary);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
 }
 .media-usage__title {
   display: flex;

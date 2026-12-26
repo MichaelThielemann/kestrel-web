@@ -7,6 +7,7 @@ import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestio
 import { fileQuestion } from '../utils/questions'
 
 const props = defineProps<{
+  usageSaid?: boolean
   file: MediaItem | null
   wide: boolean
   open: boolean
@@ -52,6 +53,7 @@ async function onOpenViewer() {
 <template>
   <aside v-if="wide" class="media-detail-column" :aria-label="t('mediaDetail.label')">
     <KestrelMediaDetail
+      :usage-said="usageSaid"
       v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone"
       @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"
     />
@@ -62,6 +64,7 @@ async function onOpenViewer() {
   </aside>
   <KestrelUiDialog v-else :open="open && file !== null" size="md" :title="file?.filename ?? ''" :title-file="file?.filename" :locked="busy" @update:open="onOpenChange">
     <KestrelMediaDetail
+      :usage-said="usageSaid"
       v-if="file" :draft="draft" :file="file" :dirty="dirty" :can-save="canSave" :can-move="canMove" :can-delete="canDelete" :busy="busy" :error="error" :error-tone="errorTone" :diverged="diverged" :gone="gone" hide-name
       @update:draft="emit('update:draft', $event)" @save="emit('save')" @discard="emit('discard')" @move="emit('move')" @delete="emit('delete')" @open-viewer="onOpenViewer"
     />

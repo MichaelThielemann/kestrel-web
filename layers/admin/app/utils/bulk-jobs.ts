@@ -90,22 +90,34 @@ export function jobTitle(t: Translate, job: BulkJob, verb: BulkVerb, notRun = 0)
 }
 
 /** What there is to say about a job that did not finish, below its `jobTitle`: how far it is or got, why, and what to do. */
-export function jobStateText(t: Translate, job: BulkJob): { tone: NoticeTone, text: FailureParts } {
+export function jobStateText(t: Translate, job: BulkJob, notRun = 0): { tone: NoticeTone, text: FailureParts } {
   const phase = phaseOf(job)
   if (phase === 'rests' && job.rests !== undefined) return { tone: 'warning', text: causeText(t, 'bulk', job.rests) }
   if (phase === 'running' || phase === 'cancelling') return { tone: 'info', text: { message: t(`bulkJob.${phase}`, { settled: job.done + job.failed, total: job.total }) } }
-  const counts = `${partlyDone(t, job)}.`
+  const counts = `${partlyDone(t, { done: job.done, failed: job.failed - notRun, open: job.open + notRun })}.`
   if (phase !== 'stopped' || job.stop === undefined) return { tone: phase === 'ended' ? 'info' : 'warning', text: { message: counts } }
   const cause = causeText(t, 'bulkStop', job.stop)
   return { tone: 'warning', text: { ...cause, message: `${counts} ${cause.message}` } }
 }
 
+function finishedText(t: Translate, job: BulkJob, verb: BulkVerb, notRun: number): string {
+  if (notRun === 0) return outcomeText(t, verb, job)
+  const failed = job.failed - notRun
+  if (job.done === 0 && failed === 0) return notRunTitle(t, verb, notRun)
+  const ran = job.done === 0 ? outcomeTitle(t, verb, { failed, total: job.total }) : outcomeText(t, verb, { done: job.done, failed })
+  return `${ran}, ${t('list.notRunCount', { n: notRun })}`
+}
+
 /** The line a job shows on every page of the admin: how far it is, or how it ended and what to do. */
-export function bulkJobText(t: Translate, job: BulkJob, verb: BulkVerb): { tone: NoticeTone, text: FailureParts } {
-  if (job.state === 'finished') return job.failed > 0 ? { tone: 'warning', text: { message: `${outcomeText(t, verb, job)}.` } } : { tone: 'success', text: { message: `${doneText(t, verb, job.done)}.` } }
+export function bulkJobText(t: Translate, job: BulkJob, verb: BulkVerb, notRun = 0): { tone: NoticeTone, text: FailureParts } {
+  if (job.state === 'finished') {
+    if (job.failed === 0) return { tone: 'success', text: { message: `${doneText(t, verb, job.done)}.` } }
+    return { tone: 'warning', text: { message: `${finishedText(t, job, verb, notRun)}.` } }
+  }
   const phase = phaseOf(job)
-  const { tone, text } = jobStateText(t, job)
-  const lead = phase === 'rests' ? `${jobTitle(t, job, verb)}.` : `${phase === 'running' || phase === 'ended' ? actionLabel(t, verb) : jobTitle(t, job, verb)}:`
+  const { tone, text } = jobStateText(t, job, notRun)
+  const title = () => jobTitle(t, job, verb, notRun)
+  const lead = phase === 'rests' ? `${title()}.` : `${phase === 'running' || phase === 'ended' ? actionLabel(t, verb) : title()}:`
   return { tone, text: { ...text, message: `${lead} ${text.message}` } }
 }
 
@@ -165,11 +177,12 @@ function statusOf({ code, retryable, runId }: BulkJobFailure): number {
 }
 
 /** A failed entry of a job in the shape of one the browser sent itself, so that both read the same. */
-export function failedItem(failure: BulkJobFailure): EachItemResult<never> {
+export function failedItem(failure: BulkJobFailure): EachItemResult<never> & { tried?: true } {
   const { id, code, message, retryable, runId, step, written, writtenUnknown, details } = failure
   return {
     id, ok: false, status: statusOf(failure), code, message, retryable, reached: true,
     ...(runId === undefined ? {} : { runId }), ...(step === undefined ? {} : { step }), ...(written === true ? { written } : {}), ...(writtenUnknown === true ? { unknown: true } : {}),
     ...(details === undefined ? {} : { details: boundaryCast<ApiErrorDetails>(details, 'json') }),
+    ...(details?.reason === 'site-paths-building' ? { tried: true as const } : {}),
   }
 }

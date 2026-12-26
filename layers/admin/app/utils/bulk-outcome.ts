@@ -98,5 +98,6 @@ export function runSummary(t: Translate, verb: BulkVerb, done: number, failures:
     const said = notRunTitle(t, verb, notRun)
     return { title: said, text: said }
   }
-  return { title: outcomeTitle(t, verb, { failed, total: done + failures.length }), text: outcomeText(t, verb, { done, failed }) }
+  const text = outcomeText(t, verb, { done, failed })
+  return { title: outcomeTitle(t, verb, { failed, total: done + failures.length }), text: notRun === 0 ? text : `${text}, ${t('list.notRunCount', { n: notRun })}` }
 }

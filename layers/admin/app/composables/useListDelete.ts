@@ -1,4 +1,6 @@
 import { computed, ref, shallowRef, watch, type ComputedRef } from 'vue'
+import { askingAs } from '../utils/asking-as'
+import { usePauseRetry } from './usePauseRetry'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { bulkDelete, previewBulkDelete } from '../actions/list'
@@ -85,9 +87,7 @@ export function useListDelete(opts: ListDeleteOptions) {
       })
       if (r !== undefined) toastUnexpected(deps, r)
       const report = r?.ok === true ? (r.result ?? null) : null
-      deleteReport.value = report
-      const going = remaining()
-      deleteFacts.value = report === null ? null : { ...opts.listed.shownFacts(going), chosen: ids.length, copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: opts.bulk.staysInTab(def?.bulk?.delete, going.length) }
+      show(report, ids.length)
       deleteOpen.value = true
     } finally {
       opts.ops.setBusy(false)
@@ -95,18 +95,26 @@ export function useListDelete(opts: ListDeleteOptions) {
     }
   }
 
-  async function recheckDelete() {
+  function show(report: BatchDeleteReport | null, chosen: number) {
+    deleteReport.value = report
+    const going = remaining()
+    deleteFacts.value = report === null ? null : { ...opts.listed.shownFacts(going), chosen, copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: opts.bulk.staysInTab(opts.collection.value?.bulk?.delete, going.length) }
+  }
+
+  async function recheckDelete(background?: boolean) {
     const ids = deleteIds.value
     if (!deleteOpen.value || !deleteReport.value?.pause || opts.ops.busy()) return
     const def = opts.collection.value
     const r = await runAction(previewBulkDelete, {
-      deps, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
+      deps: { ...deps, api: askingAs(deps.api, background) }, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
       live: liveProbe(schema.value, opts.name.value), locales: schema.value?.locales.all, shown: listedIn,
       shownState: opts.listed.stateOf, entries: opts.listed.total?.(),
       copies: { locales: def?.translatable === true ? schema.value?.locales.all ?? [undefined] : [undefined], listed: (id) => opts.listed.copyOf?.(id) },
     })
-    if (r.ok && r.result && deleteOpen.value && ids === deleteIds.value) deleteReport.value = r.result
+    if (r.ok && r.result && deleteOpen.value && ids === deleteIds.value) show(r.result, deleteFacts.value?.chosen ?? ids.length)
   }
+
+  usePauseRetry(() => (deleteOpen.value ? deleteReport.value?.pause ?? null : null), recheckDelete)
 
   function remaining(): string[] {
     if (deleteFailures.value.length > 0) return deleteFailures.value.filter((failure) => failure.triable).map((failure) => failure.id)

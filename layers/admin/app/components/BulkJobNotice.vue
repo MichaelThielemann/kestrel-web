@@ -21,7 +21,7 @@ const running = computed(() => listed.value.filter(isUnderWay))
 const away = computed(() => (running.value.length > 0 ? trouble.value : null))
 const line = computed(() => {
   if (away.value !== null) return { tone: 'warning' as const, text: troubleText(t, away.value, running.value.length) }
-  return only.value === undefined ? severalText(t, listed.value) : bulkJobText(t, only.value, jobs.verb(only.value))
+  return only.value === undefined ? severalText(t, listed.value) : bulkJobText(t, only.value, jobs.verb(only.value), jobs.notRun(only.value))
 })
 const progress = computed(() => (running.value.length > 0 && away.value === null ? jobProgress(t, running.value) : null))
 const progressLabel = computed(() => (only.value === undefined ? t('bulkJob.title.list') : actionLabel(t, jobs.verb(only.value))))
@@ -54,7 +54,7 @@ function dismiss(): void {
       <KestrelUiButton v-if="only === undefined" size="sm" @click="open(null)">{{ t('bulkJob.showAll') }}</KestrelUiButton>
       <template v-else-if="away === null">
         <KestrelUiButton v-if="hasOutcomeToShow(only)" size="sm" @click="open(only.id)">{{ t('bulkJob.showResult') }}</KestrelUiButton>
-        <KestrelUiButton v-else-if="only.failed > 0" size="sm" icon="triangle-alert" @click="open(only.id)">{{ t('bulkJob.failedCount', { n: only.failed }) }}</KestrelUiButton>
+        <KestrelUiButton v-else-if="only.failed > jobs.notRun(only)" size="sm" icon="triangle-alert" @click="open(only.id)">{{ t('bulkJob.failedCount', { n: only.failed - jobs.notRun(only) }) }}</KestrelUiButton>
         <KestrelUiButton v-if="rerun" size="sm" :loading="jobs.requested(only.id) === 'retry'" @click="jobs.retry(only)">{{ rerun }}</KestrelUiButton>
         <KestrelUiButton v-if="jobs.undo.offered(only)" size="sm" icon="rotate-ccw" :loading="jobs.undo.starting(only.id)" @click="jobs.undo.run(only)">{{ undoLabel(t, only) }}</KestrelUiButton>
         <KestrelUiButton v-if="isUnderWay(only)" size="sm" :loading="only.state === 'cancelling' || jobs.requested(only.id) === 'cancel'" @click="jobs.cancel(only)">{{ t('common.cancel') }}</KestrelUiButton>

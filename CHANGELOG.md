@@ -908,15 +908,20 @@
   field factory that refuses its options now fails the build with the file, the prop and the cause.
 - While kestrel rebuilds its reference index, the server works and the admin says what waits for it. Delete dialogs, the
   media trash, usage lists, bulk results, **Broken references** and the dashboard show the cause and the step instead of an
-  empty list or "not used", delete buttons are locked, **System** shows the progress, and the lock lifts without a reload.
-  Entries a run did not do for this reason are listed as not run. `/api/health` and `/api/ready` carry `progress`
+  empty list or "not used", the buttons that delete what might still be in use are locked, **System** shows the progress,
+  and the lock lifts without a reload. Moving a file to the media trash and deleting one translation stay open, as the
+  server allows them. What the admin asks again on its own does not keep an idle session alive. Entries a run did not do
+  for this reason are listed and counted as not run. `/api/health` and `/api/ready` carry `progress`
   (`{ what, percent, failed? }`) while such work runs, also for callers without sign-in. The new text keys start with
-  `pause.`, beside `refs.progress`, `refs.progressLabel`, `refs.pillWaiting`, `list.notRunTitle` and
-  `media.remove.notRun`; check texts of your own languages for them.
+  `pause.`, beside `refs.progress`, `refs.progressLabel`, `refs.pillWaiting`, `refs.pillFailed`,
+  `list.notRunTitle`, `list.notRunCount`, `media.remove.notRun`, `media.usage.seeAbove` and
+  `media.remove.unverifiedPlural` (`media.remove.unverified` now speaks of one file); check texts of your own languages for them.
 - While a migration of the database is not applied, the same places name that as the cause, without waiting or retrying;
   administrators also see the ids of the migrations.
 - While kestrel rebuilds the stored page addresses, a refused save, delete or mount says so, with how far it is, and an
-  entry of a run counts as not run.
+  entry of a run counts as not run; an entry a job gave up on for it counts as failed. **Paths** and **Publish all**
+  say what to do where they are refused because the addresses are not ready or changed meanwhile (`pause.rebuildOutdated`,
+  `pause.pathsLate`, `pause.pathsNotPublished`, `pause.pathsStopped`).
 - New preset feature `bulk` (off by default): publishing, withdrawing, a workflow step or deleting many entries as one job
   the server runs, one entry after the other, also after the browser was closed and after a restart. Each entry runs the
   pipeline of the single action, a project's own version included, with the rights the person who started the job has at

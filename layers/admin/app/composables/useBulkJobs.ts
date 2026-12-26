@@ -1,10 +1,13 @@
 import { computed, reactive, type ComputedRef } from 'vue'
 import { outcomeWords, type OutcomeName } from '../utils/api-failure'
-import type { BulkJob, BulkJobPage } from '#kestrel-admin/types/api'
+import type { BulkJob, BulkJobDetail, BulkJobPage } from '#kestrel-admin/types/api'
+import type { ApiClient } from '../actions/types'
+import type { CapabilityResolver } from '../utils/capabilities'
+import { pauseOf } from '../utils/server-pause'
 import { toastFailure, toastFailureText } from '../actions/steps/notify'
 import type { CatalogKey } from '../i18n/define'
 import type { JobTrouble } from '../utils/bulk-job-poll'
-import { hasOutcomeToShow, isUnderWay, jobRequestFailure, removalUnknown } from '../utils/bulk-jobs'
+import { failedItem, hasOutcomeToShow, isUnderWay, jobRequestFailure, removalUnknown } from '../utils/bulk-jobs'
 import { noteAdminWrite } from '../utils/record-lists'
 import { toApiError, type ApiError } from '#kestrel-core/app/utils/api-error'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -34,12 +37,13 @@ interface Held {
   hidden: Readonly<Record<string, string>>
   seen: Readonly<Record<string, string>>
   origins: Readonly<Record<string, JobOrigin>>
+  counted: Readonly<Record<string, FailureCounts & { run: string }>>
   removed: readonly string[]
   changes: number
 }
 
 const JOBS_READ = 100
-const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: {}, seen: {}, origins: {}, removed: [], changes: 0 })
+const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: {}, seen: {}, origins: {}, counted: {}, removed: [], changes: 0 })
 const held = reactive<Held>(empty())
 
 const settledOf = (jobs: readonly BulkJob[]): Map<string, number> => new Map(jobs.map((job) => [job.id, job.done + job.failed]))
@@ -53,6 +57,46 @@ function hold(jobs: readonly BulkJob[]): void {
   held.hidden = only(held.hidden, (id) => held.hidden[id] === runs.get(id))
   held.seen = only(held.seen, (id) => held.seen[id] === runs.get(id))
   held.origins = only(held.origins, (id) => runs.has(id))
+  held.counted = only(held.counted, (id) => runs.has(id))
+}
+
+const FAILURES_READ = 100
+
+/** What the failed entries of a job hold besides having failed. */
+export interface FailureCounts {
+  /** How many the server did not run because it was not ready for them. */
+  notRun: number
+  /** How many were written all the same. */
+  written: number
+}
+
+const countedRun = ({ done, failed, open, expiresAt }: BulkJob): string => `${done}|${failed}|${open}|${expiresAt ?? ''}`
+
+async function readCounts(api: ApiClient, capabilities: CapabilityResolver, job: BulkJob, background: boolean): Promise<FailureCounts> {
+  const counts = { notRun: 0, written: 0 }
+  for (let offset = 0; ; offset += FAILURES_READ) {
+    const { failures } = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: FAILURES_READ, offset }, background })
+    for (const failure of failures.items) {
+      const item = failedItem(failure)
+      if (item.tried !== true && pauseOf(item) !== null) counts.notRun += 1
+      if (failure.written === true) counts.written += 1
+    }
+    if (offset + FAILURES_READ >= failures.total) return counts
+  }
+}
+
+function countedOf(job: BulkJob): FailureCounts | undefined {
+  const found = held.counted[job.id]
+  return found?.run === countedRun(job) ? found : undefined
+}
+
+async function countFailures(api: ApiClient, capabilities: CapabilityResolver, job: BulkJob, background: boolean): Promise<FailureCounts> {
+  const known = countedOf(job)
+  if (known !== undefined) return known
+  const run = countedRun(job)
+  const counts = await readCounts(api, capabilities, job, background)
+  held.counted = { ...held.counted, [job.id]: { run, ...counts } }
+  return counts
 }
 
 /** Forgets every job, for a change of the signed-in user. */
@@ -79,6 +123,12 @@ export interface BulkJobs {
   /** Takes over a job the server just answered, with what the page knows of one started here. */
   note: (job: BulkJob, origin?: JobOrigin) => void
   origin: (id: string) => JobOrigin | undefined
+  /** How many of the failed entries of an ended job the server did not run; 0 while that is not counted. */
+  notRun: (job: BulkJob) => number
+  /** What the failed entries of the job hold; undefined while they are not read. */
+  counted: (job: BulkJob) => FailureCounts | undefined
+  /** Reads the failed entries of the job once for each of its runs and counts them. */
+  count: (job: BulkJob, background: boolean) => Promise<FailureCounts>
   requested: (id: string) => JobRequest | undefined
   cancel: (job: BulkJob) => Promise<void>
   /** Runs what failed and can go through, and what the job did not reach. */
@@ -181,11 +231,20 @@ export function useBulkJobs(): BulkJobs {
     shown: computed(() => held.jobs.filter((job) => held.hidden[job.id] !== runOf(job))),
     trouble: computed(() => held.trouble),
     changes: computed(() => held.changes),
-    read: async () => (await api<BulkJobPage>(capabilities.route('listBulkJobs'), { query: { limit: JOBS_READ }, background: true })).items,
+    read: async () => {
+      const { items } = await api<BulkJobPage>(capabilities.route('listBulkJobs'), { query: { limit: JOBS_READ }, background: true })
+      for (const job of items) {
+        if (!isUnderWay(job) && job.failed > 0) await countFailures(api, capabilities, job, true).catch(() => undefined)
+      }
+      return items
+    },
     apply,
     report: (trouble) => { held.trouble = trouble },
     note,
     origin: (id) => held.origins[id],
+    notRun: (job) => (isUnderWay(job) ? 0 : countedOf(job)?.notRun ?? 0),
+    counted: countedOf,
+    count: (job, background) => countFailures(api, capabilities, job, background),
     requested: (id) => held.asked[id],
     cancel,
     retry,

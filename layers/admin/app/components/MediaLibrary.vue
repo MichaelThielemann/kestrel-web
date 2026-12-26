@@ -260,10 +260,9 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
       <div class="media-library__dismissible"><KestrelUiMessageLines :text="folderFailure.text" /><KestrelUiDismissButton @dismiss="onDismissFolderFailure" /></div>
     </KestrelUiAlert>
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
-    <KestrelUiAlert v-if="usageOf && usage.state.value === 'failed'" id="media-usage-failed" variant="warning" data-test="media-usage-failed">
-      <KestrelUiMessageLines :text="usage.failure.value" />
+    <KestrelPauseAlert id="media-usage-failed" :pause="usage.pause.value" :text="usageOf && usage.state.value === 'failed' ? usage.failure.value : null" data-test="media-usage-failed" @again="usage.refresh">
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></template>
-    </KestrelUiAlert>
+    </KestrelPauseAlert>
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
       <div ref="itemsRef" class="media-library__items" :class="{ 'media-library__items--flush': view === 'table' }" @click.self="onBackgroundClick" @contextmenu.capture="onContextMenu" @keydown="keyboard.onKeydown" @focusin="keyboard.onFocusin">
         <KestrelUiAlert v-if="error" variant="error">
@@ -327,7 +326,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
     </div>
     <KestrelMediaDetailColumn
       v-if="mode === 'library'"
-      v-model:open="detailOpen" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-move="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value"
+      v-model:open="detailOpen" :usage-said="!!usageOf && !!usage.pause.value" :file="detail.file.value" :wide="detailWide" :dirty="detail.dirty.value" :can-save="mediaCaps.canRenameFile.value" :can-move="mediaCaps.canRenameFile.value" :can-delete="mediaCaps.canDeleteFile.value"
       :busy="detail.saving.value || opsBusy" :error="detail.error.value" :error-tone="detail.errorTone.value" :diverged="detail.diverged.value" :gone="detail.gone.value" :failed="!!error" :chosen="selection.count.value > 1 || selection.elsewhere.value > 0 ? chosenLabel : undefined" :draft="detail.draft.value"
       @save="detail.save" @discard="detail.discard" @move="detail.file.value && moveTo.ask([{ type: 'file', file: detail.file.value }])" @delete="detail.file.value && askRemove([{ type: 'file', id: detail.file.value.id }])" @open-viewer="detail.file.value && openViewer(detail.file.value)"
       @update:draft="detail.draft.value = $event"

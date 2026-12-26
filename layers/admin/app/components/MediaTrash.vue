@@ -69,9 +69,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
       class="media-trash__bar" :name="t('media.trash.title')" :text="t('media.trash.lede')" :help="t('media.trash.help')"
       :empty-label="t('media.trash.emptyAll')" :can-empty="total > 0 && trash.canEmpty.value" :busy="busy" :blocked-by="paused ? pauseId : undefined" @empty="trash.askEmpty()"
     />
-    <KestrelUiAlert v-if="paused" :id="pauseId" variant="warning" band data-test="trash-paused">
-      <KestrelUiMessageLines :text="paused" />
-    </KestrelUiAlert>
+    <KestrelPauseAlert :id="pauseId" :pause="usagePause" :text="paused" band data-test="trash-paused" @again="trash.askUseAgain()" />
     <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
@@ -90,7 +88,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
     <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
     <KestrelUiLiveStatus :message="status" />
     <KestrelUiLiveStatus :message="recovered" />
-    <KestrelMediaDeleteDialog :state="dialog" :busy="busy" :start-failure="trash.startFailure.value" @confirm="trash.confirm" @cancel="trash.cancel" @retry="trash.recheck" />
+    <KestrelMediaDeleteDialog :state="dialog" :busy="busy" :start-failure="trash.startFailure.value" @confirm="trash.confirm" @cancel="trash.cancel" @retry="trash.recheck()" />
   </section>
 </template>
 

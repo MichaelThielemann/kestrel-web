@@ -1,4 +1,6 @@
 import type { BatchDeleteReport } from '#kestrel-admin/utils/collection-ops'
+import { askingAs } from '../utils/asking-as'
+import { usePauseRetry } from './usePauseRetry'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -70,16 +72,18 @@ export function useRecordDelete(input: RecordDeleteInput) {
     }
   }
 
-  async function recheckDelete() {
+  async function recheckDelete(background?: boolean) {
     if (!deleteOpen.value || !deleteReport.value?.pause || deleting.value) return
     const r = await runAction(previewDeleteRecord, {
-      deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
+      deps: { ...deps, api: askingAs(deps.api, background) }, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
       translationLocale: input.others().length > 0 ? input.locale() : undefined,
       live: liveProbe(schema.value, input.collection), locales: schema.value?.locales.all, shown: input.locale(),
       shownState: () => input.editor()?.savedStatus || undefined,
     })
     if (r.ok && r.result && deleteOpen.value) deleteReport.value = r.result
   }
+
+  usePauseRetry(() => (deleteOpen.value ? deleteReport.value?.pause ?? null : null), recheckDelete)
 
   async function confirmDelete() {
     const release = await confirmBeforeWrite(ask)

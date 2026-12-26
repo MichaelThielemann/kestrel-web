@@ -5,13 +5,13 @@ import type { CatalogKey } from '../i18n/define'
 import { hasUnsavedChanges } from '../composables/useUnsavedGuard'
 import { humanizeFieldName } from './humanize'
 import { placesOf, compactText, fixOf, messageOf, plainText, technicalOf, type DisplayText, type FailureParts, type TechnicalPart, linesOf, withFix, withMessage } from './display-text'
-import { reasonText, seesServerDetail, type ReasonText } from './reason-text'
+import { isWordedReason, reasonText, seesServerDetail, type ReasonText } from './reason-text'
 import { unexpectedServerError } from './server-error'
 import { referrersOf } from './references'
 import { refusalLines, type RefusalLines } from './refusal-lines'
 import { blockText } from './workflow-transitions'
 import { languageRefusal } from './language-refusal'
-import { pauseOf, pauseText, unknownPause } from './server-pause'
+import { isPauseReason, pauseOf, pauseText, type PauseTrace } from './server-pause'
 
 export const withRunId = (message: string, status: number, runId?: string): string =>
   status >= 500 && runId ? `${message} (${runId})` : message
@@ -367,6 +367,13 @@ export function withServerTextForManagers(t: Translate, said: string, detail: st
   return { message: said, fix: t('reason.details.editor'), unworded: 'part' }
 }
 
+function unknownPause(t: Translate, trace: PauseTrace, detail: string): DisplayText | null {
+  const reason = trace.details?.reason
+  if (trace.status !== 503 || trace.reached === false || !reason || isPauseReason(reason) || reason === 'scope-timeout' || isWordedReason(reason)) return null
+  const said = withServerTextForManagers(t, t('pause.unknown'), detail)
+  return trace.retryable === true ? withFix(said, t('pause.wait.fix')) : said
+}
+
 /** `lead` for an answer the catalog has no words for, whatever its status: the English `message` set apart for accounts that may manage the system, whom to ask for everybody else. */
 export function unwordedAnswer(t: Translate, message: string, lead: string): FailureParts {
   return unworded(t, lead, serverDetail(message))
@@ -423,7 +430,7 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
   const worded = reasonText(t, err)
   if (worded) return withDetail(t, lead, worded.message)
   const unknown = unknownPause(t, err, serverDetail(err.message ?? ''))
-  if (unknown) return { ...unknown, message: withDetail(t, lead, unknown.message) }
+  if (unknown) return withMessage(unknown, (message) => withDetail(t, lead, message))
   const status = err.status ?? 0
   if (status === 409) {
     const blocked = blockedRemoval(t, lead, err.details, names.collection ?? humanizeFieldName)

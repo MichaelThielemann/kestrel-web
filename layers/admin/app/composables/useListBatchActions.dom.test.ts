@@ -56,6 +56,26 @@ describe('useListBatchActions', () => {
     expect(calls.filter((call) => call.route.method === 'DELETE').map((call) => call.route.path.split('/').pop())).toEqual(['b', 'c'])
   })
 
+  it('counts what the dialog says anew once the server is ready again', async () => {
+    const pause = new ApiError(503, 'rebuilding', 'TRANSIENT', true, undefined, 'references.referrersMany:pages', { reason: 'reference-index-building', retryAfterSeconds: 60 })
+    const refusal = { reason: 'reference', step: 'references.guard:pages', type: 'pages', id: 'x' }
+    const { deps } = fakeDeps([pause, { referrers: {}, refusals: { a: [refusal], b: [], c: [] } }])
+    current.deps = deps
+    let actions: ReturnType<typeof useListBatchActions> | undefined
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        actions = useListBatchActions(computed(() => 'pages'), () => {}, computed(() => undefined), { updatedAtOf: () => 1, stateOf: () => 'draft', shownFacts: (going) => ({ elsewhere: going.length }) })
+        return () => h('div')
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+
+    await actions?.askDelete(['a', 'b', 'c'])
+    await actions?.recheckDelete()
+
+    expect(actions?.deleteFacts.value).toMatchObject({ elsewhere: 2, chosen: 3 })
+  })
+
   it('reads the state of each entry it is about to delete from a collection with a publishing step', async () => {
     const { deps, calls } = fakeDeps([{ referrers: {}, refusals: { n1: [] } }, { status: 'published' }])
     current.deps = deps

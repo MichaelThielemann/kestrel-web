@@ -107,7 +107,7 @@ const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.pr
     report.unchecked = answered === 0 ? 0 : ids.length - answered
     const failure = !report.read
       ? apiErrorDisplay(deps.t, e, countMessage(deps.t, 'media.remove.unread', paths.length))
-      : apiErrorDisplay(deps.t, e, answered === 0 ? deps.t('media.remove.unverified') : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked))
+      : apiErrorDisplay(deps.t, e, answered === 0 ? deps.t(paths.length || ids.length > 1 ? 'media.remove.unverifiedPlural' : 'media.remove.unverified') : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked))
     report.failure = withOwnFix(failure, toApiError(e), deps.t('list.deleteRefsUnverified.fix'))
   }
 })

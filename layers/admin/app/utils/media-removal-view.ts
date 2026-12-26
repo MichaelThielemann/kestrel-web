@@ -1,7 +1,7 @@
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import { formatCount } from './count-format'
-import { bySort } from './count-message'
+import { bySort, countMessage } from './count-message'
 import { withDetail } from './api-failure'
 import { withFix, withMessage, type DisplayText } from './display-text'
 import type { IconName } from './icons'
@@ -211,7 +211,7 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
     if (state.undecided) alerts.push({ variant: 'warning', text: t(sendsUsed(state) ? 'media.remove.undecidedUsed' : 'media.remove.undecided') })
     else if (sendsUsed(state)) alerts.push({ variant: 'warning', text: t('media.remove.usedBreaks') })
   }
-  if (state.unverified && !state.pause && !state.recheckFailure && !state.rechecking) alerts.push({ variant: 'warning', text: state.checkFailure ?? t('media.remove.unverified') })
+  if (state.unverified && !state.pause && !state.recheckFailure && !state.rechecking) alerts.push({ variant: 'warning', text: state.checkFailure ?? countMessage(t, 'media.remove.unverified', state.folders ? 2 : state.files) })
   return alerts
 }
 

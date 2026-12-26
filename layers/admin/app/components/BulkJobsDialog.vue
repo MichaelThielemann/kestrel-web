@@ -22,8 +22,7 @@ const { collections } = useCollections()
 
 const all = computed(() => props.jobs.jobs.value)
 const job = computed<BulkJob | undefined>((before) => (chosen.value === null ? undefined : all.value.find((entry) => entry.id === chosen.value) ?? (before?.id === chosen.value ? before : undefined)))
-const notRun = ref(0)
-const title = computed(() => (job.value === undefined ? t('bulkJob.title.list') : jobTitle(t, job.value, props.jobs.verb(job.value), notRun.value)))
+const title = computed(() => (job.value === undefined ? t('bulkJob.title.list') : jobTitle(t, job.value, props.jobs.verb(job.value), props.jobs.notRun(job.value))))
 const loaded = ref(false)
 const rerun = computed(() => (job.value === undefined || !loaded.value || !all.value.includes(job.value) ? undefined : retryLabel(t, job.value)))
 const undoable = computed(() => job.value !== undefined && all.value.includes(job.value) && props.jobs.undo.offered(job.value))
@@ -37,7 +36,7 @@ const rows = computed(() => all.value.map((entry) => {
   const verb = props.jobs.verb(entry)
   const action = actionLabel(t, verb)
   const progress = jobProgress(t, [entry])
-  const line = bulkJobText(t, entry, verb)
+  const line = bulkJobText(t, entry, verb, props.jobs.notRun(entry))
   const running = isUnderWay(entry)
   return {
     entry, running,
@@ -71,7 +70,7 @@ async function discard(entry: BulkJob): Promise<void> {
 
 <template>
   <KestrelUiDialog v-model:open="open" :title="title" @opener-gone="emit('openerGone', $event)">
-    <KestrelBulkJobResult v-if="job" :key="job.id" :job="job" :verb="jobs.verb(job)" :origin="jobs.origin(job.id)" @read="jobs.markSeen" @gone="jobs.lost" @loaded="loaded = $event" @not-run="notRun = $event" />
+    <KestrelBulkJobResult v-if="job" :key="job.id" :job="job" :verb="jobs.verb(job)" :origin="jobs.origin(job.id)" :not-run="jobs.notRun(job)" @read="jobs.markSeen" @gone="jobs.lost" @loaded="loaded = $event" />
     <KestrelUiRowList v-else>
       <li v-for="row in rows" :key="row.entry.id" class="bulk-jobs__row">
         <KestrelUiProgressRow :title="row.title" :meta="row.meta" :progress="row.progress" :tone="row.tone" :message="row.message">

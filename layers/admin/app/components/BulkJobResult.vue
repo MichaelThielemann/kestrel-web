@@ -11,8 +11,8 @@ import { worksOnFiles } from '../utils/bulk-files'
 import { bulkJobText, isUnderWay, jobLocale, jobStateText } from '../utils/bulk-jobs'
 import type { BulkVerb } from '../utils/bulk-outcome'
 
-const props = defineProps<{ job: BulkJob, verb: BulkVerb, origin?: JobOrigin }>()
-const emit = defineEmits<{ read: [job: BulkJob], gone: [id: string], loaded: [is: boolean], notRun: [count: number] }>()
+const props = withDefaults(defineProps<{ job: BulkJob, verb: BulkVerb, origin?: JobOrigin, notRun?: number }>(), { origin: undefined, notRun: 0 })
+const emit = defineEmits<{ read: [job: BulkJob], gone: [id: string], loaded: [is: boolean] }>()
 
 const { t } = useT()
 const { result, loading, error, gone, loadMore, reload } = useBulkJobResult(() => props.job, (job) => emit('read', job))
@@ -26,13 +26,11 @@ onUnmounted(() => {
 const restores = props.verb.kind === 'restore'
 const useRows = worksOnFiles(props.job) ? useFileRows : restores ? useRestoreRows : useEntryRows
 const { rows, left } = useRows({ job: () => props.job, verb: () => props.verb, origin: () => props.origin, result })
-const stopNotRun = watch(() => rows.value.filter((row) => row.notRun === true).length, (count) => emit('notRun', count), { immediate: true })
-onUnmounted(stopNotRun)
 const spokenLocale = computed(() => (removesEntries(props.verb) ? undefined : jobLocale(props.job) ?? props.origin?.locale))
 
 const line = computed(() => {
-  if (props.job.state === 'finished') return props.job.failed > 0 ? undefined : bulkJobText(t, props.job, props.verb)
-  const { tone, text } = jobStateText(t, props.job)
+  if (props.job.state === 'finished') return props.job.failed > 0 ? undefined : bulkJobText(t, props.job, props.verb, props.notRun)
+  const { tone, text } = jobStateText(t, props.job, props.notRun)
   return { tone, text: isUnderWay(props.job) && props.job.retryable > 0 ? { ...text, message: `${text.message} ${t('bulkJob.retryLater')}` } : text }
 })
 </script>

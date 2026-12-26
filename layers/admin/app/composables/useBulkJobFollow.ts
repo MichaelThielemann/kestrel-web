@@ -35,7 +35,7 @@ export function useBulkJobFollow(): FollowedJobs {
   const route = useRoute()
   const announcement = ref('')
   const verb = (job: BulkJob) => verbOf(job, findCollection(schema.value, job.collection), t, lang.value)
-  const say = (job: BulkJob) => { announcement.value = plainText(bulkJobText(t, job, verb(job)).text) }
+  const say = (job: BulkJob) => { announcement.value = plainText(bulkJobText(t, job, verb(job), jobs.notRun(job)).text) }
 
   let answered = false
   let known = new Map<string, BulkJob>()

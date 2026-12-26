@@ -83,4 +83,31 @@ describe('usePauseRetry', () => {
     await turn(30)
     expect(reload).not.toHaveBeenCalled()
   })
+
+  it('tells the reload that no person asked, so that it does not keep an idle session alive', async () => {
+    const { reload } = await mounted()
+    await turn(5)
+    visibility = 'hidden'
+    document.dispatchEvent(new Event('visibilitychange'))
+    visibility = 'visible'
+    document.dispatchEvent(new Event('visibilitychange'))
+    await turn(0)
+    expect(reload.mock.calls).toEqual([[true], [true]])
+  })
+
+  it('goes on asking for one part while the request of another hangs', async () => {
+    const hanging = vi.fn(() => new Promise<void>(() => {}))
+    const other = vi.fn()
+    const wrapper = await mountSuspended(defineComponent({
+      setup() {
+        usePauseRetry(() => paused, hanging)
+        usePauseRetry(() => paused, other)
+        return () => h('div')
+      },
+    }))
+    onTestFinished(() => wrapper.unmount())
+    await turn(15)
+    expect(hanging).toHaveBeenCalledTimes(1)
+    expect(other).toHaveBeenCalledTimes(3)
+  })
 })

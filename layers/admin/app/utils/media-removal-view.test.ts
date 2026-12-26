@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import type { Translate } from '../actions/types'
+import { messageOf } from './display-text'
 import { removalState, type RemovalDialogState, type RemovalEntry, type RemovalFolder } from './media-removal'
 import { PREVIEW_ROWS, removalFacts, removalView } from './media-removal-view'
 
@@ -548,5 +549,15 @@ describe('how a removal names what it takes', () => {
     const state = removalState('delete', { folders: 1, folderRows: [{ ...folder('archive'), ...held }], deletable: 0, deletableFolders: 1, changed: 1 })
 
     expect(removalView(t, state).alerts[0]?.text).toMatchObject({ fix: 'Check the numbers and delete again.' })
+  })
+})
+
+describe('a check that could not be made', () => {
+  const said = (files: number, folders = 0) => removalView(t, removalState('trash', { files, folders, unverified: true })).alerts.map((alert) => messageOf(alert.text))
+
+  it('speaks of one file where it is one', () => {
+    expect(said(1)).toContain(en['media.remove.unverified'])
+    expect(said(2)).toContain(en['media.remove.unverifiedPlural'])
+    expect(said(1, 1)).toContain(en['media.remove.unverifiedPlural'])
   })
 })

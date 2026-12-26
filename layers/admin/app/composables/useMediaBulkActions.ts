@@ -18,6 +18,7 @@ import { notifyMediaRemoved } from './useMediaChanges'
 import { useMediaJobs } from './useMediaJobs'
 import { useMediaPrecheck } from './useMediaPrecheck'
 import { useMediaUndo } from './useMediaUndo'
+import { usePauseRetry } from './usePauseRetry'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -89,7 +90,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     return { files: files.length, folders: folderPathsOf(targets).length, elsewhere: files.filter((id) => hidden.has(id)).length }
   }
 
-  const precheck = (listFolders: boolean) => lookup({ fileIds: fileIdsOf(targets), folderPaths: folderPathsOf(targets), listFolders })
+  const precheck = (listFolders: boolean, background?: boolean) => lookup({ fileIds: fileIdsOf(targets), folderPaths: folderPathsOf(targets), listFolders }, background)
 
   function withReferences(report: DeletePrecheck): RemovalEntry[] {
     const seen = new Set(listed.map((f) => f.id))
@@ -128,12 +129,17 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
       await moveToTrash()
       return
     }
-    state.value = removalState('trash', { ...counts(), entries, folderRows: foldersOf(report), ...checkOf(report) })
+    state.value = removalState('trash', { ...counts(), entries, folderRows: foldersOf(report), ...movingFacts(report) })
   }
 
   function checkOf({ failure, read, tracked, checked, unchecked, pause }: DeletePrecheck) {
-    const checkFailure = failure !== null && !read && tracked ? withMessage(failure, (message) => `${message} ${t('media.remove.unverified')}`) : failure
+    const checkFailure = failure !== null && !read && tracked ? withMessage(failure, (message) => `${message} ${t('media.remove.unverifiedPlural')}`) : failure
     return { unverified: failure !== null || (tracked && !checked), unchecked, checkFailure, pause }
+  }
+
+  function movingFacts(report: DeletePrecheck): Partial<RemovalDialogState> {
+    const found = checkOf(report)
+    return { ...found, pause: null, ...(report.pause ? { checkFailure: null } : {}) }
   }
 
   function deleteFacts(report: DeletePrecheck): Partial<RemovalDialogState> {
@@ -280,14 +286,14 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     else opts.onSettled?.()
   }
 
-  async function recheck() {
+  async function recheck(background?: boolean) {
     const current = state.value
     if (!current?.pause || current.finished || current.checking || current.rechecking || opts.ops.busy()) return
     const my = request
-    const report = await precheck(true)
+    const report = await precheck(true, background)
     if (my !== request || state.value?.pause !== current.pause) return
     entries = withReferences(report)
-    state.value = current.mode === 'delete' ? { ...state.value, ...deleteFacts(report) } : { ...state.value, entries, folderRows: foldersOf(report), ...checkOf(report) }
+    state.value = { ...state.value, ...deleteFacts(report) }
   }
 
   async function confirm(recursive: boolean) {
@@ -324,6 +330,8 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     entries = []
     fromViewer = false
   }
+
+  usePauseRetry(() => (state.value?.finished ? null : state.value?.pause ?? null), recheck)
 
   return { state, startFailure: jobs.failure, open: computed(() => state.value !== null), askRemove, recheck, confirm, cancel, undoHeld, heldUndo: undo.held, undoNotice: undo.notice, dismissUndo: undo.dismiss }
 }

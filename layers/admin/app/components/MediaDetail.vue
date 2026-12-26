@@ -11,6 +11,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = defineProps<{
+  usageSaid?: boolean
   file: MediaItem
   dirty: boolean
   canSave: boolean
@@ -100,7 +101,7 @@ function submit() {
           <KestrelUiButton v-if="dirty" size="sm" variant="ghost" :disabled="busy" data-test="media-detail-discard" @click="emit('discard')">{{ t('mediaDetail.discard') }}</KestrelUiButton>
         </div>
       </form>
-      <KestrelMediaUsageSection :file-id="file.id" :open="true" />
+      <KestrelMediaUsageSection :file-id="file.id" :open="true" :said-above="usageSaid" />
     </div>
   </div>
 </template>

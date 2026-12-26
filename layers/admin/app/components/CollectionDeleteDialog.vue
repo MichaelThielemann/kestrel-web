@@ -11,7 +11,6 @@ import type { SelectionFacts } from '../utils/selection-facts'
 import { isMountOnlyReferrer, isMountReferrer } from '../utils/referrer-label'
 import { namesReason } from '../utils/translation-refusals'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import { usePauseRetry } from '#kestrel-admin/composables/usePauseRetry'
 import { pauseText } from '../utils/server-pause'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -123,7 +122,10 @@ const allBlocked = computed(() => blockedCount.value > 0)
 const caution = computed((): DisplayText | null => {
   const report = props.report
   if (!report?.verifiable) return null
-  if (report.pause) return pauseText(t, report.pause)
+  if (report.pause) {
+    const said = pauseText(t, report.pause)
+    return canDeleteTranslationOnly.value && !translationBlocked.value ? { ...said, message: `${said.message} ${t('pause.translationStill')}` } : said
+  }
   if (!report.checked) {
     const n = report.unverified ?? report.count
     const single = canDeleteTranslationOnly.value ? 'list.deleteRefsUnverifiedAll' : 'list.deleteRefsUnverified'
@@ -135,7 +137,6 @@ const caution = computed((): DisplayText | null => {
 
 const pauseId = useId()
 const paused = computed(() => (props.open && !closeOnly.value ? props.report?.pause ?? null : null))
-usePauseRetry(() => paused.value, () => emit('retryPause'))
 const lock = computed(() => (paused.value === null ? {} : { 'aria-disabled': true, 'aria-describedby': pauseId }))
 
 const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
@@ -188,16 +189,14 @@ onUnmounted(() => {
       <KestrelCollectionCopyLoss v-if="facts && !trash && !closeOnly" :count="facts.copies ?? 0" :unknown="facts.copiesUnknown" :single="!several" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
       <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" />
-      <KestrelUiAlert v-else-if="caution" :id="paused ? pauseId : undefined" variant="warning" class="collection-delete__caution">
-        <KestrelUiMessageLines :text="caution" />
-      </KestrelUiAlert>
+      <KestrelPauseAlert :id="paused ? pauseId : undefined" :pause="paused" :text="signedOut ? null : caution" class="collection-delete__caution" @again="emit('retryPause')" />
       <KestrelCollectionSelectionFacts v-if="facts && !closeOnly" :facts="facts" :action="trash ? 'trash' : 'delete'" :label="t('common.delete')" :count="going" />
       <KestrelCollectionLeftOut :entries="leftOut" :action="t('common.delete')" />
       <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">
-          <KestrelUiButton v-bind="lock" variant="danger-primary" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">{{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}</KestrelUiButton>
+          <KestrelUiButton variant="danger-primary" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">{{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}</KestrelUiButton>
           <p v-if="workflow">{{ t('list.deleteWorkflowTranslation') }}</p>
           <KestrelUiAlert v-if="report?.shownLive && !translationBlocked" variant="warning">{{ t('list.offlineTranslation', { locale: localeLabel }) }}</KestrelUiAlert>
         </li>
@@ -219,7 +218,7 @@ onUnmounted(() => {
       <KestrelUiButton v-if="triable" variant="primary" :loading="busy" @click="emit('confirm')">{{ triable === 1 ? t('common.retry') : t('list.retryEntries', { n: triable }) }}</KestrelUiButton>
       <template v-else-if="failures.length || closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">
-        <KestrelUiButton v-if="!choicesInBody" v-bind="lock" variant="danger-primary" :loading="busy" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">
+        <KestrelUiButton v-if="!choicesInBody" variant="danger-primary" :loading="busy" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">
           {{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}
         </KestrelUiButton>
         <KestrelUiButton v-if="canDeleteAll && !choicesInBody" v-bind="lock" variant="danger-ghost" :loading="busy" :disabled="disabled || allBlocked" @click="emit('confirm')">

@@ -256,6 +256,30 @@ describe('MediaLibrary with the trash', () => {
     await vi.waitFor(() => expect(dialog()).toBeNull())
   })
 
+  it('moves to the trash while the server cannot say what uses the file, and says only that', async () => {
+    schema.features = ['references' satisfies Feature]
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', {
+      method: 'GET',
+      handler: (event) => {
+        setResponseStatus(event, 503)
+        return { error: 'the reference index cannot be read', code: 'TRANSIENT', retryable: true, details: { reason: 'reference-index-building', done: 1, total: 2, retryAfterSeconds: 60 } }
+      },
+    }))
+    serve([media('f1', 'a.jpg')])
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
+
+    await select(wrapper, 'a.jpg')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.unverified']))
+    expect(dialog()?.textContent).not.toContain(en['pause.indexBuilding'])
+    expect(dialog()?.querySelector('[data-test="remove-confirm"]')?.getAttribute('aria-disabled')).toBeNull()
+    dialogButton(en['media.remove.confirm.trash'])?.click()
+    await vi.waitFor(() => expect(posted).toEqual([{ path: '/media/trash', body: { ids: ['f1'] } }]))
+  })
+
   it('asks first when references are tracked but this role may not look them up', async () => {
     schema.features = ['references' satisfies Feature]
     serve([media('f1', 'a.jpg')])

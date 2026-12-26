@@ -4,13 +4,14 @@ import type { ServerPause } from '../utils/server-pause'
 interface Waiting {
   seconds: number
   reload: () => unknown
+  reading: boolean
 }
 
 const waiting = new Set<Waiting>()
 let timer: ReturnType<typeof setTimeout> | undefined
-let reloading = false
 
 const hidden = (): boolean => document.visibilityState === 'hidden'
+const idle = (): Waiting[] => [...waiting].filter((entry) => !entry.reading)
 
 function disarm(): void {
   clearTimeout(timer)
@@ -18,25 +19,33 @@ function disarm(): void {
 }
 
 function arm(): void {
-  if (timer !== undefined || reloading || waiting.size === 0 || hidden()) return
-  timer = setTimeout(() => { void ask() }, Math.max(1, Math.min(...[...waiting].map((entry) => entry.seconds))) * 1000)
+  const next = idle()
+  if (timer !== undefined || next.length === 0 || hidden()) return
+  timer = setTimeout(ask, Math.max(1, Math.min(...next.map((entry) => entry.seconds))) * 1000)
 }
 
-async function ask(): Promise<void> {
-  disarm()
-  if (reloading || hidden()) return
-  reloading = true
+async function read(entry: Waiting): Promise<void> {
+  entry.reading = true
   try {
-    await Promise.allSettled([...waiting].map(async (entry) => { await entry.reload() }))
+    await entry.reload()
+  } catch {
+    return
   } finally {
-    reloading = false
+    entry.reading = false
+    arm()
   }
+}
+
+function ask(): void {
+  disarm()
+  if (hidden()) return
+  for (const entry of idle()) void read(entry)
   arm()
 }
 
 function onVisibility(): void {
   if (hidden()) disarm()
-  else if (waiting.size > 0) void ask()
+  else ask()
 }
 
 function join(entry: Waiting): void {
@@ -54,10 +63,11 @@ function leave(entry: Waiting): void {
 /**
  * Asks again for what the server refused with a pause, after the wait its answer names, for as long as `pause` holds:
  * one timer for every part of the page that waits, none while the tab is in the background, and at once when it
- * comes back. `reload` reads again; the part that uses it shows the answer. A pause that is not retryable waits for
- * the person.
+ * comes back. A request that has not answered holds back only its own part. `reload` reads again and is handed
+ * `true`: it passes that as `background` on its requests, which no person asked for. A pause that is not retryable
+ * waits for the person.
  */
-export function usePauseRetry(pause: () => ServerPause | null, reload: () => unknown): void {
+export function usePauseRetry(pause: () => ServerPause | null, reload: (background: true) => unknown): void {
   let entry: Waiting | null = null
   let stop: (() => void) | null = null
 
@@ -66,7 +76,7 @@ export function usePauseRetry(pause: () => ServerPause | null, reload: () => unk
       const seconds = current?.retryable ? current.retryAfterSeconds : undefined
       if (entry !== null && seconds === entry.seconds) return
       if (entry !== null) leave(entry)
-      entry = seconds === undefined ? null : { seconds, reload: () => reload() }
+      entry = seconds === undefined ? null : { seconds, reload: () => reload(true), reading: false }
       if (entry !== null) join(entry)
     }, { immediate: true })
   })

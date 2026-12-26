@@ -1,5 +1,6 @@
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { previewDeleteItems, type DeletePrecheck, type PreviewMediaDeleteInput } from '../actions/mediaPrecheck'
+import { askingAs } from '../utils/asking-as'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionDeps } from '../actions/types'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
@@ -12,8 +13,9 @@ export function useMediaPrecheck(actionDeps: () => ActionDeps) {
 
   const tracksUse = () => hasFeature('references') || schema.value?.capabilities.mediaReferrersMany !== undefined || schema.value?.capabilities.mediaReferrers !== undefined
 
-  async function precheck(chosen: Pick<PreviewMediaDeleteInput, 'fileIds' | 'folderPaths' | 'listFolders'>): Promise<DeletePrecheck> {
-    const deps = actionDeps()
+  async function precheck(chosen: Pick<PreviewMediaDeleteInput, 'fileIds' | 'folderPaths' | 'listFolders'>, background?: boolean): Promise<DeletePrecheck> {
+    const own = actionDeps()
+    const deps = { ...own, api: askingAs(own.api, background) }
     const caps = schema.value?.capabilities
     const tracked = tracksUse()
     const r = await runAction(previewDeleteItems, { ...chosen, deps, many: caps?.mediaReferrersMany, one: caps?.mediaReferrers, tracked })

@@ -5393,8 +5393,9 @@ The first start after the update rebuilds the reference index, because the rows 
 The start waits one second at most; a longer rebuild runs beside the requests, so the process is ready, pages are delivered
 and editors save. Until it is done, whatever a reference could forbid answers 503 with
 `details.reason: "reference-index-building"`: deleting entries, media and folders, the usage lists, emptying the media trash
-and the report of missing targets. The admin says so in those places, locks the delete buttons, shows the progress under
-**System** and lifts the lock by itself. `/api/health` and `/api/ready` carry `progress` (the work, its percentage and
+and the report of missing targets. The admin says so in those places, locks what would delete something that might be in
+use, shows the progress under **System** and lifts the lock by itself; moving a file to the media trash and deleting one
+translation stay open. `/api/health` and `/api/ready` carry `progress` (the work, its percentage and
 whether the last attempt failed). A script that deletes right after a deployment repeats the request after the
 `Retry-After` of that answer. How long the rebuild takes grows with the stored references: a synthetic run with 80
 references per entry took in the order of 3 s for 2,000 entries and 20 s for 10,000 on an idle desktop machine, and 17 s
