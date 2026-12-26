@@ -12,6 +12,7 @@ const props = defineProps<{
   hintVisible?: boolean
   hintElsewhere?: boolean
   counter?: string
+  counterWarning?: boolean
   error?: string | null
   warning?: string | null
   required?: boolean
@@ -45,7 +46,7 @@ const slotProps = computed(() => ({
           {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
         </label><template v-if="hintBehindHelp && label">&#8288;<UiFieldHelp :name="label">{{ hint }}</UiFieldHelp></template>
       </span>
-      <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter" :class="{ 'ui-field__counter--warning': showWarning }"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
+      <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter" :class="{ 'ui-field__counter--warning': counterWarning && showWarning }"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
     </div>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>

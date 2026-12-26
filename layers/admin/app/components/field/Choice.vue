@@ -93,7 +93,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
       <UiSelect v-model="single" :options="singleOptions" :placeholder="t('field.choice.placeholder')" :disabled="disabled" v-bind="f" />
     </template>
   </UiField>
-  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="limitWarning ?? gap" :required="required">
+  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="!!limitWarning" :error="error" :warning="limitWarning ?? gap" :required="required">
     <template #default="f">
       <div class="field-choice-sort">
         <UiSortList
@@ -128,7 +128,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
       </div>
     </template>
   </UiFieldset>
-  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :error="error" :warning="limitWarning ?? gap" :required="required">
+  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="!!limitWarning" :error="error" :warning="limitWarning ?? gap" :required="required">
     <template #default="f">
       <UiButtonGroup
         v-if="cfg.buttons"

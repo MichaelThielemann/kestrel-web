@@ -14,7 +14,7 @@ import { humanizeFieldName } from '../utils/humanize'
 import { blockNamer, restoreProblems, type ProblemWording } from '../utils/revision-restore'
 import { unwordedEntries } from '../utils/unworded-entries'
 import { withoutNullBranch } from '../utils/schema-problems'
-import { checkedField, positionPlace } from '../utils/refusal-lines'
+import { checkedField, missingText, positionPlace } from '../utils/refusal-lines'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import { localizedPathProblems } from './path-problems'
@@ -154,7 +154,7 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
       if (schemaMessageProblem(text) === null) unsaid = true
       return humanizeSchemaMessage(t, lang, text)
     },
-    missing: t('error.refMissing'),
+    missing: (target) => missingText(t, target),
     checked,
     redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
     blockName: blockNamer(item.fields[blocksField], definitions, lang, (n) => t('revisions.restoreBlockUnnamed', { n })),

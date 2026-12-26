@@ -28,7 +28,7 @@ export interface DocumentReference extends HeldReference {
 export interface ReferencePlace {
   /** The place and, where a condition hides it, the fields that decide on it. */
   where: string
-  /** The JSON Pointer of the file in its list or of the field; for a hidden field, of what is on screen around it. */
+  /** The JSON Pointer of the file in its list or of the field; for a hidden field, of the one that decides on it or else of what is on screen around it. */
   pointer: string
   /** The labels of the fields whose values hide the place. */
   hiddenBy: string[]
@@ -58,11 +58,12 @@ function shownDecider({ field, beside, values }: HiddenField, passed: readonly S
 
 function around(hidden: HiddenField): ValuePath {
   const { path } = hidden
-  if (path.length > 1) return path.slice(0, path.at(-2) === 'props' ? -2 : -1)
-  return [shownDecider(hidden) ?? path[0] ?? '']
+  const decider = shownDecider(hidden)
+  if (decider !== undefined) return [...path.slice(0, -1), decider]
+  return path.length > 1 ? path.slice(0, path.at(-2) === 'props' ? -2 : -1) : path
 }
 
-/** The place of `reference` for a notice above the form. A field that is hidden leads to its row or block, one of the document itself to the field that decides on it. */
+/** The place of `reference` for a notice above the form. A hidden field leads to the field beside it that decides on it; where none is on screen, to its row or block, and one of the document itself to itself. */
 export function referencePlace(reference: DocumentReference, form: DocumentForm, lang: string, t: Translate): ReferencePlace {
   const { hidden, pointer, item } = reference
   const name = placeName(pointer, form.values, { fields: form.fields, blocks: form.blocks }, lang, t)

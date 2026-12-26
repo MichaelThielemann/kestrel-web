@@ -42,8 +42,10 @@
 
 #{$root} [data-place-mark] {
   border-radius: var(--k-radius-sm);
-  outline: var(--k-focus-width) solid var(--k-focus-ring);
-  outline-offset: var(--k-focus-offset);
+  outline: var(--k-line) solid var(--k-border-strong);
+  outline-offset: var(--k-space-4);
+  background: var(--k-accent-tint);
+  box-shadow: 0 0 0 var(--k-space-4) var(--k-accent-tint);
 }
 
 body.admin-body {

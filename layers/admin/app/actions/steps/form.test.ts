@@ -319,9 +319,18 @@ describe('formMapErrors', () => {
         refs: [{ field: 'slug', to: 'media', id: 'm1' }],
       },
     })
-    expect(state.fieldErrors).toEqual({ slug: 'error.refMissing' })
-    expect(fixOf(state.formError)).toBeUndefined()
+    expect(state.fieldErrors).toEqual({ slug: 'field.media.missing' })
+    expect(fixOf(state.formError)).toBe('editor.missing.fix.file')
     expect(technicalOf(state.formError).filter((part) => part.server || part.errorId)).toEqual([])
+  })
+
+  it('says of a refused reference what is gone, a file or an entry, and what to do, in the words the field has before the save', () => {
+    const refs = [{ field: 'title', to: 'departments', id: 'd1' }, { field: 'slug', to: 'media', id: 'm1' }]
+    const fields = refs.map(({ field, to, id }) => ({ field, message: `references ${to}/${id} which does not exist` }))
+    const state = runMapErrors({ status: 400, code: 'DANGLING_REF', retryable: false, message: 'pages: title references departments/d1 which does not exist', details: { fields, refs } })
+    expect(state.fieldErrors).toEqual({ title: 'field.relation.missing', slug: 'field.media.missing' })
+    expect(messageOf(state.formError)).toContain('Title: error.refMissing Slug: error.fileMissing')
+    expect(fixOf(state.formError)).toBe('editor.missing.fix.any')
   })
 
   it('maps a CONFLICT body onto the form error', () => {

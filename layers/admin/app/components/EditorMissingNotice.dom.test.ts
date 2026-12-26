@@ -143,13 +143,13 @@ describe('EditorMissingNotice', () => {
     wrapper.unmount()
   })
 
-  it('names a field a condition hides and leads to its row', async () => {
+  it('names a field a condition hides and leads to the field of its row that decides on it', async () => {
     const shown = field('repeater', { label: 'Panels', options: { fields: { kind: field('text', { label: 'Kind' }), picture: field('media', { label: 'Picture', condition: { field: 'kind', is: 'image' } }) } } })
     const wrapper = await opened({ panels: [{ kind: 'image' }, { kind: 'text', picture: 'gone' }] }, { fields: { panels: shown } })
     expect(linksOf(wrapper)).toEqual(['Panels › Row 2 › Picture (hidden, depends on Kind)'])
     expect(wrapper.get('.fix-line').text()).toContain(interpolate(en['editor.places.fix.hidden'], { fields: 'Kind' }))
     await wrapper.get('a.ui-place-link').trigger('click')
-    expect(wrapper.emitted('jump')).toMatchObject([[{ pointer: '/panels/1' }]])
+    expect(wrapper.emitted('jump')).toMatchObject([[{ pointer: '/panels/1/kind' }]])
     wrapper.unmount()
   })
 

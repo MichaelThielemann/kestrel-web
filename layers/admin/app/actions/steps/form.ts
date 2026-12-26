@@ -2,6 +2,7 @@ import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withDetail, withServerText, isUnexpectedServerError, withOwnFix } from '../../utils/api-failure'
 import { withReferral } from '../../utils/server-error'
+import { missingKind } from '../../utils/notice-place'
 import { refusalLines, type RefusalLines } from '../../utils/refusal-lines'
 import { compactText, joinTexts, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
@@ -20,6 +21,7 @@ import { gapMarks, rowPlace } from '../../utils/gap-marks'
 import { gapGroups, type PlaceLink } from '../../utils/gap-places'
 import { placesElsewhere, answeredLinks, answeredPlaces, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { pluralRule } from '../../utils/validation-text'
+import { MEDIA_TARGET } from '#kestrel-core/held-references'
 import { humanizeFieldName } from '../../utils/humanize'
 import { defineUiStep } from '../define'
 import { localizedPathProblems, type PathProblems } from '../path-problems'
@@ -215,12 +217,18 @@ function pathNotice(t: Translate, form: EditFormPort, details: ApiErrorDetails |
   return lead ? joinTexts([lead, said]) : said
 }
 
+function missingFix(t: Translate, details: ApiErrorDetails | undefined): string | undefined {
+  const refs = details?.refs ?? []
+  return refs.length === 0 ? undefined : t(`editor.missing.fix.${missingKind(refs.map(({ to }) => (to === MEDIA_TARGET ? 'file' : 'entry')))}`)
+}
+
 function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, { details, texts }: PathProblems, unsaid: string[]): { field: string, text: string }[] {
   const fields = fieldErrorsFromDetails(markedDetails(form, details), form.fieldKeys(), form.locales?.())
-  const dangling = new Set((details?.refs ?? []).filter((ref) => ref.accept === undefined).map((ref) => ref.field))
+  const dangling = new Map((details?.refs ?? []).filter((ref) => ref.accept === undefined).map((ref) => [ref.field, ref.to]))
   return fields.map(({ field, message, reason }) => {
+    const target = dangling.get(field)
     let text: string
-    if (dangling.has(field)) text = t('error.refMissing')
+    if (target !== undefined) text = t(target === MEDIA_TARGET ? 'field.media.missing' : 'field.relation.missing')
     else text = texts.includes(message) ? message : say(t, lang, unsaid, field, serverDetail(message))
     form.setFieldError(field, text, reason)
     return { field, text }
@@ -509,7 +517,7 @@ function showSaveFailure(
 
   if (code === 'VALIDATION' || code === 'DANGLING_REF') {
     const problems = localizedPathProblems(deps, details)
-    fix = problems.fix ?? problems.languageFix
+    fix = problems.fix ?? problems.languageFix ?? missingFix(t, details)
     const shown = problems.text ? pathNotice(t, form, details, problems.text, change) : answered(saveFailed)
     if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
     if (mapBodyError(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return

@@ -87,7 +87,7 @@ describe('a value the installed validator refuses at a field that may be empty',
   it('names the field and no unexpected value in a refused restore', () => {
     const wording: ProblemWording = {
       message: (text) => schemaMessageProblem(text)?.key ?? null,
-      missing: 'missing',
+      missing: () => 'missing',
       redundant: () => false,
       blockName: () => ({ block: '', field: '' }),
       block: (block, field, text) => `${block} ${field} ${text}`,

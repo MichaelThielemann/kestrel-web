@@ -13,7 +13,7 @@ import { incompleteNotice } from '../utils/gap-notice'
 import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } from '../utils/revision-restore'
 import { unwordedEntries } from '../utils/unworded-entries'
 import { withoutNullBranch } from '../utils/schema-problems'
-import { checkedField, positionPlace } from '../utils/refusal-lines'
+import { checkedField, missingText, positionPlace } from '../utils/refusal-lines'
 import { humanizeFieldName } from '../utils/humanize'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
@@ -170,7 +170,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
               if (schemaMessageProblem(text) === null) unsaid = true
               return humanizeSchemaMessage(t, deps.lang?.(), text)
             },
-            missing: t('error.refMissing'),
+            missing: (target) => missingText(t, target),
             checked,
             redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
             blockName: ctx.input.blockName,

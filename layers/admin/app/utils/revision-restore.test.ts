@@ -50,7 +50,7 @@ describe('restoreProblems', () => {
   it('words block problems with the position and field of the block and leaves out a repeated null complaint', () => {
     const wording = {
       message: (text: string) => (text === 'must NOT have more than 2 items' ? 'Use at most 2 items.' : text),
-      missing: 'deleted',
+      missing: (target: string) => `gone from ${target}`,
       redundant: (text: string) => text === 'must be null',
       blockName: (location: readonly (string | number)[], prop: string) => ({ block: `Block ${Number(location[location.length - 1]) + 1}`, field: prop[0]!.toUpperCase() + prop.slice(1) }),
       block: (block: string, field: string, text: string) => `${block}, ${field}: ${text}`,
@@ -82,7 +82,7 @@ describe('restoreProblems', () => {
   it('names a problem outside a block prop by its field label, never by its pointer', () => {
     const wording = {
       message: (text: string) => (text === 'must be string' ? 'Required.' : null),
-      missing: 'deleted',
+      missing: (target: string) => `gone from ${target}`,
       redundant: () => false,
       blockName: () => ({ block: '', field: '' }),
       block: () => '',
@@ -93,10 +93,10 @@ describe('restoreProblems', () => {
     expect(restoreProblems(details, LABELS, wording)).toEqual(['Titel: Required.', 'Teilen-Bild: Required.', 'Blöcke: Required.'])
   })
 
-  const plain = { message: (text: string) => text, missing: 'deleted', redundant: () => false, blockName: () => ({ block: '', field: '' }), block: () => '', position: () => 'Blocks', mediaType: () => '' }
+  const plain = { message: (text: string) => text, missing: (target: string) => `gone from ${target}`, redundant: () => false, blockName: () => ({ block: '', field: '' }), block: () => '', position: () => 'Blocks', mediaType: () => '' }
 
   it('names a reference to nothing by the label of its field and says that the entry is gone', () => {
-    expect(restoreProblems({ refs: [{ field: 'shareImage', to: 'media', id: 'm1' }] }, LABELS, plain)).toEqual(['Teilen-Bild: deleted'])
+    expect(restoreProblems({ refs: [{ field: 'shareImage', to: 'media', id: 'm1' }] }, LABELS, plain)).toEqual(['Teilen-Bild: gone from media'])
   })
 
   it('places a position by what the refusing step checks', () => {

@@ -211,6 +211,7 @@ function insertRowAt(at: number) {
     :error="error"
     :warning="warning ?? gap"
     :counter="counter"
+    :counter-warning="!!warning"
     :required="!!field.required"
   >
     <template #default="f">

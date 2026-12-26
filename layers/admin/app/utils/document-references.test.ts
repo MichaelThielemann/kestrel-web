@@ -30,16 +30,23 @@ describe('the places of the files and entries of a document', () => {
     ])
   })
 
-  it('leads to the row, the block or the deciding field where a condition hides the field, and says so', () => {
+  it('leads to the field that decides, in the same row or block, where a condition hides the field, and says so', () => {
     const cells = { kind: field('text', { label: 'Kind' }), office: { ...office, ...inside } }
     const fields = { ...cells, panels: field('repeater', { options: { fields: cells } }), body: field('blocks') }
     const values = { office: 'o1', panels: [{}, { office: 'o2' }], body: [{ id: 'b1', type: 'hero', props: { office: 'o3' } }] }
     expect(placesOf({ fields, values, blocksField: 'body', blocks: [{ name: 'hero', label: 'Hero', fields: cells }] })).toEqual([
       { carrier: 'office', where: 'Office (hidden, depends on Kind)', pointer: '/kind', hiddenBy: ['Kind'] },
-      { carrier: 'panels', where: 'Panels › Row 2 › Office (hidden, depends on Kind)', pointer: '/panels/1', hiddenBy: ['Kind'] },
-      { carrier: 'body', where: 'Hero (position 1) › Office (hidden, depends on Kind)', pointer: '/body/0', hiddenBy: ['Kind'] },
+      { carrier: 'panels', where: 'Panels › Row 2 › Office (hidden, depends on Kind)', pointer: '/panels/1/kind', hiddenBy: ['Kind'] },
+      { carrier: 'body', where: 'Hero (position 1) › Office (hidden, depends on Kind)', pointer: '/body/0/props/kind', hiddenBy: ['Kind'] },
     ])
     expect(en['gaps.hiddenBy']).toContain('{fields}')
+  })
+
+  it('leads to the row or the block where none of the fields that decide is on screen', () => {
+    const cells = { office: { ...office, ...inside }, kind: field('text', { condition: { field: 'kind', is: 'x' } }) }
+    const fields = { panels: field('repeater', { options: { fields: cells } }), body: field('blocks') }
+    const values = { panels: [{ office: 'o1' }], body: [{ id: 'b1', type: 'hero', props: { office: 'o2' } }] }
+    expect(placesOf({ fields, values, blocksField: 'body', blocks: [{ name: 'hero', label: 'Hero', fields: cells }] })).toMatchObject([{ pointer: '/panels/0' }, { pointer: '/body/0' }])
   })
 
   it('leads past a deciding field that is hidden itself, and to the field where conditions form a circle', () => {

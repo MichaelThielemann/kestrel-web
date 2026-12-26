@@ -261,7 +261,7 @@ async function onConfirm(picked: string[]) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="warning" :required="required" :counter="counter">
+  <KestrelUiField :id="id" :label="name" :hint="hint" :error="error" :warning="warning" :required="required" :counter="counter" :counter-warning="warning === limitWarning">
     <template #default="f">
       <div ref="root" class="field-media">
         <KestrelUiAlert v-if="processingError" variant="error"><KestrelUiMessageLines :text="processingError" /></KestrelUiAlert>

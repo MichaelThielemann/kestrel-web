@@ -623,6 +623,7 @@ describe('field/Media order of a multiple field', () => {
     const row = wrapper.get('li[data-key="f9"]')
     expect(row.get('.ui-sort-row__warning').text()).toBe(en['field.media.missing'])
     expect(wrapper.get('.ui-field__warning').text()).toBe(interpolate(en['field.media.missingInList_one'], { n: 1 }))
+    expect(wrapper.find('.ui-field__counter--warning').exists()).toBe(false)
     expect(row.get('[data-sort="down"]').attributes('aria-label')).toBe(interpolate(en['sortList.down'], { label: en['field.media.notFound'] }))
     await row.get('[data-sort="down"]').trigger('click')
     expect(wrapper.get('[role="status"]').text()).toBe(interpolate(en['sortList.moved'], { label: en['field.media.notFound'], pos: 3, total: 3 }))
@@ -650,6 +651,16 @@ describe('field/Media order of a multiple field', () => {
     } finally {
       Reflect.deleteProperty(schema.capabilities, 'listMediaTrash')
     }
+  })
+
+  it('names the buttons of a file that cannot be found after the file, not after the state', async () => {
+    apiHandler.fn = () => Promise.resolve({ items: [], total: 0 })
+    const wrapper = await mountSuspended(FieldMedia, { props: { field, name: 'hero', locale: 'en', modelValue: 'f1' } })
+    await flushPromises()
+    expect(wrapper.get('.field-media__filename').text()).toBe(en['field.media.notFound'])
+    expect(wrapper.get('.field-media__replace').attributes('aria-label')).toBe('Replace file')
+    expect(wrapper.get('.field-media__remove').attributes('aria-label')).toBe('Remove file')
+    wrapper.unmount()
   })
 
   it('marks every file of a list whose type the field does not accept with the cause', async () => {

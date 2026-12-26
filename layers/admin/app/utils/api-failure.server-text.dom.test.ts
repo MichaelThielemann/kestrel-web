@@ -51,6 +51,7 @@ describe('text the admin has no wording for', () => {
     ['a missing property', { problems: [{ path: '/', message: "must have required property 'title'" }] }, `Title: ${t('validation.required')}`],
     ['a field error a rule words', { fields: [{ field: 'title', message: 'required' }] }, `Title: ${t('validation.required')}`],
     ['a reference to nothing', { fields: [{ field: 'parent', message: 'references pages/6f1c-uuid which does not exist' }], refs: [{ field: 'parent', to: 'pages', id: '6f1c-uuid' }] }, `Parent: ${t('error.refMissing')}`],
+    ['a reference to a file that is gone', { fields: [{ field: 'picture', message: 'references media/6f1c-uuid which does not exist' }], refs: [{ field: 'picture', to: 'media', id: '6f1c-uuid' }] }, `Picture: ${t('error.fileMissing')}`],
     ['a taken path', { fields: [{ field: 'slug', message: '/about (de) is taken', reason: 'taken', path: '/about', locale: 'de' }] }, t('editor.pathTaken', { path: '/about', locale: 'DE' })],
   ])('words %s from the details, without the message of the server', (_name, details, expected) => {
     for (const manages of [false, true]) {

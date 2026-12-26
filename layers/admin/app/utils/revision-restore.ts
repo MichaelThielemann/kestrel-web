@@ -53,8 +53,8 @@ export function blockNamer(blocks: unknown, definitions: readonly SerializedBloc
 export interface ProblemWording {
   /** `null` for a text the admin has no words for, which gets no line. */
   message: (message: string) => string | null
-  /** The text for a reference to nothing. */
-  missing: string
+  /** The text for a reference to nothing in `target`, `media` for a file. */
+  missing: (target: string) => string
   /** Whether a worded message only repeats another problem of the same place without adding to it. */
   redundant: (message: string) => boolean
   blockName: BlockNamer
@@ -130,7 +130,7 @@ export function restoreProblems(details: ApiErrorDetails | undefined, labels: Re
       } else lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${text}`)
       continue
     }
-    lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${wording.missing}`)
+    lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${wording.missing(ref.to)}`)
   }
   return [...new Set(lines)]
 }

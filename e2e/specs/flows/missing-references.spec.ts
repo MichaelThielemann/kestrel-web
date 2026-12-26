@@ -38,7 +38,7 @@ test("files a page points at that do not exist any more are listed above it, and
     await notice.getByRole("link").nth(0).focus();
     await page.keyboard.press("Enter");
     const field = page.locator('[data-field-key="image"]');
-    await expect(field.getByRole("button", { name: "Datei nicht gefunden ersetzen" })).toBeFocused();
+    await expect(field.getByRole("button", { name: "Datei ersetzen" })).toBeFocused();
     await expect.poll(() => outline(field)).toBe("solid");
     await expect(row).toHaveCount(0);
 

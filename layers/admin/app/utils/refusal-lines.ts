@@ -1,5 +1,6 @@
 import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
+import { MEDIA_TARGET } from '#kestrel-core/held-references'
 import { BLOCKS_FIELD } from './block-fields'
 import { humanizeFieldName } from './humanize'
 import { mediaTypeText } from './media-type-text'
@@ -56,9 +57,12 @@ export function positionPlace(t: Translate, at: { name?: string, block: boolean 
   return prop === undefined ? place : `${place}, ${humanizeFieldName(prop)}`
 }
 
+/** What a reference to nothing says: that its file is gone or, for any other target, its entry. */
+export const missingText = (t: Translate, target: string): string => t(target === MEDIA_TARGET ? 'error.fileMissing' : 'error.refMissing')
+
 /**
  * The sentences for `details.refs`, `details.fields` and `details.problems`, each field led by its label. A reference
- * to nothing reads as a deleted entry, without its collection or id; a schema message no rule knows and a field the
+ * to nothing reads as `missingText`, without its collection or id; a schema message no rule knows and a field the
  * reader does not have count as `rest`.
  */
 export function refusalLines(t: Translate, details: ApiErrorDetails | undefined, names: RefusalNames = {}): RefusalLines {
@@ -73,7 +77,7 @@ export function refusalLines(t: Translate, details: ApiErrorDetails | undefined,
   }
   const refs = details?.refs ?? []
   const referring = new Set(refs.map((ref) => ref.field))
-  for (const ref of refs) say(ref.field, ref.accept !== undefined && ref.contentType !== undefined ? mediaTypeText(t, ref.accept, ref.contentType) : t('error.refMissing'))
+  for (const ref of refs) say(ref.field, ref.accept !== undefined && ref.contentType !== undefined ? mediaTypeText(t, ref.accept, ref.contentType) : missingText(t, ref.to))
   const fields = (details?.fields ?? []).filter((entry) => !referring.has(entry.field))
   for (const entry of fields) {
     const path = pathLine(t, entry)

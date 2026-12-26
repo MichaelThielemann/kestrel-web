@@ -7,6 +7,12 @@ export interface NoticePlace {
   where: string
 }
 
+/** What is missing at several places, for the texts that name it: files, entries or, where both are, `any`. */
+export function missingKind(kinds: readonly ('file' | 'entry')[]): 'file' | 'entry' | 'any' {
+  const [first = 'any'] = kinds
+  return kinds.every((kind) => kind === first) ? first : 'any'
+}
+
 /** The step that brings the hidden places among `places` on screen; undefined where none is hidden. */
 export function hiddenFix(t: Translate, lang: string, places: readonly { hiddenBy: readonly string[] }[]): string | undefined {
   const fields = [...new Set(places.flatMap((place) => place.hiddenBy))]
