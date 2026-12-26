@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import { notifyMediaStateRun } from './useMediaChanges'
-import { originOf, useBulkStart, type StartFailure } from '#kestrel-admin/composables/useBulkStart'
+import { bulkOriginOf, useBulkStart, type StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 /** A file a job works on: its name for the result, and the `updatedAt` it was listed with, which a move sends. */
@@ -26,7 +26,7 @@ export function useMediaJobs(): {
   const { asJob, start, failure, staysInTab } = useBulkStart()
   const originFor = (files: readonly JobFile[]) => {
     const names = new Map(files.map((file) => [file.id, file.filename]))
-    return originOf([...names.keys()], (id) => names.get(id))
+    return bulkOriginOf([...names.keys()], (id) => names.get(id))
   }
 
   function move(files: readonly JobFile[], folder: string): Promise<boolean> | null {

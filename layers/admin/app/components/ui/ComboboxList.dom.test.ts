@@ -38,6 +38,7 @@ describe('KestrelUiComboboxList', () => {
     expect(input.attributes('aria-activedescendant')).toBeUndefined()
     await input.trigger('keydown', { key: 'Enter' })
     expect(wrapper.emitted('pick')).toBeUndefined()
+    await input.trigger('keydown', { key: 'ArrowDown' })
 
     await wrapper.setProps({ loading: false })
     expect(input.attributes('aria-activedescendant')).toBe(wrapper.findAll('[role="option"]')[0]?.attributes('id'))

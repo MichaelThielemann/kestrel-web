@@ -72,10 +72,13 @@ describe('field/Json reporting input it cannot turn into a value', () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
     const typed = '{ "size": 1, "size": 2 }'
     await wrapper.get('textarea').setValue(typed)
-    expect(wrapper.get('.ui-field__error').text()).toBe('Der Schlüssel „size“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.Lösung: Die anderen Einträge entfernen oder umbenennen.')
+    expect(wrapper.get('.ui-field__error').text()).toBe('Der Schlüssel „size“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.Lösung: Überzählige Einträge mit diesem Schlüssel entfernen oder umbenennen.')
     expect(wrapper.get('textarea').element.value).toBe(typed)
     expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), true, 'Meta', expect.stringContaining('„size“'))
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    await wrapper.get('textarea').setValue('{ "": 1, "": 2 }')
+    expect(wrapper.get('.ui-field__error').text()).toContain('Ein leerer Schlüssel steht mehrfach')
 
     await wrapper.get('textarea').setValue('{ "size": 1, "width": 2 }')
     expect(wrapper.find('.ui-field__error').exists()).toBe(false)

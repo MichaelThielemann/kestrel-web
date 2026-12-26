@@ -36,7 +36,7 @@ export interface StartFailure {
 }
 
 /** The names `ids` go by in a list, with the language to open them in where the start sends none; an entry without a name is left out. */
-export function originOf(ids: readonly string[], nameOf: (id: string) => string | undefined, locale?: string): JobOrigin {
+export function bulkOriginOf(ids: readonly string[], nameOf: (id: string) => string | undefined, locale?: string): JobOrigin {
   const names = Object.fromEntries(ids.flatMap((id) => { const name = nameOf(id); return name === undefined ? [] : [[id, name]] }))
   return { names, ...(locale === undefined ? {} : { locale }) }
 }

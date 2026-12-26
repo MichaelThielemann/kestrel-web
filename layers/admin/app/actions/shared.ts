@@ -6,7 +6,7 @@ import type { LiveProbe } from '../utils/live-probe'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
 import { readField } from '../utils/entry-field'
-import { readEntries } from '../utils/list-reader'
+import { readListEntries } from '../utils/list-reader'
 import { buildDeleteReport, type BatchDeleteReport } from '../utils/collection-ops'
 import { referencesPrecheck } from './steps/api'
 import { guardSelection } from './steps/guard'
@@ -116,7 +116,7 @@ function countCopies(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
     const going = ctx.input.ids.filter((id) => !staying.has(id))
     const read = await Promise.all(copies.locales.map(async (locale) => {
       const here = locale === undefined || locale === shown
-      const answer = await readEntries(deps, { collection, verb: 'listWorkingCopies', sort: 'id', locale }).catch(() => null)
+      const answer = await readListEntries(deps, { collection, verb: 'listWorkingCopies', sort: 'id', locale }).catch(() => null)
       const having = answer?.rows.map((row) => String(row.id)) ?? (here ? ctx.input.ids.filter((id) => copies.listed(id) === true) : [])
       return { here, known: answer !== null, having: new Set(having) }
     }))

@@ -24,6 +24,7 @@ const config: StorybookConfig = {
         { find: /^#kestrel-core\//, replacement: `${coreLayer}/` },
         { find: "#kestrel/cast", replacement: `${coreLayer}/app/utils/cast.ts` },
         { find: /^#kestrel\/(blocks|block-images|layouts|image-sizes)$/, replacement: siteStubs },
+        { find: "#kestrel-insights-canvas", replacement: `${adminApp}/components/InsightsGraphUnavailable.vue` },
         { find: "#kestrel/collections-ui", replacement: `${coreLayer}/collections-ui/index.ts` },
         { find: "#kestrel/consumer-admin-i18n", replacement: `${consumerEntries}/admin-i18n.default.ts` },
         { find: "#kestrel/field-types", replacement: `${consumerEntries}/field-types.default.ts` },

@@ -2490,7 +2490,9 @@ to it as soon as `pathsMovedRedirects` has recorded the move.
 
 **How long the old file of a moved page stays.** The render that stores the page at its new address leaves the file at
 the old one for two more minutes, so an edge that has not read the redirect yet still answers with the previous version.
-Then the process removes it; with `eventsQueue` the next run of `resumeStalePages` does, up to five minutes later.
+Then the process removes it; with `eventsQueue` the next run of `resumeStalePages` does, up to five minutes later. The time
+is `movedFilesSeconds` of delivery-static, 120 by default. With an edge that polls less often than once a minute, raise it
+above the interval: `overrides: { "@michaelthielemann/kestrel-delivery-static": { movedFilesSeconds: 300 } }`.
 
 **How long a moved page can answer 404.** The edge answers the redirect once it has read it in `redirects.json`. With
 `eventsQueue` two waits add up:

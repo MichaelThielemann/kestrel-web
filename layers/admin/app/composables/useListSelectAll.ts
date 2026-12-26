@@ -5,7 +5,7 @@ import { countMessage } from '../utils/count-message'
 import { readField } from '../utils/entry-field'
 import { largestPerPage } from '../utils/kestrel/list-limits'
 import type { ListedEntry } from '../utils/listed-entry'
-import { readEntries, type ListVerb } from '../utils/list-reader'
+import { readListEntries, type ListVerb } from '../utils/list-reader'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBulkJobs } from '#kestrel-admin/composables/useBulkJobs'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -66,7 +66,7 @@ export function useListSelectAll(opts: ListSelectAllOptions): ReturnType<typeof 
     unreadText: (n) => countMessage(t, 'reason.listSelection.read-failed', n),
     async read(reading) {
       const verb = opts.verb()
-      const all = await readEntries({ api, capabilities }, { collection: opts.collection(), verb, sort: 'id', locale: opts.locale() || undefined, ...reading })
+      const all = await readListEntries({ api, capabilities }, { collection: opts.collection(), verb, sort: 'id', locale: opts.locale() || undefined, ...reading })
       if (all === null) return null
       const names = await namesOf(all.rows)
       const rows = all.rows.map((row) => [String(row.id), opts.describe(row, names.get(String(row.id)))] as const)

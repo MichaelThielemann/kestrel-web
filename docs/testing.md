@@ -195,8 +195,9 @@ The failing test's trace, screenshot and page snapshot are in `e2e/test-results/
 `pnpm storybook:axe` runs axe (WCAG 2.2 AA tags) over every story of that build in the light and the dark theme and
 prints each violation and every story that failed to render; it exits non-zero when there is one. The run filters
 nothing and currently exits 1 on accepted findings: the rule `aria-hidden-focus` in the open-menu stories (`Admin/UI/Menu`
-and `Admin/UI/ActionMenu`, every story that opens the menu), explained in the open-menu paragraph of
-[architecture.md](architecture.md) above **Admin CSS isolation**. A violation of another rule or in another story is new.
+and `Admin/UI/ActionMenu`, every story that opens the menu) and the rule `color-contrast` in `Admin/UI/Combobox / Disabled
+Multiple`, both explained in the open-menu paragraph of [architecture.md](architecture.md) above **Admin CSS isolation**.
+A violation of another rule or in another story is new.
 
 - `stories/admin/ui/` holds the stories, one file per component, titled `Admin/UI/<Component>`. Each component gets
   the states it has as separate stories (normal, hover, pressed, focus, loading, disabled, read-only, error, selected

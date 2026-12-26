@@ -3805,8 +3805,6 @@
 
 ### Fixed
 
-- A list to choose from no longer takes an entry on Enter while it is still loading and shows none, and no longer points
-  a screen reader at one.
 - A media field no longer calls a file "File not found" while the list of files is not answered yet. It says that the file
   is loading.
 - The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area

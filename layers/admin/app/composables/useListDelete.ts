@@ -17,7 +17,7 @@ import { liveProbe } from '../utils/live-probe'
 import { readVersions, type RecordVersions } from '../utils/record-versions'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
-import { originOf, type useBulkStart } from '#kestrel-admin/composables/useBulkStart'
+import { bulkOriginOf, type useBulkStart } from '#kestrel-admin/composables/useBulkStart'
 import { useEntryReason } from '#kestrel-admin/composables/useEntryReason'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
@@ -127,7 +127,7 @@ export function useListDelete(opts: ListDeleteOptions) {
 
   async function startJob(ids: readonly string[]): Promise<boolean> {
     const live = publicBefore(opts.collection.value, deleteReport.value, ids.length)
-    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: { ...originOf(ids, nameOf, listedIn), ...(live === undefined ? {} : { live }) } }
+    const job = { route: opts.collection.value?.bulk?.delete, entries: ids.map((id) => ({ id, updatedAt: versions.value.get(id) })), origin: { ...bulkOriginOf(ids, nameOf, listedIn), ...(live === undefined ? {} : { live }) } }
     if (deleteFailures.value.length > 0 || !opts.bulk.asJob(job)) return false
     if (await opts.bulk.start(job)) {
       deleteOpen.value = false

@@ -4,7 +4,7 @@ import { findCollection } from '../utils/collections'
 import { trashStatus } from '../utils/collection-trash'
 import { publicStates } from '../utils/public-states'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
-import { originOf, useBulkStart, type BulkStart, type StartFailure } from '#kestrel-admin/composables/useBulkStart'
+import { bulkOriginOf, useBulkStart, type BulkStart, type StartFailure } from '#kestrel-admin/composables/useBulkStart'
 import { trashRowName } from '#kestrel-admin/composables/useRestoreRows'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
@@ -40,7 +40,7 @@ export function useTrashRestoreJob(collection: Ref<string>): {
   function start(items: readonly CollectionTrashItem[], nameOf: (id: string) => string, confirmed: boolean): Promise<boolean> {
     const names = new Map(items.map((item) => [item.id, trashRowName(item, nameOf(item.id))]))
     const documents = Object.fromEntries(items.map((item) => [item.id, item.documentId]))
-    return bulk.start({ ...jobFor(items), ...(confirmed ? { query: { confirmed: 'true' } } : {}), origin: { ...originOf([...names.keys()], (id) => names.get(id)), documents } })
+    return bulk.start({ ...jobFor(items), ...(confirmed ? { query: { confirmed: 'true' } } : {}), origin: { ...bulkOriginOf([...names.keys()], (id) => names.get(id)), documents } })
   }
 
   return { asJob: (items) => bulk.asJob(jobFor(items)), publicOnes, start, failure: bulk.failure }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ApiClient } from '../actions/types'
 import { boundaryCast } from '#kestrel/cast'
-import { readEntries, readPages } from './list-reader'
+import { readListEntries, readPages } from './list-reader'
 
 type Row = Record<string, unknown>
 interface Asked { limit: number, offset: number, sort: unknown, locale: unknown }
@@ -28,11 +28,11 @@ const list = (all: () => Row[]) => ({ offset, limit }: Asked) => ({ items: all()
 const wanted = { collection: 'pages', verb: 'listAll' as const, sort: 'id', locale: 'de' }
 const idsOf = (read: { rows: Row[] } | null) => read?.rows.map((row) => row.id)
 
-describe('readEntries', () => {
+describe('readListEntries', () => {
   it('reads as many entries per request as the route serves, at most 200, and 100 where it names no limit', async () => {
     for (const [maxLimit, limits] of [[200, [0, 199, 398]], [500, [0, 199, 398]], [240, [0, 199, 398]], [undefined, [0, 99, 198, 297, 396]]] as const) {
       const { deps, asked } = site(list(() => rows(0, 480)), maxLimit)
-      const read = await readEntries(deps, wanted)
+      const read = await readListEntries(deps, wanted)
       expect(asked.map((query) => query.offset)).toEqual(limits)
       expect(asked[0]).toMatchObject({ sort: 'id', locale: 'de' })
       expect(read).toMatchObject({ total: 480, moved: false })
@@ -43,7 +43,7 @@ describe('readEntries', () => {
   it('says after each request how many entries it has', async () => {
     const { deps } = site(list(() => rows(0, 480)), 200)
     const said: [number, number][] = []
-    await readEntries(deps, { ...wanted, onBatch: (read, total) => said.push([read.length, total]) })
+    await readListEntries(deps, { ...wanted, onBatch: (read, total) => said.push([read.length, total]) })
     expect(said).toEqual([[200, 480], [399, 480], [480, 480]])
   })
 
@@ -52,7 +52,7 @@ describe('readEntries', () => {
     const before = rows(0, 250)
     const after = [saved, ...before.slice(0, 249)]
     const { deps, asked } = site((query, n) => list(() => (n === 1 ? before : after))(query), 200)
-    const read = await readEntries(deps, { ...wanted, sort: '-updatedAt' })
+    const read = await readListEntries(deps, { ...wanted, sort: '-updatedAt' })
     expect(asked.map((query) => query.offset)).toEqual([0, 199, 0, 199])
     expect(read?.moved).toBe(false)
     expect(new Set(idsOf(read)).size).toBe(250)
@@ -67,7 +67,7 @@ describe('readEntries', () => {
     const before = rows(0, 250)
     const after = change(before)
     const { deps, asked } = site((query, n) => list(() => (n === 1 ? before : after))(query), 200)
-    const read = await readEntries(deps, wanted)
+    const read = await readListEntries(deps, wanted)
     expect(asked).toHaveLength(4)
     expect(read?.moved).toBe(false)
     expect(idsOf(read)).toEqual(after.map((row) => row.id))
@@ -76,7 +76,7 @@ describe('readEntries', () => {
   it('says that the list still changed after the second time, with what it read', async () => {
     let size = 250
     const { deps, asked } = site((query) => { const all = rows(0, size++); return list(() => all)(query) }, 200)
-    const read = await readEntries(deps, wanted)
+    const read = await readListEntries(deps, wanted)
     expect(asked).toHaveLength(4)
     expect(read).toMatchObject({ moved: true, total: 253 })
     expect(read?.rows).toHaveLength(253)
@@ -85,18 +85,18 @@ describe('readEntries', () => {
   it('stops when it is no longer wanted, also in the second time', async () => {
     const stop = new AbortController()
     const { deps, asked } = site((query, n) => { if (n === 2) stop.abort(); return list(() => rows(0, 480))(query) }, 200)
-    expect(await readEntries(deps, { ...wanted, signal: stop.signal })).toBeNull()
+    expect(await readListEntries(deps, { ...wanted, signal: stop.signal })).toBeNull()
     expect(asked).toHaveLength(2)
   })
 
   it('fails with the error of the page that could not be read', async () => {
     const { deps } = site((query, n) => { if (n === 3) throw new ApiError(503, 'busy'); return list(() => rows(0, 480))(query) }, 200)
-    await expect(readEntries(deps, wanted)).rejects.toThrow('busy')
+    await expect(readListEntries(deps, wanted)).rejects.toThrow('busy')
   })
 
   it('goes on by what it asked for where the server leaves entries out, and does not take that for a change', async () => {
     const { deps, asked } = site(({ offset, limit }) => ({ items: rows(offset, Math.min(offset + limit, 230)).filter((row) => row.id !== 'e5' && row.id !== 'e105' && row.id !== 'e106'), total: 230 }), 100)
-    const read = await readEntries(deps, { ...wanted, verb: 'listWorkingCopies' })
+    const read = await readListEntries(deps, { ...wanted, verb: 'listWorkingCopies' })
     expect(asked.map((query) => query.offset)).toEqual([0, 100, 200])
     expect(read).toMatchObject({ total: 230, moved: false })
     expect(read?.rows).toHaveLength(227)
@@ -104,7 +104,7 @@ describe('readEntries', () => {
 
   it('skips nothing where a route without a stated limit serves fewer than asked for', async () => {
     const { deps } = site(({ offset }) => ({ items: rows(offset, Math.min(offset + 40, 90)), total: 90 }))
-    expect((await readEntries(deps, wanted))?.rows).toHaveLength(90)
+    expect((await readListEntries(deps, wanted))?.rows).toHaveLength(90)
   })
 })
 

@@ -1,7 +1,7 @@
 import { computed, onUnmounted, ref, shallowRef, watch, type ComputedRef, type Ref } from 'vue'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
-import { readEntries, type ListVerb } from '../utils/list-reader'
+import { readListEntries, type ListVerb } from '../utils/list-reader'
 import { normalizeSearch, searchMatches } from '../utils/list-search'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -54,7 +54,7 @@ export function useListSearch(opts: ListSearchOptions) {
   const needsAll = computed(() => query.value !== '' && opts.enabled() && opts.total.value > opts.perPage.value)
 
   async function readAll(verb: ListVerb, locale: string | undefined, signal: AbortSignal, background: boolean, onBatch?: (read: readonly Row[]) => void): Promise<Row[] | null> {
-    const read = await readEntries({ api, capabilities }, {
+    const read = await readListEntries({ api, capabilities }, {
       collection: opts.collection.value, verb, sort: opts.sort.value, locale: locale || undefined, background, signal,
       onBatch: (rows) => {
         if (needsAll.value) onBatch?.(rows)

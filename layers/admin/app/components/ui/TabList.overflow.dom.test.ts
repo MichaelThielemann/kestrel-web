@@ -174,7 +174,7 @@ describe('KestrelUiTabList with marked tabs in the menu', () => {
 
   it('names the hidden marked tabs apart from the selected one', async () => {
     const wrapper = await mountRow(350, { tabs: marked('delta', 'epsilon'), modelValue: 'gamma' })
-    expect(name()).toBe('Other sections: gamma. Other sections, Action needed: delta, epsilon')
+    expect(name()).toBe('Other sections: gamma, 2 (Action needed): delta, epsilon')
     expect(own()).toBeFalsy()
     expect(count()?.textContent).toContain('2')
     wrapper.unmount()
@@ -182,7 +182,7 @@ describe('KestrelUiTabList with marked tabs in the menu', () => {
 
   it('shows the mark of the selected tab beside its name and counts the other marked ones', async () => {
     const wrapper = await mountRow(350, { tabs: marked('gamma', 'epsilon'), modelValue: 'gamma' })
-    expect(name()).toBe('Other sections: gamma, Action needed. Other sections, Action needed: epsilon')
+    expect(name()).toBe('Other sections: gamma, 1 (Action needed): epsilon. gamma: Action needed')
     expect(own()).toBeTruthy()
     expect(count()?.textContent).toContain('1')
     wrapper.unmount()
@@ -190,7 +190,7 @@ describe('KestrelUiTabList with marked tabs in the menu', () => {
 
   it('names the marked tabs in the menu while a tab of the row is selected', async () => {
     const wrapper = await mountRow(350, { tabs: marked('delta', 'epsilon') })
-    expect(name()).toBe('Other sections, Action needed: delta, epsilon')
+    expect(name()).toBe('Other sections, 2 (Action needed): delta, epsilon')
     wrapper.unmount()
   })
 

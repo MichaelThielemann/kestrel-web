@@ -8,10 +8,14 @@ export interface TabListItem {
   markTone?: 'danger'
 }
 
-/** The accessible name of the button of the overflow menu: the selected tab while the menu holds it, and apart from it the marked tabs the menu holds. */
+/**
+ * The accessible name of the button of the overflow menu. It holds what the button shows, one after the other: the selected
+ * tab while the menu holds it, and how many tabs of the menu are marked, which it then lists.
+ */
 export function overflowName(more: string, selected: TabListItem | undefined, marked: readonly TabListItem[]): string {
-  const head = selected === undefined ? more : [`${more}: ${selected.label}`, selected.mark].filter(Boolean).join(', ')
-  if (marked.length === 0) return head
-  const hint = `${more}, ${marked[0]!.mark ?? ''}: ${marked.map((tab) => tab.label).join(', ')}`
-  return selected === undefined ? hint : `${head}. ${hint}`
+  const shown = selected === undefined ? more : `${more}: ${selected.label}`
+  const first = marked[0]
+  if (first === undefined) return selected?.mark === undefined ? shown : `${shown}, ${selected.mark}`
+  const name = `${shown}, ${marked.length} (${first.mark ?? ''}): ${marked.map((tab) => tab.label).join(', ')}`
+  return selected?.mark === undefined ? name : `${name}. ${selected.label}: ${selected.mark}`
 }

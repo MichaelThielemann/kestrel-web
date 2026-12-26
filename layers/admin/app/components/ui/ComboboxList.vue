@@ -103,9 +103,10 @@ function pick(option: FieldOption | undefined) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (note.value !== null) return
   if (event.key === 'ArrowDown') move(1)
   else if (event.key === 'ArrowUp') move(-1)
-  else if (event.key === 'Enter' && shownActive.value !== null) pick(flat.value.find((o) => o.value === shownActive.value))
+  else if (event.key === 'Enter' && activeValue.value !== null) pick(flat.value.find((o) => o.value === activeValue.value))
   else return
   event.preventDefault()
 }

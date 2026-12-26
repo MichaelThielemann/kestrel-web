@@ -150,6 +150,15 @@ describe.skipIf(!ENABLED)('the public entry of a playground build', () => {
     expect([...admin].filter((key) => manifest[key]?.prefetch !== false)).toEqual([])
   })
 
+  it('prefetches neither the check of very long texts nor the HTML parser it reads them with', async () => {
+    const manifest = await clientManifest()
+    const check = Object.keys(manifest).filter((key) => key.endsWith('/layers/public/app/utils/markup-limits.ts'))
+    expect(check).toHaveLength(1)
+    const loaded = [...check, ...check.flatMap((key) => manifest[key]?.imports ?? [])]
+    expect(loaded.length).toBeGreaterThan(1)
+    expect(loaded.filter((key) => manifest[key]?.prefetch !== false)).toEqual([])
+  })
+
   it('prefetches no admin chunk from a public page and keeps the public ones', async () => {
     const manifest = await clientManifest()
     const adminFiles = new Set([...adminOnlyKeys(manifest)].map((key) => manifest[key]?.file))

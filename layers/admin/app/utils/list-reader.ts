@@ -93,7 +93,7 @@ export async function readPages<T extends { id?: unknown }>(api: ApiClient, want
 type Deps = { api: ActionDeps['api'], capabilities: Pick<ActionDeps['capabilities'], 'verbRoute' | 'verbMaxLimit'> }
 
 /** Reads every entry of a collection as `readPages` does. */
-export async function readEntries({ api, capabilities }: Deps, { collection, verb, sort, locale, ...reading }: EntriesWanted): Promise<EntriesRead | null> {
+export async function readListEntries({ api, capabilities }: Deps, { collection, verb, sort, locale, ...reading }: EntriesWanted): Promise<EntriesRead | null> {
   return readPages<Row>(api, {
     ...reading, route: capabilities.verbRoute(collection, verb), maxLimit: capabilities.verbMaxLimit(collection, verb),
     query: { sort, ...(locale === undefined ? {} : { locale }) }, leavesOut: verb === 'listWorkingCopies',
