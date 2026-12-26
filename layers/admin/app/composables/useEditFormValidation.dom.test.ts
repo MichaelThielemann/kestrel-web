@@ -99,16 +99,27 @@ describe('useEditFormValidation and a number field of a block holding text', () 
   })
 })
 
-describe('useEditFormValidation and held input that changes its cause', () => {
-  it('rewrites the marks that named the earlier cause', () => {
-    const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x', amount: 1.5 } }] }, 'body')
-    const token = Symbol('x')
-    const hold = (message: string) => validation.markInvalid(blockScopeKey('b1'), token, true, 'Amount', message, `${blockScopeKey('b1')}/amount`)
-    hold('Not a readable number.')
-    validation.validateBlocksClientSide()
-    validation.blockErrors.value = new Map([['b1', [{ field: 'amount', message: 'Not a readable number.' }]]])
-    hold('Number too large.')
+describe('useEditFormValidation and marks that follow held input', () => {
+  const body = () => ({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x', amount: 1, size: 2 } }] })
+  const marks = [{ field: 'amount', message: 'Same cause.' }, { field: 'size', message: 'Same cause.' }]
 
-    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'amount', message: 'Number too large.' }])
+  it('changes the mark of the field alone, not of another that says the same', () => {
+    const validation = setup(body(), 'body')
+    const token = Symbol('x')
+    validation.blockErrors.value = new Map([['b1', marks]])
+    validation.markInvalid(blockScopeKey('b1'), token, true, 'Amount', 'Number too large.', `${blockScopeKey('b1')}/amount`)
+
+    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'amount', message: 'Number too large.' }, { field: 'size', message: 'Same cause.' }])
+  })
+
+  it('drops the mark of held input once the field holds its value again', () => {
+    const validation = setup(body(), 'body')
+    const token = Symbol('x')
+    const place = `${blockScopeKey('b1')}/amount`
+    validation.markInvalid(blockScopeKey('b1'), token, true, 'Amount', 'Not a readable number.', place)
+    validation.blockErrors.value = new Map([['b1', [{ field: 'amount', message: 'Not a readable number.' }]]])
+    validation.markInvalid(blockScopeKey('b1'), token, false)
+
+    expect(validation.blockErrors.value.get('b1')).toBeUndefined()
   })
 })

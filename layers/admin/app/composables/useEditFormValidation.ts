@@ -11,13 +11,13 @@ import { formGaps } from '#kestrel-core/app/utils/form-gaps'
 import { gapMarks, nestedGaps } from '../utils/gap-marks'
 import { placeName } from '../utils/gap-places'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
-import type { BlockRow } from '../utils/block-tree'
+import { findInTree, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
 import { documentReferences, referencePlace, type DocumentForm } from '../utils/document-references'
 import { mediaTypeText } from '../utils/media-type-text'
 import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { resolveLocalized } from '../utils/localized'
-import { rowProblems, type RowErrorMap } from '../utils/row-errors'
+import type { RowErrorMap } from '../utils/row-errors'
 import { BLOCK_SCOPE_PREFIX, type BlockReveal } from '../utils/editor-form-context'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 
@@ -37,8 +37,8 @@ export interface UseEditFormValidationOptions {
   lang?: () => string
   /** The keys of the fields the next write carries. */
   written: () => readonly string[]
-  /** Held input changed why it has no value: a notice that says `was` has to say `now`. */
-  causeChanged?: (was: string, now: string) => void
+  /** The held input of a listed field changed: a notice that names the marked places has to be built again. */
+  heldChanged?: () => void
   /** Whether a write that does not go live may leave the required field `name` empty; absent, every empty required field refuses the save. */
   mayBeEmpty?: (name: string) => boolean
   /** Whether the next save creates the entry, which needs every required field, also one its condition hides. */
@@ -102,19 +102,46 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   function markInvalid(key: string, token: symbol, invalid: boolean, label?: string, message?: string, place?: string) {
     const tokens = invalidInputs.get(key) ?? new Map<symbol, HeldInput>()
-    const was = tokens.get(token)?.message
-    if (invalid && place !== undefined && was && message && was !== message) restate(was, message)
+    const before = tokens.get(token)
     if (invalid) tokens.set(token, { label, message, place })
     else tokens.delete(token)
     if (tokens.size > 0) invalidInputs.set(key, tokens)
     else invalidInputs.delete(key)
     holdsInput.value = invalidInputs.size > 0
+    const listed = invalid ? place : before?.place
+    if (listed !== undefined && (!invalid || message !== before?.message)) {
+      restate(listed, before?.message, invalid ? message : undefined)
+      opts.heldChanged?.()
+    }
   }
 
-  function restate(was: string, now: string): void {
-    for (const [name, text] of Object.entries(errors)) if (text === was) errors[name] = now
-    blockErrors.value = new Map([...blockErrors.value].map(([id, list]) => [id, list.map((mark) => ({ ...mark, message: mark.message.replace(was, now) }))]))
-    opts.causeChanged?.(was, now)
+  function restate(place: string, was: string | undefined, now: string | undefined): void {
+    const [at = '', ...steps] = place.split('/')
+    if (!at.startsWith(BLOCK_SCOPE_PREFIX)) {
+      const [name = ''] = steps
+      const field = fields.value[name]
+      if (steps.length !== 1 || !field || !errors[name]) return
+      if (now !== undefined) errors[name] = now
+      else if (errors[name] === was) errors[name] = problemText(field, values[name], name)
+      return
+    }
+    const id = at.slice(BLOCK_SCOPE_PREFIX.length)
+    const block = findInTree(blocksOf(values, blocksField.value), id)?.block
+    const list = blockErrors.value.get(id)
+    const pointer = block && pointerOfSteps(block.props ?? {}, steps, at, rowMemory)
+    if (!block || !list || !pointer) return
+    const [, name = '', ...path] = pointer.split('/')
+    const def = useBlocks().blocks.value.find((candidate) => candidate.name === block.type)?.fields[name]
+    const cause = now ?? (def && !path.length ? problemText(def, (block.props ?? {})[name], blocksField.value) : '')
+    const next = list.flatMap((mark) => {
+      const atPlace = mark.field === name && (mark.path ?? []).join('/') === path.join('/')
+      if (!atPlace || (now === undefined && mark.message !== was)) return [mark]
+      return cause ? [{ ...mark, message: cause }] : []
+    })
+    const map = new Map(blockErrors.value)
+    if (next.length) map.set(id, next)
+    else map.delete(id)
+    blockErrors.value = map
   }
 
   const kept = keptInputs({ markInvalid, shown: entryShows })
@@ -134,15 +161,6 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       const pointer = pointerOfSteps(values, steps, at, rowMemory)
       return pointer === null ? [] : [{ pointer, cause: message }]
     })
-  }
-
-  function markedPlaces(): { pointer: string; cause: string }[] {
-    const held = heldPlaces()
-    if (!held.length) return []
-    const taken = new Set(held.map((place) => place.pointer))
-    const own = Object.entries(errors).flatMap(([name, cause]) => (cause ? [{ pointer: `/${name}`, cause }] : []))
-    const rows = Object.entries(rowErrors).flatMap(([name, map]) => rowProblems(`/${name}`, map))
-    return [...[...own, ...rows].filter((place) => !taken.has(place.pointer)), ...held]
   }
 
   const OVER_LIMIT_KEYS: readonly string[] = ['validation.overItems', 'validation.overFiles', 'validation.overChoices']
@@ -414,5 +432,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, markedPlaces, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

@@ -34,7 +34,7 @@ const readings = { w: useNumberReading(), h: useNumberReading() }
 const dimId = useId()
 const SIDES = [{ target: 'w', name: 'preview.width', max: WIDTH_MAX }, { target: 'h', name: 'preview.height', max: HEIGHT_MAX }] as const
 interface DimLine { id: string, target: 'w' | 'h', tone: 'error' | 'info', text: DisplayText }
-const dimLines = computed<DimLine[]>(() => (props.mode !== 'free' ? [] : SIDES.flatMap(({ target, name }) => {
+const dimLines = computed<DimLine[]>(() => (props.mode !== 'free' ? [] : SIDES.flatMap<DimLine>(({ target, name }) => {
   const said = readings[target].error.value
   const note = readings[target].note.value
   const id = `${dimId}-${target}`

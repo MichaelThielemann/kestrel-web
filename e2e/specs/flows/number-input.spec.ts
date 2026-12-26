@@ -58,6 +58,24 @@ test("reads a German number, says how, and keeps unreadable text out of the save
   }
 });
 
+test("keeps the notice of a refused save true to what the fields say", async ({ page, adminApi }) => {
+  const id = await openBlock(page, adminApi, "zahlenhinweis", "Alle Feldarten");
+  try {
+    const count = page.getByRole("spinbutton", { name: "Zahl", exact: true }).first();
+    await count.fill("1000");
+    await count.press("Tab");
+    await saveButton(page).click();
+    await expect(page.locator(".editor__error")).toContainText("Darf höchstens 100 sein.");
+
+    await count.fill("abc");
+    await count.press("Tab");
+    await expect(page.locator(".editor__error")).toContainText("Keine lesbare Zahl.");
+    await expect(page.locator(".editor__error")).not.toContainText("Darf höchstens 100 sein.");
+  } finally {
+    await adminApi.raw("DELETE", `/pages/${id}`);
+  }
+});
+
 test("reads an English number in an English admin", async ({ page, adminApi, context }) => {
   await context.addCookies([{ name: "kestrel-admin-lang", value: "en", url: BASE_URL }]);
   const id = await openBlock(page, adminApi, "number-input", "Every field");

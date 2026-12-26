@@ -136,6 +136,8 @@ export interface EditFormPort {
   markedFields?: () => MarkedPlaces
   /** What the marked blocks hold, as places. */
   markedBlockPlaces?: () => MarkedPlaces
+  /** Builds the notice just set again while it is shown and held input changes what it names. */
+  followNotice?: (build: (blocks: number) => DisplayText) => void
   /** The rows the form marks: how many, and what they hold as places. */
   markedRows?: () => MarkedPlaces & { count: number }
   /** The place of the file or the entry the form's own field `name` holds, for a notice; undefined where it holds none. */

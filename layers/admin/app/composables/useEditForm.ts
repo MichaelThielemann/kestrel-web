@@ -102,17 +102,14 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
-  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, quiet, openGaps, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
+  const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, quiet, openGaps, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
     blocksField,
     t: deps.t,
     lang: deps.lang,
     written: () => writtenKeys.value,
-    causeChanged: (was, now) => {
-      const said = formError.value
-      formError.value = typeof said === 'string' ? said.replace(was, now) : { ...said, message: said.message.replace(was, now) }
-    },
+    heldChanged: () => actions.followHeld(),
     mayBeEmpty,
     creates: () => id === 'new',
     savesLive,
@@ -542,6 +539,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   const actions = useEditFormActions({
+    heldPlaces,
     uploadsLeft: () => (id === 'new' || (gone.value && mode.value === 'multi') ? [] : uploads.running()),
     sayUploadsLeft: uploads.sayLeft,
     replacing: uploads.replacing,

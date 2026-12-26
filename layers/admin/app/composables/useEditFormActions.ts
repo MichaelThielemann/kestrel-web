@@ -2,12 +2,12 @@ import { blockPointers } from '../utils/gap-marks'
 import { documentReferences, referencePlace } from '../utils/document-references'
 import type { UploadRef } from './useUploadOutcomes'
 import { findInTree } from '../utils/block-tree'
-import { listedPlaces, problemPlaces } from '../utils/gap-places'
+import { joinedPlaces, listedPlaces, problemPlaces } from '../utils/gap-places'
 import { fieldLabel } from '../utils/field-label'
 import { typeFixApart } from '../utils/media-type-text'
 import { rowProblems } from '../utils/row-errors'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import type { ComputedRef, Ref } from 'vue'
+import { toRaw, type ComputedRef, type Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import type { Document } from '#kestrel-admin/types/api'
@@ -34,6 +34,8 @@ function rowLabelOf(field: SerializedField | undefined, rows: unknown, index: nu
 }
 
 export interface UseEditFormActionsOptions {
+  /** The places of the held input in the page's own fields and rows. */
+  heldPlaces: () => { pointer: string; cause: string }[]
   deps: ActionDeps
   statusShown: boolean
   homeSlug: () => string
@@ -129,7 +131,21 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   function markedFields() {
     const labelOf = (name: string) => (name === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', name, fields.value[name]))
     const { problems, fix } = typeFixApart(deps.t, Object.entries(errors).flatMap(([name, cause]) => (cause ? [{ label: labelOf(name), pointer: `/${name}`, cause }] : [])))
-    return { ...listedPlaces(problems), ...(fix === undefined ? {} : { fix }) }
+    const rows = opts.heldPlaces().filter(({ pointer }) => pointer.lastIndexOf('/') > 0)
+    const held = problemPlaces(rows, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t)
+    return { ...joinedPlaces([listedPlaces(problems), held]), ...(fix === undefined ? {} : { fix }) }
+  }
+
+  let followed: { shown: DisplayText, build: (blocks: number) => DisplayText } | null = null
+
+  function followHeld(): void {
+    if (!followed || toRaw(formError.value) !== followed.shown) {
+      followed = null
+      return
+    }
+    const marked = Object.values(errors).some(Boolean) || blockErrors.value.size > 0 || Object.keys(rowErrors).length > 0 || opts.heldPlaces().length > 0
+    formError.value = marked ? followed.build(blockErrors.value.size) : ''
+    followed.shown = toRaw(formError.value)
   }
 
   function markedProblems() {
@@ -205,6 +221,9 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       markedBlockPlaces: markedProblems,
       markedFields,
       markedRows,
+      followNotice: (build) => {
+        followed = { shown: toRaw(formError.value), build }
+      },
       refusedGaps,
       formError: () => formError.value,
       formErrorTone: () => formErrorTone.value,
@@ -398,5 +417,5 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     if (pending) writeField(pending.field, pending.value)
   }
 
-  return { dismissFailureToasts, submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict, port }
+  return { dismissFailureToasts, submit, setStatus, copyTranslation, revealError, revealMoves, registerRevealError, conflict, keptBlocks, resolveOverlap, takeStored, saveMine, recreate, dismissConflict, followHeld, port }
 }

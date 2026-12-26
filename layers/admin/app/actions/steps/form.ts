@@ -402,16 +402,20 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
     }
 
     const lead = status === undefined ? deps.t(form.applyingCopy?.() ? 'workingCopy.applyFailed' : 'editor.notSaved') : undefined
+    const say = (build: (blocks: number) => DisplayText, blocks: number) => {
+      form.setFormError(build(blocks), 'warning')
+      form.followNotice?.(build)
+    }
     if (!form.validateAll()) {
       form.validateBlocks()
-      if (!refusedForGaps()) form.setFormError(markedText(deps.t, deps.lang?.(), form, lead), 'warning')
+      if (!refusedForGaps()) say(() => markedText(deps.t, deps.lang?.(), form, lead), 0)
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
 
     const n = form.validateBlocks()
     if (n > 0) {
-      if (!refusedForGaps()) form.setFormError(blocksProblemText(deps.t, deps.lang?.(), form, n, lead), 'warning')
+      if (!refusedForGaps()) say((blocks) => blocksProblemText(deps.t, deps.lang?.(), form, blocks, lead), n)
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
