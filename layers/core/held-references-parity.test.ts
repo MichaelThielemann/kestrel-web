@@ -201,6 +201,11 @@ const shapes: [shape: string, schema: Record<string, unknown>, value: unknown, h
   ["a reference to a named part", { properties: { a: { $ref: "#file" } }, $defs: { one: { $anchor: "file", ...MARK } } }, { a: "1" }, ["1"]],
   ["a reference to a place", { properties: { a: { $ref: "#/$defs/file" } }, $defs: { file: MARK } }, { a: "1" }, ["1"]],
   ["a mark beside a reference", { properties: { a: { $ref: "#/$defs/text", [REF_KEYWORD]: "media" } }, $defs: { text: TEXT } }, { a: "1" }, ["1"]],
+  ["a chain of references", { properties: { a: { $ref: "#/$defs/x" } }, $defs: { x: { $ref: "#/$defs/y" }, y: MARK } }, { a: "1" }, ["1"]],
+  ["references in a circle", { properties: { a: { $ref: "#/$defs/x" } }, $defs: { x: { $ref: "#/$defs/y" }, y: { $ref: "#/$defs/x", [REF_KEYWORD]: "media" } } }, { a: "1" }, ["1"]],
+  ["a reference inside a part with an id of its own", { properties: { a: { $id: "https://example.test/a", $defs: { file: MARK }, properties: { b: { $ref: "#/$defs/file" } } } } }, { a: { b: "1" } }, ["1"]],
+  ["a member named __proto__", JSON.parse(`{ "properties": { "__proto__": ${JSON.stringify(MARK)} } }`), JSON.parse('{ "__proto__": "1" }'), []],
+  ["a branch told apart by a tag with a list of values", { anyOf: [{ properties: { type: { enum: ["file", "image"] }, id: MARK } }, { properties: { type: { enum: ["text"] }, id: TEXT } }] }, { type: "text", id: "1" }, [], ["1"]],
   ["a part nothing refers to", { properties: { a: TEXT }, $defs: { file: MARK } }, { a: "1" }, []],
   ["a mark in a default value", { properties: { a: TEXT }, default: { a: MARK } }, { a: "1" }, []],
 ];

@@ -1,3 +1,5 @@
+import { schemaWalk, type SchemaWalk } from "@michaelthielemann/kestrel-contracts/helpers/schema-walk";
+import { matchesPattern } from "../schema-pattern";
 import { isRecord } from "./module-config";
 
 function repeaterFields(override: unknown): Record<string, unknown> | undefined {
@@ -12,15 +14,22 @@ function repeaterHas(override: unknown, names: readonly string[]): boolean {
   return Object.hasOwn(fields, name) && repeaterHas(fields[name], deeper);
 }
 
-function schemaHas(schema: unknown, names: readonly string[]): boolean {
+function schemaHas(walk: SchemaWalk, schema: unknown, names: readonly string[], open: ReadonlySet<unknown> = new Set()): boolean {
+  if (schema === false) return false;
   const [name, ...deeper] = names;
-  if (name === undefined || !isRecord(schema)) return true;
-  const alternatives = [schema.anyOf, schema.oneOf].find((entry): entry is unknown[] => Array.isArray(entry));
-  if (alternatives !== undefined) return alternatives.some((alternative) => isRecord(alternative) && alternative.type !== "null" && schemaHas(alternative, names));
-  if (isRecord(schema.items)) return schemaHas(schema.items, names);
-  const properties = isRecord(schema.properties) ? schema.properties : {};
-  if (Object.hasOwn(properties, name)) return schemaHas(properties[name], deeper);
-  return schema.additionalProperties !== false;
+  if (name === undefined || !isRecord(schema) || open.has(schema)) return true;
+  const around = new Set([...open, schema]);
+  const same = (part: unknown): boolean => schemaHas(walk, part, names, around);
+  return walk.chainOf(schema).every((node) => {
+    const unions = [node.anyOf, node.oneOf].filter((union): union is unknown[] => Array.isArray(union));
+    if (Array.isArray(node.allOf) && !node.allOf.every(same)) return false;
+    if (!unions.every((union) => union.some((branch) => !(isRecord(branch) && branch.type === "null") && same(branch)))) return false;
+    if (node.items !== undefined || Array.isArray(node.prefixItems)) {
+      const first: unknown[] = Array.isArray(node.prefixItems) ? node.prefixItems : [];
+      return [...first.keys(), first.length].some((index) => same(walk.entryOf(node, index)));
+    }
+    return walk.membersOf(node, name).every((member) => schemaHas(walk, member, deeper));
+  });
 }
 
 /**
@@ -30,5 +39,6 @@ function schemaHas(schema: unknown, names: readonly string[]): boolean {
  */
 export function holdsMember(declared: { override: unknown; schema: unknown }, path: string): boolean {
   const names = path.split(".");
-  return repeaterFields(declared.override) === undefined ? schemaHas(declared.schema, names) : repeaterHas(declared.override, names);
+  if (repeaterFields(declared.override) !== undefined) return repeaterHas(declared.override, names);
+  return !isRecord(declared.schema) || schemaHas(schemaWalk(declared.schema, matchesPattern), declared.schema, names);
 }
