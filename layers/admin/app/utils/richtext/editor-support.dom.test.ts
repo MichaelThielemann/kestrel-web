@@ -25,7 +25,7 @@ const AROUND: Record<string, (own: string) => string> = {
 const INSIDE: Record<string, string> = { ul: '<li>Word</li>', ol: '<li>Word</li>', table: '<tbody><tr><td>Word</td></tr></tbody>', thead: '<tr><th>Word</th></tr>', tbody: '<tr><td>Word</td></tr>', tfoot: '<tr><td>Word</td></tr>', tr: '<td>Word</td>', dl: '<dt>Word</dt>' }
 const EMPTY = new Set(['br', 'hr', 'img'])
 const KEEPS_CLASS = new Set('p h1 h2 h3 h4 h5 h6 blockquote pre ul ol li a span'.split(' '))
-const VALUES: Record<string, string> = { href: 'https://example.test/', src: 'https://example.test/a.png', target: '_blank', rel: 'nofollow', lang: 'en', dir: 'rtl', width: '30', height: '20', loading: 'lazy', colspan: '2', rowspan: '2', scope: 'col' }
+const VALUES: Record<string, string> = { href: 'https://example.test/', src: 'https://example.test/a.png', target: '_blank', rel: 'nofollow', lang: 'en', dir: 'rtl', width: '30', height: '20', loading: 'lazy', colspan: '2', rowspan: '2', scope: 'col', start: '3', type: 'a' }
 const SAME: Record<string, string> = { b: 'strong', i: 'em' }
 
 function stored(tag: string, attribute?: string): string {
@@ -61,6 +61,7 @@ describe('the list of what the editor keeps', () => {
     expect(support, `${tag}[${name}] is stored by the server; add it to EDITOR_ATTRIBUTES`).toBeDefined()
     if (tag === '*') return
     expect(kept(tag, name)).toBe(support === 'kept')
+    if (support === 'kept') expect(detectRichtextLoss(schema, stored(tag, name))).toBeNull()
   })
 
   const everywhere = HTML_ALLOWED_TAGS.filter((tag) => EDITOR_ELEMENTS[tag] === 'kept' || EDITOR_ELEMENTS[tag] === 'wrapper')

@@ -28,6 +28,7 @@ export const EDITOR_ATTRIBUTES: Readonly<Record<string, Readonly<Record<string, 
   'img': { src: 'withElement', alt: 'withElement', title: 'withElement', width: 'withElement', height: 'withElement', loading: 'withElement' },
   'th': { colspan: 'withElement', rowspan: 'withElement', scope: 'withElement' },
   'td': { colspan: 'withElement', rowspan: 'withElement' },
+  'ol': { start: 'kept', type: 'kept' },
   '*': { id: 'anchor', class: 'look', lang: 'language', dir: 'direction' },
 }
 
