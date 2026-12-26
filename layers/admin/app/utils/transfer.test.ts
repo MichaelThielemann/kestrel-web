@@ -202,7 +202,7 @@ describe('exportRefusalFix', () => {
 })
 
 describe('transferRefusalText for a reason that carries the area', () => {
-  it.each(['model', 'route', 'plan', 'attempts'])('has a sentence naming the area for %s', (reason) => {
+  it.each(['model', 'route', 'plan', 'attempts', 'not-a-reference'])('has a sentence naming the area for %s', (reason) => {
     const said = transferRefusalText({ reason, member: 'content/pages.jsonl' }, t, () => 'Pages', 'export')
 
     expect(said).not.toBe(`transfer.refused.${reason}.area`)
@@ -246,7 +246,7 @@ describe('a refusal that names more than its reason', () => {
     expect(transferEntryReason(item, t, 'Pages')).not.toContain('a, b')
   })
 
-  it.each(['model', 'plan'])('counts %s as something the editor can act on', (reason) => {
+  it.each(['model', 'plan', 'not-a-reference'])('counts %s as something the editor can act on', (reason) => {
     expect(isExpectedRefusal({ reason })).toBe(true)
   })
 })
