@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef } from 'vue'
+import { nextTick, onUnmounted, ref, useTemplateRef } from 'vue'
 import type { LimitPlace } from '../composables/useEditFormValidation'
 import type { MissingPlace } from '../composables/useMissingReferences'
 import { useUnshownFields, type UnshownAction } from '../composables/useUnshownFields'
@@ -9,18 +9,32 @@ const props = defineProps<{ names: readonly string[], places: readonly MissingPl
 
 const { groups, pending, fix, actions } = useUnshownFields(useEditorFormContext(), { names: () => props.names, places: () => props.places, limits: () => props.limits })
 
+const DOUBLE_CLICK_MS = 500
+const isHeld = ref(false)
+let held: ReturnType<typeof setTimeout> | undefined
+function holdPointer() {
+  clearTimeout(held)
+  isHeld.value = true
+  held = setTimeout(() => { isHeld.value = false }, DOUBLE_CLICK_MS)
+}
+onUnmounted(() => clearTimeout(held))
+function keepFocus(event: MouseEvent) {
+  if (isHeld.value) event.preventDefault()
+}
+
 const box = useTemplateRef<HTMLElement>('box')
 async function run(action: UnshownAction) {
   action.run()
+  holdPointer()
   await nextTick()
-  const next = actions.value.findLast(({ field }) => field === action.field)
+  const next = actions.value.findLast(({ field, restores }) => (action.restores ? field === action.field : restores && (field ?? action.field) === action.field))
   const button = next && box.value?.querySelector<HTMLElement>(`[data-action="${CSS.escape(next.key)}"] button`)
   ;(button ?? box.value?.querySelector<HTMLElement>('.editor__unshown-lead'))?.focus()
 }
 </script>
 
 <template>
-  <div ref="box" class="editor__limits" role="status" aria-live="polite">
+  <div ref="box" class="editor__limits" :class="{ 'editor__limits--held': isHeld }" role="status" aria-live="polite" @mousedown="keepFocus">
     <KestrelUiAlert v-if="groups.length || pending.length" :variant="groups.length ? 'warning' : 'info'" live="off" class="editor__unshown">
       <template v-for="group in groups" :key="group.key">
         <p class="editor__unshown-lead" tabindex="-1" :data-stops-save="group.stops || undefined">{{ group.lead }}</p>
@@ -74,6 +88,9 @@ async function run(action: UnshownAction) {
   }
   .editor__unshown-field {
     overflow-wrap: anywhere;
+  }
+  .editor__limits--held [data-action] {
+    pointer-events: none;
   }
 }
 </style>

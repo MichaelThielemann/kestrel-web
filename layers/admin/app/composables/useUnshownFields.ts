@@ -36,10 +36,11 @@ export interface UnshownGroup {
   more?: string
 }
 
-/** Something the notice offers to take out of a field, or the way back. */
+/** Something the notice offers to take out of a field, or the way back: of that field, or of all where it names none. */
 export interface UnshownAction {
   key: string
-  field: string
+  field?: string
+  restores: boolean
   text: string
   run: () => void
 }
@@ -59,8 +60,8 @@ const isSingle = (value: unknown) => typeof value !== 'object'
  * emptied, a list and rows lose only the files and entries that are wrong or missing. A field whose required value
  * would go with them is left alone, and so is what no part of it can be taken out for. What was taken out can be put
  * back until the form takes a new baseline. Of many places only the first are named, those that stop a save before the
- * others, with what can be done about them; the next follow as these are settled. So do the ways back: beside what is
- * still to do there are only those of the last steps.
+ * others, with what can be done about them; the next follow as these are settled. Where the ways back do not fit
+ * beside that, there is one for all of them.
  */
 export function useUnshownFields(form: EditorFormContext, input: UnshownInput) {
   const { t, lang } = useT()
@@ -97,9 +98,9 @@ export function useUnshownFields(form: EditorFormContext, input: UnshownInput) {
     return gaps(after).some((path) => !before.includes(path))
   }
 
-  function removalsOf(name: string, problems: readonly Problem[]): Removal[] {
+  function removalsOf(name: string, problems: readonly Problem[]): { possible: Removal[], required: Removal[] } {
     const before = form.values[name]
-    if (isEmpty(before) || problems.length === 0) return []
+    if (isEmpty(before) || problems.length === 0) return { possible: [], required: [] }
     const whole: Removal = { part: 'whole', count: 1, before, after: null }
     const found = isSingle(before)
       ? [whole]
@@ -108,7 +109,8 @@ export function useUnshownFields(form: EditorFormContext, input: UnshownInput) {
           const after = references.length > 0 ? withoutReferences({ [name]: before }, references)?.[name] : undefined
           return after === undefined ? [] : [{ part, count: references.length, before, after }]
         })
-    return found.filter(({ after }) => !opensGap(name, after))
+    const required = found.filter(({ after }) => opensGap(name, after))
+    return { possible: found.filter((removal) => !required.includes(removal)), required }
   }
 
   function takenFrom(name: string): readonly Taken[] {
@@ -117,15 +119,15 @@ export function useUnshownFields(form: EditorFormContext, input: UnshownInput) {
   }
 
   const fields = computed(() => input.names().flatMap((name) => {
-    const field = form.fields.value[name]
-    const label = labelOf(field, name, lang.value)
+    const label = labelOf(form.fields.value[name], name, lang.value)
     const gone = takenFrom(name)
     const problems = isEmpty(form.values[name]) && gone.length > 0 ? [] : problemsOf(name, label)
     if (problems.length === 0 && gone.length === 0) return []
-    const removals = removalsOf(name, problems)
-    const isStuck = ({ part }: Problem) => !removals.some((removal) => removal.part === 'whole' || removal.part === part)
-    const stuck = t(field?.required === true && !isEmpty(form.values[name]) ? 'editor.unshown.stuckRequired' : 'editor.unshown.stuck')
-    const lines = groupedProblems(problems, form.values, schemaOf(), lang.value, t).map((problem, at) => ({ key: `${name}/${at}`, field: name, stops: problem.stops, part: problem.part, stuck: isStuck(problem), text: [`${problem.where}: ${problem.cause}`, ...(isStuck(problem) ? [stuck] : [])].join(' ') }))
+    const { possible: removals, required } = removalsOf(name, problems)
+    const isIn = (all: readonly Removal[], { part }: Problem) => all.some((removal) => removal.part === 'whole' || removal.part === part)
+    const isStuck = (problem: Problem) => !isIn(removals, problem)
+    const stuck = (problem: Problem) => t(isIn(required, problem) ? 'editor.unshown.stuckRequired' : 'editor.unshown.stuck')
+    const lines = groupedProblems(problems, form.values, schemaOf(), lang.value, t).map((problem, at) => ({ key: `${name}/${at}`, field: name, stops: problem.stops, part: problem.part, stuck: isStuck(problem), text: [`${problem.where}: ${problem.cause}`, ...(isStuck(problem) ? [stuck(problem)] : [])].join(' ') }))
     return [{ name, label, problems, gone, removals, lines, stuck: problems.some(isStuck) }]
   }))
 
@@ -172,40 +174,45 @@ export function useUnshownFields(form: EditorFormContext, input: UnshownInput) {
     const names = listed(stuck, (all) => new Intl.ListFormat(lang.value, { type: 'conjunction' }).format(all))
     const verbs = new Set(open.value.flatMap(({ removals }) => removals.map(({ part }) => (part === 'whole' ? 'empty' as const : 'remove' as const))))
     const [verb] = verbs.size > 1 ? ['both' as const] : verbs
+    const stopsUnnamed = lines.value.some((line) => line.stops && !named.value.has(line))
+    const goal = stuck.length > 0 ? 'others.' : stopsUnnamed ? 'next.' : ''
     return [
       ...(stuck.length > 0 ? [t(`editor.unshown.fix.${seesServerDetail() ? 'stuckAdmin' : 'stuck'}_${pluralRule(lang.value, stuck.length)}`, { fields: names })] : []),
-      ...(verb === undefined ? [] : [stuck.length > 0 ? t(`editor.unshown.fix.others.${verb}`) : t(`editor.unshown.fix.${verb}`)]),
+      ...(verb === undefined ? [] : [t(`editor.unshown.fix.${goal}${verb}`)]),
     ].join(' ')
   })
 
-  function write(name: string, value: unknown) {
-    const change = () => form.setField(name, value)
+  function write(values: Record<string, unknown>) {
+    const change = () => {
+      for (const [name, value] of Object.entries(values)) form.setField(name, value)
+    }
     if (form.ownStep) form.ownStep(change)
     else change()
   }
 
-  const restorable = computed(() => {
-    const names = [...taken.value.keys()].filter((name) => fields.value.some((field) => field.name === name && field.gone.length > 0))
-    const removals = open.value.reduce((sum, field) => sum + field.removals.length, 0)
-    return names.slice(-Math.max(1, listedOf(removals + names.length) - removals))
-  })
-
   function take(name: string, step: Taken, before: readonly Taken[]) {
-    const steps = new Map(taken.value)
-    steps.delete(name)
-    taken.value = steps.set(name, [...before, step])
-    write(name, step.after)
+    taken.value = new Map(taken.value).set(name, [...before, step])
+    write({ [name]: step.after })
   }
 
-  const actions = computed(() => fields.value.flatMap(({ name, label, problems, gone }): UnshownAction[] => [
-    ...(open.value.find((field) => field.name === name)?.removals ?? []).map((removal) => ({
-      key: `${name}/${removal.part}`,
-      field: name,
-      text: removal.part === 'whole' ? t('editor.unshown.empty', { field: label }) : t(`editor.unshown.remove.${removal.part}_${pluralRule(lang.value, removal.count)}`, { count: removal.count, field: label }),
-      run: () => take(name, { ...removal, problems }, gone),
-    })),
-    ...(gone[0] === undefined || !restorable.value.includes(name) ? [] : [{ key: `${name}/restore`, field: name, text: t('editor.unshown.restore', { field: label }), run: () => write(name, gone[0]?.before) }]),
-  ]))
+  const actions = computed((): UnshownAction[] => {
+    const ways = fields.value.flatMap(({ name, label, gone: [first] }) => (first === undefined ? [] : [{ name, label, before: first.before }]))
+    const all = ways.length + open.value.reduce((sum, { removals }) => sum + removals.length, 0)
+    const isEach = ways.length === 1 || all <= listedOf(all)
+    return [
+      ...fields.value.flatMap(({ name, label, problems, gone }): UnshownAction[] => [
+        ...(open.value.find((field) => field.name === name)?.removals ?? []).map((removal) => ({
+          key: `${name}/${removal.part}`,
+          field: name,
+          restores: false,
+          text: removal.part === 'whole' ? t('editor.unshown.empty', { field: label }) : t(`editor.unshown.remove.${removal.part}_${pluralRule(lang.value, removal.count)}`, { count: removal.count, field: label }),
+          run: () => take(name, { ...removal, problems }, gone),
+        })),
+        ...ways.filter((way) => isEach && way.name === name).map(({ before }) => ({ key: `${name}/restore`, field: name, restores: true, text: t('editor.unshown.restore', { field: label }), run: () => write({ [name]: before }) })),
+      ]),
+      ...(isEach ? [] : [{ key: 'restore', restores: true, text: t('editor.unshown.restoreAll'), run: () => write(Object.fromEntries(ways.map(({ name, before }) => [name, before]))) }]),
+    ]
+  })
 
   return { groups, pending, fix, actions }
 }

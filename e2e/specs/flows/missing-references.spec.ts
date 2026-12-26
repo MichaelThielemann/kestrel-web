@@ -22,6 +22,16 @@ async function openHolding(page: Page, person: string, held: Record<string, stri
   await page.goto(`/admin/team/${person}?locale=de`);
 }
 
+async function leaveOut(page: Page, fields: readonly string[]): Promise<void> {
+  await page.route("**/api/admin/schema*", async (route) => {
+    const response = await route.fetch();
+    const schema: unknown = await response.json();
+    const collections = isRecord(schema) && Array.isArray(schema.collections) ? schema.collections.filter(isRecord) : [];
+    const reshaped = collections.map((entry) => (entry.name === "team" ? { ...entry, editorOwned: fields } : entry));
+    await route.fulfill({ response, json: { ...(isRecord(schema) ? schema : {}), collections: reshaped } });
+  });
+}
+
 const frame = (target: Locator): Promise<string> => target.evaluate((element) => {
   const { borderTopColor, boxShadow } = getComputedStyle(element);
   return `${borderTopColor} ${boxShadow}`;
@@ -156,13 +166,7 @@ test("a save refused by mouse puts the focus ring on the button that replaces th
 test("a field the form leaves out and that points at nothing is named above it, and emptied there, given back and emptied again it lets the save through", async ({ page, adminApi }) => {
   const department = idOf(await adminApi.call("POST", "/departments", { locale: "de", name: "Netzboden" }));
   const person = idOf(await adminApi.call("POST", "/team", { locale: "de", name: "Merle Netz", status: "draft", department }));
-  await page.route("**/api/admin/schema*", async (route) => {
-    const response = await route.fetch();
-    const schema: unknown = await response.json();
-    const collections = isRecord(schema) && Array.isArray(schema.collections) ? schema.collections.filter(isRecord) : [];
-    const reshaped = collections.map((entry) => (entry.name === "team" ? { ...entry, editorOwned: ["department"] } : entry));
-    await route.fulfill({ response, json: { ...(isRecord(schema) ? schema : {}), collections: reshaped } });
-  });
+  await leaveOut(page, ["department"]);
   let recreated: string | undefined;
   try {
     await page.goto(`/admin/team/${person}?locale=de`);
@@ -209,5 +213,32 @@ test("a field the form leaves out and that points at nothing is named above it, 
     if (recreated !== undefined) await adminApi.raw("DELETE", `/team/${recreated}`);
     await adminApi.raw("DELETE", `/team/${person}`);
     await adminApi.raw("DELETE", `/departments/${department}`);
+  }
+});
+
+test("a double click on a button above the form takes one field out, and the keyboard goes on at once", async ({ page, adminApi }) => {
+  const person = idOf(await adminApi.call("POST", "/team", { locale: "de", name: "Merle Netz", status: "draft" }));
+  await leaveOut(page, ["department", "photo"]);
+  try {
+    await openHolding(page, person, { photo: GONE, department: GONE }, {});
+    const notice = page.locator(".editor__unshown");
+    const buttons = notice.getByRole("button");
+    await expect(notice.getByRole("listitem")).toHaveCount(2);
+    const names = await buttons.allTextContents();
+    await buttons.first().dblclick();
+    await expect(notice.getByRole("listitem")).toHaveCount(1);
+    await expect(notice).toContainText("Mit dem nächsten Speichern geleert:");
+    await expect(buttons).toHaveText([(names[0] ?? "").replace("leeren", "wiederherstellen"), names[1] ?? ""]);
+
+    await expect(buttons.first()).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(buttons).toHaveText(names);
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(notice.getByRole("listitem")).toHaveCount(0);
+    await expect(buttons).toHaveText(names.map((name) => name.replace("leeren", "wiederherstellen")));
+  } finally {
+    await adminApi.raw("DELETE", `/team/${person}`);
   }
 });

@@ -56,6 +56,8 @@ async function opened(values: Record<string, unknown>, { fields: more = {}, plac
 
 const EMPTY = (name: string) => interpolate(en['editor.unshown.empty'], { field: name })
 const RESTORE = (name: string) => interpolate(en['editor.unshown.restore'], { field: name })
+const RESTORE_ALL = en['editor.unshown.restoreAll']
+const focused = () => document.activeElement?.textContent.trim()
 
 describe('EditorUnshownFields', () => {
   afterEach(() => {
@@ -79,12 +81,12 @@ describe('EditorUnshownFields', () => {
     expect(steps).toHaveLength(1)
     expect([leads(), lines(), fix()]).toEqual([[], [], ''])
     expect(pending()).toEqual([interpolate(en['editor.unshown.emptied'], { fields: 'Contact' })])
-    expect(document.activeElement?.textContent.trim()).toBe(RESTORE('Contact'))
+    expect(focused()).toBe(RESTORE('Contact'))
 
     await press(RESTORE('Contact'))
     expect(state.values.contact).toBe('closed')
     expect(lines()).toEqual([`Contact: ${en['field.relation.missing']}`])
-    expect(document.activeElement?.textContent.trim()).toBe(EMPTY('Contact'))
+    expect(focused()).toBe(EMPTY('Contact'))
 
     await press(buttons()[0] ?? '')
     await saved()
@@ -126,7 +128,7 @@ describe('EditorUnshownFields', () => {
     expect(lines()).toEqual([`Gallery: ${en['field.media.missing']}`])
     expect(pending()).toEqual([interpolate(en['editor.unshown.removed'], { parts: interpolate(en['editor.unshown.part.wrong_other'], { count: 2, field: 'Gallery' }) })])
     expect(buttons()).toEqual([gone, RESTORE('Gallery')])
-    expect(document.activeElement?.textContent.trim()).toBe(RESTORE('Gallery'))
+    expect(focused()).toBe(RESTORE('Gallery'))
 
     await press(gone)
     expect(state.values.gallery).toEqual(['photo', 'map'])
@@ -155,7 +157,7 @@ describe('EditorUnshownFields', () => {
     const fields = { contact: field('Contact', required), gallery: field('Gallery', { ...list, ...required }), panels: panels(required) }
     const only = await opened({ contact: 'closed', gallery: ['plan'], panels: [{ icon: 'plan' }] }, { fields, places: [missing('contact')], limits: [wrong(['gallery'], ['plan']), wrong(['panels', 0, 'icon'], ['plan'])] })
     expect(only.buttons()).toEqual([])
-    expect(only.lines()).toEqual([`Contact: ${en['field.relation.missing']} ${en['editor.unshown.stuckRequired']}`, `gallery: Not an image. ${en['editor.unshown.stuckRequired']}`, `panels 0 icon: Not an image. ${en['editor.unshown.stuck']}`])
+    expect(only.lines()).toEqual([`Contact: ${en['field.relation.missing']} ${en['editor.unshown.stuckRequired']}`, `gallery: Not an image. ${en['editor.unshown.stuckRequired']}`, `panels 0 icon: Not an image. ${en['editor.unshown.stuckRequired']}`])
     expect(only.fix()).toContain(interpolate(en['editor.unshown.fix.stuck_other'], { fields: '“Contact”, “Gallery”, and “Panels”' }))
     expect(only.fix()).not.toContain('here')
 
@@ -208,30 +210,87 @@ describe('EditorUnshownFields', () => {
 
     await press(EMPTY('A2'))
     expect(lines()).toEqual([...['A1', 'A3', 'A4'].map(gone), more(1)])
-    expect(document.activeElement?.textContent.trim()).toBe(RESTORE('A2'))
+    expect(focused()).toBe(RESTORE('A2'))
     await press(EMPTY('A1'))
     expect(lines()).toHaveLength(4)
     expect(leads()).toEqual([interpolate(en['editor.unshown.refused_other'], { count: 3 }), interpolate(en['editor.unshown.rest_one'], { count: 1 })])
     for (const name of ['A3', 'A4', 'A5']) await press(EMPTY(name))
     expect(pending()).toEqual([interpolate(en['editor.unshown.emptied'], { fields: interpolate(en['gaps.more'], { places: 'A1, A2, A3', n: 2 }) })])
-    expect(buttons()).toEqual([interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }), RESTORE('A4'), RESTORE('A5')])
-    await press(RESTORE('A5'))
-    expect(state.values.a5).toBe('gone-a5')
-    expect(buttons()).toEqual([interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }), RESTORE('A4'), EMPTY('A5')])
-    await press(interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }))
-    expect(buttons()).toEqual([RESTORE('Gallery'), RESTORE('A4'), EMPTY('A5')])
-    await press(EMPTY('A5'))
-    expect(buttons()).toEqual([RESTORE('Gallery'), RESTORE('A4'), RESTORE('A5')])
+    expect(buttons()).toEqual([interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }), RESTORE_ALL])
+    await press(RESTORE_ALL)
+    expect(state.values).toEqual(values)
   })
 
-  it('offers the ways back of the last steps only beside what is still to do, so that the form stays near', async () => {
-    const names = ['a1', 'a2', 'a3', 'a4']
+  it('offers one way back for all where they do not fit beside what is still to do, which is one step', async () => {
+    const names = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']
     const fields = Object.fromEntries(names.map((name) => [name, field(name.toUpperCase())]))
-    const { buttons, press } = await opened(Object.fromEntries(names.map((name) => [name, 'gone'])), { fields, places: names.map((name) => missing(name)) })
+    const stored = Object.fromEntries(names.map((name) => [name, `gone-${name}`]))
+    const { buttons, press, state, steps } = await opened({ ...stored }, { fields, places: names.map((name) => missing(name)) })
     await press(EMPTY('A1'))
     expect(buttons()).toEqual([RESTORE('A1'), EMPTY('A2'), EMPTY('A3'), EMPTY('A4')])
     await press(EMPTY('A2'))
-    expect(buttons()).toEqual([RESTORE('A1'), RESTORE('A2'), EMPTY('A3'), EMPTY('A4')])
+    expect(buttons()).toEqual([EMPTY('A3'), EMPTY('A4'), EMPTY('A5'), EMPTY('A6'), RESTORE_ALL])
+    expect(focused()).toBe(RESTORE_ALL)
+    await press(RESTORE_ALL)
+    expect(state.values).toEqual(stored)
+    expect(steps).toHaveLength(3)
+    expect(document.activeElement?.className).toBe('editor__unshown-lead')
+  })
+
+  it('names the one field to give back also beside four others', async () => {
+    const names = ['a1', 'a2', 'a3', 'a4', 'a5']
+    const fields = Object.fromEntries(names.map((name) => [name, field(name.toUpperCase())]))
+    const { buttons, press } = await opened(Object.fromEntries(names.map((name) => [name, 'gone'])), { fields, places: names.map((name) => missing(name)) })
+    await press(EMPTY('A1'))
+    expect(buttons()).toEqual([RESTORE('A1'), ...['A2', 'A3', 'A4', 'A5'].map(EMPTY)])
+  })
+
+  it('never puts the focus on a button that takes out more after one that did', async () => {
+    const names = ['a1', 'a2', 'a3']
+    const fields = Object.fromEntries(names.map((name) => [name, field(name.toUpperCase())]))
+    const { buttons, press } = await opened({ ...Object.fromEntries(names.map((name) => [name, 'closed'])), gallery: ['plan', 'photo', 'gone'] }, { fields, limits: [wrong(['gallery'], ['plan'])], places: [...names.map((name) => missing(name)), missing('gallery', { blocking: false, kind: 'file', references: [held(['gallery'], 'gone')] })] })
+    await press(EMPTY('A1'))
+    await press(interpolate(en['editor.unshown.remove.wrong_one'], { field: 'Gallery' }))
+    expect(buttons()).toContain(interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }))
+    expect(focused()).toBe(RESTORE_ALL)
+  })
+
+  it('takes no second click of a double click for a moment, whose button may be another one by then, and leaves the focus where it is', async () => {
+    const { wrapper, press } = await opened({ contact: 'closed', photo: 'gone' }, { places: [missing('contact'), missing('photo', { kind: 'file' })] })
+    const isHeld = () => wrapper.get('.editor__limits').classes('editor__limits--held')
+    const movesFocus = () => document.querySelector('.editor__unshown')?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }))
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      expect(isHeld()).toBe(false)
+      expect(movesFocus()).toBe(true)
+      await press(EMPTY('Contact'))
+      expect(isHeld()).toBe(true)
+      expect(movesFocus()).toBe(false)
+      vi.advanceTimersByTime(400)
+      await press(EMPTY('Photo'))
+      vi.advanceTimersByTime(400)
+      await nextTick()
+      expect(isHeld()).toBe(true)
+      vi.advanceTimersByTime(100)
+      await nextTick()
+      expect(isHeld()).toBe(false)
+      expect(movesFocus()).toBe(true)
+      await press(RESTORE('Photo'))
+      wrapper.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('does not promise a save while places it does not name still stop it', async () => {
+    const names = ['a1', 'a2', 'a3', 'a4', 'a5']
+    const fields = Object.fromEntries(names.map((name) => [name, field(name.toUpperCase())]))
+    const { fix, press } = await opened(Object.fromEntries(names.map((name) => [name, 'gone'])), { fields, places: names.map((name) => missing(name)) })
+    expect(fix()).toContain(en['editor.unshown.fix.next.empty'])
+    expect(fix()).not.toContain(en['editor.unshown.fix.empty'])
+    await press(EMPTY('A1'))
+    expect(fix()).toContain(en['editor.unshown.fix.empty'])
   })
 
   it('names a place it has a button for before those it has none for', async () => {
@@ -252,6 +311,7 @@ describe('EditorUnshownFields', () => {
     for (const name of ['A1', 'A2', 'A3']) await press(EMPTY(name))
     await press(interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }))
     for (const name of ['a1', 'a2', 'a3']) state.values[name] = `gone-${name}`
+    await nextTick()
     await press(RESTORE('Gallery'))
     expect(lines().some((line) => line.startsWith('Gallery'))).toBe(false)
     expect(document.activeElement?.className).toBe('editor__unshown-lead')
