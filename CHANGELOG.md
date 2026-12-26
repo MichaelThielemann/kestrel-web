@@ -3261,11 +3261,12 @@
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line
-  becomes an entry. A pasted table becomes one paragraph per row with ` | ` between the cells instead of running the
-  words together. The field says in a note when a paste loses a picture, embedded content, a table or a format it does
-  not offer, such as a heading; the note goes away with the next change. A picture pasted alone no longer deletes the
-  selected text. Text copied from the editor as plain text has one line per paragraph, without an empty line between
-  them. New text keys `richtext.paste.*`.
+  becomes an entry. The shortcuts for typing no longer change what is pasted: `**word**` stays as it is. A pasted table
+  becomes one paragraph per row with ` | ` between the cells instead of running the words together, and keeps bold,
+  italic, underline and strikethrough of its cells. The field says in a note what a paste or a drop lost and why: a
+  picture, embedded content, a table or a format it does not offer, such as a heading; the note goes away with the next
+  change. A picture pasted alone no longer deletes the selected text. Text copied from the editor as plain text has one
+  line per paragraph, without an empty line between them. New text keys `richtext.paste.*`.
 - Error, warning and note at a field, a group of fields, a date or time input and the link panel of rich text are the
   same line, with the icon at the same height. The refused address in the link panel has the icon too.
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.

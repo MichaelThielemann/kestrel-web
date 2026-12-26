@@ -7,6 +7,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { RichtextFieldDefOptions } from '#kestrel-core/app/types/kestrel'
 import { spokenText, type DisplayText } from '../../utils/display-text'
+import { EXCEL, GOOGLE_SHEETS, SHEET_AS_TEXT } from '../../utils/__fixtures__/clipboards'
 import { valueHtml } from '../../utils/richtext/after-last-block'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
 import UiRichtext from './Richtext.vue'
@@ -39,7 +40,7 @@ function typeText(editor: Editor, text: string) {
 }
 
 const TABLE = '<table><tr><td>a</td><td>b</td></tr></table>'
-const TABLE_NOTE = en['richtext.paste.table_one'].replace('{separator}', '|')
+const TABLE_NOTE = en['richtext.paste.table_one'].replace('{separator}', '\u00a0|\u00a0')
 const PICTURE = '<img src="https://example.test/a.png">'
 
 describe('ui/Richtext pasted text', () => {
@@ -49,6 +50,11 @@ describe('ui/Richtext pasted text', () => {
     ['the middle of a paragraph', '<p class="lead">ab</p><p>c</p>', 2],
     ['the end of a heading', '<h2>ab</h2>', 3],
     ['the middle of a heading', '<h2>ab</h2>', 2],
+    ['the start of a heading', '<h2 class="lead">ab</h2><p>c</p>', 1],
+    ['the middle of a bold heading', '<h2 class="lead"><strong>ab</strong></h2>', 2],
+    ['the middle of a heading in a quote', '<blockquote><p>a</p><h2>ab</h2></blockquote>', 6],
+    ['the middle of a heading in a list item', '<ul><li><p>a</p><h2>ab</h2></li></ul>', 7],
+    ['the end of a heading in a list item', '<ul><li><p>a</p><h2>ab</h2></li></ul>', 8],
     ['bold text', '<p><strong>ab</strong></p>', 3],
     ['a list', '<ul><li><p>ab</p></li><li><p>c</p></li></ul>', 5],
     ['bold text in a list', '<ul class="wide"><li class="top"><p><strong>ab</strong></p></li></ul>', 5],
@@ -103,6 +109,8 @@ describe('ui/Richtext pasted text', () => {
     ['a paragraph', '', 1, 3],
     ['a list', '<ul><li><p>ab</p></li></ul>', 5, 5000],
     ['the middle of a quote', '<blockquote><p>ab</p></blockquote>', 3, 3],
+    ['the start of a heading', '<h2>ab</h2>', 1, 3],
+    ['the middle of a heading', '<h2>ab</h2>', 2, 3],
   ])('takes a long text in a few steps in %s', async (_name, content, at, blankEach) => {
     const { editor } = await mountEditor(content)
     editor.commands.setTextSelection(at)
@@ -115,6 +123,32 @@ describe('ui/Richtext pasted text', () => {
     expect(blocks).toBe(5000)
     expect(steps).toHaveLength(1)
     expect(steps[0]).toBeLessThan(10)
+  })
+
+  it('keeps typing shortcuts as they stand, in text and in HTML, and turns an address into a link as typing does', async () => {
+    const { editor, note } = await mountEditor('')
+    const text = '# a **b** *c* `d` ~~e~~ ==f=='
+    pasteText(editor, text)
+    expect(editor.getHTML()).toBe(`<p>${text}</p>`)
+    editor.commands.setContent('')
+    pasteHtml(editor, `<p>${text}</p>`)
+    expect(editor.getHTML()).toBe(`<p>${text}</p>`)
+    editor.commands.setContent('')
+    pasteText(editor, 'a https://example.test/ b')
+    expect(editor.getHTML()).toBe('<p>a <a href="https://example.test/">https://example.test/</a> b</p>')
+    expect(note()).toBeNull()
+  })
+
+  it.each([
+    ['nothing', '<meta charset="utf-8">'],
+    ['an empty paragraph', '<p><span></span></p>'],
+    ['only a space', '<span> </span>'],
+  ])('writes the text when the HTML beside it holds %s', async (_name, html) => {
+    const { editor, note } = await mountEditor('<p>ab</p>')
+    editor.commands.setTextSelection(2)
+    paste(editor, { 'text/html': html, 'text/plain': ' one\n\ntwo' })
+    expect(editor.getHTML()).toBe('<p>a one</p><p></p><p>twob</p>')
+    expect(note()).toBeNull()
   })
 
   it('leaves code of a code editor to the code block', async () => {
@@ -154,7 +188,7 @@ describe('ui/Richtext note about a paste', () => {
       editor.commands.focus('end')
       pasteHtml(editor, TABLE)
       await nextTick()
-      expect(note()).toEqual({ message: TABLE_NOTE })
+      expect(note()).toBe(TABLE_NOTE)
     }
     await pasteTable()
     editor.commands.undo()
@@ -163,7 +197,7 @@ describe('ui/Richtext note about a paste', () => {
 
     await pasteTable()
     editor.commands.setTextSelection(1)
-    expect(note()).toEqual({ message: TABLE_NOTE })
+    expect(note()).toBe(TABLE_NOTE)
     editor.view.dispatch(editor.state.tr.insertText('y'))
     expect(note()).toBeNull()
 
@@ -198,6 +232,42 @@ describe('ui/Richtext note about a paste', () => {
     expect(empty.editor.getHTML()).toBe('<p>a | b!</p>')
   })
 
+  it.each([['Excel', EXCEL], ['Google Sheets', GOOGLE_SHEETS]])('keeps bold, italic, underline and strikethrough of cells copied in %s', async (_name, html) => {
+    const { editor, note } = await mountEditor('')
+    pasteHtml(editor, html)
+    await nextTick()
+    expect(editor.getHTML()).toBe(SHEET_AS_TEXT)
+    expect(note()).toBe(TABLE_NOTE)
+  })
+
+  it('says nothing about the picture a spreadsheet adds to an empty cell, but names a file beside text', async () => {
+    const bitmap = [new File([], 'image.png', { type: 'image/png' })]
+    const { editor, note } = await mountEditor('<p>ab</p>')
+    paste(editor, { 'text/html': '<table><tr><td></td></tr></table>', 'text/plain': '\r\n' }, bitmap)
+    await nextTick()
+    expect(editor.getHTML()).toBe('<p>ab</p>')
+    expect(note()).toBeNull()
+    paste(editor, { 'text/plain': 'hafen.png' }, bitmap)
+    await nextTick()
+    expect(editor.getText()).toContain('hafen.png')
+    expect(spokenText(note() ?? '')).toContain('Not inserted: 1 image.')
+  })
+
+  it.each([
+    ['a picture of a website', { 'text/html': PICTURE }, []],
+    ['a picture file', {}, [new File([], 'a.png', { type: 'image/png' })]],
+  ])('says it as well when %s is dropped, and keeps the browser from opening it', async (_name, data: Record<string, string>, files) => {
+    const { editor, note } = await mountEditor('<p>ab</p>')
+    editor.view.posAtCoords = () => ({ pos: 1, inside: 0 })
+    const event = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'dataTransfer', { value: { getData: (type: string) => data[type] ?? '', files } })
+    editor.view.dom.dispatchEvent(event)
+    await nextTick()
+    expect(spokenText(note() ?? '')).toContain('Not inserted: 1 image.')
+    expect(event.defaultPrevented).toBe(true)
+    expect(editor.getHTML()).toBe('<p>ab</p>')
+  })
+
   it('forgets it when the content is replaced from outside', async () => {
     const { wrapper, editor, note } = await mountEditor('')
     pasteHtml(editor, TABLE)
@@ -207,28 +277,41 @@ describe('ui/Richtext note about a paste', () => {
     expect(note()).toBeNull()
   })
 
-  it('names everything of one paste together, the way out for a picture last', async () => {
+  it('names everything of one paste together, each loss with its cause and a picture with the way out', async () => {
     const { editor, note } = await mountEditor('', { headings: [], formats: [] })
     pasteHtml(editor, `<h1>a</h1>${PICTURE}${PICTURE}<iframe></iframe><hr><ul><li>b</li></ul>${TABLE}`)
     await nextTick()
-    expect(note()).toEqual({
-      message: '',
-      lines: ['Not inserted: 2 images, 1 embedded item, Horizontal rule.', TABLE_NOTE, 'Inserted as plain text: Heading\u00a01, Bullet list.'],
-      fix: en['richtext.paste.pictureFix'],
-    })
+    const said = note()
+    expect(typeof said === 'string' ? said : said?.blocks).toEqual([
+      { message: 'Not inserted: 2 images, 1 embedded item, 1 horizontal rule. The field takes text only.', fix: en['richtext.paste.picture.fix_other'] },
+      { message: TABLE_NOTE },
+      { message: 'Inserted as plain text: Heading\u00a01, Bullet list. The field does not offer these formats.' },
+    ])
     expect(editor.getHTML()).toBe('<p>a</p><p>b</p><p>a | b</p>')
   })
 
   it.each([
-    ['a picture as HTML', { 'text/html': PICTURE }, [], 'Not inserted: 1 image.'],
-    ['a screenshot', {}, [new File([], 'a.png', { type: 'image/png' })], 'Not inserted: 1 image.'],
-    ['a document', {}, [new File([], 'a.pdf', { type: 'application/pdf' })], 'Not inserted: 1 file.'],
+    ['one format', '<h1>a</h1>', [], 'Inserted as plain text: Heading\u00a01. The field does not offer this format.'],
+    ['a refused address where the field offers links', '<p><a href="file:///c:/a.txt">a</a></p>', ['link'], '1 link inserted as plain text. Only addresses with https://, http://, mailto: or tel: and paths on this website are allowed.'],
+    ['a refused address where it offers none', '<p><a href="file:///c:/a.txt">a</a></p>', [], 'Inserted as plain text: Link. The field does not offer this format.'],
+    ['two tables', `${TABLE}${TABLE}`, [], en['richtext.paste.table_other'].replace('{n}', '2').replace('{separator}', '\u00a0|\u00a0')],
+  ] satisfies [string, string, RichtextFieldDefOptions['formats'], string][])('gives the cause for %s', async (_name, html, formats, said) => {
+    const { editor, note } = await mountEditor('', { headings: [], formats })
+    pasteHtml(editor, html)
+    await nextTick()
+    expect(note()).toBe(said)
+  })
+
+  it.each([
+    ['a picture as HTML', { 'text/html': PICTURE }, [], `Not inserted: 1 image. The field takes text only. ${en['richtext.paste.picture.fix_one']}`],
+    ['a screenshot', {}, [new File([], 'a.png', { type: 'image/png' })], `Not inserted: 1 image. The field takes text only. ${en['richtext.paste.picture.fix_one']}`],
+    ['a document', {}, [new File([], 'a.pdf', { type: 'application/pdf' })], 'Not inserted: 1 file. The field takes text only.'],
   ])('leaves the text and the selection alone when %s is all there is', async (_name, data, files, said) => {
     const { wrapper, editor, note } = await mountEditor('<p>one two</p>')
     editor.commands.setTextSelection({ from: 1, to: 4 })
     paste(editor, data, files)
     await nextTick()
-    expect(spokenText(note() ?? '')).toContain(said)
+    expect(spokenText(note() ?? '')).toBe(said)
     expect(editor.state.selection.to).toBe(4)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })

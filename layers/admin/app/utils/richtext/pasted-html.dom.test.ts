@@ -5,7 +5,7 @@ import { buildRichtextExtensions } from '../richtext-extensions'
 import { resolveRichtextConfig } from '../richtext-options'
 import { lossOfFiles, lostAnything, readPastedHtml, type PasteLoss } from './pasted-html'
 
-const NONE: PasteLoss = { pictures: 0, embeds: 0, files: 0, tables: 0, formats: [] }
+const NONE: PasteLoss = { pictures: 0, embeds: 0, files: 0, rules: 0, tables: 0, links: 0, formats: [] }
 const schemaOf = (options?: RichtextFieldDefOptions) => getSchema(buildRichtextExtensions(resolveRichtextConfig(options)))
 const everything = schemaOf()
 const read = (html: string, options?: RichtextFieldDefOptions) => readPastedHtml(html, options ? schemaOf(options) : everything)
@@ -30,13 +30,52 @@ describe('a pasted table', () => {
     expect(loss).toEqual({ ...NONE, tables: count })
   })
 
+  it('drops the hidden row that ends the table of an office program, and keeps an empty one', () => {
+    expect(read('<table><tr><td>a</td><td>b</td></tr><tr height="0" style="display: none"><td width="64"></td><td width="64"></td></tr></table>').html).toBe('<p>a | b</p>')
+    expect(read('<table><tr><td>a</td><td>b</td></tr><tr height="0"><td></td><td></td></tr></table>').html).toBe('<p>a | b</p>')
+    expect(read('<table><tr><td>a</td><td>b</td></tr><tr style="display: none"><td>c</td><td>d</td></tr></table>').html).toContain('c | d')
+  })
+
+  it('hands the look of the cell and of all that holds it on to the words, the nearest one inside', () => {
+    expect(read('<table style="font-weight: 700"><tbody style="font-style: italic"><tr style="text-decoration: underline"><td style="font-weight: 400"><p style="font-style: normal">a</p></td><td>b</td></tr></tbody></table>').html.replace(/ +/g, ' '))
+      .toBe('<p><span style="font-weight: 700"><span style="font-style: italic"><span style="text-decoration: underline"><span style="font-weight: 400"> <span style="font-style: normal">a</span> </span> | b</span></span></span></p>')
+    expect(read('<table><tr style="font-weight: 700"><td style="font-style: italic"><h2>a</h2></td></tr></table>').html).toBe('<div><div style="font-weight: 700"><div style="font-style: italic"><h2>a</h2></div></div></div>')
+    expect(read('<dl><dt style="font-weight: 700">a</dt></dl>').html).toBe('<dl><div><div style="font-weight: 700">a</div></div></dl>')
+  })
+
+  it('is found behind any number of comments', () => {
+    const comments = '<!-- a -->'.repeat(1000)
+    expect(read(`${comments}<td>a</td><td>b</td>`).html).toContain('<p>a | b</p>')
+    expect(read(`${comments}<p>a</p>`).html).toContain('<p>a</p>')
+    expect(read(`${'<!--'.repeat(1000)}<td>a</td>`).html).toBe('')
+  })
+
   it('is plain HTML afterwards, also when it comes from another editor', () => {
     expect(read('<table data-pm-slice="1 1 -2 []"><tr><td><p>a</p></td><td><p>b</p></td></tr></table>').html).not.toContain('data-pm-slice')
     expect(read('<p data-pm-slice="1 1 []">a  b</p>').html).toBe('<p data-pm-slice="1 1 []">a  b</p>')
   })
 })
 
+describe('the style rules that come with pasted HTML', () => {
+  it('give the words their look, a later rule over an earlier one and the own style over both', () => {
+    const { html } = read('<html><head><style><!-- p { font-weight: 400; color: red } .a { font-weight: 700 } @page { margin: 0 } --></style></head><body><style>.b { font-style: italic }</style><p class="a">a</p><p class="a b" style="font-weight: 400">b</p><p>c</p></body></html>')
+    expect(html).not.toContain('<style')
+    const body = new DOMParser().parseFromString(html, 'text/html').body
+    expect([...body.querySelectorAll('p')].map(({ style }) => [style.fontWeight, style.fontStyle, style.color])).toEqual([['700', '', ''], ['400', 'italic', ''], ['400', '', '']])
+  })
+
+  it('hide a picture nobody could see', () => {
+    expect(read(`<style>img { display: none }</style>${PICTURE}`).loss).toEqual(NONE)
+  })
+})
+
 describe('what a paste cannot bring', () => {
+  it('takes out many pictures of one block', () => {
+    const { html, loss } = read(`<p>a${`<b>${PICTURE}</b>`.repeat(3000)}</p><div>${`<p>${PICTURE}</p>`.repeat(3000)}</div>`)
+    expect(html.replace(/ +/g, '')).toBe('<p>a</p>')
+    expect(loss).toEqual({ ...NONE, pictures: 6000 })
+  })
+
   it('counts pictures and embedded content and takes them out with the blocks that held nothing else', () => {
     const { html, loss } = read(`<p>a</p><p>${PICTURE}</p><figure><svg><text>x</text></svg><figcaption>b</figcaption></figure><video>c<source></video><object><embed></object>`)
     expect(html.replace(/ /g, '')).toBe('<p>a</p><figure><figcaption>b</figcaption></figure>')
@@ -60,13 +99,14 @@ describe('what a paste cannot bring', () => {
   })
 
   it('names structure the field does not offer, but no missing look', () => {
-    const html = '<h1>a</h1><h2>b</h2><ol><li>c</li></ol><blockquote>d</blockquote><hr><p><b>e</b> <a href="https://example.test/">f</a></p>'
-    expect(read(html, { headings: [2], formats: [] }).loss.formats).toEqual(['richtext.heading1', 'richtext.orderedList', 'richtext.blockquote', 'richtext.horizontalRule', 'richtext.link'])
+    const html = '<h1>a</h1><h2>b</h2><ol><li>c</li></ol><blockquote>d</blockquote><hr><hr><p><b>e</b> <a href="https://example.test/">f</a></p>'
+    expect(read(html, { headings: [2], formats: [] }).loss).toEqual({ ...NONE, rules: 2, formats: ['richtext.heading1', 'richtext.orderedList', 'richtext.blockquote', 'richtext.link'] })
   })
 
   it('names a link whose address the field cannot keep', () => {
-    expect(read('<p><a href="file:///c:/a.txt">a</a></p>').loss.formats).toEqual(['richtext.link'])
-    expect(read('<p><a href="file:///c:/a.txt"></a>a</p>').loss.formats).toEqual([])
+    expect(read('<p><a href="file:///c:/a.txt">a</a> <a href="ftp://example.test/">b</a></p>').loss).toEqual({ ...NONE, links: 2 })
+    expect(read('<p><a href="file:///c:/a.txt"></a>a</p>').loss).toEqual(NONE)
+    expect(read('<p><a href="file:///c:/a.txt">a</a></p>', { formats: [] }).loss).toEqual({ ...NONE, formats: ['richtext.link'] })
   })
 
   it('counts files that come alone', () => {

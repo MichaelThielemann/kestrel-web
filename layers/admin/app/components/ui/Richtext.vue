@@ -77,6 +77,7 @@ const editor = useEditor({
   content: withoutSourceBreaks(model.value ?? ''),
   parseOptions: PARSE,
   editable: !props.disabled && !props.readonly,
+  enablePasteRules: ['link'],
 
   extensions: [...buildRichtextExtensions(resolved), CopyAsLines, PasteAsEntered.configure({ onLoss: (lost) => { void notePaste(lost) } })],
   onCreate: ({ editor }) => {

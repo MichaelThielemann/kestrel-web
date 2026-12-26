@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { EXCEL, GOOGLE_SHEETS, SHEET_AS_TEXT } from "../../../layers/admin/app/utils/__fixtures__/clipboards.ts";
 import { idOf, isRecord, type Api } from "../../support/api.ts";
 import { paste } from "../../support/clipboard.ts";
 import { save, treeBlock } from "../../support/editor.ts";
@@ -9,7 +10,7 @@ test.use({ storageState: ADMIN_STATE });
 
 const HOURS = "<table><thead><tr><th></th><th>Halle 1</th><th>Halle 2</th></tr></thead><tbody><tr><td>Montag</td><td><p>9 Uhr</p><p>14 Uhr</p></td><td></td></tr><tr><td colspan=\"3\">Sonntag geschlossen</td></tr></tbody></table>";
 const HOURS_AS_TEXT = "<p>| Halle 1 | Halle 2</p><p>Montag | 9 Uhr 14 Uhr</p><p>Sonntag geschlossen</p>";
-const TABLE_NOTE = "Tabelle in Absätze umgewandelt: eine Zeile je Absatz, Zellen mit „|“ getrennt.";
+const TABLE_NOTE = "Tabelle in Absätze umgewandelt: eine Zeile je Absatz, Zellen durch senkrechte Striche ( | ) getrennt. Das Feld nimmt keine Tabellen auf.";
 const PICTURE = "<img src=\"https://example.test/hafen.png\" alt=\"Hafen\" width=\"300\" height=\"200\">";
 
 const field = (page: Page, name: string): Locator => page.locator(`[data-field-key="${name}"]`);
@@ -116,6 +117,24 @@ test("a pasted table becomes one paragraph per row, the field says so until the 
   await expect(noteIn(scope)).toHaveCount(0);
 });
 
+test("cells copied in a spreadsheet keep their look, and shortcuts for typing stay text", async ({ page, adminApi }) => {
+  const id = await openTexts(page, adminApi, "einfuegen-kalkulation");
+  const [excel, sheets] = [editorIn(field(page, "first")), editorIn(field(page, "second"))];
+  for (const [editor, html] of [[excel, EXCEL], [sheets, GOOGLE_SHEETS]] as const) {
+    await editor.click();
+    await paste(page, { html, text: "Tag\tZeiten" });
+  }
+  const row = editorIn(page.locator(".ui-repeater__row").first());
+  await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
+  await row.click();
+  await paste(page, { text: "# Tor **3**" });
+  await save(page);
+  const stored = await storedProps(adminApi, id);
+  expect(stored.first).toBe(SHEET_AS_TEXT);
+  expect(stored.second).toBe(SHEET_AS_TEXT);
+  expect(stored.rows).toEqual([expect.objectContaining({ text: "<p># Tor **3**</p>" })]);
+});
+
 test("the note names what a paste dropped and stays away when only styling is gone", async ({ page, adminApi, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openTexts(page, adminApi, "einfuegen-hinweis", { first: "<p>Hafen</p>" });
@@ -125,7 +144,7 @@ test("the note names what a paste dropped and stays away when only styling is go
   await empty(page, editor);
   await paste(page, { html: `<h1>Hafen</h1><p>Vor ${PICTURE}</p><p>${PICTURE}</p><iframe src="https://example.test/karte" width="400" height="300">Karte</iframe>${HOURS}` });
   await expect(editor.locator("h1")).toHaveText("Hafen");
-  await expect(note).toContainText("Nicht übernommen: 2 Bilder, 1 eingebetteter Inhalt.");
+  await expect(note).toContainText("Nicht übernommen: 2 Bilder, 1 eingebetteter Inhalt. Das Feld nimmt nur Text auf.");
   await expect(note).toContainText(TABLE_NOTE);
   await expect(note).toContainText("Lösung:");
   await expect(editor).not.toContainText("Karte");
@@ -155,7 +174,7 @@ test("the note names what a paste dropped and stays away when only styling is go
   await empty(page, editorIn(short));
   await paste(page, { html: "<h1>Groß</h1><h2>Klein</h2><ul><li>Punkt</li></ul><p><b>Fett</b> <i>schräg</i></p>" });
   await expect(editorIn(short)).toHaveText("GroßKleinPunktFett schräg");
-  await expect(noteIn(short)).toHaveText("Als einfacher Text eingefügt: Überschrift 1, Aufzählungsliste.");
+  await expect(noteIn(short)).toHaveText("Als einfacher Text eingefügt: Überschrift 1, Aufzählungsliste. Das Feld bietet diese Formate nicht an.");
 });
 
 test("full screen, a row and an entry of a collection take a paste the same way", async ({ page, adminApi }) => {
