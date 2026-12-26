@@ -1,5 +1,4 @@
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
-import { storesJson } from "../body-schema";
 import { marksReferences } from "../declared-schema";
 import { resolveStorageTypes, STORAGE_FIELD_TYPES } from "../field-types";
 import type { FieldTypes } from "../field-types";
@@ -32,7 +31,7 @@ function editsBlocks(collectionsUi: Record<string, unknown> | undefined, name: s
 function keepsJson(types: Record<string, CollectionModel>, collectionsUi: Record<string, unknown> | undefined, type: string, field: string): boolean {
   const model = types[type];
   if (model === undefined) return false;
-  if (field in model.fields) return storesJson(model.fields[field]);
+  if (field in model.fields) return fieldTypeName(model.fields[field]) === "json";
   if (type === "settings" && field === MOUNTS_FIELD) return mountedCollections(types).length > 0;
   return field === BLOCK_ALIASES_FIELD && BODY_FIELD in model.fields && editsBlocks(collectionsUi, type);
 }
