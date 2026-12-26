@@ -23,7 +23,7 @@ async function rebuild(page: Page): Promise<() => Promise<void>> {
   return () => page.unroute(NEEDS_INDEX, building);
 }
 
-test("while the reference index is rebuilt a delete is locked with its reason, and the lock lifts without a reload", async ({ page, adminApi }) => {
+test("while the reference index is rebuilt a file still moves to the trash, deleting it for good is locked with its reason, and the lock lifts without a reload", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.upload("gesperrt.png", blankPng(20, 20)));
   const done = await rebuild(page);
   await page.goto("/admin/media");
@@ -33,19 +33,32 @@ test("while the reference index is rebuilt a delete is locked with its reason, a
   await page.getByRole("button", { name: "Löschen", exact: true }).click();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText(CAUSE)).toBeInViewport({ ratio: 1 });
-  const confirm = dialog.locator("[data-test=remove-confirm]");
-  await expect(confirm).toHaveAttribute("aria-disabled", "true");
-  await expect(confirm).toHaveAccessibleDescription(new RegExp("Die Verwendungen werden neu erfasst"));
-  await confirm.focus();
+  await expect(dialog.getByText("Ob diese Datei verwendet wird, ließ sich nicht prüfen.")).toBeVisible();
+  await expect(dialog.getByText(CAUSE)).toHaveCount(0);
+  const move = dialog.locator("[data-test=remove-confirm]");
+  await expect(move).not.toHaveAttribute("aria-disabled", "true");
+  await move.click();
+  await expect(dialog).toHaveCount(0);
+
+  await page.goto("/admin/media?trash=1");
+  await expect(page.locator("[data-test=trash-paused]")).toContainText(CAUSE);
+  const purge = page.getByRole("button", { name: "gesperrt.png endgültig löschen" });
+  await expect(purge).toHaveAttribute("aria-disabled", "true");
+  await expect(purge).toHaveAccessibleDescription(new RegExp("Die Verwendungen werden neu erfasst"));
+  await purge.focus();
   await page.keyboard.press("Enter");
-  await expect(dialog).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "gesperrt.png auswählen", exact: true }).check();
+  const bar = page.getByRole("toolbar");
+  await expect(bar.getByRole("button", { name: "Endgültig löschen" })).toBeDisabled();
+  await expect(bar).toHaveAccessibleDescription(new RegExp("gesperrt", "i"));
   expect(await violations(page)).toEqual([]);
-  expect((await adminApi.raw("GET", `/media/${id}`)).status).toBe(200);
+  expect((await adminApi.raw("GET", "/media/trash")).text).toContain(id);
 
   await done();
-  await expect(dialog.getByText(CAUSE)).toHaveCount(0);
-  await expect(confirm).not.toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator("[data-test=trash-paused]")).toHaveCount(0);
+  await expect(purge).not.toHaveAttribute("aria-disabled", "true");
+  await expect(bar.getByRole("button", { name: "Endgültig löschen" })).toBeEnabled();
 });
 
 test("the broken references show the progress of the rebuild instead of an empty report", async ({ page }) => {
