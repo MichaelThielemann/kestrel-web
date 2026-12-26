@@ -76,6 +76,8 @@ describe("a field of a declared type that the admin shows as a built-in one", ()
   it.each<[string, Record<string, unknown>]>([
     ["by itself", { type: ["array", "null"], prefixItems: [{ type: "object" }], unevaluatedItems: false }],
     ["with a reference", { type: ["array", "null"], prefixItems: [{ $ref: "#/$defs/row" }], unevaluatedItems: false, $defs: { row: { type: "object" } } }],
+    ["under an id of its own", { $schema: "https://json-schema.org/draft/2020-12/schema", $id: "https://example.test/list", type: ["array", "null"], prefixItems: [{ $ref: "#/$defs/row" }], unevaluatedItems: false, $defs: { row: { type: "object" } } }],
+    ["with a reference to one of its places", { type: ["array", "null"], prefixItems: [{ type: "object" }], unevaluatedItems: false, not: { contains: { not: { $ref: "#/prefixItems/0" } } } }],
   ])("keeps a list closed that the schema of its type closes %s", async (_name, schema) => {
     const options = { max: 5, fields: { label: cells.label } };
     const schemas = collectionFieldSchemas({ notes: { kind: "multi", fields: { cell: { type: "closed" } } } }, { notes: { fieldOverrides: { cell: { type: "repeater", options } } } }, { closed: { storage: "json", schema } });

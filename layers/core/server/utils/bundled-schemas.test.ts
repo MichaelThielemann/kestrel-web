@@ -76,12 +76,11 @@ describe("applyBundledSchemas", () => {
 });
 
 describe("withDeclaredBounds", () => {
-  it("keeps a list closed that the schema of a file closes", () => {
-    const own = { type: "array", prefixItems: [{ type: "object" }], unevaluatedItems: false, $defs: { row: { type: "object" } } };
+  it("keeps a list closed that the schema of a file closes, its own id and references with it", () => {
+    const own = { $id: "settings.navigation", type: "array", prefixItems: [{ $ref: "#/$defs/row" }], unevaluatedItems: false, $defs: { row: { type: "object" } } };
     const bounds = { "settings.navigation": { maxItems: 5 } };
-    const { $defs, ...closed } = own;
 
-    expect(schemasIn(withDeclaredBounds([entryWith(own)], bounds)[0])).toEqual({ "settings.navigation": { $defs, allOf: [closed, bounds["settings.navigation"]] }, "pages.body": "/build/pages.body.json" });
+    expect(schemasIn(withDeclaredBounds([entryWith(own)], bounds)[0])).toEqual({ "settings.navigation": { allOf: [own, bounds["settings.navigation"]] }, "pages.body": "/build/pages.body.json" });
   });
 
   const bounds = { "settings.navigation": { type: ["array", "null"], maxItems: 3 } };
