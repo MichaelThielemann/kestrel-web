@@ -91,7 +91,7 @@ describe('WorkflowDialog', () => {
       }
     }
     write('Because of the prices')
-    await wrapper.setProps({ request: { ...request, refused: 'Title is missing.' } })
+    await wrapper.setProps({ request: { ...request, refused: { text: 'Title is missing.', tone: 'warning' } } })
     await nextTick()
     expect(area()?.value).toBe('Because of the prices')
 
@@ -107,7 +107,7 @@ describe('WorkflowDialog', () => {
   })
 
   it('names why the input could not be saved and runs the step only without it', async () => {
-    const wrapper = await open({ kind: 'run', action: 'Unpublish', comment: 'none', keepsCopy: true, refused: 'Title is missing.' }, { dirty: true })
+    const wrapper = await open({ kind: 'run', action: 'Unpublish', comment: 'none', keepsCopy: true, refused: { text: 'Title is missing.', tone: 'warning' } }, { dirty: true })
     expect(document.body.textContent).toContain('Title is missing.')
     expect(document.body.textContent).toContain(en['workflow.inputLost'])
     expect(button('Unpublish')).toBeUndefined()

@@ -1523,9 +1523,10 @@ Kit inventory:
   region out where another one already announces the state.
 - `Menu.vue` — right-click context menu.
 - `MessageLines.vue` — shows a `DisplayText`: a plain string as it is, or a failure's sentence, one line for each
-  thing it names (`lines`), the fix and its technical
+  thing it names (`lines`), what the `facts` slot adds (such as the entry that has the address), the fix and its technical
   segments (pipeline, step, error id) on a line of their own, each segment kept whole, the error id with a copy
-  button unless `copyId` is false. Every inline error, toast and progress row renders its message through it.
+  button unless `copyId` is false. `alert` makes the sentence alone an alert region, so that a long list in `facts` is
+  not read out with it. Every inline error, toast and progress row renders its message through it.
   A segment marked `server` is the English text of the server or of the page and is folded into
   `ServerMessage.vue`; the component is then a block element, so it stands in no `p` or `span`, and a toast that
   holds one stays until it is closed and does not speak it. `answeredMessage` (`utils/api-failure.ts`) is the one
@@ -1553,8 +1554,8 @@ Kit inventory:
   row narrower than 28rem puts the status below the title and wraps the title instead of cutting it off;
   in a wider row a title cut off with an ellipsis joins the tab order (measured by `useOverflowing()`), so
   its tooltip with the full name opens on keyboard focus too. `truncate` keeps the title on one line, cut with
-  an ellipsis, in a narrow row as well, and a `details` slot puts further content below the message. It knows
-  nothing about what it tracks.
+  an ellipsis, in a narrow row as well, a `facts` slot goes to the message (see `MessageLines.vue`), and a `details`
+  slot puts further content below it. It knows nothing about what it tracks.
 - `RectSelect.vue` — a rectangle drawn on an image (`v-model`, normalised to 0..1, `null` for none): drag
   across the image to draw it, drag its body to move it and one of its eight 24 × 24 px handles to resize it,
   double-click for a point (`w` and `h` 0). The focused image takes the arrow keys to move it by 1 % (Shift
@@ -1566,9 +1567,11 @@ Kit inventory:
 - `SelectionCount.vue` — how many entries are selected, in the bar that holds their actions.
 - `ReferenceList.vue` — a row of link chips, each with a page icon, a label cut with an ellipsis and its full
   text as the title, and a link to its target, in a list without bullets. Entries are plain `{ key, label, to }`;
-  past `limit` the rest collapses into "+N more", whose title names the hidden entries; `label` puts a text in front of the chips in the same flow and `extra` counts entries the caller left out. It knows nothing about references: `ReferrerList.vue` is the
+  past `limit` the rest collapses into "+N more", whose title names the hidden entries, or which opens them below as
+  links with `unfolds`; an entry without `to` is no link; `label` puts a text in front of the chips in the same flow and `extra` counts entries the caller left out. It knows nothing about references: `ReferrerList.vue` is the
   wrapper that turns `ReferenceTo` entries into chips with the page title and the editor path, each page once and
-  sorted by title; it loads titles for the first 20 pages only. `variant="rows"` on both draws full-width rows with
+  sorted by title; it always sets `unfolds`, loads titles for the first 20 pages only until the rest is opened, and links a page only where the
+  account may open it. `variant="rows"` on both draws full-width rows with
   a trailing arrow instead of chips, without lines between them.
 - `Richtext.vue` / `RichtextToolbar.vue` — the TipTap editor and its toolbar, one row: the block type and the everyday formats first, the formats that do not fit in a "More" menu; a word count sits above the toolbar. The link button opens the URL panel (the internal panel for an internal link) on the active link with its target; both panels end with a line (`RichtextLinkActions.vue`) that holds "Remove link" at its start, while a link is active, and "Apply" at its end, each at full width where the line is too short, take the focus when they open and close with Escape. A last button, outside the row that overflows into the menu, switches the editor to full screen: the same editor, with its content, selection and undo history, moves into a screen-sized `KestrelUiDialog` (a `Teleport` that is disabled again on leaving, so nothing remounts), takes the focus there and gives it back to the button on leaving. Escape closes an open link panel first and leaves full screen with the next press; the dialog frees the page scroll when it closes or the editor unmounts. Pasted text is written as if it were typed (`utils/richtext/paste-as-entered.ts`), pasted HTML goes through `readPastedHtml` (`utils/richtext/pasted-html.ts`), which turns tables into paragraphs and lists what the field cannot take; `v-model:note` hands that list as a text to the field, which shows it as its `note` until the next change of the text. In full screen the dialog shows it too.
 - `RowList.vue` — a `ul`, or an `ol` with `ordered`, of `li` rows with a line between them; `plain` draws none.

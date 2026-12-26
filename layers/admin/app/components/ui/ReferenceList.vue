@@ -19,10 +19,12 @@ export interface ReferenceListItem {
 const props = defineProps<{
   items: readonly ReferenceListItem[]
   limit?: number
+  unfolds?: boolean
   label?: string
   extra?: number
   variant?: 'chips' | 'rows'
 }>()
+const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useT()
 const NuxtLink = resolveComponent('NuxtLink')
@@ -42,8 +44,12 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
         <KestrelUiIcon v-if="variant === 'rows' && item.to" name="chevron-right" :size="16" class="ui-reference-list__arrow" />
       </component>
     </li>
-    <li v-if="hidden > 0" class="ui-reference-list__more">
-      <KestrelUiTooltip touch :disabled="rest.length === 0">
+    <li v-if="hidden > 0" class="ui-reference-list__more" :class="{ 'ui-reference-list__more--unfolds': unfolds }">
+      <KestrelUiDisclosure v-if="unfolds" v-model:open="open" plain>
+        <template #summary>{{ t('refs.referencedByMore', { n: hidden }) }}</template>
+        <KestrelUiReferenceList v-if="open" class="ui-reference-list__rest" :items="rest" :extra="extra" :variant="variant" />
+      </KestrelUiDisclosure>
+      <KestrelUiTooltip v-else touch :disabled="rest.length === 0">
         <span :tabindex="rest.length ? 0 : undefined" :class="{ 'ui-reference-list__more-tip': rest.length }">{{ t('refs.referencedByMore', { n: hidden }) }}</span>
         <template #content>{{ rest.map((item) => (item.detail ? `${item.label} (${item.detail})` : item.label)).join(', ') }}</template>
       </KestrelUiTooltip>
@@ -190,6 +196,14 @@ const hidden = computed(() => rest.value.length + (props.extra ?? 0))
 
   .ui-reference-list__lead {
     width: 100%;
+  }
+
+  .ui-reference-list__more--unfolds {
+    width: 100%;
+  }
+
+  .ui-reference-list__rest {
+    margin-block-start: var(--k-space-4);
   }
 
   .ui-reference-list__lead,

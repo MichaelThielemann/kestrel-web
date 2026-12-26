@@ -51,16 +51,19 @@ const links = (wrapper: VueWrapper) => wrapper.findAll('.bulk-result a').map((li
 const headings = (wrapper: VueWrapper) => wrapper.findAll('h3').map((heading) => heading.text())
 const tones = (wrapper: VueWrapper) => wrapper.findAll('.ui-note-line').map((line) => ['error', 'warning'].find((tone) => line.classes(`ui-note-line--${tone}`)))
 const textOf = (wrapper: VueWrapper) => wrapper.text().replace(/\s+/g, ' ')
+const inOrder = (wrapper: VueWrapper, texts: string[]) => {
+  const text = textOf(wrapper)
+  return [...texts].sort((a, b) => text.indexOf(a) - text.indexOf(b)).filter((part) => text.includes(part))
+}
 
 describe('the result of a restore job', () => {
   it('names a taken address with cause and fix, leads to the entry that holds it and to the trash', async () => {
     failures = [failure('market', { details: { reason: 'path', path: '/market', holderId: 'd9' } })]
     const wrapper = await show()
-    await vi.waitFor(() => expect(links(wrapper)).toEqual([['Market', '/admin/pages?trash=1'], ['Pages · Entry d9', '/admin/pages/d9']]))
+    await vi.waitFor(() => expect(links(wrapper)).toEqual([['Market', '/admin/pages?trash=1'], ['Pages · Entry d9 Languages: EN', '/admin/pages/d9?locale=en']]))
     expect(headings(wrapper)).toEqual([en['list.publishRefusedHeading']])
-    expect(textOf(wrapper)).toContain(en['trash.refusal.path'].replace('{path}', '/market'))
-    expect(textOf(wrapper)).toContain(en['trash.refusal.path.fix'])
-    expect(textOf(wrapper)).toContain(en['trash.refusal.holderLabel'])
+    const said = [en['trash.refusal.path'].replace('{path}', '/market'), en['trash.refusal.holderLabel'], 'Pages · Entry d9', en['trash.refusal.path.fix']]
+    expect(inOrder(wrapper, said)).toEqual(said)
     expect(textOf(wrapper)).not.toMatch(/raw text|CONFLICT/)
   })
 
@@ -95,6 +98,28 @@ describe('the result of a restore job', () => {
     expect(text).toContain(en['trash.refusal.path.fix'])
     expect(text).not.toContain(en['reason.bulkEntry.translations-failed.fix'])
     expect(text).not.toContain(en['bulkJob.heading.written'])
+  })
+
+  it('names the entry in the way of a translation that stayed before what to do', async () => {
+    failures = [failure('harbour', {
+      written: true, step: undefined, details: { reason: 'translations-failed' },
+      translations: [{ id: 'harbour-fr', locale: 'fr', code: 'CONFLICT', message: 'raw text', step: 'content.requireRestorable:pages', retryable: false, details: { reason: 'path', path: '/fr/port', holderId: 'd9' } }],
+    })]
+    const wrapper = await show({ names: { harbour: 'Harbour' }, documents: { harbour: 'd-harbour' } })
+    await vi.waitFor(() => expect(links(wrapper)).toEqual([['Harbour', '/admin/pages/d-harbour'], ['Pages · Entry d9 Languages: FR', '/admin/pages/d9']]))
+    const said = [en['trash.refusal.path'].replace('{path}', '/fr/port'), en['trash.refusal.holderLabel'], 'Pages · Entry d9', en['trash.refusal.path.fix']]
+    expect(inOrder(wrapper, said)).toEqual(said)
+  })
+
+  it('leads to the entry in the way of a translation also where the answer lists it with its address', async () => {
+    failures = [failure('harbour', {
+      written: true, step: undefined, details: { reason: 'translations-failed' },
+      translations: [{ id: 'harbour-fr', locale: 'fr', code: 'CONFLICT', message: 'raw text', step: 'site.indexPath:pages', retryable: false, details: { fields: [{ field: 'slug', message: 'raw text', reason: 'taken', path: '/fr/port', locale: 'fr' }], conflicts: [{ path: '/fr/port', locale: 'fr', type: 'pages', id: 'd9', label: 'Port' }] } }],
+    })]
+    const wrapper = await show({ names: { harbour: 'Harbour' }, documents: { harbour: 'd-harbour' } })
+    await vi.waitFor(() => expect(links(wrapper).map(([, href]) => href)).toEqual(['/admin/pages/d-harbour', expect.stringMatching(/^\/admin\/pages\/d9/)]))
+    const said = [`FR: ${en['trash.refusal.path'].replace('{path}', '/fr/port')}`, en['trash.refusal.holderLabel'], en['trash.refusal.path.fix']]
+    expect(inOrder(wrapper, said)).toEqual(said)
   })
 
   it('finds a restored entry again through the translation that stayed, after the page was loaded again', async () => {

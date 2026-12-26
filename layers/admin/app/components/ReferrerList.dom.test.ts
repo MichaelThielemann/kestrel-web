@@ -1,5 +1,6 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, describe, expect, it } from 'vitest'
+import { setResponseStatus } from 'h3'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
@@ -30,11 +31,16 @@ const schema: AdminSchema = {
   capabilities: {},
 }
 
+const readable: AdminSchema = { ...schema, collections: [{ ...collection('news', 'multi'), capabilities: { readAny: { method: 'GET', path: '/admin/news/:id' } } }, collection('settings', 'single')] }
+
 describe('ReferrerList', () => {
+  beforeEach(() => {
+    for (const id of ['n1', 'n2', 'n3', 'n4']) registerEndpoint(`/api/admin/news/${id}`, { method: 'GET', handler: () => ({ id }) })
+  })
   afterEach(() => useSchema().clear())
 
-  it('links a source to its document, a singleton to its editor and an unknown type to the default path', async () => {
-    registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema })
+  it('links a source to its document and a singleton to its editor', async () => {
+    registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => readable })
     await useSchema().load()
 
     const wrapper = await mountSuspended(ReferrerList, {
@@ -42,14 +48,33 @@ describe('ReferrerList', () => {
         refs: [
           { type: 'news', fields: ['body'], id: 'n1' },
           { type: 'settings', fields: ['home'], id: 'singleton' },
-          { type: 'legacy', fields: ['body'], id: 'x1' },
         ],
       },
     })
     const hrefs = wrapper.findAll('a').map((a) => a.attributes('href')).sort()
 
-    expect(hrefs).toEqual(['/admin/legacy/x1', '/admin/news/n1', '/admin/settings'])
+    expect(hrefs).toEqual(['/admin/news/n1', '/admin/settings'])
     wrapper.unmount()
+  })
+
+  it.each([[403, 'FORBIDDEN'], [404, 'NOT_FOUND']])('names an entry the server answers with %i without a link', async (status, code) => {
+    registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => readable })
+    registerEndpoint('/api/admin/news/held', { method: 'GET', handler: (event) => { setResponseStatus(event, status); return { error: 'no', code, retryable: false } } })
+    await useSchema().load()
+    const wrapper = await mountSuspended(ReferrerList, { props: { refs: [{ type: 'news', fields: [], id: 'held' }] } })
+    onTestFinished(() => wrapper.unmount())
+
+    await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(false))
+    expect(wrapper.get('.ui-reference-list__chip').text()).toBe('News')
+  })
+
+  it('names an entry of a collection the account may not read without a link', async () => {
+    registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema })
+    await useSchema().load()
+    const wrapper = await mountSuspended(ReferrerList, { props: { refs: [{ type: 'news', fields: [], id: 'n1' }, { type: 'legacy', fields: [], id: 'x1' }] } })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(wrapper.findAll('.ui-reference-list__chip').map((chip) => [chip.element.tagName, chip.text()])).toEqual([['SPAN', 'Legacy'], ['SPAN', 'News']])
   })
 
   it('names the settings by every field that holds the reference, the mount and the navigation alike', async () => {
@@ -62,7 +87,7 @@ describe('ReferrerList', () => {
   })
 
   describe('locales', () => {
-    const localized: AdminSchema = { ...schema, locales: { all: ['en', 'de', 'fr'], primary: 'en', prefixPrimary: false } }
+    const localized: AdminSchema = { ...readable, locales: { all: ['en', 'de', 'fr'], primary: 'en', prefixPrimary: false } }
     const refs = [
       { type: 'news', fields: ['body'], id: 'n1', locales: ['de'] },
       { type: 'news', fields: ['teaser'], id: 'n1', locales: ['en'] },

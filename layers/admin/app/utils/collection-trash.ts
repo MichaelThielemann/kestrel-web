@@ -1,5 +1,5 @@
 import { titleText } from '#kestrel-core/app/utils/title-text'
-import type { CollectionTrashItem, ReferenceTo } from '#kestrel-admin/types/api'
+import type { CollectionTrashItem } from '#kestrel-admin/types/api'
 import type { AdminTransition, Workflow } from '#kestrel-admin/types/kestrel'
 import type { TrashRefusal, TrashRefused, TrashRestoreOutcome } from '../actions/collectionTrash'
 import type { Translate } from '../actions/types'
@@ -7,7 +7,7 @@ import type { ProgressRowStatus, ProgressRowTone } from './progress-row'
 import type { ResultPart } from './bulk-result'
 import { compactText, fixOf, messageOf, partsOf, technicalOf, withMessage, type DisplayText } from './display-text'
 import { recordTitle } from './record-title'
-import { referrerPath } from './referrer-label'
+import type { RecordRef } from './referrer-label'
 
 const NAME_FIELDS = ['title', 'name', 'slug', 'label', 'headline']
 
@@ -40,13 +40,11 @@ export function trashStatus(item: Pick<CollectionTrashItem, 'kind' | 'fields'>, 
   return item.kind === 'document' ? workflow.draft : undefined
 }
 
-interface TrashHolder { name: string, to: string, label: string }
-
-/** A row that was not written back, in words an editor can act on; `holder` is the entry that now holds the public path or the unique value of a refused row, under `label`. A row that came back without some of its translations has them as `parts`. */
-export interface TrashProblem { id: string, name: string, text: DisplayText, lines: string[], fix?: string, holder?: TrashHolder, parts?: readonly ResultPart[], server?: boolean, named?: boolean }
+/** A row that was not written back, in words an editor can act on; `refs` is the entry that now holds the public path or the unique value of a refused row, under `refsLabel`. A row that came back without some of its translations has them as `parts`. */
+export interface TrashProblem extends Pick<ResultPart, 'refs' | 'refsLabel'> { id: string, name: string, text: DisplayText, lines: string[], fix?: string, parts?: readonly ResultPart[], server?: boolean, named?: boolean }
 
 /** One row of a trash dialog's list. */
-export interface TrashListRow { id: string, name: string, meta?: string, message?: DisplayText, status?: ProgressRowStatus, tone?: ProgressRowTone, holder?: TrashHolder, parts?: readonly ResultPart[] }
+export interface TrashListRow extends Pick<ResultPart, 'refs' | 'refsLabel'> { id: string, name: string, meta?: string, message?: DisplayText, status?: ProgressRowStatus, tone?: ProgressRowTone, parts?: readonly ResultPart[] }
 
 type Refused = Pick<TrashRestoreOutcome, 'kind' | 'path' | 'field' | 'message' | 'named' | 'lines' | 'fix'>
 
@@ -84,14 +82,15 @@ export function problemText({ text, lines, fix: more }: Pick<TrashProblem, 'text
 export const refusedText = (t: Translate, refusal: TrashRefusal, refused: Refused): DisplayText =>
   problemText({ text: refusedSentence(t, refusal, refused), lines: refused.lines, ...(refused.fix === undefined ? {} : { fix: refused.fix }) })
 
-/** The document `id` of a collection, to name and to link. */
-export const documentRef = (collection: string, id: string): ReferenceTo => ({ type: collection, id, fields: [] })
+/** The document `id` of a collection, to name and to link, with a `locale` in that language. */
+export const documentRef = (collection: string, id: string, locale?: string | null): RecordRef =>
+  ({ type: collection, id, fields: [], ...(locale === undefined || locale === null ? {} : { locale, locales: [locale] }) })
 
 const holderLabel = (t: Translate, refusal: TrashRefusal): string => t(refusal === 'unique' ? 'trash.refusal.valueHolderLabel' : 'trash.refusal.holderLabel')
 
-/** The entry of `collection` in the way of a refused restore, as a result lists it; empty where the answer names none. */
-export const holderRefs = (t: Translate, collection: string, { refusal, holderId }: Pick<TrashRefused, 'refusal' | 'holderId'>): Pick<ResultPart, 'refs' | 'refsLabel'> =>
-  holderId === undefined ? {} : { refs: [documentRef(collection, holderId)], refsLabel: holderLabel(t, refusal) }
+/** The entry in the way of a refused restore, as a result lists it; empty where the answer names none. */
+export const holderRefs = (t: Translate, { refusal, heldBy }: Pick<TrashRefused, 'refusal' | 'heldBy'>): Pick<ResultPart, 'refs' | 'refsLabel'> =>
+  heldBy === undefined ? {} : { refs: [heldBy], refsLabel: holderLabel(t, refusal) }
 
 function onOneLine(text: DisplayText): DisplayText {
   const { lines = [], ...rest } = partsOf(text)
@@ -103,15 +102,14 @@ function onOneLine(text: DisplayText): DisplayText {
 export const keptPart = ({ id, locale }: { id: string, locale: string | null }, { reason, ...holder }: Omit<ResultPart, 'id'>): ResultPart =>
   ({ id, reason: withMessage(onOneLine(reason), (message) => (locale === null ? message : `${locale.toUpperCase()}: ${message}`.trimEnd())), ...holder })
 
-/** The rows of a restore run in `collection` that did not fully come back: refused ones, and restored ones whose translations stayed in the trash. */
-export function trashProblems(t: Translate, outcomes: readonly TrashRestoreOutcome[], nameOf: (id: string) => string, collection: string): TrashProblem[] {
+/** The rows of a restore run that did not fully come back: refused ones, and restored ones whose translations stayed in the trash. */
+export function trashProblems(t: Translate, outcomes: readonly TrashRestoreOutcome[], nameOf: (id: string) => string): TrashProblem[] {
   const problems: TrashProblem[] = []
   for (const outcome of outcomes) {
     if (!outcome.restored && outcome.refusal !== undefined) {
-      const holder = outcome.holder === undefined ? {} : { holder: { name: outcome.holder.name, label: holderLabel(t, outcome.refusal), to: referrerPath(documentRef(collection, outcome.holder.id)) } }
-      problems.push({ id: outcome.id, name: nameOf(outcome.id), text: refusedSentence(t, outcome.refusal, outcome), lines: outcome.lines, ...(outcome.fix === undefined ? {} : { fix: outcome.fix }), ...(outcome.refusal === 'other' ? { server: true } : {}), ...(outcome.named ? { named: true } : {}), ...holder })
+      problems.push({ id: outcome.id, name: nameOf(outcome.id), text: refusedSentence(t, outcome.refusal, outcome), lines: outcome.lines, ...(outcome.fix === undefined ? {} : { fix: outcome.fix }), ...(outcome.refusal === 'other' ? { server: true } : {}), ...(outcome.named ? { named: true } : {}), ...holderRefs(t, { ...outcome, refusal: outcome.refusal }) })
     } else if (outcome.kept.length > 0) {
-      const parts = outcome.kept.map((entry) => keptPart(entry, { reason: refusedText(t, entry.refusal, { ...entry, kind: 'translation' }), ...holderRefs(t, collection, entry) }))
+      const parts = outcome.kept.map((entry) => keptPart(entry, { reason: refusedText(t, entry.refusal, { ...entry, kind: 'translation' }), ...holderRefs(t, entry) }))
       problems.push({ id: outcome.id, name: nameOf(outcome.id), text: t('trash.keptReasons'), lines: [], parts })
     }
   }

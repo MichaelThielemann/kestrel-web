@@ -5,7 +5,7 @@ import { fixOf, linesOf, messageOf, technicalOf, type DisplayText } from '../../
 import { breakParts } from '../../utils/break-parts'
 import { linePlaces, placeParts, type ListedPlace } from '../../utils/place-parts'
 
-const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; subject?: string; linkPlaces?: boolean; localeHref?: (locale: string) => string }>(), { text: null, copyId: true, keepNames: false, subject: undefined, linkPlaces: false, localeHref: undefined })
+const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; subject?: string; linkPlaces?: boolean; localeHref?: (locale: string) => string; alert?: boolean }>(), { text: null, copyId: true, keepNames: false, subject: undefined, linkPlaces: false, localeHref: undefined, alert: false })
 const emit = defineEmits<{ place: [pointer: string] }>()
 
 useSpokenText(() => props.text)
@@ -36,21 +36,23 @@ function go(at: number) {
 </script>
 
 <template>
-  <component :is="server.length || places.length ? 'div' : 'span'" class="ui-message-lines">
+  <component :is="server.length || places.length || $slots.facts ? 'div' : 'span'" class="ui-message-lines">
     <template v-if="blocks.length">
       <span v-for="(block, i) in blocks" :key="i" class="ui-message-lines__block">
-        <span class="ui-message-lines__message">{{ block.message }}</span>
+        <span class="ui-message-lines__message" :role="alert ? 'alert' : undefined">{{ block.message }}</span>
         <KestrelUiFixLine v-if="block.fix" as="span" :fix="block.fix" />
       </span>
+      <div v-if="$slots.facts" class="ui-message-lines__facts"><slot name="facts" /></div>
     </template>
     <template v-else>
-      <span v-if="message || !lines.length" class="ui-message-lines__message">
+      <span v-if="message || !lines.length" class="ui-message-lines__message" :role="alert ? 'alert' : undefined">
         <template v-if="linked"><template v-for="(part, i) in linked" :key="i"><KestrelUiPlaceLink v-if="part.pointer" class="ui-message-lines__place" @go="emit('place', part.pointer)">{{ part.text }}</KestrelUiPlaceLink><KestrelUiPlaceLink v-else-if="part.locale && localeHref" class="ui-message-lines__place" :href="localeHref(part.locale)">{{ part.text }}</KestrelUiPlaceLink><template v-else>{{ part.text }}</template></template></template>
         <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name" :class="{ 'ui-message-lines__name--address': segment.address }"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
         <template v-else>{{ message }}</template>
       </span>
       <KestrelUiPlaceList v-if="places.length" :places="places" @go="go" />
       <template v-else><span v-for="(line, i) in lines" :key="i" class="ui-message-lines__line">{{ line }}</span></template>
+      <div v-if="$slots.facts" class="ui-message-lines__facts"><slot name="facts" /></div>
       <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
     </template>
     <KestrelServerMessage v-for="(part, i) in server" :key="i" :text="part.text" :label="subject" />
@@ -87,6 +89,14 @@ function go(at: number) {
 
   .ui-message-lines__block + .ui-message-lines__block {
     margin-block-start: var(--k-space-8);
+  }
+
+  .ui-message-lines__facts {
+    margin-block: var(--k-space-4);
+
+    &:last-child {
+      margin-block-end: 0;
+    }
   }
 
   .ui-message-lines__technical {

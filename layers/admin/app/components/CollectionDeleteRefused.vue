@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { DeleteConflict } from '../composables/useListDelete'
-import { useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
+import { shareReferrerReads, useReferrerLabels } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ collection: string; conflicts: DeleteConflict[] }>()
+shareReferrerReads()
 const { t } = useT()
 const records = computed(() => props.conflicts.map((c) => ({ type: props.collection, id: c.id, fields: [] })))
 const { labelOf } = useReferrerLabels(records)
 const USED_ON_LIMIT = 3
-
 </script>
 
 <template>

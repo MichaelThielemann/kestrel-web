@@ -26,6 +26,9 @@ export interface StatusOption {
   blocked: Block | null
 }
 
+/** Why the input of an editor could not be saved, in the words and the tone of the notice above its form. */
+export interface SaveRefusal { text: DisplayText, tone: 'error' | 'warning' }
+
 /** What the workflow dialog is asked for. */
 export interface WorkflowDialogRequest {
   kind: 'run' | 'schedule'
@@ -41,7 +44,7 @@ export interface WorkflowDialogRequest {
   /** The step takes the entry offline and keeps its working copy. */
   keepsCopy?: boolean
   /** Why the input could not be saved; the step then only runs without it. */
-  refused?: DisplayText
+  refused?: SaveRefusal
   /** The time the step is already planned for, which a new plan replaces. */
   existingAt?: number
 }

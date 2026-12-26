@@ -22,7 +22,7 @@ import { gapMarks } from '../../utils/gap-marks'
 import { countOf, gapGroups, listedPlaces, placeLines, type ListedPlaces, type MarkedPlace } from '../../utils/gap-places'
 import { placesElsewhere, answeredList, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { causeAndFix, pluralRule } from '../../utils/validation-text'
-import { isTaken } from '../../utils/taken-address'
+import { needsOtherAddress } from '../../utils/taken-address'
 import { humanizeFieldName } from '../../utils/humanize'
 import { defineUiStep } from '../define'
 import { localizedPathProblems, type PathProblems } from '../path-problems'
@@ -273,33 +273,33 @@ function pathNotice(t: Translate, form: EditFormPort, details: ApiErrorDetails |
   return lead ? joinTexts([lead, said]) : said
 }
 
-function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, { details, texts, takenFix }: PathProblems, unsaid: string[]): { field: string, text: string }[] {
+function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, { details, texts, addressFix }: PathProblems, unsaid: string[]): { field: string, text: string }[] {
   const here = markedDetails(form, details)
   return fieldErrorsFromDetails(here, form.fieldKeys(), form.locales?.()).map(({ field, message, reason }) => {
-    const taken = (here?.fields ?? []).filter((entry) => entry.field === field && isTaken(entry)).map((entry) => entry.message)
+    const refused = (here?.fields ?? []).filter((entry) => entry.field === field && needsOtherAddress(entry)).map((entry) => entry.message)
     const own = texts.includes(message) ? message : say(t, lang, unsaid, field, serverDetail(message))
-    const text = taken.length && takenFix !== undefined ? causeAndFix(t, taken.reduce(besides), takenFix) : own
+    const text = refused.length && addressFix !== undefined ? causeAndFix(t, refused.reduce(besides), addressFix) : own
     form.setFieldError(field, text, reason)
     return { field, text }
   })
 }
 
-const onlyTakenFix = ({ details, takenFix }: PathProblems): string | undefined => (details?.fields?.every(isTaken) ? takenFix : undefined)
+const onlyAddressFix = ({ details, addressFix }: PathProblems): string | undefined => (details?.fields?.every(needsOtherAddress) ? addressFix : undefined)
 
-function takenElsewhere(t: Translate, form: EditFormPort, { details, takenFix }: PathProblems, marked: readonly { field: string }[]): MarkedPlace[] | undefined {
-  if (takenFix === undefined) return undefined
+function refusedElsewhere(t: Translate, form: EditFormPort, { details, addressFix }: PathProblems, marked: readonly { field: string }[]): MarkedPlace[] | undefined {
+  if (addressFix === undefined) return undefined
   const here = markedDetails(form, details)?.fields ?? []
   const others = (details?.fields ?? []).filter((entry) => !here.includes(entry))
-  const elsewhere = others.filter(isTaken)
+  const elsewhere = others.filter(needsOtherAddress)
   if (others.length > elsewhere.length || !here.every((entry) => marked.some(({ field }) => field === entry.field))) return undefined
   return elsewhere.map(({ field, locale, message }) => ({
-    label: `${knownLabel(form, field) ?? humanizeFieldName(field)} (${locale.toUpperCase()})`, cause: causeAndFix(t, message, takenFix),
+    label: `${knownLabel(form, field) ?? humanizeFieldName(field)} (${locale.toUpperCase()})`, cause: causeAndFix(t, message, addressFix),
     ...(form.locales?.().locales.includes(locale) ? { locale } : {}),
   }))
 }
 
 function refusePaths(t: Translate, lang: string | undefined, form: EditFormPort, problems: PathProblems, marked: readonly { field: string, text: string }[], change: Change, refuse: Refuse): boolean {
-  const elsewhere = takenElsewhere(t, form, problems, marked)
+  const elsewhere = refusedElsewhere(t, form, problems, marked)
   if (elsewhere === undefined) return false
   refuse(markedText(t, lang, form, refusedLead(t, form, change), { elsewhere }), [...marked.map(({ text }) => text), ...elsewhere.flatMap(({ cause }) => cause ?? [])])
   return true
@@ -627,7 +627,7 @@ function showSaveFailure(
       const fields = [...new Set((details?.unknownProperties ?? []).map((entry) => entry.property))]
       setFormError(t(`editor.unknownFieldSent_${pluralRule(deps.lang?.(), fields.length)}`, { fields: fields.join(', '), n: fields.length }))
     } else if (!refusePaths(t, deps.lang?.(), form, problems, marked, change, refuse)) {
-      fix ??= onlyTakenFix(problems)
+      fix ??= onlyAddressFix(problems)
       setFormError(shown, problems.text ? 'warning' : undefined)
     }
     return
@@ -655,7 +655,7 @@ function showSaveFailure(
     fix = problems.fix
     const marked = mapFieldDetails(t, deps.lang?.(), form, problems, unsaid)
     if (!refusePaths(t, deps.lang?.(), form, problems, marked, change, refuse)) {
-      fix ??= onlyTakenFix(problems)
+      fix ??= onlyAddressFix(problems)
       setFormError(problems.text ? pathNotice(t, form, details, problems.text, change) : answered(t('editor.saveConflict')), problems.text ? 'warning' : undefined)
     }
     return

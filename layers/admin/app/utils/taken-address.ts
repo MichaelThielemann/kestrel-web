@@ -10,8 +10,12 @@ export interface TakenAddress {
   holder: string | undefined
 }
 
-/** Whether `entry` refuses an address another entry holds, and names it. */
-export const isTaken = (entry: ApiFieldError): entry is ApiFieldError & { path: string, locale: string } => entry.reason === 'taken' && entry.path !== undefined && entry.locale !== undefined
+/** Whether `entry` refuses an address that only another one replaces, and says why: another entry holds it, the system uses it, or it starts with a language code. */
+export function needsOtherAddress(entry: ApiFieldError): entry is ApiFieldError & { locale: string } {
+  const { reason, path, locale, reservedPath, segment } = entry
+  if (locale === undefined) return false
+  return (reason === 'taken' && path !== undefined) || (reason === 'reserved' && path !== undefined && reservedPath !== undefined) || (reason === 'locale' && segment !== undefined)
+}
 
 /** What a taken address is said to be, under its field and in the notice of a refused save alike. */
 export function takenAddress(t: Translate, { startPage, path, locale, holder }: TakenAddress): { message: string, fix: string } {

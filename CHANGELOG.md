@@ -3456,9 +3456,21 @@
   keep the same order, before a save and after it, and the count is that of the places listed.
 - The question before a page with unsaved changes is taken offline lists the places that stop the save as the notice does, each
   with its cause, and names the way out: in the order of the form, the row and the block included, and also a number that
-  cannot be read.
-- An address that is taken is listed like every other refused place, with what to do about it: also at the parent page, and for
-  another language, which the list names and opens. The field says so of every language that shares the address.
+  cannot be read. Any other reason for a refused save is said there in the words and the colour of the notice, such as a server
+  that is not ready yet.
+- An address that is taken, lies under a path of the system or starts with a language code is listed like every other refused
+  place, with what to do about it: also at the parent page, and for another language, which the list names and opens. The field
+  says so of every language that shares the address.
+- A refused restore names the entry that has the address or the value, with its link, before what to do about it, in the trash
+  and in the result of a job. A translation that stayed in the trash over a taken address says so in the same words and links
+  to the entry in the language of the address. Restored entries with empty required fields or with values that are no longer
+  available are linked in the same place when another entry was refused.
+- The question before a delete that is refused says how many entries refer to the entry and how many subpages it has, and lists
+  them before what to do about them. A screen reader announces the sentence with the number, not the whole list. A delete
+  the server refuses after the question lists them in the same place.
+- An entry that uses a record is a link only where the account may open it: one that the server refuses or no longer has, and one
+  of a collection the account may not read, is named without a link. This holds for every list of uses, also of a file, and in
+  each of them, in the question as in the result, "+N more" opens the rest as links.
 - A place that a condition hides, in any field, is named with the fields that hide it, and its link and a refused save lead to
   the one of them that is on screen. Before, only a file or an entry was; for any other field the focus went nowhere. Where none
   can be reached, both go on to the next place listed. The field a refused save leads to instead is highlighted until the focus

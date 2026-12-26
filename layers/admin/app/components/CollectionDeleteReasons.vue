@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { MOUNTS_FIELD } from '#kestrel-core/mount-path'
+import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { BatchDeleteReport, BlockedEntry } from '../utils/collection-ops'
 import { formatCount } from '../utils/count-format'
 import { uniquePages } from '../utils/media-removal'
@@ -38,11 +39,15 @@ function sectionsOf(entry: BlockedEntry) {
   const names = [...new Set(entry.mounts.map((m) => m.collection))]
     .map((name) => collectionTypeLabel(collections.value.find((c) => c.name === name), name, lang.value))
     .join(', ')
+  const counted = (key: string, refs: readonly ReferenceTo[]) => {
+    const n = uniquePages(refs).length
+    return t(`${key}_${pluralRule(lang.value, n)}`, { n: formatCount(n, lang.value) })
+  }
   const settings = [...new Set(entry.mounts.map((m) => m.type))].map((type) => ({ type, id: type, fields: [MOUNTS_FIELD] }))
   return [
     ...(entry.mounts.length ? [{ key: 'mount', text: { message: t('list.deleteReasonMount', { names }), fix: t('list.deleteReasonMount.fix') }, refs: settings }] : []),
-    ...(entry.links.length ? [{ key: 'link', text: { message: t('list.deleteReasonLink'), fix: t('list.deleteReasonLink.fix') }, refs: entry.links }] : []),
-    ...(entry.children.length ? [{ key: 'child', text: { message: t('list.deleteReasonChild'), fix: t('list.deleteReasonChild.fix') }, refs: entry.children }] : []),
+    ...(entry.links.length ? [{ key: 'link', text: { message: counted('list.deleteReasonLink', entry.links), fix: t('list.deleteReasonLink.fix') }, refs: entry.links }] : []),
+    ...(entry.children.length ? [{ key: 'child', text: { message: counted('list.deleteReasonChild', entry.children), fix: t('list.deleteReasonChild.fix') }, refs: entry.children }] : []),
     ...(entry.other ? [{ key: 'other', text: { message: t('list.deleteReasonOther'), fix: t('list.deleteReasonOther.fix') }, refs: entry.others }] : []),
   ]
 }

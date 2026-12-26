@@ -10,7 +10,7 @@ import { partsOf, type FailureParts } from './display-text'
 /** What the words for a refused row need to know of it and of its collection. */
 export interface RestoredRow {
   collection: string
-  item: Pick<CollectionTrashItem, 'kind' | 'fields'>
+  item: Pick<CollectionTrashItem, 'kind' | 'fields'> & Partial<Pick<CollectionTrashItem, 'locale'>>
   fields: Record<string, SerializedField>
   definitions: readonly SerializedBlock[]
   /** Whether the collection has a workflow. */
@@ -26,5 +26,5 @@ export function restoreReason(deps: ActionDeps, failed: EachItemResult<unknown>,
   const said = refusalOf(deps, answer, row)
   const { refusal } = said
   if (refusal === 'other' && said.lines.length === 0) return { reason: resultReason(t, failed) }
-  return { reason: resultReason(t, failed, partsOf(refusedText(t, refusal, { ...said, kind: row.item.kind }))), ...holderRefs(t, row.collection, said) }
+  return { reason: resultReason(t, failed, partsOf(refusedText(t, refusal, { ...said, kind: row.item.kind }))), ...holderRefs(t, said) }
 }

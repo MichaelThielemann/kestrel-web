@@ -15,12 +15,15 @@ const folds = computed(() => props.folded === true && uniquePages(props.refs).le
 
 <template>
   <div class="delete-reasons__section">
-    <div :role="spoken ? 'alert' : undefined"><KestrelUiMessageLines :text="text" /></div>
-    <KestrelUiDisclosure v-if="folds" v-model:open="open">
-      <template #summary>{{ t('list.deleteShowEntries') }}</template>
-      <KestrelReferrerList v-if="open" :refs="refs" />
-    </KestrelUiDisclosure>
-    <KestrelReferrerList v-else-if="refs.length" :refs="refs" :limit="PREVIEW" />
+    <KestrelUiMessageLines :text="text" :alert="spoken">
+      <template v-if="refs.length" #facts>
+        <KestrelUiDisclosure v-if="folds" v-model:open="open">
+          <template #summary>{{ t('list.deleteShowEntries') }}</template>
+          <KestrelReferrerList v-if="open" :refs="refs" />
+        </KestrelUiDisclosure>
+        <KestrelReferrerList v-else :refs="refs" :limit="PREVIEW" />
+      </template>
+    </KestrelUiMessageLines>
   </div>
 </template>
 

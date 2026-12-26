@@ -114,7 +114,7 @@ interface Server {
   clock: number
   failReads?: boolean
   refuseReads?: boolean
-  failCopy?: boolean
+  failCopy?: boolean | 'for now'
   hold?: () => Promise<void>
 }
 
@@ -127,6 +127,11 @@ function refuse(server: Server, event: H3Event, details: Fields) {
 function fail(event: H3Event) {
   setResponseStatus(event, 500)
   return { error: 'down', code: 'INTERNAL', retryable: false }
+}
+
+function pause(event: H3Event) {
+  setResponseStatus(event, 503)
+  return { error: 'the index is being built', code: 'TRANSIENT', retryable: true, details: { reason: 'site-paths-building' } }
 }
 
 function refuseRead(event: H3Event) {
@@ -172,7 +177,7 @@ function serve(initial: Partial<Server> = {}): Server {
     method: 'PUT',
     handler: async (event) => {
       const body = await readBody<Fields>(event)
-      if (server.failCopy) return fail(event)
+      if (server.failCopy) return server.failCopy === 'for now' ? pause(event) : fail(event)
       const current = server.copy?.updatedAt ?? server.page.updatedAt
       if (expected(event) !== current) return refuse(server, event, { reason: 'stale', updatedAt: current })
       server.writes.push({ kind: 'copy', body })
@@ -209,6 +214,7 @@ const settle = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms))
 const emit = (component: { vm: unknown }, event: string, ...args: readonly unknown[]) => boundaryCast<{ $emit: (name: string, ...values: readonly unknown[]) => void }>(component.vm, 'json').$emit(event, ...args)
 const notices = (wrapper: Awaited<ReturnType<typeof open>>['wrapper']) => wrapper.find('.editor__notices').text()
 const dialogText = () => [...document.querySelectorAll('[role="dialog"]')].map((dialog) => dialog.textContent).join(' ')
+const refusalInDialog = () => document.querySelector('[role="dialog"] .workflow-dialog__refusal')
 const button = (text: string) => [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((candidate) => candidate.textContent?.trim() === text)
 const toasts = () => useToast().items.map((toast) => toast.message)
 const copy = (snapshot: Fields, updatedAt = 30) => ({ snapshot, updatedAt, baseUpdatedAt: 1 })
@@ -331,7 +337,9 @@ describe('CollectionEditor taking a live entry offline beside a working copy', (
     const step = editor.setStatus('draft')
     await press(en['common.unpublish'])
     await vi.waitFor(() => expect(dialogText()).toContain(en['workflow.inputLost']))
-    expect(dialogText()).toContain(en['workflow.saveRefused'])
+    expect(refusalInDialog()?.textContent).toContain(`${en['editor.saveFailed']} ${en['reason.serverError']}`)
+    expect(refusalInDialog()?.querySelector('.fix-line')).not.toBeNull()
+    expect(refusalInDialog()?.classList).toContain('ui-alert--error')
     expect(useToast().items.filter((toast) => toast.type === 'error')).toEqual([])
     expect(JSON.stringify([...store.map.values()])).toContain('Mine')
 
@@ -503,7 +511,7 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
 
     await save(editor)
 
-    expect(server.page.title).toBe('Mine')
+    await vi.waitFor(() => expect(server.page.title).toBe('Mine'))
     expect(server.copy?.snapshot).toEqual({ title: 'Their copy' })
     await vi.waitFor(() => expect(notices(wrapper)).toContain(en['workingCopy.loadShort']))
   })
@@ -803,6 +811,24 @@ describe('CollectionEditor before taking an entry offline', () => {
     expect(listed.map((item) => item.textContent)).toEqual([`Title: ${interpolate(en['validation.maxLength'], { max: 40 })}`])
     expect(document.querySelector('[role="dialog"] .ui-place-list a')).toBeNull()
     expect(document.querySelector('[role="dialog"] .fix-line')?.textContent).toContain(en['editor.invalidFields.fix_one'])
+    await press(en['common.cancel'])
+    await step
+  })
+
+  it('says why the input cannot be saved for the moment, and what helps', async () => {
+    serve({ failCopy: 'for now' })
+    const { editor, type } = await open()
+    await type('Mine')
+
+    const step = editor.setStatus('draft')
+    await press(en['common.unpublish'])
+
+    await vi.waitFor(() => expect(dialogText()).toContain(en['workflow.inputLost']))
+    const notice = refusalInDialog()
+    expect(notice?.textContent ?? '').toContain(`${en['editor.notSaved']} ${en['reason.site.site-paths-building']}`)
+    expect(notice?.querySelector('.fix-line')?.textContent).toContain(en['pause.wait.fix'])
+    expect(notice?.classList).toContain('ui-alert--warning')
+    expect(dialogText()).not.toContain(en['workflow.saveRefused'])
     await press(en['common.cancel'])
     await step
   })

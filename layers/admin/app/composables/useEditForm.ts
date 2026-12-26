@@ -14,7 +14,7 @@ import { withBlockMarks } from '../utils/form-marks'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
-import { compactText, linesOf, technicalOf, withoutLinks, type DisplayText } from '../utils/display-text'
+import { withoutLinks, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
 import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
 import { showApplyFailure } from '../actions/steps/form'
@@ -39,7 +39,7 @@ import { useEditFormFreshness } from './useEditFormFreshness'
 import { useWorkingCopy } from './useWorkingCopy'
 import { useCopyLoad } from './useCopyLoad'
 import { useFieldUploads } from './useFieldUploads'
-import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
+import type { SaveRefusal, WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
 import { copyRowMemory, rowsAreStored, type RowMemory } from '../utils/row-memory'
@@ -861,7 +861,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   type StepAnswer = 'run' | 'without' | 'cancel'
   const question = shallowRef<{ request: WorkflowDialogRequest, answer: (answer: StepAnswer) => void } | null>(null)
-  function ask(refused?: DisplayText): Promise<StepAnswer> {
+  function ask(refused?: SaveRefusal): Promise<StepAnswer> {
     question.value?.answer('cancel')
     const request: WorkflowDialogRequest = {
       kind: 'run', action: deps.t('common.unpublish'), verb: 'unpublish', comment: 'none',
@@ -881,18 +881,15 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
   onUnmounted(() => question.value?.answer('cancel'))
 
-  function takeRefusal(): DisplayText {
+  function takeRefusal(): SaveRefusal {
     const said = formError.value
-    const listed = linesOf(said).length > 0 || (said !== '' && (actions.port().markedPlaces?.() ?? []).length > 0)
-    const reason = listed
-      ? withoutLinks(said)
-      : conflict.value !== null
-        ? deps.t('editor.conflictOverlap')
-        : compactText({ message: deps.t('workflow.saveRefused'), technical: technicalOf(said) })
+    const refusal: SaveRefusal = said === ''
+      ? { text: deps.t(conflict.value === null ? 'workflow.saveRefused' : 'editor.conflictOverlap'), tone: 'warning' }
+      : { text: withoutLinks(said), tone: formErrorTone.value }
     actions.dismissConflict()
     actions.dismissFailureToasts()
     formError.value = ''
-    return reason
+    return refusal
   }
 
   async function changeStatus(next: string, withoutInput = false): Promise<SubmitResult> {

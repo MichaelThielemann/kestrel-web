@@ -1,7 +1,7 @@
 import type { FieldUploads } from '../composables/useFieldUploads'
 import type { DeliveryWait } from '../composables/useEditFormDelivery'
-import type { DisplayText } from './display-text'
 import type { EditedDelivery } from './kept-address'
+import type { SaveRefusal } from './workflow-transitions'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { WorkingCopyState } from '../utils/working-copy'
@@ -105,7 +105,7 @@ export interface EditorExpose {
   /** The version the entry is stored under now, read without touching the form; `null` when it cannot be read. */
   currentVersion: () => Promise<number | null>
   /** Why the last save was refused, closing the conflict it may have opened. */
-  takeRefusal: () => DisplayText
+  takeRefusal: () => SaveRefusal
   /** The status a status change of the editor's own is writing right now, where a working copy is kept; else `null`. */
   stepping: string | null
   /** The `updatedAt` of the entry itself, which differs from `expectedUpdatedAt` while the form shows a working copy. */

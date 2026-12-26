@@ -2,7 +2,7 @@ import { onUnmounted, ref, watch, type Ref } from 'vue'
 
 /**
  * How many of the `selector` items inside the scroll box `target` end below its visible part; `0` when every item
- * shows. Counted again on scroll, when the box changes size and when `track` changes.
+ * shows. Counted again on scroll, when the box or one of its children changes size and when `track` changes.
  */
 export function useHiddenBelow(target: Ref<HTMLElement | null>, selector: string, track: () => unknown): Ref<number> {
   const below = ref(0)
@@ -21,6 +21,11 @@ export function useHiddenBelow(target: Ref<HTMLElement | null>, selector: string
     below.value = count
   }
 
+  function observe(box: HTMLElement): void {
+    observer?.disconnect()
+    for (const element of [box, ...box.children]) observer?.observe(element)
+  }
+
   function detach(): void {
     watched?.removeEventListener('scroll', measure)
     observer?.disconnect()
@@ -35,12 +40,15 @@ export function useHiddenBelow(target: Ref<HTMLElement | null>, selector: string
       box.addEventListener('scroll', measure, { passive: true })
       if (typeof ResizeObserver === 'function') {
         observer = new ResizeObserver(measure)
-        observer.observe(box)
+        observe(box)
       }
     }
     measure()
   }, { flush: 'post', immediate: true })
-  const stopTrack = watch(track, measure, { flush: 'post' })
+  const stopTrack = watch(track, () => {
+    if (watched !== null) observe(watched)
+    measure()
+  }, { flush: 'post' })
 
   onUnmounted(() => {
     stopTarget()

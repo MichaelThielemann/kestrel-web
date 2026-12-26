@@ -108,8 +108,8 @@ export function itemCountLabel(t: Translate, files: number, folders: number): st
 }
 
 /** The pages that use something, each once however many of its fields do, with the union of their locales; a use in a field that is not localized holds in every locale and empties the list. */
-export function uniquePages(refs: readonly ReferenceTo[]): ReferenceTo[] {
-  const pages = new Map<string, ReferenceTo>()
+export function uniquePages<T extends ReferenceTo>(refs: readonly T[]): T[] {
+  const pages = new Map<string, T>()
   for (const ref of refs) {
     const key = `${ref.type}/${ref.id}`
     const seen = pages.get(key)

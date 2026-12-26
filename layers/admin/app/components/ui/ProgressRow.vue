@@ -62,8 +62,8 @@ const reasonTone = computed(() => {
         </slot>
       </span>
       <div v-if="message || $slots.details" class="ui-progress-row__below">
-        <KestrelUiNoteLine v-if="message && reasonTone" :tone="reasonTone" size="sm" as="div" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title" /></KestrelUiNoteLine>
-        <div v-else-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title" /></div>
+        <KestrelUiNoteLine v-if="message && reasonTone" :tone="reasonTone" size="sm" as="div" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title"><template v-if="$slots.facts" #facts><slot name="facts" /></template></KestrelUiMessageLines></KestrelUiNoteLine>
+        <div v-else-if="message" class="ui-progress-row__message"><KestrelUiMessageLines :text="message" :copy-id="!$slots.actions" :subject="title"><template v-if="$slots.facts" #facts><slot name="facts" /></template></KestrelUiMessageLines></div>
         <div v-if="$slots.details" class="ui-progress-row__details"><slot name="details" /></div>
       </div>
       <span v-if="$slots.actions" class="ui-progress-row__actions"><slot name="actions" /></span>

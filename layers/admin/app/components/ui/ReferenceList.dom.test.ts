@@ -1,5 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import ReferenceList from './ReferenceList.vue'
 import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
@@ -83,5 +83,17 @@ describe('KestrelUiReferenceList', () => {
     await keyboardFocus(more.get('[tabindex="0"]'))
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Test, Kontakt'))
     wrapper.unmount()
+  })
+
+  it('opens the entries past the limit below the first ones as links', async () => {
+    const wrapper = await mountSuspended(ReferenceList, { props: { items, limit: 1, unfolds: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+
+    expect(wrapper.findAll('a')).toHaveLength(1)
+    const more = wrapper.get<HTMLDetailsElement>('details')
+    expect(more.get('summary').text()).toBe(en['refs.referencedByMore'].replace('{n}', '2'))
+    more.element.open = true
+    await vi.waitFor(() => expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual(items.map((item) => item.to)))
+    expect(more.get('summary').text()).toBe(en['refs.referencedByMore'].replace('{n}', '2'))
   })
 })

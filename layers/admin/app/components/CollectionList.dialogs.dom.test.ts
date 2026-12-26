@@ -7,6 +7,7 @@ import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { clearBulkJobs } from '../composables/useBulkJobs'
 import CollectionList from './CollectionList.vue'
+import { serveReadablePages } from '../utils/__fixtures__/readable-pages'
 
 const start = (action: string) => ({ method: 'POST' as const, path: `/admin/notes/bulk/${action}` })
 const get = (path: string, maxLimit?: number) => ({ method: 'GET' as const, path, ...(maxLimit === undefined ? {} : { maxLimit }) })
@@ -137,6 +138,7 @@ describe('what the dialogs of a list say about 480 chosen entries', () => {
   }, 20_000)
 
   it('moving to the trash: counts what can go, what cannot and what links to it, with one check of the references', async () => {
+    onTestFinished(serveReadablePages(schema, ...Array.from({ length: 12 }, (_, n) => `p-${idAt(n)}`)))
     refer = (ids) => ({
       referrers: Object.fromEntries(ids.filter((id) => id < idAt(20)).map((id) => [id, [link(id < idAt(12) ? `p-${id}` : `q-${id}`)]])),
       refusals: Object.fromEntries(ids.map((id) => [id, id < idAt(12) ? [{ reason: 'reference', step: 'references.guard', type: 'pages', id: `p-${id}` }] : []])),

@@ -1,5 +1,5 @@
 import type { DisplayText } from '../utils/display-text'
-import type { CollectionTrashItem, Document } from '#kestrel-admin/types/api'
+import type { ApiPathConflict, CollectionTrashItem, Document } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { defineAction } from '#kestrel-core/app/utils/actions'
@@ -8,10 +8,11 @@ import { apiErrorDisplay, failureDisplay, outcomeWords, withUnworded } from '../
 import { BLOCKS_FIELD } from '../utils/block-fields'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
-import { trashName, trashStatus } from '../utils/collection-trash'
+import { documentRef, trashName, trashStatus } from '../utils/collection-trash'
 import { noteGroups, unofferedGroups } from '../utils/answered-gaps'
 import { gapGroups, placeName, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
+import type { RecordRef } from '../utils/referrer-label'
 import { blockNamer, restoreProblems, type ProblemWording } from '../utils/revision-restore'
 import { unwordedEntries } from '../utils/unworded-entries'
 import { validationParts } from '../utils/validation-text'
@@ -41,8 +42,8 @@ export interface TrashRefused {
   path?: string
   /** What the person calls the field whose value another entry has, when the refusal is `unique` and only this one can be meant. */
   field?: string
-  /** The entry that has the path or the value. */
-  holderId?: string
+  /** The entry that has the path or the value, when the person may read its collection; for a path in the language of the path. */
+  heldBy?: RecordRef
   /** What the answer says is wrong with the entry: invalid fields, references that do not exist any more. */
   lines: string[]
   /** Whether a line names a cause in the admin's words, so that no general sentence has to be said. */
@@ -54,7 +55,7 @@ export interface TrashRefused {
 }
 
 /** The outcome of restoring one row: the entry itself, then the translations that belonged to it. */
-export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'holderId' | 'lines'>>, Pick<TrashRefused, 'lines'> {
+export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'lines'>>, Pick<TrashRefused, 'lines'> {
   id: string
   /** Whether the row was a deleted document or a removed translation. */
   kind: CollectionTrashItem['kind']
@@ -64,8 +65,6 @@ export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'holderI
   locales: string[]
   /** The translation entries that stayed in the trash because their write was refused, with what the answer says. */
   kept: ({ id: string, locale: string } & TrashRefused)[]
-  /** The entry that holds the path or the value, when the person may read it. */
-  holder?: { id: string, name: string }
   /** Whether the entry was live and came back in another state, as the server decides for a caller who may not publish it. */
   offline?: boolean
   /** Why it came back offline, or, with the refusal `confirm`, why the server will bring it back as a draft; absent there when the server names no other state. */
@@ -122,9 +121,10 @@ export interface TrashEmptyInput extends WithDeps {
 interface PurgeAnswer { ids: string[], skipped?: unknown[] }
 
 interface Refused {
+  collection: string
   fields: Record<string, SerializedField>
   definitions: readonly SerializedBlock[]
-  item: Pick<CollectionTrashItem, 'kind' | 'fields'>
+  item: Pick<CollectionTrashItem, 'kind' | 'fields'> & Partial<Pick<CollectionTrashItem, 'locale'>>
   parent?: string | null
   hasState?: boolean
 }
@@ -135,6 +135,7 @@ interface ProblemLines {
   named: boolean
   raw: string[]
   fix?: string
+  taken?: ApiPathConflict
 }
 
 function valueFixes(linkRefused: boolean, otherRefused: boolean): string[] {
@@ -192,11 +193,13 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   const found = withoutNullBranch(details?.problems ?? [])
   const named = worded || refs.length > 0 || [...outside, ...found].some((entry) => schemaMessageProblem(entry.message) !== null)
   const lines = [...problems.texts, ...others, ...labels]
-  const onlyTaken = lines.length > 0 && lines.length === details?.conflicts?.length
+  const conflicts = details?.conflicts ?? []
+  const onlyTaken = lines.length > 0 && lines.length === conflicts.length
+  const taken = onlyTaken && conflicts.length === 1 ? conflicts[0] : undefined
   const address = problems.fix ?? (problems.languageFix !== undefined && item.kind === 'translation' && hasState ? t('trash.refusal.languageFix') : onlyTaken ? t('trash.refusal.path.fix') : undefined)
   const values = unsaid ? [] : valueFixes(linkRefused, otherRefused).map((key) => t(key))
   const fix = [address, ...values].filter(Boolean).join(' ') || undefined
-  return { lines, unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(fix === undefined ? {} : { fix }) }
+  return { lines, unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(fix === undefined ? {} : { fix }), ...(taken === undefined ? {} : { taken }) }
 }
 
 function refusalMessage(deps: ActionDeps, e: unknown, { lines, unsaid, named, raw }: ProblemLines): DisplayText {
@@ -216,6 +219,11 @@ function takenField(deps: ActionDeps, named: string | undefined, { fields, item 
   return meant.length !== 1 || name === undefined ? undefined : resolveLocalized(fields[name]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(name)
 }
 
+function heldBy({ capabilities }: ActionDeps, type: string, id: unknown, locale?: string | null): Pick<TrashRefused, 'heldBy'> {
+  if (typeof id !== 'string' || !capabilities.hasVerb(type, 'readAny')) return {}
+  return { heldBy: documentRef(type, id, locale) }
+}
+
 /** Reads the answer of a refused restore. */
 export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): TrashRefused {
   const err = toApiError(e)
@@ -224,14 +232,19 @@ export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): Trash
   const said = { lines, message: refusalMessage(deps, e, found), ...(named ? { named } : {}), ...(fix === undefined ? {} : { fix }) }
   if (err.status === 404) return { refusal: 'gone', ...said }
   if (isStaleConflict(err)) return { refusal: 'stale', ...said }
+  const { collection, item } = refused
+  if (found.taken !== undefined) {
+    const { type, id, path, locale } = found.taken
+    const answer: TrashRefused = { refusal: 'path', path, lines: [], message: said.message }
+    return { ...answer, ...heldBy(deps, type, id, locale) }
+  }
   const reason = err.details?.reason
   if (err.code === 'CONFLICT' && reason === 'unique') {
     const field = takenField(deps, err.details?.field, refused)
-    const holderId = err.details?.existingId
-    return { refusal: reason, ...(field === undefined ? {} : { field }), ...(holderId === undefined ? {} : { holderId }), ...said }
+    return { refusal: reason, ...(field === undefined ? {} : { field }), ...heldBy(deps, collection, err.details?.existingId), ...said }
   }
   if (err.code === 'CONFLICT' && (reason === 'path' || reason === 'exists' || reason === 'confirm')) {
-    return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), ...(typeof err.details?.holderId === 'string' ? { holderId: err.details.holderId } : {}), ...said }
+    return { refusal: reason, ...(typeof err.details?.path === 'string' ? { path: err.details.path } : {}), ...heldBy(deps, collection, err.details?.holderId, item.locale), ...said }
   }
   const refs = err.details?.refs ?? []
   if (refs.length > 0 && !refs.some((ref) => ref.accept !== undefined && ref.contentType !== undefined)) return { refusal: 'references', ...said }
@@ -241,17 +254,6 @@ export function refusalOf(deps: ActionDeps, e: unknown, refused: Refused): Trash
 async function restoreTranslation(deps: ActionDeps, collection: string, entry: string, expectedUpdatedAt: number, confirmed: boolean): Promise<Document> {
   const query = withExpectedUpdatedAt(undefined, expectedUpdatedAt)
   return deps.api<Document>(deps.capabilities.verbRoute(collection, 'restoreTranslationFromTrash', { entry }), { query: confirmed ? { ...(query ?? {}), confirmed: true } : query })
-}
-
-async function holderOf(deps: ActionDeps, collection: string, id: string, fields: Record<string, SerializedField>): Promise<{ id: string, name: string } | undefined> {
-  const { capabilities } = deps
-  if (!capabilities.hasVerb(collection, 'readAny')) return undefined
-  try {
-    const doc = await deps.api<Document>(capabilities.verbRoute(collection, 'readAny', { id }))
-    return { id, name: trashName({ fields: doc }, deps.t('common.untitled'), fields) }
-  } catch {
-    return undefined
-  }
 }
 
 const PARENT_REASONS = ['homeHasNoChildren', 'tooDeep']
@@ -296,9 +298,8 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     }
     updatedAt = back.updatedAt
   } catch (e) {
-    const { holderId, ...said } = refusalOf(deps, e, { ...names, item, hasState: workflow !== undefined, parent: await parentTitleOf(deps, collection, item, e, names.fields) })
-    const holder = holderId === undefined ? undefined : await holderOf(deps, collection, holderId, names.fields)
-    return { ...outcome, ...said, ...(said.refusal === 'confirm' ? questionOf(item, { ...toApiError(e).details }) : {}), ...(holder === undefined ? {} : { holder }) }
+    const said = refusalOf(deps, e, { ...names, collection, item, hasState: workflow !== undefined, parent: await parentTitleOf(deps, collection, item, e, names.fields) })
+    return { ...outcome, ...said, ...(said.refusal === 'confirm' ? questionOf(item, { ...toApiError(e).details }) : {}) }
   }
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()
@@ -322,9 +323,9 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       note(answer, sibling.locale)
       outcome.locales.push(sibling.locale)
     } catch (e) {
-      const translation = { kind: 'translation' as const, fields: item.fields }
+      const translation = { kind: 'translation' as const, fields: item.fields, locale: sibling.locale }
       const parent = await parentTitleOf(deps, collection, item, e, names.fields)
-      outcome.kept.push({ id: sibling.id, locale: sibling.locale, ...refusalOf(deps, e, { ...names, item: translation, hasState: workflow !== undefined, parent }) })
+      outcome.kept.push({ id: sibling.id, locale: sibling.locale, ...refusalOf(deps, e, { ...names, collection, item: translation, hasState: workflow !== undefined, parent }) })
     }
   }
   if (gaps.size > 0) outcome.gaps = [...gaps.values()]

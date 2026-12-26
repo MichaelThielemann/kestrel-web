@@ -23,7 +23,7 @@ const verbs = {
 }
 const schema: AdminSchema = boundaryCast<AdminSchema>({
   locales: { all: ['en', 'de'], primary: 'en', prefixPrimary: false },
-  collections: [{ name: 'pages', capabilities: { ...verbs } }],
+  collections: [{ name: 'pages', fields: { title: { type: 'text' } }, capabilities: { ...verbs } }],
   features: [],
   capabilities: {},
 }, 'json')
@@ -32,6 +32,7 @@ mockNuxtImport('useSchema', () => () => ({
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
+  refresh: () => Promise.resolve('ok'),
 }))
 
 const DAY = 86_400_000
@@ -420,6 +421,53 @@ describe('CollectionTrash', () => {
     expect(useToast().items).toEqual([])
   })
 
+  it('leads to an entry with values no longer offered between what is wrong and what to do', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    items = ['Home', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10, _unoffered: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/d-e2', { method: 'GET', handler: () => ({ id: 'd-e2', title: 'About', updatedAt: 10 }) }))
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('a')?.textContent).toContain('Pages · About'))
+    expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/d-e2?locale=en')
+    const said = dialog()?.textContent ?? ''
+    const order = [text('trash.problems.unoffered', { name: 'About', places: 'Status' }), 'Pages · About', en['trash.unoffered.fix']].map((part) => said.indexOf(part))
+    expect(order).not.toContain(-1)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  it('counts several entries with values no longer offered and lists each with its link', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    items = ['Home', 'About', 'Contact'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    for (const [id, title] of [['e2', 'About'], ['e3', 'Contact']] as const) {
+      post(`/admin/pages/trash/${id}/restore`, () => ({ id: `d-${id}`, updatedAt: 10, _unoffered: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }))
+      unregisterAll.push(registerEndpoint(`/api/admin/pages/d-${id}`, { method: 'GET', handler: () => ({ id: `d-${id}`, title, updatedAt: 10 }) }))
+    }
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'About', 'Contact']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect([...dialog()?.querySelectorAll('a') ?? []].map((link) => link.textContent?.trim())).toEqual([expect.stringContaining('Pages · About'), expect.stringContaining('Pages · Contact')]))
+    expect(dialog()?.textContent).toContain(text('trash.problems.unofferedPlural', { n: 2 }))
+  })
+
+  it('names several entries with values no longer offered in the sentence where the person may not open them', async () => {
+    const open = schema.collections
+    onTestFinished(() => { schema.collections = open })
+    schema.collections = [boundaryCast<AdminSchema['collections'][number]>({ name: 'pages', capabilities: { ...verbs, readAny: undefined } }, 'json')]
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    items = ['Home', 'About', 'Contact'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    for (const id of ['e2', 'e3']) post(`/admin/pages/trash/${id}/restore`, () => ({ id: `d-${id}`, updatedAt: 10, _unoffered: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }))
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'About', 'Contact']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.unoffered', { places: '“About”, “Contact”' })))
+    expect(dialog()?.querySelector('a')).toBeNull()
+  })
+
   it('names at most three of the restored entries that have empty required fields', async () => {
     const gaps = { gaps: [{ paths: ['/status'], total: 1 }], total: 1 }
     incomplete = { e1: gaps, e2: gaps, e3: gaps, e4: gaps }
@@ -478,6 +526,77 @@ describe('CollectionTrash', () => {
     expect(dialog()?.textContent).toContain(en['reason.content.incomplete.fix'])
     expect(dialog()?.textContent).not.toContain(en['trash.problems.restored'])
     expect(useToast().items).toEqual([])
+  })
+
+  it('leads to an entry with empty required fields between what is wrong and what to do', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    items = ['Home', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10, _incomplete: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/d-e2', { method: 'GET', handler: () => ({ id: 'd-e2', title: 'About', updatedAt: 10 }) }))
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('a')?.textContent).toContain('Pages · About'))
+    expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/d-e2?locale=en')
+    const said = dialog()?.textContent ?? ''
+    const order = [text('trash.problems.gaps', { name: 'About', places: 'Status' }), 'Pages · About', en['reason.content.incomplete.fix']].map((part) => said.indexOf(part))
+    expect(order).not.toContain(-1)
+    expect(order).toEqual([...order].sort((a, b) => a - b))
+  })
+
+  it('counts several entries with empty required fields, says why the others are offline before that and lists each with its link', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    items = ['Home', 'About', 'Contact', 'News'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'published' } }))
+    for (const [id, title] of [['e2', 'About'], ['e3', 'Contact'], ['e4', 'News']] as const) {
+      post(`/admin/pages/trash/${id}/restore`, () => ({ id: `d-${id}`, updatedAt: 10, status: 'draft', ...(id === 'e4' ? {} : { _incomplete: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }) }))
+      unregisterAll.push(registerEndpoint(`/api/admin/pages/d-${id}`, { method: 'GET', handler: () => ({ id: `d-${id}`, title, updatedAt: 10 }) }))
+    }
+    const wrapper = await mountTrash('writer')
+    for (const name of ['Home', 'About', 'Contact', 'News']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+    dialogButton(text('trash.restoreAsDraftEntries', { n: 4 }))?.click()
+
+    await vi.waitFor(() => expect([...dialog()?.querySelectorAll('a') ?? []].map((link) => link.textContent?.trim())).toEqual([expect.stringContaining('Pages · About'), expect.stringContaining('Pages · Contact')]))
+    expect(dialog()?.textContent).toContain(`${text('trash.problems.gapsPlural.offline', { n: 3 })} ${en['trash.draft.permission']} ${text('trash.problems.emptyPlural', { n: 2 })}`)
+  })
+
+  it.each([[403, 'FORBIDDEN'], [404, 'NOT_FOUND']])('leaves the link to the holder of an address out when it cannot be read (%i)', async (status, code) => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home', holderId: 'h1' } } }
+    unregisterAll.push(registerEndpoint('/api/admin/pages/h1', { method: 'GET', handler: (event) => { setResponseStatus(event, status); return { error: 'no', code, retryable: false } } }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.refusal.path', { path: '/home' })))
+    await vi.waitFor(() => expect(dialog()?.querySelector('a')).toBeNull())
+    expect(dialog()?.textContent).toContain(en['trash.refusal.path.fix'])
+  })
+
+  it('reads the names of the entries in the way six at a time over all rows', async () => {
+    let running = 0
+    let most = 0
+    items = Array.from({ length: 14 }, (_, i) => entry(`e${i + 1}`, `Page ${i + 1}`, { translations: [], fields: { title: `Page ${i + 1}`, status: 'draft' } }))
+    for (const { id } of items) {
+      post(`/admin/pages/trash/${id}/restore`, (_body, event) => {
+        setResponseStatus(event, 409)
+        return { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: `/${id}`, holderId: `h-${id}` } }
+      })
+      unregisterAll.push(registerEndpoint(`/api/admin/pages/h-${id}`, { method: 'GET', handler: async () => {
+        running += 1
+        most = Math.max(most, running)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        running -= 1
+        return { id: `h-${id}`, title: `Holder ${id}`, updatedAt: 1 }
+      } }))
+    }
+    const wrapper = await mountTrash()
+    for (const { fields } of items) await select(wrapper, String(fields.title))
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain('Holder e14'))
+    expect(most).toBe(6)
   })
 
   it('leaves a message about something else open when the result of a restore shows', async () => {
@@ -629,6 +748,22 @@ describe('CollectionTrash', () => {
     expect(dialog()?.textContent).not.toContain('raw text')
   })
 
+  it('names the entry with the address of a translation that stayed as it does for an entry, in the language of the address', async () => {
+    refuse['e1-de'] = { status: 409, data: { error: 'raw text', code: 'CONFLICT', retryable: false, details: { fields: [{ field: 'slug', message: 'raw text', reason: 'taken', path: '/de/start', locale: 'de' }], conflicts: [{ path: '/de/start', locale: 'de', type: 'pages', id: 'other', label: 'Harbour' }] } } }
+    unregisterAll.push(registerEndpoint('/api/admin/pages/other', { method: 'GET', handler: (event) => ({ id: 'other', title: getQuery(event).locale === 'de' ? 'Harbour' : '', updatedAt: 1 }) }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    const holder = () => dialog()?.querySelector('a[href="/admin/pages/other?locale=de"]')?.textContent
+    await vi.waitFor(() => expect(holder()).toContain('Pages · Harbour'))
+    const shown = dialog()?.textContent ?? ''
+    const said = [`DE: ${text('trash.refusal.path', { path: '/de/start' })}`, en['trash.refusal.holderLabel'], holder() ?? '', en['trash.refusal.path.fix']].map((part) => shown.indexOf(part))
+    expect(said.every((at) => at >= 0)).toBe(true)
+    expect(said).toEqual([...said].sort((a, b) => a - b))
+    expect(shown).not.toContain('raw text')
+  })
+
   it('names the entry that holds the path and links to it', async () => {
     refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home', holderId: 'h1' } } }
     unregisterAll.push(registerEndpoint('/api/admin/pages/h1', { method: 'GET', handler: () => ({ id: 'h1', title: 'Start', updatedAt: 1 }) }))
@@ -636,9 +771,12 @@ describe('CollectionTrash', () => {
     await select(wrapper, 'Home')
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
-    await vi.waitFor(() => expect(dialog()?.querySelector('a')).toBeTruthy())
-    expect(dialog()?.querySelector('a')?.textContent).toContain('Start')
-    expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/h1')
+    await vi.waitFor(() => expect(dialog()?.querySelector('a')?.textContent).toContain('Pages · Start'))
+    expect(dialog()?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/h1?locale=en')
+    const shown = dialog()?.textContent ?? ''
+    const said = [text('trash.refusal.path', { path: '/home' }), en['trash.refusal.holderLabel'], 'Start', en['trash.refusal.path.fix']].map((part) => shown.indexOf(part))
+    expect(said.every((at) => at >= 0)).toBe(true)
+    expect(said).toEqual([...said].sort((a, b) => a - b))
   })
 
   it('reports the count inside the dialog and not as a toast when only some entries came back', async () => {

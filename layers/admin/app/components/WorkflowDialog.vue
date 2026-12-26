@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { isUnworded } from '../utils/display-text'
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { leavesContent } from '../utils/route-update'
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date'
@@ -128,7 +127,7 @@ async function close(): Promise<void> {
       <template v-else>
         <KestrelUiAlert v-if="request.takesOffline" variant="warning">{{ t('workflow.goesOffline') }}</KestrelUiAlert>
         <template v-if="request.refused">
-          <KestrelUiAlert :variant="isUnworded(request.refused) ? 'error' : 'warning'"><KestrelUiMessageLines :text="request.refused" link-places /></KestrelUiAlert>
+          <KestrelUiAlert :variant="request.refused.tone" class="workflow-dialog__refusal"><KestrelUiMessageLines :text="request.refused.text" link-places /></KestrelUiAlert>
           <p class="workflow-dialog__result">{{ t('workflow.inputLost') }}</p>
           <KestrelUiAlert v-if="request.keepsCopy" variant="info">{{ t('workflow.copyStays') }}</KestrelUiAlert>
         </template>

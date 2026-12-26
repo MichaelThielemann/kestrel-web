@@ -5,7 +5,7 @@ import { isParentCode, isTreeReason, parentReasonText, treeReasonText, type Uned
 import { humanizeFieldName } from '../utils/humanize'
 import { seesServerDetail } from '../utils/reason-text'
 import { isLanguageRefusal, languageRefusal } from '../utils/language-refusal'
-import { isTaken, takenAddress } from '../utils/taken-address'
+import { needsOtherAddress, takenAddress } from '../utils/taken-address'
 
 export interface PathProblems {
   /** The details with every recognised path problem worded in the admin language; unchanged when none was recognised. */
@@ -14,8 +14,8 @@ export interface PathProblems {
   text: string
   /** The recognised path problems alone, in the admin language, without duplicates. */
   texts: string[]
-  /** What to do about a taken address, where the details name one. */
-  takenFix?: string
+  /** What to do about an address no entry can have or another one holds, where the details name one. */
+  addressFix?: string
   /** The field messages that are not path problems. */
   rest: ApiFieldError[]
   /** What to do about a refused cascade, apart from its sentence. */
@@ -89,7 +89,7 @@ export function localizedPathProblems(deps: ActionDeps, details: ApiErrorDetails
     ...(cascade ? { fix: deps.t(seesServerDetail() ? 'reason.site.cascadeTooLarge.adminFix' : 'reason.askAdministrator') } : {}),
     ...(language ? { languageFix: language.fix } : {}),
     details: { ...details, fields, conflicts: conflicts.map((conflict) => (readable(conflict) ? conflict : { ...conflict, label: '' })) },
-    ...(fields.some(isTaken) ? { takenFix: deps.t(startPage ? 'field.slug.homeTaken.fix' : 'field.slug.taken.fix') } : {}),
+    ...(fields.some(needsOtherAddress) ? { addressFix: deps.t(startPage ? 'field.slug.homeTaken.fix' : 'field.slug.taken.fix') } : {}),
     text: [...new Set(fields.map((field) => field.message))].join('; '),
     texts,
     rest,

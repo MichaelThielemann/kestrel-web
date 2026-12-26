@@ -71,14 +71,14 @@ export function useRestoreRows({ job, origin, result }: JobRowsOptions): JobRows
     return { id: failure.id, name: origin()?.names[failure.id] ?? labelOf(ref), ...(opens ? { to: referrerPath(ref) } : {}) }
   }
 
-  function worded(failure: Omit<BulkJobFailure, 'translations'>, kind: CollectionTrashItem['kind']) {
+  function worded(failure: Omit<BulkJobFailure, 'translations'>, kind: CollectionTrashItem['kind'], locale: string | null = null) {
     const item = inTrash.value.get(failure.id)
     return restoreReason(deps, failedItem(failure), {
-      collection: job().collection, item: item ?? { kind, fields: {} }, fields: fields.value, definitions: blocks.value, hasState: collection.value?.workflow !== undefined,
+      collection: job().collection, item: item ?? { kind, fields: {}, locale }, fields: fields.value, definitions: blocks.value, hasState: collection.value?.workflow !== undefined,
     })
   }
 
-  const partsOf = (failure: BulkJobFailure): ResultPart[] => (failure.translations ?? []).map((part) => keptPart(part, worded(part, 'translation')))
+  const partsOf = (failure: BulkJobFailure): ResultPart[] => (failure.translations ?? []).map((part) => keptPart(part, worded(part, 'translation', part.locale)))
 
   return {
     rows: computed(() => failures.value.map((failure) => {

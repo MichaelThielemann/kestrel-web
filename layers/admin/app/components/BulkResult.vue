@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
+import { shareReferrerReads } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { ResultRow, WaitingRow } from '../utils/bulk-result'
 import { isUnworded, messageOf } from '../utils/display-text'
@@ -9,6 +10,7 @@ const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: read
 
 const { t } = useT()
 const USED_ON_LIMIT = 3
+shareReferrerReads()
 
 const itemOf = ({ id, name, to, icon }: WaitingRow) => ({ key: id, label: name, ...(to === undefined ? {} : { to }), ...(icon === undefined ? {} : { icon }) })
 const notRun = computed(() => props.rows.filter((row) => row.notRun === true))
@@ -48,9 +50,10 @@ const unseen = computed(() => below.value + props.unloaded)
           <li v-for="row in group.rows" :key="row.id" class="bulk-result__row">
             <KestrelUiReferenceList :items="[row.item]" />
             <KestrelUiNoteLine :tone="row.tone" size="sm" as="div" class="bulk-result__reason">
-              <KestrelUiMessageLines :text="row.reason" :subject="row.name" />
+              <KestrelUiMessageLines :text="row.reason" :subject="row.name">
+                <template v-if="row.refs?.length" #facts><KestrelReferrerList :refs="[...row.refs]" :limit="USED_ON_LIMIT" :label="row.refsLabel ?? t('media.remove.usedOn')" /></template>
+              </KestrelUiMessageLines>
             </KestrelUiNoteLine>
-            <KestrelReferrerList v-if="row.refs?.length" class="bulk-result__reason" :refs="[...row.refs]" :limit="USED_ON_LIMIT" :label="row.refsLabel ?? t('media.remove.usedOn')" />
             <KestrelBulkResultParts v-if="row.parts?.length" :parts="row.parts" :subject="row.name" />
           </li>
         </KestrelUiRowList>

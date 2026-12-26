@@ -1,4 +1,3 @@
-import type { ReferenceTo } from '#kestrel-admin/types/api'
 import { itemReason } from '../actions/steps/notify'
 import type { EachItemResult, Translate } from '../actions/types'
 import { errorIdPart, isAnsweredRefusal, isHeldBack, isScopeTimeout, unwordedAnswer, lacksAnswer, proxyPart, isUnexpectedServerError, type FailureTrace } from './api-failure'
@@ -7,7 +6,7 @@ import type { IconName } from './icons'
 import { hasReasonText, reasonText, seesServerDetail } from './reason-text'
 import { unexpectedServerError } from './server-error'
 import { referrersOf } from './references'
-import { isMountOnlyReferrer, isMountReferrer, referrerKey } from './referrer-label'
+import { isMountOnlyReferrer, isMountReferrer, referrerKey, type RecordRef } from './referrer-label'
 import { isVersionUnknown } from './save-conflict'
 import { serverReasonKeys } from './server-reasons'
 import { pauseOf, pauseText } from './server-pause'
@@ -23,7 +22,7 @@ export interface EntryFailure {
   /** Nobody knows whether the change is stored. */
   unknown?: boolean
   /** The records whose references keep the entry. */
-  refs?: readonly ReferenceTo[]
+  refs?: readonly RecordRef[]
   /** The entry no longer exists. */
   gone?: boolean
   /** The server was not ready for the change, so that the run did not do it. */
@@ -100,7 +99,7 @@ export const resultReason = (t: Translate, item: EachItemResult<unknown>, own?: 
   return seesServerDetail() || said.unworded ? withErrorId(t, item, said) : said
 }
 
-function referencedText(t: Translate, refs: readonly ReferenceTo[]): FailureParts {
+function referencedText(t: Translate, refs: readonly RecordRef[]): FailureParts {
   const linking = new Set(refs.filter((ref) => !isMountOnlyReferrer(ref)).map(referrerKey)).size
   if (linking === 0) return { message: t('reason.site.mount'), fix: t('reason.site.mount.fix') }
   const form = linking === 1 ? 'one' : 'other'

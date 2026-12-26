@@ -262,7 +262,7 @@ describe('useWorkflowControls', () => {
       expectedUpdatedAt: 9,
       workingCopy: { pending: true },
       leavesLive: () => leaves,
-      takeRefusal: () => 'Title is missing.',
+      takeRefusal: () => ({ text: 'Title is missing.', tone: 'warning' }),
       currentVersion: () => Promise.resolve(50),
       saveBeforeStep: () => { calls.push('save'); return Promise.resolve(stored ? 'saved' : 'refused') },
       snapshotDelivery: () => { calls.push('snapshot'); return Promise.resolve() },
@@ -288,7 +288,7 @@ describe('useWorkflowControls', () => {
     await vi.waitFor(() => expect(calls).toEqual(expected))
 
     if (refused) {
-      expect(controls?.request.value?.refused).toBe('Title is missing.')
+      expect(controls?.request.value?.refused).toEqual({ text: 'Title is missing.', tone: 'warning' })
       expect(versions).toEqual([])
       await controls?.confirmRun('', true)
       expect(calls).toEqual(['save', 'hold', 'snapshot', 'run', 'reload', 'sync', 'follow'])

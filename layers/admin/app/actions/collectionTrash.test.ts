@@ -303,7 +303,38 @@ describe('restoreTrash', () => {
 
     const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ translations: [{ id: 'e2', locale: 'de' }] })], refresh: vi.fn(() => undefined) })
 
-    expect(result.ok && result.result?.outcomes[0]?.kept).toMatchObject([{ locale: 'de', lines: [expect.stringContaining('/de/harbour') as unknown], fix: 'trash.refusal.path.fix' }])
+    expect(result.ok && result.result?.outcomes[0]?.kept).toMatchObject([{ locale: 'de', refusal: 'path', path: '/de/harbour', lines: [], heldBy: { type: 'pages', id: 'barge', locales: ['de'] } }])
+  })
+
+  it('leaves the entry that has the address of a translation out for a person who may not read it', async () => {
+    const details = { fields: [{ field: 'slug', message: 'raw', reason: 'taken', path: '/de/harbour', locale: 'de' }], conflicts: [{ path: '/de/harbour', locale: 'de', type: 'secrets', id: 'plan', label: 'Launch plan' }] }
+    const { deps } = fakeDeps([stored(10), apiError(409, 'CONFLICT', 'raw', details)])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ translations: [{ id: 'e2', locale: 'de' }] })], refresh: vi.fn(() => undefined) })
+
+    const [kept] = (result.ok && result.result?.outcomes[0]?.kept) || []
+    expect(kept).toMatchObject({ refusal: 'path', path: '/de/harbour' })
+    expect(kept?.heldBy).toBeUndefined()
+    expect(JSON.stringify(kept)).not.toContain('Launch plan')
+  })
+
+  it('keeps a sentence for each address where a translation meets several entries', async () => {
+    const taken = ['/de/harbour', '/de/harbour/pier']
+    const details = { fields: taken.map((path) => ({ field: 'slug', message: 'raw', reason: 'taken', path, locale: 'de' })), conflicts: taken.map((path, n) => ({ path, locale: 'de', type: 'pages', id: `barge-${n}`, label: `Barge ${n}` })) }
+    const { deps } = fakeDeps([stored(10), apiError(409, 'CONFLICT', 'raw', details)])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ translations: [{ id: 'e2', locale: 'de' }] })], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]?.kept).toMatchObject([{ locale: 'de', refusal: 'other', lines: taken.map((path) => expect.stringContaining(path) as unknown), fix: 'trash.refusal.path.fix' }])
+  })
+
+  it('names the entry of another collection that has the address of an entry', async () => {
+    const details = { fields: [{ field: 'slug', message: 'raw', reason: 'taken', path: '/news/harbour', locale: 'en' }], conflicts: [{ path: '/news/harbour', locale: 'en', type: 'blog', id: 'post', label: 'Harbour news' }] }
+    const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'raw', details)])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ refusal: 'path', path: '/news/harbour', heldBy: { type: 'blog', id: 'post', locale: 'en', locales: ['en'] } })
   })
 
   it('sends the confirmation with a document only when the person gave it', async () => {
@@ -390,21 +421,25 @@ describe('restoreTrash', () => {
     expect(result.ok && result.result?.outcomes[0]?.live).toBeUndefined()
   })
 
-  it('names the entry that holds a refused path when the person may read it', async () => {
-    const { deps, calls } = fakeDeps([apiError(409, 'CONFLICT', 'taken', { reason: 'path', path: '/about', holderId: 'h1' }), { id: 'h1', title: 'About us', updatedAt: 3 }])
+  it('names the entry that holds a refused path, in the language of the row', async () => {
+    const { deps, calls } = fakeDeps([apiError(409, 'CONFLICT', 'taken', { reason: 'path', path: '/about', holderId: 'h1' })])
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ locale: 'en' })], refresh: vi.fn(() => undefined) })
 
-    expect(calls[1]?.route).toEqual({ method: 'GET', path: '/admin/pages/h1' })
-    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ refusal: 'path', path: '/about', holder: { id: 'h1', name: 'About us' } })
+    expect(calls).toHaveLength(1)
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ refusal: 'path', path: '/about', heldBy: { type: 'pages', id: 'h1', locale: 'en', locales: ['en'] } })
   })
 
-  it('leaves the holder out when it cannot be read', async () => {
-    const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'taken', { reason: 'path', path: '/about', holderId: 'h1' }), apiError(403, 'FORBIDDEN', 'no')])
+  it('leaves the entry that holds a refused path out for a person who may not read the collection', async () => {
+    const { deps } = fakeDeps([apiError(409, 'CONFLICT', 'taken', { reason: 'path', path: '/about', holderId: 'h1' })])
+    const { capabilities } = deps
+    const blind = { ...deps, capabilities: { ...capabilities, hasVerb: (...[name, verb]: Parameters<typeof capabilities.hasVerb>) => verb !== 'readAny' && capabilities.hasVerb(name, verb) } }
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+    const result = await runAction(restoreTrash, { deps: blind, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
 
-    expect(result.ok && result.result?.outcomes[0]?.holder).toBeUndefined()
+    const [outcome] = (result.ok && result.result?.outcomes) || []
+    expect(outcome).toMatchObject({ refusal: 'path', path: '/about' })
+    expect(outcome?.heldBy).toBeUndefined()
   })
 
   it('hands its report out before the reload', async () => {

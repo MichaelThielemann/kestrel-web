@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
+import { h } from 'vue'
 import MessageLines from './MessageLines.vue'
 
 const timeout = {
@@ -119,6 +120,27 @@ describe('KestrelUiMessageLines with the text of the server', () => {
 })
 
 describe('KestrelUiMessageLines with several causes', () => {
+  it('sets a further fact between the cause and the fix, whatever else the text holds', async () => {
+    const text = { message: 'Not restored.', lines: ['Address: taken.'], fix: 'Give the other one a new address.', technical: [{ text: 'step a' }] }
+    const wrapper = await mountSuspended(MessageLines, { props: { text }, slots: { facts: () => h('ul', { class: 'holder' }, 'Held by Harbour.') } })
+
+    expect(wrapper.find('div.ui-message-lines').exists()).toBe(true)
+    expect(wrapper.text().replace(/\s+/g, ' ')).toMatch(/^Not restored\. ?Address: taken\. ?Held by Harbour\. ?Fix: Give the other one a new address\. ?step a$/)
+  })
+
+  it('puts the sentence alone into an alert region, without the further facts and the fix', async () => {
+    const wrapper = await mountSuspended(MessageLines, { props: { text: { message: '3 entries refer to it.', fix: 'Remove the references there.' }, alert: true }, slots: { facts: () => h('ul', 'Harbour') } })
+
+    expect(wrapper.findAll('[role="alert"]').map((region) => region.text())).toEqual(['3 entries refer to it.'])
+  })
+
+  it('sets a further fact behind causes that each have their own fix', async () => {
+    const text = { message: 'A. B.', blocks: [{ message: 'A.', fix: 'Fix A.' }, { message: 'B.', fix: 'Fix B.' }] }
+    const wrapper = await mountSuspended(MessageLines, { props: { text }, slots: { facts: () => h('ul', 'Held by Harbour.') } })
+
+    expect(wrapper.text().replace(/\s+/g, ' ')).toMatch(/^A\. ?Fix: Fix A\. ?B\. ?Fix: Fix B\. ?Held by Harbour\.$/)
+  })
+
   it('sets each cause above its own fix', async () => {
     const text = { message: 'A. B.', fix: 'Fix A. Fix B.', blocks: [{ message: 'A.', fix: 'Fix A.' }, { message: 'B.', fix: 'Fix B.' }] }
     const wrapper = await mountSuspended(MessageLines, { props: { text } })

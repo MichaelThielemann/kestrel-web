@@ -559,10 +559,13 @@ describe('the notice of a refused save and a held number in a row', () => {
     await form.submit()
 
     expect(form.takeRefusal()).toEqual({
-      message: `${en['editor.notSaved']} ${en['editor.invalidFields_other']}`,
-      lines: [`Title: ${en['validation.required']}`, `Links › Row 2 › Amount: ${en['numberInput.unreadable']}`],
-      places: [{ label: 'Title' }, { label: 'Links › Row 2 › Amount' }],
-      fix: en['editor.invalidFields.fix'],
+      tone: 'warning',
+      text: {
+        message: `${en['editor.notSaved']} ${en['editor.invalidFields_other']}`,
+        lines: [`Title: ${en['validation.required']}`, `Links › Row 2 › Amount: ${en['numberInput.unreadable']}`],
+        places: [{ label: 'Title' }, { label: 'Links › Row 2 › Amount' }],
+        fix: en['editor.invalidFields.fix'],
+      },
     })
     expect(form.formError.value).toBe('')
   })

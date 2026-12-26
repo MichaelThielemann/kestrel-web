@@ -13,10 +13,16 @@ vi.mock('#kestrel-admin/composables/useCapabilities', async (importOriginal) => 
     ...actual,
     useCapabilities: () => {
       const capabilities = actual.useCapabilities()
-      return { ...capabilities, hasVerb: (...args: Parameters<typeof capabilities.hasVerb>) => (site.trash && args[1] === 'trash') || capabilities.hasVerb(...args) }
+      return {
+        ...capabilities,
+        hasVerb: (...args: Parameters<typeof capabilities.hasVerb>) => (site.trash && args[1] === 'trash') || args[1] === 'readAny' || capabilities.hasVerb(...args),
+        verbRoute: (type: string, _verb: string, params: { id: string }) => ({ method: 'GET', path: `/admin/${type}/${params.id}` }),
+      }
     },
   }
 })
+
+vi.mock('#kestrel-admin/composables/useAdminApi', () => ({ useAdminApi: () => ({ path }: { path: string }) => Promise.resolve({ id: path.split('/').pop() }) }))
 
 vi.mock('#kestrel-admin/composables/useContentLocales', () => ({ useContentLocales: () => ({ locales: { value: site.locales }, primary: { value: '' }, prefixPrimary: { value: false } }) }))
 
@@ -218,7 +224,7 @@ describe('CollectionDeleteDialog', () => {
     const text = document.body.textContent ?? ''
     expect(document.body.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteBlockedTitleNamed'].replace('{name}', 'Kontakt'))
     expect(text).toContain(en['list.deleteReasonLink.fix'])
-    expect(text).toContain(en['list.deleteReasonLink'])
+    expect(text).toContain(en['list.deleteReasonLink_one'].replace('{n}', '1'))
     expect(text).not.toContain(en['list.deleteSummaryIrreversible'])
     expect(Array.from(document.body.querySelectorAll('.ui-dialog__footer button')).map((b) => b.textContent?.trim())).toEqual([en['list.close']])
   })
@@ -367,7 +373,7 @@ describe('CollectionDeleteDialog', () => {
     expect(warn?.classList.contains('ui-alert--warning')).toBe(true)
     const chips = Array.from(warn?.querySelectorAll('a.ui-reference-list__chip') ?? [])
     expect(chips).toHaveLength(5)
-    expect(chips[0]?.getAttribute('href')).toBe('/admin/pages/p0')
+    await vi.waitFor(() => expect(warn?.querySelector('a.ui-reference-list__chip')?.getAttribute('href')).toBe('/admin/pages/p0'))
     expect(warn?.querySelector('.ui-reference-list__more')?.textContent).toBe(en['refs.referencedByMore'].replace('{n}', '2'))
     expect(warn?.querySelectorAll('ul')).toHaveLength(1)
     const deleteButton = [...document.body.querySelectorAll('button')].find((button) => button.textContent?.trim() === en['common.delete'])
@@ -379,7 +385,7 @@ describe('CollectionDeleteDialog', () => {
     await render({ report: reportOf({ count: 3, broken: [...references, ...references] }) })
 
     const warn = document.body.querySelector('.delete-reasons')
-    expect(warn?.querySelector('.ui-message-lines')?.textContent.trim()).toBe('7 entries link to what you delete. Their links to it will break.')
+    expect(warn?.querySelector('.ui-message-lines__message')?.textContent.trim()).toBe('7 entries link to what you delete. Their links to it will break.')
     expect(warn?.querySelectorAll('a')).toHaveLength(0)
     warn?.querySelector('details')?.setAttribute('open', '')
     await expect.poll(() => warn?.querySelectorAll('a').length).toBe(7)
@@ -539,6 +545,33 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
     const alerts = [...document.body.querySelectorAll('.ui-dialog__content [role="alert"]')]
     expect(alerts.map((alert) => alert.textContent?.trim())).toEqual([en['list.deleteBlockedAll'].replace('{n}', '2')])
+  })
+
+  it.each([[1, '1 entry refers to it.', '1 subpage.'], [7, '7 entries refer to it.', '7 subpages.']] as const)('names %i entries in the way between the cause and the fix, and announces only the cause with their number', async (n, links, children) => {
+    const refs = Array.from({ length: n }, (_, i) => link(`p${i}`))
+    await render({ collection: 'pages', report: reportOf({ blocked: [entry('a', { links: [...refs, ...refs], children: refs })] }) })
+
+    const alerts = [...document.body.querySelectorAll('.ui-dialog__content [role="alert"]')]
+    expect(alerts.map((alert) => alert.textContent?.trim())).toEqual([links, `The entry has ${children}`])
+    for (const [reason, fix] of [['link', en['list.deleteReasonLink.fix']], ['child', en['list.deleteReasonChild.fix']]] as const) {
+      const section = document.body.querySelector(`[data-reason="${reason}"]`)
+      const parts = [section?.querySelector('[role="alert"]'), section?.querySelector('.ui-reference-list'), section?.querySelector('.fix-line')]
+      expect(parts.map((part, i) => i === 0 || Boolean((parts[i - 1]?.compareDocumentPosition(part ?? document.body) ?? 0) & Node.DOCUMENT_POSITION_FOLLOWING))).toEqual([true, true, true])
+      expect(section?.querySelectorAll('a')).toHaveLength(Math.min(n, 5))
+      expect(section?.querySelector('.fix-line')?.textContent).toContain(fix)
+    }
+  })
+
+  it('lists the entries in the way of a delete the server refused between the cause and the fix, and announces only the cause', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, {
+      props: { open: true, report: reportOf({}), collection: 'pages', conflicts: [{ id: 'b', refs: [link('p2'), link('p3')] }] },
+      attachTo: document.body,
+    })
+    onTestFinished(() => wrapper.unmount())
+
+    const alert = document.body.querySelector('.ui-alert--warning')
+    expect([...alert?.querySelectorAll('.ui-message-lines__message, .collection-refused, .fix-line') ?? []].map((part) => [...part.classList].at(-1))).toEqual(['ui-message-lines__message', 'collection-refused', 'fix-line'])
+    expect([...document.body.querySelectorAll('.ui-dialog__content [role="alert"]')].map((region) => region.textContent?.trim())).toEqual([en['list.deleteRefused']])
   })
 
   it('words the refusal of one page with a mount and another referrer in the singular', async () => {

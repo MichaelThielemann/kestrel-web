@@ -7,6 +7,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem, ReferenceTo } from '#kestrel-admin/types/api'
 import { chooseOption } from '../utils/__fixtures__/select'
 import MediaLibrary from './MediaLibrary.vue'
+import { serveReadablePages } from '../utils/__fixtures__/readable-pages'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 const baseCapabilities: AdminSchema['capabilities'] = {
@@ -262,6 +263,7 @@ describe('MediaViewer use section', () => {
   })
 
   it('lists the pages that use the file, with links into the editor', async () => {
+    onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     files = [media('f1', 'used.jpg')]
     referrers = { f1: [page('p1'), page('p2')] }
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media/f1', { method: 'GET', handler: () => { singleLookups.push('f1'); return { referrers: referrers.f1 } } }))

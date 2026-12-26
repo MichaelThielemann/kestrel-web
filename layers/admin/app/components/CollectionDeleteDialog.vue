@@ -166,12 +166,11 @@ onUnmounted(() => {
 <template>
   <KestrelUiDialog :open="open" :title="title" :locked="busy" @update:open="(v) => emit('update:open', v)">
     <KestrelBulkResult v-if="failures.length" :rows="failures" />
-    <div v-else-if="refused && collection && conflicts" class="ui-dialog__stack">
-      <KestrelUiAlert variant="warning" class="collection-delete__warn">
-        <KestrelUiMessageLines :text="refusedText" />
-      </KestrelUiAlert>
-      <KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" />
-    </div>
+    <KestrelUiAlert v-else-if="refused && collection && conflicts" variant="warning" live="off" class="collection-delete__warn">
+      <KestrelUiMessageLines :text="refusedText" alert>
+        <template #facts><KestrelCollectionDeleteRefused :collection="collection" :conflicts="conflicts" /></template>
+      </KestrelUiMessageLines>
+    </KestrelUiAlert>
     <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error || undefined" />
     <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <div v-else class="ui-dialog__stack">

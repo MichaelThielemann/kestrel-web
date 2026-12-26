@@ -8,6 +8,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, ListPage, MediaFolder, MediaItem } from '#kestrel-admin/types/api'
 import type { ApiRoute } from '../utils/capabilities'
 import MediaLibrary from './MediaLibrary.vue'
+import { serveReadablePages } from '../utils/__fixtures__/readable-pages'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 
 const schema: AdminSchema = {
@@ -1464,6 +1465,7 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
   })
 
   it('names the page whose block uses the file before anything is deleted', async () => {
+    onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     const file: MediaItem = {
       id: 'f1',
       filename: 'teaser.png',
@@ -1508,7 +1510,7 @@ describe('MediaLibrary delete warning for a file a content block uses', () => {
     expect(warning?.textContent).toContain('teaser.png')
     const link = warning?.querySelector('a')
     expect(link?.getAttribute('href')).toBe('/admin/pages/p1')
-    expect(link?.textContent?.trim()).toBe('Pages')
+    expect(link?.textContent).toContain('Pages')
     expect(deleteCalls).toBe(0)
   })
 })

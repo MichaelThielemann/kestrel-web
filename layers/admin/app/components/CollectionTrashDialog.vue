@@ -6,17 +6,21 @@ import { countMessage } from '../utils/count-message'
 import { problemText, type TrashListRow, type TrashProblem } from '../utils/collection-trash'
 import { failedRowStatus } from '../utils/progress-row'
 import { RETURN_STATUS, returnWarning } from '../utils/trash-draft'
+import { shareReferrerReads } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const PREVIEW = 8
+const ENTRIES_SHOWN = 5
 const props = defineProps<{ state: TrashDialogState | null, busy: boolean }>()
 const emit = defineEmits<{ confirm: [], cancel: [] }>()
 
+shareReferrerReads()
 const { t } = useT()
 const open = computed(() => props.state !== null)
 const mode = computed(() => props.state?.mode ?? 'purge')
 const none = computed(() => props.state?.mode === 'problems' && props.state.restored === 0)
 const outcome = computed(() => props.state?.outcome ?? null)
+const notices = computed(() => [props.state?.gaps ?? props.state?.offline, props.state?.unoffered].filter((notice) => notice != null))
 const stayFix = computed(() => {
   const problems = props.state?.problems ?? []
   return problems.every((problem) => problem.server === true && problem.named !== true) ? 'trash.problems.stayServer.fix' : undefined
@@ -46,7 +50,8 @@ function problemRow(problem: TrashProblem, restored: number): TrashListRow {
     message: problemText(problem),
     tone,
     ...(status ? { status } : {}),
-    ...(problem.holder === undefined ? {} : { holder: problem.holder }),
+    ...(problem.refs === undefined ? {} : { refs: problem.refs }),
+    ...(problem.refsLabel === undefined ? {} : { refsLabel: problem.refsLabel }),
     ...(problem.parts === undefined ? {} : { parts: problem.parts }),
   }
 }
@@ -69,9 +74,11 @@ const confirmLabel = computed(() => {
     <div v-if="state" class="ui-dialog__stack collection-trash-dialog__stack">
       <template v-if="state.mode === 'problems'">
         <KestrelUiNoteLine v-if="state.restored > 0 && !state.gaps" tone="success">{{ countMessage(t, 'trash.problems.restored', state.restored) }}</KestrelUiNoteLine>
-        <KestrelUiNoteLine v-if="state.gaps" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.gaps.message" :fix="state.gaps.fix" /></KestrelUiNoteLine>
-        <KestrelUiNoteLine v-else-if="state.offline" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.offline.message" :fix="state.offline.fix" /></KestrelUiNoteLine>
-        <KestrelUiNoteLine v-if="state.unoffered" tone="warning" as="span"><KestrelUiFailureLines as="span" :cause="state.unoffered.message" :fix="state.unoffered.fix" /></KestrelUiNoteLine>
+        <KestrelUiNoteLine v-for="(notice, i) in notices" :key="i" tone="warning" as="div">
+          <KestrelUiMessageLines :text="notice">
+            <template v-if="notice.refs?.length" #facts><KestrelReferrerList :refs="notice.refs" :limit="ENTRIES_SHOWN" /></template>
+          </KestrelUiMessageLines>
+        </KestrelUiNoteLine>
         <KestrelCollectionTrashRows :rows="problemRows" />
         <KestrelUiFailureLines :cause="t('trash.problems.stayNamed')" :fix="stayFix ? t(stayFix) : undefined" />
       </template>

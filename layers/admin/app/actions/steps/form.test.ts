@@ -475,6 +475,21 @@ describe('formMapErrors', () => {
     expect(state.tone).toBe('warning')
   })
 
+  it.each([
+    ['one under a path of the system', { reason: 'reserved', path: '/admin/team', reservedPath: '/admin' }, 'field.slug.reason.reserved:{"path":"/admin/team","reserved":"/admin"}'],
+    ['one that starts with a language code', { reason: 'locale', path: '/en', segment: 'en' }, 'field.slug.locale:{"slug":"en"}'],
+  ])('lists an address no entry can have like a taken one: %s', (_name, refusal, cause) => {
+    const refusedIn = (locales: string[]): SaveFailure => ({
+      status: 400, code: 'VALIDATION', retryable: false, message: 'server text',
+      details: { fields: locales.map((locale) => ({ field: 'slug', message: 'server text', locale, ...refusal })) },
+    })
+    const shown = runMapErrors(refusedIn(['de']), fullAccessCapabilities, { localizedSlug: true })
+    expect(shown.fieldErrors).toEqual({ slug: `${cause}\nfix.label: field.slug.taken.fix` })
+    expect(shown.formError).toEqual(addressListed(cause, 'field.slug.taken.fix'))
+    const both = runMapErrors(refusedIn(['de', 'en']), fullAccessCapabilities, { localizedSlug: true })
+    expect(both.formError).toMatchObject({ lines: [`Slug: ${cause}`, `Slug (EN): ${cause}`], fix: 'field.slug.taken.fix', places: [here, inEnglish] })
+  })
+
   it('names the way out of a taken address at a field the form does not hold', () => {
     const state = runMapErrors(takenIn(['de'], 'parent'))
     expect(state.fieldErrors).toEqual({})
@@ -498,8 +513,8 @@ describe('formMapErrors', () => {
       details: { fields: [{ field: 'slug', message, reason: 'locale', path: '/en', locale: 'de', segment: 'en' }] },
     })
     const text = 'field.slug.locale:{"slug":"en"}'
-    expect(state.fieldErrors).toEqual({ slug: text })
-    expect(state.formError).toBe(referencedFailure(`editor.notSaved ${text}`, 400))
+    expect(state.fieldErrors).toEqual({ slug: `${text}\nfix.label: field.slug.taken.fix` })
+    expect(state.formError).toEqual(addressListed(text, 'field.slug.taken.fix'))
     expect(JSON.stringify(state)).not.toContain('is a locale code')
   })
 
@@ -860,18 +875,18 @@ describe('formMapErrors on answers of a booted kestrel', () => {
 
   it('words a slug that starts with a locale code in the admin language, from the answer as it is', () => {
     const state = runMapErrors(answeredFailure('pathLocale'))
-    expect(state.fieldErrors).toEqual({ slug: 'field.slug.locale:{"slug":"en"}' })
+    expect(state.fieldErrors).toEqual({ slug: 'field.slug.locale:{"slug":"en"}\nfix.label: field.slug.taken.fix' })
   })
 
   it('words a slug that starts with a locale code from the reason of the field error, whatever its message says', () => {
     const failure = answeredFailure('pathLocale')
     const state = runMapErrors({ ...failure, message: 'refused', details: { fields: [{ field: 'slug', message: 'refused', reason: 'locale', path: '/en', locale: 'de', segment: 'en' }] } })
-    expect(state.fieldErrors).toEqual({ slug: 'field.slug.locale:{"slug":"en"}' })
+    expect(state.fieldErrors).toEqual({ slug: 'field.slug.locale:{"slug":"en"}\nfix.label: field.slug.taken.fix' })
   })
 
   it('words a reserved path from the reason of the field error', () => {
     const state = runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'refused', details: { fields: [{ field: 'slug', message: 'refused', reason: 'reserved', path: '/admin/team', locale: 'de', reservedPath: '/admin' }] } })
-    expect(state.fieldErrors).toEqual({ slug: 'field.slug.reason.reserved:{"path":"/admin/team","reserved":"/admin"}' })
+    expect(state.fieldErrors).toEqual({ slug: 'field.slug.reason.reserved:{"path":"/admin/team","reserved":"/admin"}\nfix.label: field.slug.taken.fix' })
   })
 
   it('names the holder of a taken path from the answer as it is, and only the path once its title is hidden', () => {

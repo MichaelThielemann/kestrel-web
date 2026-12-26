@@ -13,6 +13,7 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { notifyMediaStateRun } from '#kestrel-admin/composables/useMediaChanges'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
+import { serveReadablePages } from '../utils/__fixtures__/readable-pages'
 
 const trashCapabilities: AdminSchema['capabilities'] = {
   listMediaFolders: { method: 'GET', path: '/media/folders' },
@@ -234,6 +235,7 @@ describe('MediaLibrary with the trash', () => {
   })
 
   it('warns before trashing a file a page uses, names the page, and trashes only after the confirmation', async () => {
+    onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     schema.features = ['references' satisfies Feature]
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f1: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))

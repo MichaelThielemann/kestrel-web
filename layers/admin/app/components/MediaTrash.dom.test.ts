@@ -11,6 +11,7 @@ import MediaTrash from './MediaTrash.vue'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
+import { serveReadablePages } from '../utils/__fixtures__/readable-pages'
 
 const capabilities: AdminSchema['capabilities'] = {
   listMediaTrash: { method: 'GET', path: '/media/trash' },
@@ -584,6 +585,7 @@ describe('MediaTrash final delete with files in use', () => {
   })
 
   it('offers only closing for a file in use, and names its page', async () => {
+    onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     use(() => used('f1'))
     const wrapper = await mountTrash()
     await select(wrapper, 'a.png')

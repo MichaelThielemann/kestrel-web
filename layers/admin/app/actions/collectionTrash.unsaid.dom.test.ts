@@ -15,7 +15,7 @@ async function answerTo(message: string, fields: { field: string, message: strin
   const { deps } = fakeDeps([error])
   const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row], refresh: vi.fn(() => undefined) })
   const outcomes = result.ok ? result.result?.outcomes ?? [] : []
-  return { said: outcomes[0]?.message ?? '', row: trashProblems(deps.t, outcomes, () => 'Home', 'pages')[0]?.text ?? '' }
+  return { said: outcomes[0]?.message ?? '', row: trashProblems(deps.t, outcomes, () => 'Home')[0]?.text ?? '' }
 }
 
 const refusedFor = async (message: string, fields: { field: string, message: string }[]): Promise<string> =>

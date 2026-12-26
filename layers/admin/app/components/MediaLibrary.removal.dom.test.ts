@@ -8,6 +8,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, MediaItem, MediaTrashItem } from '#kestrel-admin/types/api'
 import MediaLibrary from './MediaLibrary.vue'
 import MediaTrash from './MediaTrash.vue'
+import { serveReadablePages } from '../utils/__fixtures__/readable-pages'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
@@ -519,6 +520,7 @@ describe('MediaLibrary final delete without the trash', () => {
   })
 
   it('titles the dialog as not deleted and offers no delete when every selected file is in use', async () => {
+    onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     files = [media('f1', 'a.jpg'), media('f2', 'b.jpg')]
     schema.features = ['references']
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
@@ -566,6 +568,7 @@ describe('MediaLibrary final delete without the trash', () => {
   })
 
   it('reports a refusal after a passed check as kept with its pages, without status code or error id', async () => {
+    onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     files = [media('f1', 'a.jpg'), media('f2', 'b.jpg')]
     unregisterAll.push(registerEndpoint('/api/media/f1', {
       method: 'DELETE',
@@ -625,6 +628,7 @@ describe('MediaLibrary final delete without the trash', () => {
   })
 
   it('titles a folder that holds a file in use as not deleted, offers only closing, and names the pages', async () => {
+    onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
     files = [media('f1', 'a.jpg', 'docs'), media('f2', 'b.jpg', 'docs')]
     folders = ['docs']
     schema.features = ['references']
@@ -808,6 +812,7 @@ describe('MediaLibrary final delete without the trash', () => {
     })
 
     it('asks again where a page uses a file in the folder by now', async () => {
+      onTestFinished(serveReadablePages(schema, 'p1', 'p2'))
       schema.features = ['references']
       schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
       let used = false

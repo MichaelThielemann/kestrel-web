@@ -85,7 +85,8 @@ one yet, shows the server's own text as for any other rejection. Other errors of
 A save that `site-default` refuses for its path marks the slug or parent field: a taken path names the page that
 holds it (`field.slug.taken`), or only the path (`editor.pathTaken`) when the editor may not read that page's
 collection; a locale code at the start of the path shows `field.slug.locale`, a reserved path
-`field.slug.reason.reserved`. The admin decides from the field error's `reason` (`taken`, `locale`, `reserved`,
+`field.slug.reason.reserved`. All of them name the step `field.slug.taken.fix`, a start page that is taken
+`field.slug.homeTaken.fix`. The admin decides from the field error's `reason` (`taken`, `locale`, `reserved`,
 `parentWithoutSlug`, `parentMissing`) with its `path`, `locale`, `segment` and `reservedPath`, and from the path
 preview's `reasonDetail` (the same codes); it reads only the slug and parent fields. It never matches the English text
 of an answer. A code it does not know reads as `field.slug.reason.unknown` at the slug field and as
