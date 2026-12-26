@@ -105,8 +105,8 @@ defineBlock({ label: 'Hero', slots: ['default'] })
       ["pages.cover", true],
       ["pages.office", true],
       ["pages.files", false],
-      ["pages.teaser", false],
-      ["pages.panels (card)", false],
+      ["pages.teaser (cover)", false],
+      ["pages.panels (card.cover)", false],
       ["pages.body (hero.image)", false],
       ["pages.body (hero.slides.office)", false],
     ]);

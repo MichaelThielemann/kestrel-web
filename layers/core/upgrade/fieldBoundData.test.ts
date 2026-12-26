@@ -239,16 +239,16 @@ describe("stored file references checked against the accept of their field", () 
   it("reports a file of another type in a field of a declared type, in the entry itself, in a row and in a block", async () => {
     const root = project();
     mkdirSync(join(root, "shared"), { recursive: true });
-    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { card: { storage: "json", schema: { type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media", "x-kestrel-accept": ["image/*"] } } } } };\n');
+    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { card: { storage: "json", schema: { type: "object", properties: { cover: { type: "string", "x-kestrel-ref": "media", "x-kestrel-accept": ["image/*"] }, download: { type: "string", "x-kestrel-ref": "media", "x-kestrel-accept": ["application/pdf"] } } } } };\n');
     const typed = { locales: ["de"], types: { pages: { kind: "multi", fields: { teaser: { type: "card" }, tags: { type: "json" } } } } };
     const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
     await db.ensureCollection("pages", { teaser: "json", tags: "json" });
     await db.ensureCollection("media_items", { contentType: "string", key: "string" });
     await db.createOne("media_items", { id: "pdf", contentType: "application/pdf", key: "pdf" });
-    await db.createOne("pages", { id: "p1", teaser: { cover: "pdf" }, tags: [{ card: { cover: "pdf" } }] });
+    await db.createOne("pages", { id: "p1", teaser: { cover: "pdf", download: "pdf" }, tags: [{ card: { download: "pdf", cover: "pdf" } }] });
     try {
       const findings = await mediaTypeFindings(db, root, typed, { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { card: { type: "card" } } } } } } });
-      expect(findings.map((f) => f.id)).toEqual(["data/media-type:pages.teaser", "data/media-type:pages.tags (card)"]);
+      expect(findings.map((f) => f.id)).toEqual(["data/media-type:pages.teaser (cover)", "data/media-type:pages.tags (card.cover)"]);
     } finally {
       db.close();
     }

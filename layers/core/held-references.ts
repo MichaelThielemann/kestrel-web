@@ -1,4 +1,4 @@
-import { declaresType, isSchemaNode, resolveSchema, typeTag, type SchemaNode } from "@michaelthielemann/kestrel-contracts/helpers/json-schema";
+import { schemaWalk, type Judge } from "@michaelthielemann/kestrel-contracts/helpers/schema-walk";
 import { boundaryCast } from "./app/utils/cast";
 import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
@@ -34,6 +34,8 @@ export interface HeldReference {
   field: SerializedField;
   /** The index of the file in a media field that holds a list. */
   item?: number;
+  /** The keys and indexes that lead from the value of a field of a declared type down to the id. */
+  within?: ValuePath;
   /** `media` for a file, else the collection of the entry. */
   target: string;
   id: string;
@@ -55,7 +57,7 @@ export interface BlockReference extends HeldReference {
 /** Whether the server refuses a write that carries `reference` while its target does not exist: it does for the one id of a field of the document itself, and keeps every other id as it is. */
 export const refusedWhenMissing = ({ path, field }: Pick<HeldReference, "path" | "field">): boolean => path.length === 1 && field.single === true;
 
-type Held = Pick<HeldReference, "item" | "target" | "id" | "accept">;
+type Held = Pick<HeldReference, "item" | "within" | "target" | "id" | "accept">;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isId = (value: unknown): value is string => typeof value === "string" && value !== "";
@@ -66,29 +68,31 @@ function cellsOf(field: SerializedField): Fields {
   return isRecord(cells) ? boundaryCast<Fields>(Object.fromEntries(Object.entries(cells).filter(([, cell]) => isRecord(cell))), "json") : {};
 }
 
-function fits(root: SchemaNode, candidate: unknown, value: unknown): boolean {
-  const schema = resolveSchema(root, candidate);
-  if (schema === undefined) return false;
-  const tag = typeTag(schema);
-  if (tag !== undefined) return isRecord(value) && value.type === tag;
-  return schema.type === undefined || declaresType(schema, value);
+function matchesPattern(pattern: string, name: string): boolean {
+  try {
+    return new RegExp(pattern, "u").test(name);
+  } catch {
+    return false;
+  }
 }
 
-function markedIn(root: SchemaNode, schema: unknown, value: unknown, into: Map<string, Held>, seen: ReadonlySet<unknown> = new Set()): void {
-  const node = resolveSchema(root, schema);
-  if (node === undefined || seen.has(schema)) return;
-  const within = new Set([...seen, schema]);
-  const target = node[REF_KEYWORD];
-  if (isId(value) && isId(target)) {
-    const patterns = node[ACCEPT_KEYWORD];
-    into.set(`${target}/${value}`, { target, id: value, accept: Array.isArray(patterns) ? patterns.filter(isId) : null });
-  }
-  for (const member of listOf(node.allOf)) markedIn(root, member, value, into, within);
-  for (const branch of [...listOf(node.oneOf), ...listOf(node.anyOf)]) if (fits(root, branch, value)) markedIn(root, branch, value, into, within);
-  if (Array.isArray(value)) for (const entry of value) markedIn(root, node.items, entry, into);
-  if (!isRecord(value)) return;
-  const properties = isSchemaNode(node.properties) ? node.properties : {};
-  for (const [name, member] of Object.entries(value)) markedIn(root, properties[name] ?? node.additionalProperties, member, into);
+function nearest(judge: Judge, keyword: string): unknown {
+  return judge.find((node) => Object.hasOwn(node, keyword))?.[keyword];
+}
+
+function markedIn(schema: Record<string, unknown>, value: unknown): Held[] {
+  const marked = new Map<string, Held>();
+  schemaWalk(schema, matchesPattern).mapStrings(value, (id, judges, within) => {
+    for (const judge of id === "" ? [] : judges) {
+      const target = nearest(judge, REF_KEYWORD);
+      if (!isId(target)) continue;
+      const patterns = nearest(judge, ACCEPT_KEYWORD);
+      const accept = Array.isArray(patterns) ? patterns.filter(isId) : null;
+      marked.set(JSON.stringify([within, target, accept]), { within, target, id, accept });
+    }
+    return id;
+  });
+  return [...marked.values()];
 }
 
 function heldBy(field: SerializedField, value: unknown, types: ReferenceTypes): Held[] {
@@ -100,10 +104,7 @@ function heldBy(field: SerializedField, value: unknown, types: ReferenceTypes): 
     return listOf(value).flatMap((id: unknown, item) => (isId(id) ? [{ target, id, accept, ...(field.type === "media" ? { item } : {}) }] : []));
   }
   const schema = Object.hasOwn(types, field.type) ? types[field.type]?.schema : undefined;
-  if (schema === undefined) return [];
-  const marked = new Map<string, Held>();
-  markedIn(schema, schema, value, marked);
-  return [...marked.values()];
+  return schema === undefined ? [] : markedIn(schema, value);
 }
 
 function walk(fields: Fields, values: unknown, scope: Values, types: ReferenceTypes, at: ValuePath, around?: HiddenField): HeldReference[] {
@@ -122,9 +123,9 @@ function walk(fields: Fields, values: unknown, scope: Values, types: ReferenceTy
 
 /**
  * The files and entries that `fields` hold in `values`, and those in the rows of their repeaters at any depth: of every
- * media and relation field, and at the positions the schema of a declared field type marks with `x-kestrel-ref`. A list
- * in a field that takes one id holds none, nor does one id in a field that takes a list. `at` is where `values` stands
- * in the document.
+ * media and relation field, and at the positions the schema of a declared field type marks with `x-kestrel-ref`, found
+ * as the server finds them when it saves the value. A list in a field that takes one id holds none, nor does one id in
+ * a field that takes a list. `at` is where `values` stands in the document.
  */
 export function heldReferences(fields: Fields, values: unknown, types: ReferenceTypes, at: ValuePath = []): HeldReference[] {
   return isRecord(values) ? walk(fields, values, values, types, at) : [];

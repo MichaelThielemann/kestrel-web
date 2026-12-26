@@ -21,7 +21,7 @@ export interface ReferenceSources {
 
 /** A file or an entry that stored content refers to. */
 export interface StoredReference {
-  /** The field that holds it: `pages.cover`, `exhibits.panels (steps.files)` for one in a row, `pages.body (gallery.poster)` for one in a block. */
+  /** The field that holds it: `pages.cover`, `exhibits.panels (steps.files)` for one in a row, `pages.body (gallery.poster)` for one in a block, with the place inside the value of a declared type behind it. */
   key: string;
   /** The document, with its language for a localized field. */
   where: string;
@@ -47,7 +47,7 @@ export async function* storedReferences(db: Persistence, root: string, model: un
     for (const column of fieldColumns(model, collection, name)) {
       for await (const { id, value } of storedValues(db, column, FIELD_STORAGE[stored])) {
         for (const reference of heldReferences({ [name]: field }, { [name]: value }, fieldTypes)) {
-          const inside = namesIn(reference.path.slice(1));
+          const inside = namesIn([...reference.path.slice(1), ...(reference.within ?? [])]);
           yield { key: inside === "" ? key : `${key} (${inside})`, where: located(id, column.locale), reference };
         }
       }
@@ -57,7 +57,7 @@ export async function* storedReferences(db: Persistence, root: string, model: un
   for (const { collection, column, locale } of blockBodyColumns(model, (name) => existsSync(join(root, "schemas", `${name}.body.json`)))) {
     for await (const { id, value } of storedValues(db, { collection, field: "body", column, locale }, "json")) {
       for (const reference of blockReferences(blocks, value, fieldTypes)) {
-        yield { key: `${collection}.body (${reference.block}.${namesIn(reference.prop)})`, where: located(id, locale), reference };
+        yield { key: `${collection}.body (${reference.block}.${namesIn([...reference.prop, ...(reference.within ?? [])])})`, where: located(id, locale), reference };
       }
     }
   }

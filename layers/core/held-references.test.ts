@@ -57,12 +57,37 @@ describe("the files and entries a document holds", () => {
       rows: [{ either: { type: "a", id: "o2" } }, { either: { type: "b", id: "o3" } }, { plain: { id: "o4" } }],
     };
     const fields = { card: field("card"), rows: field("repeater", { options: { fields: { either: field("either"), plain: field("plain") } } }) };
-    expect(heldReferences(fields, values, types).map(({ path, target, id, accept }) => [path.join("/"), target, id, accept])).toEqual([
-      ["card", "media", "f1", ["image/*"]],
-      ["card", "offices", "o1", null],
-      ["card", "media", "f3", ["image/*"]],
-      ["rows/0/either", "offices", "o2", null],
+    expect(heldReferences(fields, values, types).map(({ path, within, target, id, accept }) => [path.join("/"), within?.join("/"), target, id, accept])).toEqual([
+      ["card", "picture", "media", "f1", ["image/*"]],
+      ["card", "more/0", "offices", "o1", null],
+      ["card", "more/1", "offices", "o1", null],
+      ["card", "inner/inner/picture", "media", "f3", ["image/*"]],
+      ["rows/0/either", "id", "offices", "o2", null],
     ]);
+  });
+
+  it("names a file once for each place of a declared field type, with the media types that place accepts", () => {
+    const file = (accept: string) => ({ type: "string", [REF_KEYWORD]: "media", [ACCEPT_KEYWORD]: [accept] });
+    const types = { leaflet: { schema: { type: "object", properties: { poster: file("image/*"), download: file("application/pdf") } } } };
+    for (const leaflet of [{ poster: "f1", download: "f1" }, { download: "f1", poster: "f1" }]) {
+      const found = heldReferences({ leaflet: field("leaflet") }, { leaflet }, types).map(({ within, id, accept }) => [within, id, accept]);
+      expect(found.sort()).toEqual([[["download"], "f1", ["application/pdf"]], [["poster"], "f1", ["image/*"]]]);
+    }
+  });
+
+  it("reads a value by the schemas that judge it, and by every branch of its type where none fits", () => {
+    const media = { type: "string", [REF_KEYWORD]: "media" };
+    const rest = { type: "string", [REF_KEYWORD]: "offices" };
+    const types = {
+      plans: { schema: { type: "object", patternProperties: { "^file_": media }, additionalProperties: rest } },
+      pair: { schema: { type: "array", prefixItems: [media], items: rest } },
+      either: { schema: { oneOf: [{ type: "object", properties: { type: { const: "file" }, id: media } }, { type: "object", properties: { type: { const: "text" }, id: { type: "string" } } }] } },
+    };
+    const targets = (type: keyof typeof types, value: unknown) => heldReferences({ place: field(type) }, { place: value }, types).map(({ target, id }) => [target, id]);
+    expect(targets("plans", { file_plan: "f1", harbour: "o1" })).toEqual([["media", "f1"], ["offices", "o1"]]);
+    expect(targets("pair", ["f1", "o1"])).toEqual([["media", "f1"], ["offices", "o1"]]);
+    expect(targets("either", { type: "text", id: "f1" })).toEqual([]);
+    expect(targets("either", { type: "picture", id: "f1" })).toEqual([["media", "f1"]]);
   });
 
   it("names those of blocks at any depth of slots, and takes the default of a prop into account for its conditions", () => {

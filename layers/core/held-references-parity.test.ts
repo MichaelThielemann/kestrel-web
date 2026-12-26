@@ -1,16 +1,20 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createContentDefault } from "@michaelthielemann/kestrel-content-default/impl";
+import type { MediaFile, MediaFiles } from "@michaelthielemann/kestrel-contracts/media";
 import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
-import { createReferencesDefault, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
+import { ACCEPT_KEYWORD, createReferencesDefault, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
+import { ok } from "@michaelthielemann/kestrel/result";
 import { random } from "./__fixtures__/random";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import { blockSchema } from "./block-schema";
-import { fieldBoundSchemas, referenceFields } from "./field-bounds";
+import { fieldBoundSchemas, referenceAccept, referenceFields } from "./field-bounds";
 import type { FieldTypes, FieldTypesModel } from "./field-types";
 import { blockReferences, heldReferences } from "./held-references";
 
 type Next = (n: number) => number;
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
 const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra });
 const files = field("media", { options: { multiple: true } });
@@ -22,11 +26,14 @@ const fieldTypes: FieldTypes = {
     schema: {
       type: "object",
       properties: {
-        picture: { type: "string", [REF_KEYWORD]: "media" },
+        picture: { type: "string", [REF_KEYWORD]: "media", [ACCEPT_KEYWORD]: ["image/*"] },
+        poster: { type: "string", [REF_KEYWORD]: "media", [ACCEPT_KEYWORD]: ["video/*"] },
         note: { type: "string" },
         offices: { type: "array", items: { type: "string", [REF_KEYWORD]: "offices" } },
         either: { oneOf: [{ type: "object", properties: { type: { const: "file" }, id: { [REF_KEYWORD]: "media" } } }, { type: "object", properties: { type: { const: "text" }, id: { type: "string" } } }] },
+        pair: { type: "array", prefixItems: [{ type: "string" }, { type: "string", [REF_KEYWORD]: "media" }], items: { type: "string", [REF_KEYWORD]: "offices" } },
       },
+      patternProperties: { "^file_": { type: "string", [REF_KEYWORD]: "media" } },
       additionalProperties: { allOf: [{ [REF_KEYWORD]: "offices" }] },
     },
   },
@@ -35,7 +42,7 @@ const fieldTypes: FieldTypes = {
 
 const cells: Record<string, SerializedField> = {
   heading: field("text"),
-  picture: { ...field("media"), condition: { field: "heading", is: "x" } },
+  picture: { ...field("media", { options: { accept: "image" } }), condition: { field: "heading", is: "x" } },
   files,
   office: field("relation", { relation: { collection: "offices", many: false } }),
   offices,
@@ -52,6 +59,15 @@ const blocks: SerializedBlock[] = [
 const model: Record<string, FieldTypesModel> = { exhibits: { kind: "multi", fields: { cover: { type: "ref", to: "media" }, office: { type: "ref", to: "offices" }, panels: "json", gallery: "json", card: "card", body: "json" } } };
 const collectionsUi = { exhibits: { fieldOverrides: { panels: { type: "repeater", options: { fields: rows } }, gallery: { type: "media", options: { multiple: true } } } } };
 
+const paper = (id: string): MediaFile => ({ id, contentType: "application/pdf", publishedType: "application/pdf", size: 8, width: null, height: null, folder: "", filename: `${id}.pdf`, createdAt: 0 });
+const papers: MediaFiles = {
+  file: (id) => Promise.resolve(ok(paper(id))),
+  files: (ids) => Promise.resolve(ok(ids.map(paper))),
+  load: (id) => Promise.resolve(ok({ file: paper(id), data: new Uint8Array(8) })),
+  scan: () => Promise.resolve(ok({ items: [], next: null })),
+  count: () => Promise.resolve(ok(0)),
+};
+
 let refs: ReturnType<typeof createReferencesDefault>;
 let db: ReturnType<typeof createPersistenceSqlite>;
 
@@ -64,7 +80,7 @@ beforeAll(async () => {
     },
   }, db);
   const schemas = { ...fieldBoundSchemas(model, collectionsUi, fieldTypes), "exhibits.card": fieldTypes.card!.schema, "exhibits.body": blockSchema(blocks, fieldTypes) };
-  refs = createReferencesDefault({ targets: { media: { collection: "media_items" }, offices: { content: "offices" } }, schemas: Object.fromEntries(Object.entries(schemas).map(([key, schema]) => [key, { schema }])) }, content, db);
+  refs = createReferencesDefault({ targets: { media: { media: true }, offices: { content: "offices" } }, accept: referenceAccept(model, collectionsUi), schemas: Object.fromEntries(Object.entries(schemas).map(([key, schema]) => [key, { schema }])) }, content, db, Date.now, papers);
 });
 
 afterAll(() => db.close());
@@ -77,7 +93,7 @@ const ids = (next: Next) => (next(12) === 0 ? one(next) : more(next));
 const some = (next: Next, values: Record<string, unknown>) => Object.fromEntries(Object.entries(values).filter(() => next(4) !== 0));
 const list = (next: Next, entry: () => unknown) => pick(next, null, Array.from({ length: next(4) }, () => (next(8) === 0 ? pick<unknown>(next, null, "a", 7) : entry())));
 
-const card = (next: Next) => some(next, { picture: id(next), note: id(next), offices: ids(next), either: { type: pick(next, "file", "text", "gone"), id: id(next) }, other: id(next) });
+const card = (next: Next) => some(next, { picture: id(next), poster: id(next), note: id(next), offices: ids(next), either: { type: pick(next, "file", "text", "gone"), id: id(next) }, pair: ids(next), file_plan: id(next), other: id(next) });
 
 function row(next: Next, depth: number): Record<string, unknown> {
   return some(next, {
@@ -97,11 +113,32 @@ function nodes(next: Next, depth: number): unknown {
   });
 }
 
-function editor(document: Record<string, unknown>): string[] {
+function ofKnownTypes(list: unknown): unknown {
+  if (!Array.isArray(list)) return list;
+  const nodes: unknown[] = list;
+  return nodes.flatMap((node) => {
+    if (!isRecord(node)) return [node];
+    if (node.type === "gone") return [];
+    return [isRecord(node.slots) ? { ...node, slots: Object.fromEntries(Object.entries(node.slots).map(([slot, children]) => [slot, ofKnownTypes(children)])) } : node];
+  });
+}
+
+function holds(document: Record<string, unknown>) {
   const { body, ...values } = document;
   const fields = Object.fromEntries(Object.entries(referenceFields(model, collectionsUi, fieldTypes)).map(([key, found]) => [key.slice("exhibits.".length), found.field]));
-  const held = [...heldReferences(fields, values, fieldTypes), ...blockReferences(new Map(blocks.map((block) => [block.name, block])), body, fieldTypes, ["body"])];
-  return [...new Set(held.map(({ path, target, id: found }) => `${path[0]} ${target} ${found}`))].sort();
+  return [...heldReferences(fields, values, fieldTypes), ...blockReferences(new Map(blocks.map((block) => [block.name, block])), body, fieldTypes, ["body"])];
+}
+
+const editor = (document: Record<string, unknown>): string[] => [...new Set(holds(document).map(({ path, target, id: found }) => `${path[0]} ${target} ${found}`))].sort();
+
+function editorAccepts(document: Record<string, unknown>): string[] {
+  return holds(document).flatMap(({ path, item, within = [], id: found, accept }) => (accept === null ? [] : [`${[...path, ...(item === undefined ? [] : [item]), ...within].join("/")} ${found} ${accept.join(",")}`])).sort();
+}
+
+async function serverAccepts(document: Record<string, unknown>): Promise<string[]> {
+  const answer = await refs.refused("exhibits", document);
+  if (!answer.ok) throw new Error(answer.error.message);
+  return answer.value.map(({ field: name, path, id: found, accept }) => `${[name, ...path].join("/")} ${found} ${accept.join(",")}`).sort();
 }
 
 async function server(document: Record<string, unknown>): Promise<string[]> {
@@ -110,16 +147,39 @@ async function server(document: Record<string, unknown>): Promise<string[]> {
   return answer.value.found.map(({ field: name, target, id: found }) => `${name} ${target} ${found}`).sort();
 }
 
-describe("the editor and the reference index find the same files and entries", () => {
-  it("in random documents", async () => {
+const document = (next: Next): Record<string, unknown> => ({ cover: one(next), office: one(next), panels: list(next, () => row(next, 0)), gallery: ids(next), card: card(next), body: nodes(next, 0) });
+
+function withoutSeveralSchemas(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutSeveralSchemas);
+  return isRecord(value) ? Object.fromEntries(Object.entries(value).flatMap(([key, member]) => (key === "pair" || key === "file_plan" ? [] : [[key, withoutSeveralSchemas(member)]]))) : value;
+}
+
+describe("the files and entries the editor finds in random documents", () => {
+  it("are those the reference index finds, which counts more where a list or an object has several schemas and in blocks whose type is gone", async () => {
     let found = 0;
+    let beyond = 0;
     for (let seed = 1; seed <= 500; seed += 1) {
-      const next = random(seed);
-      const document = { cover: one(next), office: one(next), panels: list(next, () => row(next, 0)), gallery: ids(next), card: card(next), body: nodes(next, 0) };
-      const expected = await server(document);
-      expect(editor(document), `seed ${seed}: ${JSON.stringify(document)}`).toEqual(expected);
-      found += expected.length;
+      const whole = document(random(seed));
+      const plain = Object.fromEntries(Object.entries({ ...whole, body: ofKnownTypes(whole.body) }).map(([key, value]) => [key, withoutSeveralSchemas(value)]));
+      const [held, all] = [editor(whole), await server(whole)];
+      expect(editor(plain), `seed ${seed}: ${JSON.stringify(plain)}`).toEqual(await server(plain));
+      expect(held.filter((entry) => !all.includes(entry)), `seed ${seed}: ${JSON.stringify(whole)}`).toEqual([]);
+      found += held.length;
+      beyond += all.length - held.length;
     }
     expect(found).toBeGreaterThan(3000);
+    expect(beyond).toBeGreaterThan(0);
+  });
+
+  it("have the media types the server checks when it saves the document, at the same places", async () => {
+    let found = 0;
+    for (let seed = 1; seed <= 500; seed += 1) {
+      const whole = document(random(seed));
+      const known = { ...whole, body: ofKnownTypes(whole.body) };
+      const refused = await serverAccepts(known);
+      expect(editorAccepts(known), `seed ${seed}: ${JSON.stringify(known)}`).toEqual(refused);
+      found += refused.length;
+    }
+    expect(found).toBeGreaterThan(1000);
   });
 });

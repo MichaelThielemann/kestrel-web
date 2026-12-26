@@ -3480,7 +3480,9 @@ depends on, in the same row or block. A file in the trash still exists here, an 
 not. The editor searches the 1,000 files trashed last; in a longer trash a file it does not find may be an older one, so it
 is not listed. `kestrel upgrade data` lists these places in the stored content of every document as
 `data/missing-reference`. Neither lists a link to an entry that does not exist, in a link field or in rich text, although
-the reference index holds links too.
+the reference index holds links too. In a declared type neither can read a name under `patternProperties` whose pattern only RE2
+knows, such as `(?i)^file_`: a missing file there is not listed, while the server still keeps the file from being deleted and
+checks its media type.
 
 `kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field, and a field in its
 rows, that a save would refuse, with what is broken and the documents, `data/media-type` for a file of another type than a collection field, a field in its rows, a declared field type or a block prop accepts, and `data/block-body`
