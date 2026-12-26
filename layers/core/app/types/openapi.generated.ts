@@ -12322,12 +12322,28 @@ export interface operations {
                         }[];
                         /** @constant */
                         dry: true;
+                        /** @description the richtext fields the migrations write, whose HTML is not cleaned */
+                        uncleaned?: {
+                            collection: string;
+                            field: string;
+                            hint: string;
+                            message: string;
+                            migration: string;
+                        }[];
                     } | {
                         applied: {
                             appliedAt: number;
                             documents: number;
                             durationMs: number;
                             id: string;
+                        }[];
+                        /** @description the richtext fields the migrations write, whose HTML is not cleaned */
+                        uncleaned?: {
+                            collection: string;
+                            field: string;
+                            hint: string;
+                            message: string;
+                            migration: string;
                         }[];
                     };
                 };
