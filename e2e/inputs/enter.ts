@@ -57,6 +57,14 @@ export async function enterText(page: Page, control: Locator, way: InputWay, tex
   await page.keyboard.press("Control+v");
 }
 
+/** Leaves the control and waits until the page shows what it made of the entry. */
+export function leave(control: Locator): Promise<void> {
+  return control.evaluate(async (element) => {
+    if (element instanceof HTMLElement) element.blur();
+    for (let frames = 0; frames < 2; frames++) await new Promise((shown) => requestAnimationFrame(shown));
+  });
+}
+
 /** Whether the field of the control says in a note what was done with the entry. */
 export function saysSo(control: Locator): Promise<boolean> {
   return control.evaluate((element) => (element.closest("[data-field-key]") ?? element.closest(".ui-field"))?.querySelector('[id$="-note"]') != null);

@@ -4005,6 +4005,8 @@
   `numberInput.unreadable`, `numberInput.tooLarge`, `numberInput.tooPrecise` (each with `.fix`), `numberInput.readAs`,
   `numberInput.rounded`, `numberInput.limited`, `numberInput.limitedRange`, `validation.jsonRounded` and
   `validation.jsonRounded.fix`.
+- A JSON field refuses a text that holds the same key twice in one object and names the key, where it used to store
+  the last value and drop the others without a word. New texts: `validation.jsonRepeated*`.
 - Date fields of the admin keep the day as typed: `29.02.2028` is stored as 29 February, no longer as the 28th, in whatever
   order the parts are typed, and in an English admin a day typed after the month no longer loses its first digit. A date
   that does not exist (`29.02.2027`, `32.01.2028`, `15.13.2028`) or lacks a part stays on screen with cause and fix until

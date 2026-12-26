@@ -14,6 +14,8 @@ export interface TextEntry {
   multiline?: boolean;
   /** The probes whose text is no value of the field, so the form must refuse it. */
   refuses?: readonly string[];
+  /** What the field says once it is left, by the name of the probe: a text it takes and points out. */
+  hints?: Readonly<Record<string, RegExp>>;
   /** The sent value as the text it stands for: the entered text when the value is exactly what that text means, otherwise the value itself. */
   read(sent: unknown, entered: string, way: InputWay): unknown;
   /** The same for what the control itself holds, where that is not the entered text. */
@@ -172,13 +174,13 @@ export const TEXT_ENTRIES = {
     read: (sent) => sent ?? "",
   },
   webLink: linkEntry("web address", "external", "url", "https://a.test/x", { "no scheme": "a.test", "path of the site": "/about", "umlaut domain": "https://b\u00FCcher.test/\u00E4" }, ["HTML", "no scheme"]),
-  mail: linkEntry("email address", "email", "email", "a@b.test", { "umlaut domain": "a@b\u00FCcher.test", "no at sign": "a.test" }, ["HTML", "no at sign"]),
+  mail: { ...linkEntry("email address", "email", "email", "a@b.test", { "umlaut domain": "a@b\u00FCcher.test", "no at sign": "a.test" }, []), hints: { "no at sign": /Das @ fehlt/ } },
   phone: linkEntry("phone number", "tel", "tel", "030 123", {}, []),
   data: {
     kind: "JSON",
     sample: '{"a":1}',
     probes: [...BLANK_PROBES, ...texts({ "spaces between": '{ "a" : 1 }', "same key twice": '{"a":1,"a":2}', "20 digits": "12345678901234567890", "decimal zero": "1.0", "text with outer spaces": '"  a "', "missing bracket": '{"a":' })],
-    refuses: ["missing bracket", "20 digits"],
+    refuses: ["missing bracket", "20 digits", "same key twice"],
     multiline: true,
     read: (sent, entered) => (sent === null ? "" : JSON.stringify(sent) === withoutSpaces(entered) ? entered : JSON.stringify(sent)),
   },

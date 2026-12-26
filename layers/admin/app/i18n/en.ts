@@ -3161,6 +3161,8 @@ export const en = {
   'numberInput.limitedRange': 'Limited to {value}, possible are {min} to {max}.',
   'validation.jsonRounded': 'A number in the JSON cannot be stored exactly. A rounded number would be stored.',
   'validation.jsonRounded.fix': 'Put the number in quotes or shorten it.',
+  'validation.jsonRepeated': 'The key “{key}” appears more than once in the same object. Only its last value would be stored.',
+  'validation.jsonRepeated.fix': 'Remove or rename the other entries.',
   'numberInput.decrease': 'Decrease',
   'numberInput.increase': 'Increase',
   'timeInput.placeholder': 'HH:MM',

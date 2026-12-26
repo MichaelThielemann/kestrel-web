@@ -67,6 +67,22 @@ describe('field/Json language', () => {
 })
 
 describe('field/Json reporting input it cannot turn into a value', () => {
+  it('keeps a text that holds a key twice, says which, and hands no value on until one is gone', async () => {
+    document.cookie = 'kestrel-admin-lang=de; path=/'
+    const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
+    const typed = '{ "size": 1, "size": 2 }'
+    await wrapper.get('textarea').setValue(typed)
+    expect(wrapper.get('.ui-field__error').text()).toBe('Der Schlüssel „size“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.Lösung: Die anderen Einträge entfernen oder umbenennen.')
+    expect(wrapper.get('textarea').element.value).toBe(typed)
+    expect(markInvalid).toHaveBeenLastCalledWith('meta', expect.any(Symbol), true, 'Meta', expect.stringContaining('„size“'))
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    await wrapper.get('textarea').setValue('{ "size": 1, "width": 2 }')
+    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[{ size: 1, width: 2 }]])
+    wrapper.unmount()
+  })
+
   it('marks its field key while the input is not valid JSON and takes the mark back when it is', async () => {
     const { wrapper, markInvalid } = await mountField({ fieldKey: 'meta' })
     await wrapper.get('textarea').setValue('{ "a": ')

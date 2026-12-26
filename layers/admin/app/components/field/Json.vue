@@ -7,6 +7,8 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 import { useT } from '#kestrel-admin/composables/useT'
 import { contentLang } from '../../utils/field-lang'
+import { excerptOf } from '../../utils/block-tree'
+import { repeatedJsonKey } from '../../utils/json-keys'
 import { roundsJsonNumbers } from '../../utils/number-text'
 import { causeAndFix, invalidJsonText } from '../../utils/validation-text'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -24,7 +26,9 @@ const localError = ref<string | null>(null)
 
 function refusalOf(text: string): string | null {
   if (!tryParseJson(text).ok) return invalidJsonText(t)
-  return roundsJsonNumbers(text) ? causeAndFix(t, t('validation.jsonRounded'), t('validation.jsonRounded.fix')) : null
+  if (roundsJsonNumbers(text)) return causeAndFix(t, t('validation.jsonRounded'), t('validation.jsonRounded.fix'))
+  const repeated = repeatedJsonKey(text)
+  return repeated === undefined ? null : causeAndFix(t, t('validation.jsonRepeated', { key: excerptOf(repeated) }), t('validation.jsonRepeated.fix'))
 }
 
 const report = useHeldInput<string>(() => props.fieldKey, () => props.name, () => (tryParseJson(raw.value).ok ? refusalOf(raw.value) ?? '' : ''), {

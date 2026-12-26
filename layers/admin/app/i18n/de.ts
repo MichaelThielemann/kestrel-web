@@ -3163,6 +3163,8 @@ export const de: Record<CatalogKey, string> = {
   'numberInput.limitedRange': 'Auf {value} begrenzt, möglich sind {min} bis {max}.',
   'validation.jsonRounded': 'Zahl im JSON nicht genau speicherbar. Gespeichert würde eine gerundete Zahl.',
   'validation.jsonRounded.fix': 'Die Zahl in Anführungszeichen setzen oder kürzen.',
+  'validation.jsonRepeated': 'Der Schlüssel „{key}“ steht mehrfach im selben Objekt. Gespeichert würde nur der letzte Wert.',
+  'validation.jsonRepeated.fix': 'Die anderen Einträge entfernen oder umbenennen.',
   'numberInput.decrease': 'Verringern',
   'numberInput.increase': 'Erhöhen',
   'timeInput.placeholder': 'HH:MM',

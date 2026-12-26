@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { probeInputField, type InputAnswer, type InputField, type InputObservation } from "@michaelthielemann/kestrel-contracts/testing/inputFields";
 import { SAVE_BUTTON } from "../support/editor.ts";
 import { idOf, isRecord, type Api, type Json } from "../support/api.ts";
-import { enterText, hasKeys, saysSo, shownIn, type InputWay } from "./enter.ts";
+import { enterText, hasKeys, leave, saysSo, shownIn, type InputWay } from "./enter.ts";
 import { expectedOf, probesFor, type TextEntry } from "./entries.ts";
 import type { FormId } from "./form-files.ts";
 import type { TextForm } from "./forms.ts";
@@ -35,6 +35,15 @@ export class TextRun {
 
   get probes(): ReturnType<typeof probesFor> {
     return probesFor(this.entry, this.way);
+  }
+
+  /** What the field has to say about `text` once it is left; undefined where it need not. */
+  hintAt(text: string): RegExp | undefined {
+    const named = this.probes.find((probe) => {
+      const built = probe.build(this.field);
+      return "value" in built && String(built.value) === text;
+    });
+    return named === undefined ? undefined : this.entry.hints?.[named.name];
   }
 
   refused(text: string): void {
@@ -80,7 +89,12 @@ async function fill(page: Page, run: TextRun, text: string, block?: string): Pro
   const control = run.entry.control === undefined ? field.locator("input:not([type=hidden]):visible, textarea:visible, .ProseMirror").first() : await run.entry.control(page, field);
   if (text === "") await enterText(page, control, "typed", run.entry.sample);
   await enterText(page, control, text === "" ? "typed" : run.way, text);
-  const [shown, corrected] = [await shownIn(control), await saysSo(control)];
+  const shown = await shownIn(control);
+  const saidAtOnce = await saysSo(control);
+  await leave(control);
+  const corrected = saidAtOnce || (await saysSo(control));
+  const hint = run.hintAt(text);
+  if (hint !== undefined) await expect(field, `${run.field.id}: what the field says about ${JSON.stringify(text)}`).toContainText(hint);
   if (run.entry.control !== undefined) await page.keyboard.press("Escape");
   return { run, text, block, shown, corrected };
 }
