@@ -254,6 +254,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
       }
       if (outcome === 'discarded') deps.toast.success(t('workingCopy.discarded'))
       const cause = outcome === 'discarded' ? null : t(outcome === 'stale' ? 'workingCopy.discardStale' : 'workingCopy.discardGone')
+      if (cause !== null) superseded.value = copy.value
       try {
         await opts.reload()
       } catch {

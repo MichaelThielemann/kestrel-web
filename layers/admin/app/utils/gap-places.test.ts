@@ -123,3 +123,23 @@ describe('a place of a page field that its condition hides', () => {
     expect(gapPlaceLinks([{ locale: 'de', paths: ['/reason'], total: 1 }], { title: '' }, hiding, 'en', t, 'en')).toEqual([{ label: 'Reason (DE)', locale: 'de' }])
   })
 })
+
+describe('a place in a block or row that its condition hides', () => {
+  const hidden = (label: string, on: string) => boundaryCast<SerializedField>({ type: 'text', label, required: true, unique: false, condition: { field: on, is: 'shop' } }, 'json')
+  const own = {
+    fields: { body: field('blocks', 'Body'), days: field('repeater', 'Days', { fields: { kind: field('text', 'Kind'), code: hidden('Code', 'kind') } }) },
+    blocks: [boundaryCast<SerializedBlock>({ name: 'offer', label: 'Offer', fields: { kind: { ...field('text', 'Kind'), default: 'none' }, code: hidden('Code', 'kind') } }, 'json')],
+  }
+
+  it('names the field and says which field hides it', () => {
+    const value = { body: [{ id: 'a', type: 'offer', props: {} }], days: [{ kind: 'none' }] }
+    expect(gapPlaces([{ paths: ['/body/0/props/code', '/days/0/code'], total: 2 }], value, own, 'en', t))
+      .toBe(`${at('Offer', 1)} › Code (hidden, depends on Kind), Days › Row 1 › Code (hidden, depends on Kind)`)
+    expect(gapPlaceLinks([{ paths: ['/body/0/props/code'], total: 1 }], value, own, 'en', t)).toEqual([{ label: `${at('Offer', 1)} › Code (hidden, depends on Kind)`, hiddenBy: 'Kind' }])
+  })
+
+  it('says nothing about a field its condition shows', () => {
+    const value = { body: [{ id: 'a', type: 'offer', props: { kind: 'shop' } }] }
+    expect(gapPlaces([{ paths: ['/body/0/props/code'], total: 1 }], value, own, 'en', t)).toBe(`${at('Offer', 1)} › Code`)
+  })
+})

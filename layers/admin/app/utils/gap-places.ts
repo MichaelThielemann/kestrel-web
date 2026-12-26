@@ -56,14 +56,16 @@ const tokensOf = (pointer: string) => pointer.split('/').slice(1).map((token) =>
 /** The label of the field `name` in the admin language, or its name in words where it has none. */
 export const labelOf = (field: SerializedField | undefined, name: string, lang: string) => resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
 
-function hidingFields(pointer: string, document: GapDocument, schema: GapSchema, lang: string): string {
-  const field = schema.fields[tokensOf(pointer)[0] ?? '']
-  if (document === null || !field?.condition || isFieldVisible(field, document)) return ''
-  return [...new Set(conditionFields(field.condition))].map((name) => labelOf(schema.fields[name], name, lang)).join(', ')
+function hidingFields(fields: Record<string, SerializedField>, name: string, holder: unknown, lang: string): string {
+  const field = fields[name]
+  if (!isRecord(holder) || !field?.condition) return ''
+  const defaults = Object.fromEntries(Object.entries(fields).flatMap(([key, other]) => (other.default === undefined ? [] : [[key, other.default]])))
+  if (isFieldVisible(field, { ...defaults, ...holder })) return ''
+  return [...new Set(conditionFields(field.condition))].map((other) => labelOf(fields[other], other, lang)).join(', ')
 }
 
-/** The name of the place `pointer` points at in `document`, from the labels of the blocks, rows and fields on the way. */
-export function placeName(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): string {
+function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): { name: string, hiddenBy: string } {
+  let hiddenBy = ''
   const tokens = tokensOf(pointer)
   const defs = Object.fromEntries(schema.blocks.map((def) => [def.name, def]))
   const unnamed = (position: number) => t('editor.conflictBlockLabel', { block: t('gaps.block'), position })
@@ -75,6 +77,7 @@ export function placeName(pointer: string, document: GapDocument, schema: GapSch
     const name = tokens[i] ?? ''
     const field: SerializedField | undefined = fields[name]
     const label = labelOf(field, name, lang)
+    hiddenBy ||= hidingFields(fields, name, value, lang)
     value = isRecord(value) ? value[name] : undefined
     const index = Number(tokens[i + 1])
     if (tokens[i + 1] === undefined || !Number.isInteger(index)) {
@@ -112,9 +115,14 @@ export function placeName(pointer: string, document: GapDocument, schema: GapSch
       break
     }
     fields = defs[node.type]?.fields ?? {}
-    value = node.props
+    value = node.props ?? {}
   }
-  return parts.join(' › ')
+  return { name: parts.join(' › '), hiddenBy }
+}
+
+/** The name of the place `pointer` points at in `document`, from the labels of the blocks, rows and fields on the way. */
+export function placeName(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): string {
+  return walkPlace(pointer, document, schema, lang, t).name
 }
 
 /** A place a notice names and, in an editor, leads to. */
@@ -136,8 +144,8 @@ function placed(groups: readonly GapGroup[], document: GapDocument, schema: GapS
     const here = group.locale === undefined || group.locale === shown
     for (const pointer of group.paths) {
       const values = group.document ?? (here && group.document === undefined ? document : null)
-      const hiddenBy = hidingFields(pointer, values, schema, lang)
-      const place = `${placeName(pointer, values, schema, lang, t)}${hiddenBy && ` ${t('gaps.hiddenBy', { fields: hiddenBy })}`}`
+      const { name, hiddenBy } = walkPlace(pointer, values, schema, lang, t)
+      const place = `${name}${hiddenBy && ` ${t('gaps.hiddenBy', { fields: hiddenBy })}`}`
       const label = here ? place : `${place} (${group.locale?.toUpperCase()})`
       if (!all.has(label)) all.set(label, { ...(hiddenBy ? { hiddenBy } : {}), ...(here ? (hiddenBy ? {} : { pointer }) : { locale: group.locale }) })
     }

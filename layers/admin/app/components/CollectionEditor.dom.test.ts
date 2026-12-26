@@ -86,9 +86,17 @@ const { schema, schemaCalls } = vi.hoisted(() => {
     name: 'readonlyRedirects',
     capabilities: { get: { method: 'GET', path: '/readonlyRedirects' } },
   }
+  const codeField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Code', condition: { field: 'title', is: 'shop' } }
+  const gadgetsCollection: AdminSchema['collections'][number] = {
+    ...widgetsCollection,
+    name: 'gadgets',
+    fields: { title: titleField, code: codeField },
+    fieldLayout: [{ kind: 'row', fields: ['title'], tracks: [1] }, { kind: 'row', fields: ['code'], tracks: [1] }],
+    capabilities: { readAny: { method: 'GET', path: '/admin/gadgets/:id' }, update: { method: 'PATCH', path: '/gadgets/:id' } },
+  }
   const schema: AdminSchema = {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
-    collections: [widgetsCollection, readonlyWidgetsCollection, redirectsCollection, readonlyRedirectsCollection],
+    collections: [widgetsCollection, readonlyWidgetsCollection, redirectsCollection, readonlyRedirectsCollection, gadgetsCollection],
     features: [],
     capabilities: {},
   }
@@ -746,5 +754,34 @@ describe('CollectionEditor with unsaved content kept in the browser', () => {
 
     await wrapper.get('form').trigger('submit')
     await until(() => expect(drafts.entries.has(KEY)).toBe(false))
+  })
+})
+
+describe('CollectionEditor and a server refusal for a field its condition hides', () => {
+  const unregisterAll: (() => void)[] = []
+  afterEach(async () => {
+    await unmountEditors()
+    unregisterAll.splice(0).forEach((unregister) => unregister())
+    drafts.entries.clear()
+    useToast().clear()
+  })
+
+  it('names a field the form does not show when the server refuses the write for it', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/gadgets/w1', { method: 'GET', handler: () => baseRecord() }))
+    unregisterAll.push(registerEndpoint('/api/gadgets/w1', {
+      method: 'PATCH',
+      handler: (event) => {
+        setResponseStatus(event, 422)
+        return { error: 'incomplete', code: 'VALIDATION', details: { reason: 'incomplete', gaps: [{ paths: ['/code'], total: 1 }], total: 1 } }
+      },
+    }))
+    const wrapper = await mountEditor({ props: { collection: 'gadgets', id: 'w1' } })
+    expect(wrapper.find('[data-field-key="code"]').exists()).toBe(false)
+
+    await wrapper.get('input').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+
+    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['gaps.empty_one'], { places: 'Code (hidden, depends on Title)' })}`))
+    expect(wrapper.get('.editor__error').text()).toContain(interpolate(en['gaps.fix.hidden'], { fields: 'Title' }))
   })
 })

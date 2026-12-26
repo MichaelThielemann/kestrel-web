@@ -477,6 +477,22 @@ describe('CollectionEditor loading a working copy left beside a draft', () => {
     expect(notices(wrapper)).toContain(en['workingCopy.loadShort'])
   })
 
+  it('does not call a copy the same when a discard was refused and it could not be read again', async () => {
+    const server = left({ title: 'Old title' })
+    const { wrapper } = await open()
+    expect(notices(wrapper)).toContain(en['workingCopy.notice.leftoverEqual'])
+    server.copy = copy({ title: 'Theirs' }, 40)
+    server.failReads = true
+
+    await wrapper.get('[data-test="working-copy-drop"]').trigger('click')
+    await settle()
+    document.querySelector<HTMLButtonElement>('[data-test="working-copy-discard-confirm"]')?.click()
+
+    await vi.waitFor(() => expect(server.refusals).toBe(1))
+    await settle(150)
+    expect(notices(wrapper)).not.toContain(en['workingCopy.notice.leftoverEqual'])
+  })
+
   it('learns from the answer of a save about a copy it never saw', async () => {
     const server = serve({ page: record({ status: 'draft' }) })
     const { editor, type, wrapper } = await open()
