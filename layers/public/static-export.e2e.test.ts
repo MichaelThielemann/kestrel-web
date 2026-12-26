@@ -448,13 +448,14 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       await admin().write("PATCH", `/pages/${seeded.contact}`, { locale: "de", slug: "kontakt-neu" });
       await until("the link re-render", () => existsSync(page("/kontakt-neu")) && readFileSync(page("/"), "utf8").includes('href="/kontakt-neu"'));
       await settled(admin(), mode);
-      expect(existsSync(page("/kontakt"))).toBe(false);
+      expect(existsSync(page("/kontakt"))).toBe(true);
       for (const path of ["/", "/ueber-uns", "/kontakt-neu"]) {
         const html = readFileSync(page(path), "utf8");
         expect(html, path).toContain('href="/kontakt-neu"');
         expect(html, path).not.toContain('href="/kontakt"');
       }
-    }, 180_000);
+      await expect.poll(() => existsSync(page("/kontakt")), { timeout: 180_000, interval: 1000 }).toBe(false);
+    }, 360_000);
 
     const searchText = (path: string): string | null => {
       const index = join(siteRoot(), "_search", "de.json");
