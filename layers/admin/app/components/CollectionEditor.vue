@@ -175,6 +175,8 @@ defineExpose({
   fieldKeys,
   blocksField: f.blocksField,
   showBlock: f.showBlock,
+  addressField: computed(() => Object.keys(f.fields.value).find((key) => f.fields.value[key]?.type === 'slug')),
+  showPlace: (pointer: string) => leadTo(pointer),
   followRetry: f.followRetry,
   runningUploads: f.uploads.running,
   sayUploadsLeft: f.uploads.sayLeft,

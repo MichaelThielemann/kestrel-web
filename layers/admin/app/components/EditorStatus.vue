@@ -30,8 +30,10 @@ const props = defineProps<DeliveryLampSource & {
 
   hideLiveWord?: boolean
   briefWithCopy?: boolean
+
+  addressField?: string
 }>()
-const emit = defineEmits<{ showBlock: [id: string]; retried: [] }>()
+const emit = defineEmits<{ showBlock: [id: string]; showPlace: [pointer: string]; retried: [] }>()
 const { t } = useT()
 const { lang, formatDate } = useAdminFormat()
 
@@ -87,19 +89,19 @@ const tip = computed(() => (props.hideLiveWord && lamp.value !== null ? lamp.val
 
 const open = ref(false)
 const button = useTemplateRef<{ focus: () => void }>('button')
-const jumpId = ref<string | null>(null)
+let leave: (() => void) | null = null
 
-function jump(id: string): void {
-  jumpId.value = id
+function leaveFor(go: () => void): void {
+  leave = go
   open.value = false
 }
 
 function onClosed(event: Event): void {
-  const id = jumpId.value
-  if (id === null) return
-  jumpId.value = null
+  const go = leave
+  if (go === null) return
+  leave = null
   event.preventDefault()
-  emit('showBlock', id)
+  go()
 }
 </script>
 
@@ -121,7 +123,8 @@ function onClosed(event: Event): void {
         </template>
         <div class="editor-status-details">
           <EditorStatusDetail v-if="!lamp" :detail="detail" :when="when" />
-          <EditorStatusDetail v-if="live" :detail="live.detail" :when="live.when" :cause="live.cause" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="jump">
+          <EditorStatusDetail v-if="live" :detail="live.detail" :when="live.when" :cause="live.cause" :note="live.note" :fix="live.fix" :reference="live.reference" :failure="live.failure" @jump="id => leaveFor(() => emit('showBlock', id))">
+            <KestrelUiButton v-if="live.address && addressField" type="button" variant="secondary" size="sm" class="editor-status-to-address" @click="leaveFor(() => emit('showPlace', `/${addressField}`))">{{ t('editorStatus.failure.toAddress') }}</KestrelUiButton>
             <DeliveryRetry v-if="live.retry && collection && recordId" :collection="collection" :record-id="recordId" @retried="emit('retried')" @focus-lost="button?.focus()" />
           </EditorStatusDetail>
           <EditorStatusDetail v-if="lamp" :detail="detail" :when="when" />
@@ -223,6 +226,10 @@ function onClosed(event: Event): void {
     opacity: 0;
     pointer-events: none;
   }
+}
+
+.editor-status-to-address {
+  align-self: flex-start;
 }
 
 .editor-status-open {

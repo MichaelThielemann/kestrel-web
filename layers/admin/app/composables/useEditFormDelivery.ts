@@ -2,8 +2,9 @@ import { getCurrentInstance, onUnmounted, ref } from 'vue'
 import type { PublishStatusEntry } from '#kestrel-admin/types/api'
 import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import type { ActionDeps } from '../actions/types'
+import type { DisplayText } from '../utils/display-text'
 import { isOnline, isRetrying } from '../utils/delivery-retry'
-import { renderFailedText } from '../utils/render-failure'
+import { renderFailedMessage } from '../utils/render-failure'
 
 export interface UseEditFormDeliveryOptions {
   deps: ActionDeps
@@ -145,9 +146,9 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     } else if (deliveryWait.value !== null) announced = toastId
   }
 
-  function failedText(withdrawing: boolean): string | null {
+  function failedText(withdrawing: boolean): DisplayText | null {
     const entry = deliveryEntry()
-    return withdrawing || entry === null ? null : renderFailedText(deps.t, entry)
+    return withdrawing || entry === null ? null : renderFailedMessage(deps.t, entry)
   }
 
   function showRetrying(withdrawing: boolean): void {

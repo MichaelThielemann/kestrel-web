@@ -3,6 +3,7 @@ import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import { blockDisplayName, findInTree, type BlockRow } from './block-tree'
+import type { DisplayText } from './display-text'
 import { humanizeFieldName } from './humanize'
 import { reasonText, type ReasonText } from './reason-text'
 import { resolveLocalized } from './localized'
@@ -61,7 +62,13 @@ export interface FailureOptions {
   collectionLabel?: (name: string) => string
 }
 
-type FailedEntry = Pick<DeliveryEntry, 'error' | 'staleError' | 'stale' | 'staleFailed'> & Partial<Pick<DeliveryEntry, 'reason' | 'staleReason'>>
+type FailedEntry = Pick<DeliveryEntry, 'error' | 'staleError' | 'stale' | 'staleFailed'> & Partial<Pick<DeliveryEntry, 'reason' | 'staleReason' | 'failedPath' | 'failedAsset'>>
+
+/** What of a failed render a reason about a too long name is about: a file it wrote, or the address it was for. */
+export function failureTarget({ failedPath, failedAsset }: Pick<DeliveryEntry, 'failedPath' | 'failedAsset'>): 'address' | 'asset' | undefined {
+  if (failedAsset) return 'asset'
+  return failedPath ? 'address' : undefined
+}
 
 /** The name of a failed block by its type's label and, while the form still holds the block, its place there. */
 export function failedBlockName(t: Translate, lang: string, rows: readonly BlockRow[], defs: Record<string, SerializedBlock>): FailedBlockName {
@@ -92,7 +99,7 @@ const failureOf = (entry: FailedEntry): RenderFailure | undefined => renderFailu
 export function recordedCause(t: Translate, entry: FailedEntry): ReasonText | null {
   if (failureOf(entry) !== undefined) return null
   const reason = entry.staleError === null ? entry.reason : entry.staleReason
-  return reason ? reasonText(t, { step: 'delivery.output', details: { reason } }) : null
+  return reason ? reasonText(t, { step: 'delivery.output', details: { reason, path: entry.failedPath }, target: failureTarget(entry) }) : null
 }
 
 /** The cause the editor reads for each code of data the website does not deliver. */
@@ -242,15 +249,25 @@ function failureCause(t: Translate, failure: RenderFailure): string {
 }
 
 /** What visitors see of a page whose render failed. */
-export function visitorsNote(t: Translate, entry: Pick<DeliveryEntry, 'publishedAt'>): string {
-  return t(entry.publishedAt ? 'editorStatus.live.keepsPrevious' : 'editorStatus.live.notOnlineYet')
+export function visitorsNote(t: Translate, entry: Pick<DeliveryEntry, 'publishedAt' | 'path' | 'failedPath'>): string {
+  if (!entry.publishedAt) return t('editorStatus.live.notOnlineYet')
+  if (entry.path && entry.failedPath && entry.path !== entry.failedPath) return t('editorStatus.live.keepsPreviousAt', { path: entry.path })
+  return t('editorStatus.live.keepsPrevious')
 }
 
 /** The message after a failed render: the cause, as far as an editor can use it, and what visitors see. */
-export function renderFailedText(t: Translate, entry: FailedEntry & Pick<DeliveryEntry, 'publishedAt' | 'state'>): string {
+export function renderFailedText(t: Translate, entry: FailedEntry & Pick<DeliveryEntry, 'publishedAt' | 'state' | 'path'>): string {
   const failure = failureOf(entry)
   const cause = recordedCause(t, entry)?.message
   const unworded = cause === undefined ? t('editorStatus.live.error') : `${t('editorStatus.live.error')} ${cause}`
   const lead = failure === undefined ? unworded : t('editorStatus.live.errorCause', { cause: failureCause(t, failure) })
   return entry.state === 'withheld' ? lead : `${lead} ${visitorsNote(t, entry)}`
+}
+
+/** The message after a failed render as a toast shows it, with the fix of a name too long for the storage apart. */
+export function renderFailedMessage(t: Translate, entry: Parameters<typeof renderFailedText>[1]): DisplayText {
+  const message = renderFailedText(t, entry)
+  const reason = entry.staleError === null ? entry.reason : entry.staleReason
+  const fix = reason === 'storage-name-too-long' ? recordedCause(t, entry)?.fix : undefined
+  return fix === undefined ? message : { message, fix }
 }

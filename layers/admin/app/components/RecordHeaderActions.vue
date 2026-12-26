@@ -44,6 +44,7 @@ const props = defineProps<{
   deliveryWait: 'pending' | 'overdue' | 'retrying' | null
   locale?: string
   blockName?: FailedBlockName
+  addressField?: string
   publicUrl: string
   gone?: boolean
   canRecreate?: boolean
@@ -68,6 +69,7 @@ const emit = defineEmits<{
   apply: []
   discard: []
   showBlock: [id: string]
+  showPlace: [pointer: string]
   retried: []
 }>()
 
@@ -205,7 +207,9 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           :repair-step="repairStep({ canWrite, savesCopy: savesCopy === true, copy })"
           :block-name="blockName"
           :public-url="publicUrl"
+          :address-field="addressField"
           @show-block="emit('showBlock', $event)"
+          @show-place="emit('showPlace', $event)"
           @retried="emit('retried')"
         />
       </div>

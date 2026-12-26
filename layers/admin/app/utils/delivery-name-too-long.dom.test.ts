@@ -1,0 +1,88 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import type { DeliveryEntry, StaleStatus } from '#kestrel-admin/types/api'
+import { de } from '../i18n/de'
+import { en } from '../i18n/en'
+import { deliveryNotes, type FailedOutput } from './delivery-failures'
+import { deliveredOnline, givenUpLamp, retryingLamp, type RenderRights } from './delivery-lamp'
+import { holdSystemManager, reasonText } from './reason-text'
+import { renderFailedMessage, renderFailedText } from './render-failure'
+
+const fill = (catalog: Readonly<Record<string, string>>) => (key: string, params: Record<string, unknown> = {}) =>
+  (catalog[key] ?? key).replace(/\{(\w+)\}/g, (match: string, name: string) => (params[name] != null ? String(params[name]) : match))
+const t = fill(de)
+
+const LONG = '/eltern/sehr-lange-adresse'
+const ASSET = '_nuxt/a-very-long-asset-name.js'
+const rights: RenderRights = { retry: true, log: false, step: 'save', publishAll: false }
+const entry = (over: Partial<DeliveryEntry> = {}) => boundaryCast<DeliveryEntry>({ type: 'pages', docId: 'p', locale: 'de', state: 'error', path: null, failedPath: LONG, error: 'name too long', reason: 'storage-name-too-long', publishedAt: null, stale: true, staleFailed: true, staleError: null, staleReason: null, ...over }, 'json')
+const asset = (over: Partial<DeliveryEntry> = {}) => entry({ failedPath: '/seite', failedAsset: ASSET, ...over })
+
+afterEach(() => holdSystemManager(false))
+
+describe('a name too long for the storage', () => {
+  it('is worded without naming an address or a page where no render failed', () => {
+    expect(reasonText(t, { step: 'media.upload', details: { reason: 'storage-name-too-long' } })).toEqual({ message: 'Ein Name oder eine Adresse ist länger, als der Speicher zulässt.', fix: 'Name oder Adresse kürzen.' })
+  })
+
+  it('names the address, says that the whole address counts and leads to its field', () => {
+    const lamp = givenUpLamp(t, entry(), {}, rights)
+
+    expect(lamp.cause).toBe(`Die Adresse ${LONG} ist länger, als der Speicher zulässt. Es zählt die ganze Adresse, auch der Teil übergeordneter Seiten.`)
+    expect(lamp.fix).toBe('Adresse dieser oder einer übergeordneten Seite kürzen.')
+    expect(lamp.address).toBe(true)
+    expect(lamp.note).toBe(de['editorStatus.live.notOnlineYet'])
+    expect(JSON.stringify(lamp)).not.toMatch(/Slug|Pfad/)
+  })
+
+  it('gives the message after publishing its fix apart', () => {
+    expect(renderFailedMessage(t, entry())).toEqual({ message: renderFailedText(t, entry()), fix: 'Adresse dieser oder einer übergeordneten Seite kürzen.' })
+    expect(renderFailedMessage(t, entry({ reason: 'render-threw', failedPath: undefined }))).toBe(renderFailedText(t, entry({ reason: 'render-threw', failedPath: undefined })))
+  })
+
+  it('does not count as online while nothing was delivered', () => {
+    expect(deliveredOnline(entry())).toBe(false)
+  })
+
+  it('says which address stays online and which one failed', () => {
+    const kept = entry({ path: '/alt', publishedAt: 1 })
+
+    expect(retryingLamp(t, { ...kept, staleFailed: false }, {}).note).toBe('Die bisherige Fassung bleibt unter /alt online.')
+    expect(givenUpLamp(t, kept, {}, rights).cause).toContain(LONG)
+    expect(renderFailedText(t, kept)).toContain('unter /alt online')
+    expect(renderFailedText(t, kept)).toContain(LONG)
+  })
+
+  it('speaks of a file of the page, without its key and without leading to the address', () => {
+    const lamp = givenUpLamp(t, asset(), {}, rights)
+
+    expect(lamp.cause).toBe('Eine Datei der Seite hat einen Namen, der länger ist, als der Speicher zulässt.')
+    expect(lamp.fix).toBe(de['reason.askAdministrator'])
+    expect(lamp.address).toBeUndefined()
+    expect(JSON.stringify(lamp)).not.toContain(ASSET)
+    holdSystemManager(true)
+    expect(givenUpLamp(t, asset(), {}, rights).fix).toBe('Dateinamen im Code der Website kürzen.')
+  })
+
+  const status = boundaryCast<StaleStatus>({ failures: { total: 2, retrying: 0, withoutType: 0 }, orphans: null }, 'json')
+  const output = (docId: string, over: Partial<FailedOutput> = {}): FailedOutput => ({ type: 'pages', docId, locale: '', path: null, what: 'render', error: 'name too long', since: 1, attemptsLeft: 1, reason: 'storage-name-too-long', failedPath: `/lang/${docId}`, ...over })
+  const reader = { manages: false, canOpen: () => true, canWrite: () => true, savesCopy: () => false, typeLabel: (type: string) => type }
+
+  it('lists the address that failed, also next to the one still online, once per cause', () => {
+    const [note, ...others] = deliveryNotes(t, status, [output('a'), output('b', { path: '/alt' })], reader)
+
+    expect(others).toEqual([])
+    expect(note?.cause).toBe(de['reason.longName.address'])
+    expect(note?.rows.map((row) => [row.path, row.note])).toEqual([['/lang/a', undefined], ['/lang/b', 'Online bleibt /alt']])
+  })
+
+  it('keeps a failing file of a page apart from a failing address', () => {
+    const notes = deliveryNotes(t, status, [output('a'), output('b', { failedAsset: ASSET })], reader)
+
+    expect(notes.map((note) => note.cause)).toEqual([de['reason.longName.address'], de['reason.longName.asset']])
+  })
+
+  it('has English texts in the same shape', () => {
+    expect(givenUpLamp(fill(en), entry(), {}, rights).cause).toBe(`The address ${LONG} is longer than the storage allows. The whole address counts, including the part of parent pages.`)
+  })
+})

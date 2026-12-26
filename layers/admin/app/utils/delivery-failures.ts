@@ -1,6 +1,6 @@
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import { reasonText, wordedFailure } from './reason-text'
-import { failedBlockName, renderFailureView, repairStep, type RenderFailureView } from './render-failure'
+import { failedBlockName, failureTarget, renderFailureView, repairStep, type RenderFailureView } from './render-failure'
 import { counted, entryLink, type WithheldRow } from './withheld-messages'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -46,11 +46,12 @@ function refusedRender(t: Translate, output: FailedOutput, reader: DeliveryReade
 }
 
 function listedFailure(t: Translate, output: FailedOutput, reader: DeliveryReader): Pick<DeliveryNote, 'cause' | 'fix' | 'server'> {
+  const target = failureTarget(output)
   if (reader.manages) {
-    const { server, ...worded } = wordedFailure(t, output.error, output.reason, 'delivery.output')
+    const { server, ...worded } = wordedFailure(t, output.error, output.reason, 'delivery.output', target)
     return { ...worded, ...(server === null ? {} : { server }) }
   }
-  const worded = output.reason ? reasonText(t, { step: 'delivery.output', details: { reason: output.reason } }) : null
+  const worded = output.reason ? reasonText(t, { step: 'delivery.output', details: { reason: output.reason }, target }) : null
   return { cause: worded?.message ?? t('reason.unknownCause'), fix: worded?.fix ?? t('reason.details.editor') }
 }
 
@@ -72,8 +73,12 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
     ...(outputs[0]?.what === 'removal' ? {} : { renders: true }),
     ...(failure ? { failure } : said),
     rows: outputs.map((output): WithheldRow => {
-      const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.path ?? `${reader.typeLabel(output.type)} ${output.docId}`, to: entryLink(output, reader.canOpen) }
-      if (output.attemptsLeft === 0) row.note = t('delivery.noRetry')
+      const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.failedPath ?? output.path ?? `${reader.typeLabel(output.type)} ${output.docId}`, to: entryLink(output, reader.canOpen) }
+      const notes = [
+        ...(output.failedPath && output.path && output.path !== output.failedPath ? [t('delivery.onlineAt', { path: output.path })] : []),
+        ...(output.attemptsLeft === 0 ? [t('delivery.noRetry')] : []),
+      ]
+      if (notes.length) row.note = notes.join(', ')
       return row
     }),
     more: 0,

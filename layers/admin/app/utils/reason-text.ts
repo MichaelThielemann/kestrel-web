@@ -1,11 +1,13 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
-import { serverReasonKeys, type ReasonArea, type ServerReasonKeys } from './server-reasons'
+import { LONG_NAME_REASONS, serverReasonKeys, type ReasonArea, type ServerReasonKeys } from './server-reasons'
 
 /** What a failed answer states about its cause. */
 export interface ReasonSource {
   step?: string
   details?: Pick<ApiErrorDetails, 'reason' | 'field' | 'path'>
+  /** What of a failed render carries the name, for a reason about one that is too long. */
+  target?: keyof typeof LONG_NAME_REASONS
 }
 
 /** The cause of a failure as a sentence, and what to do about it where something is likely to help. */
@@ -29,8 +31,8 @@ export function holdSystemManager(value: boolean): void {
 export interface WordedFailure { cause: string | null, fix?: string, server: string | null }
 
 /** The cause and fix of `reason`; without a worded one, the sentence that points to the text of the server, or `null` without that text. */
-export function wordedFailure(t: Translate, server: string | null, reason: string | null | undefined, step = ''): WordedFailure {
-  const worded = reason ? reasonText(t, { step, details: { reason } }) : null
+export function wordedFailure(t: Translate, server: string | null, reason: string | null | undefined, step = '', target?: ReasonSource['target']): WordedFailure {
+  const worded = reason ? reasonText(t, { step, details: { reason }, target }) : null
   if (worded === null) return { cause: server === null ? null : t('reason.seeServerMessage'), server }
   return { cause: worded.message, ...(worded.fix === undefined ? {} : { fix: worded.fix }), server }
 }
@@ -92,7 +94,7 @@ export function reasonText(t: Translate, source: ReasonSource): ReasonText | nul
   const step = source.step ?? ''
   const area = areaOf(reason, step)
   if (area === null) return null
-  const keys = serverReasonKeys(area, reason)
+  const keys = reason === 'storage-name-too-long' && source.target ? LONG_NAME_REASONS[source.target] : serverReasonKeys(area, reason)
   if (keys.cause === 'reason.unrecognised') return manages ? referred(t, causeOf(t, keys, details)) : unknownCause(t)
   const message = causeOf(t, keys, details)
   if (reason === 'unknown' || reason === 'storage-unknown') return referred(t, message)

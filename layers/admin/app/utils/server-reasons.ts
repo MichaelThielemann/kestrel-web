@@ -107,6 +107,7 @@ const REASONS = {
     'storage-busy': { cause: 'reason.storage.storage-busy', fix: 'reason.storage.storage-busy.fix' },
     'storage-io-failed': { cause: 'reason.storage.storage-io-failed', adminFix: 'reason.storage.storage-io-failed.adminFix' },
     'storage-damaged': { cause: 'reason.storage.storage-damaged', adminFix: 'reason.storage.storage-damaged.adminFix' },
+    'storage-name-too-long': { cause: 'reason.storage.storage-name-too-long', fix: 'reason.storage.storage-name-too-long.fix' },
     'storage-unknown': { cause: 'reason.storage.storage-unknown' },
   },
   revisions: {
@@ -192,6 +193,12 @@ const REASONS = {
 } as const satisfies Record<string, Record<string, ServerReasonKeys>>
 
 export type ReasonArea = keyof typeof REASONS
+
+/** What a failed render says about a name the storage is too short for, by what carries the name. */
+export const LONG_NAME_REASONS: Readonly<Record<'address' | 'asset', ServerReasonKeys>> = {
+  address: { cause: 'reason.longName.address', named: { param: 'path', cause: 'reason.longName.address.named' }, fix: 'reason.longName.address.fix' },
+  asset: { cause: 'reason.longName.asset', adminFix: 'reason.longName.asset.adminFix' },
+}
 
 /** The catalog keys for `details.reason` of a module; a reason this admin does not know reads as `reason.unrecognised`, which takes `{reason}`. */
 export function serverReasonKeys(area: ReasonArea, reason: string): ServerReasonKeys {

@@ -3,7 +3,7 @@ import type { IconName } from '#kestrel-admin/utils/icons'
 import { nextStepText } from '../actions/steps/delivery'
 import type { Translate } from '../actions/types'
 import { deliveryReference } from './delivery-reference'
-import { offersRender, recordedCause, renderFailureView, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
+import { failureTarget, offersRender, recordedCause, renderFailureView, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
 
 /** The colour a delivery status is shown in. */
 export type LiveTone = 'green' | 'red' | 'blue' | 'amber' | 'neutral'
@@ -26,6 +26,8 @@ export interface DeliveryLamp {
   failure?: RenderFailureView
   /** Whether the lamp offers to render again. */
   retry?: boolean
+  /** Whether the cause is the page's address, so the lamp leads to its field. */
+  address?: true
 }
 
 /** What the signed-in person may do about a failed render. */
@@ -50,12 +52,13 @@ export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderR
 
 const RENDER_AGAIN = new Set(['render-failed', 'render-threw', 'render-unavailable', 'storage-busy'])
 
-function causeLines(t: Translate, entry: DeliveryEntry, rendersByHand: boolean): Pick<DeliveryLamp, 'cause' | 'fix'> {
+function causeLines(t: Translate, entry: DeliveryEntry, rendersByHand: boolean): Pick<DeliveryLamp, 'cause' | 'fix' | 'address'> {
   const worded = recordedCause(t, entry)
   if (worded === null) return {}
   const reason = entry.staleError === null ? entry.reason : entry.staleReason
   const offered = rendersByHand || !RENDER_AGAIN.has(reason ?? '')
-  return { cause: worded.message, ...(offered && worded.fix !== undefined ? { fix: worded.fix } : {}) }
+  const address = reason === 'storage-name-too-long' && failureTarget(entry) === 'address'
+  return { cause: worded.message, ...(offered && worded.fix !== undefined ? { fix: worded.fix } : {}), ...(address ? { address } : {}) }
 }
 
 /** The lamp of a page whose failed render is tried again by itself. */

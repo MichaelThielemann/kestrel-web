@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
@@ -780,5 +781,31 @@ describe('EditorStatus of a form that is not stored', () => {
     await wrapper.setProps({ saving: false })
     expect(wrapper.get('.editor-status-sr').text()).toBe((en as Record<string, string>)[key])
     wrapper.unmount()
+  })
+})
+
+describe('EditorStatus for an address the storage cannot hold', () => {
+  const delivery = [boundaryCast<DeliveryEntry>({ type: 'pages', docId: 'p', locale: 'de', state: 'error', path: null, failedPath: '/sehr-lang', error: 'x', reason: 'storage-name-too-long', publishedAt: null, stale: true, staleFailed: true, staleError: null, staleReason: null }, 'json')]
+  const button = () => [...document.body.querySelectorAll<HTMLButtonElement>('.editor-status-details button')].find((node) => node.textContent?.includes(en['editorStatus.failure.toAddress']))
+
+  async function opened(addressField?: string) {
+    const wrapper = await mountSuspended(EditorStatus, { attachTo: document.body, props: { dirty: false, deliveryEnabled: true, delivery, locale: 'de', ...(addressField === undefined ? {} : { addressField }) } })
+    onTestFinished(() => wrapper.unmount())
+    await details(wrapper)
+    return wrapper
+  }
+
+  it('leads to the address field once the popover is closed', async () => {
+    const wrapper = await opened('slug')
+
+    button()!.click()
+
+    await vi.waitFor(() => expect(wrapper.emitted('showPlace')).toEqual([['/slug']]))
+  })
+
+  it('offers no way there in a form without an address field', async () => {
+    await opened()
+
+    expect(button()).toBeUndefined()
   })
 })

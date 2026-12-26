@@ -68,6 +68,10 @@ export interface EditorExpose {
   blocksField: string
   /** Selects a block in the structure and puts the focus on its row there. */
   showBlock: (id: string) => void
+  /** The key of the first address field, if the record has one. */
+  addressField: string | undefined
+  /** Takes the editor to the place a JSON Pointer of the document names and puts the focus there. */
+  showPlace: (pointer: string) => void
   /** Reads the delivery status until a render started again by hand has ended. */
   followRetry: () => void
 
