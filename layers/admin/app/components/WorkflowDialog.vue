@@ -130,7 +130,7 @@ async function close(): Promise<void> {
       <template v-else>
         <KestrelUiAlert v-if="request.takesOffline" variant="warning">{{ t('workflow.goesOffline') }}</KestrelUiAlert>
         <template v-if="request.refused">
-          <KestrelUiAlert :variant="isUnworded(request.refused) ? 'error' : 'warning'"><KestrelUiMessageLines :text="request.refused" /></KestrelUiAlert>
+          <KestrelUiAlert :variant="isUnworded(request.refused) ? 'error' : 'warning'"><KestrelUiMessageLines :text="request.refused" link-places /></KestrelUiAlert>
           <p class="workflow-dialog__result">{{ t('workflow.inputLost') }}</p>
           <KestrelUiAlert v-if="request.keepsCopy" variant="info">{{ t('workflow.copyStays') }}</KestrelUiAlert>
         </template>

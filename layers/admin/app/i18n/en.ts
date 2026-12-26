@@ -4752,7 +4752,6 @@ export const en = {
   'workingCopy.discardBodyOffline': 'The working copy is deleted for good, with every change in it. The draft stays as it is stored.',
   'workingCopy.notice.leftoverLoaded': 'Working copy loaded, not yet saved in the draft.',
   'workflow.copyStays': 'The working copy is kept.',
-  'workflow.refusedFields': 'Nothing was saved. These fields need correcting first: {fields}.',
   'workflow.saveRefused': 'Your changes could not be saved.',
   'workingCopy.loadFailed': 'The form is unchanged. The working copy could not be loaded.',
   'workingCopy.notPublished': 'The working copy was not published and is still there.',

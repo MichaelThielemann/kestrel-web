@@ -10,6 +10,7 @@ import CollectionEditor from './CollectionEditor.vue'
 import EditorDraftOffer from './EditorDraftOffer.vue'
 import Select from './ui/Select.vue'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '../composables/useT'
 import { useToast } from '../composables/useToast'
 import { useRecordDelete } from '../composables/useRecordDelete'
 import EditorConflictDialog from './EditorConflictDialog.vue'
@@ -789,7 +790,7 @@ describe('CollectionEditor before taking an entry offline', () => {
     await step
   })
 
-  it('names the fields to correct when the input cannot be saved', async () => {
+  it('lists the refused fields, each with its cause, and the way out when the input cannot be saved', async () => {
     serve()
     const { editor, type } = await open()
     await type('x'.repeat(41))
@@ -797,7 +798,11 @@ describe('CollectionEditor before taking an entry offline', () => {
     const step = editor.setStatus('draft')
     await press(en['common.unpublish'])
 
-    await vi.waitFor(() => expect(dialogText()).toContain(en['workflow.refusedFields'].replace('{fields}', 'Title')))
+    await vi.waitFor(() => expect(dialogText()).toContain(en['editor.invalidFields_one']))
+    const listed = [...document.querySelectorAll('[role="dialog"] .ui-place-list__item')]
+    expect(listed.map((item) => item.textContent)).toEqual([`Title: ${interpolate(en['validation.maxLength'], { max: 40 })}`])
+    expect(document.querySelector('[role="dialog"] .ui-place-list a')).toBeNull()
+    expect(document.querySelector('[role="dialog"] .fix-line')?.textContent).toContain(en['editor.invalidFields.fix_one'])
     await press(en['common.cancel'])
     await step
   })

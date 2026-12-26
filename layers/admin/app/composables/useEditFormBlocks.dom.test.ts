@@ -552,13 +552,19 @@ describe('the notice of a refused save and a held number in a row', () => {
     expect(form.formError.value).toMatchObject({ lines: [`Links › Row 1 › Amount: ${en['numberInput.tooLarge']}`, `Links › Row 2 › Amount: ${unreadable}`], fix: en['editor.invalidFields.fix'] })
   })
 
-  it('names the same places in the same order before the page is taken offline', async () => {
+  it('says the same as the refused save, without leading to the places, before the page is taken offline', async () => {
     const form = await mountNumbers(() => [{ amount: 1 }, { amount: 2 }])
     await enter('abc', 1)
     form.setField('title', '')
     await form.submit()
 
-    expect(form.takeRefusal()).toBe(en['workflow.refusedFields'].replace('{fields}', 'Title, Links › Row 2 › Amount'))
+    expect(form.takeRefusal()).toEqual({
+      message: `${en['editor.notSaved']} ${en['editor.invalidFields_other']}`,
+      lines: [`Title: ${en['validation.required']}`, `Links › Row 2 › Amount: ${en['numberInput.unreadable']}`],
+      places: [{ label: 'Title' }, { label: 'Links › Row 2 › Amount' }],
+      fix: en['editor.invalidFields.fix'],
+    })
+    expect(form.formError.value).toBe('')
   })
 
   it('names the held text where the server refuses the same place', async () => {

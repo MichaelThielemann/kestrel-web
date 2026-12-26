@@ -13,7 +13,7 @@ import type { SubmitResult } from '../utils/edit-form'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
-import { compactText, technicalOf, type DisplayText } from '../utils/display-text'
+import { compactText, linesOf, technicalOf, withoutLinks, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
 import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
 import { showApplyFailure } from '../actions/steps/form'
@@ -44,7 +44,7 @@ import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { formOrder, gapList, listedPlaces, placesInWords, type GapGroup, type GapSchema } from '../utils/gap-places'
+import { formOrder, gapList, type GapGroup, type GapSchema } from '../utils/gap-places'
 import { useGapRefusal } from './useGapRefusal'
 import { isGapMessage } from '../utils/row-gaps'
 import { incompleteNotice, placesElsewhere } from '../utils/gap-notice'
@@ -833,12 +833,13 @@ export function useEditForm(opts: UseEditFormOptions) {
   onUnmounted(() => question.value?.answer('cancel'))
 
   function takeRefusal(): DisplayText {
-    const refusedPlaces = listedPlaces((actions.port().markedPlaces?.() ?? []).map(({ label }) => ({ label })))
-    const reason = refusedPlaces.lines.length
-      ? deps.t('workflow.refusedFields', { fields: placesInWords(deps.t, refusedPlaces) })
+    const said = formError.value
+    const listed = linesOf(said).length > 0 || (said !== '' && (actions.port().markedPlaces?.() ?? []).length > 0)
+    const reason = listed
+      ? withoutLinks(said)
       : conflict.value !== null
         ? deps.t('editor.conflictOverlap')
-        : compactText({ message: deps.t('workflow.saveRefused'), technical: technicalOf(formError.value) })
+        : compactText({ message: deps.t('workflow.saveRefused'), technical: technicalOf(said) })
     actions.dismissConflict()
     actions.dismissFailureToasts()
     formError.value = ''

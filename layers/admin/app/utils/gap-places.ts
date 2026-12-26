@@ -221,14 +221,12 @@ export function gapList(groups: readonly GapGroup[], document: GapDocument, sche
   return { lines: links.map(({ label }) => label), links, rest: all.length - links.length + unnamed }
 }
 
-/** `places` for a sentence. */
-export function placesInWords(t: Translate, { lines, rest }: ListedPlaces): string {
-  const places = lines.join(', ')
-  return rest > 0 ? t('gaps.more', { places, n: rest }) : places
-}
-
 /** The places of `gapList` for a sentence. */
-export const gapPlaces = (...of: Parameters<typeof gapList>): string => placesInWords(of[4], gapList(...of))
+export function gapPlaces(...of: Parameters<typeof gapList>): string {
+  const { lines, rest } = gapList(...of)
+  const places = lines.join(', ')
+  return rest > 0 ? of[4]('gaps.more', { places, n: rest }) : places
+}
 
 /** How many places `listed` stands for, those it only counts included. */
 export const countOf = ({ lines, rest }: ListedPlaces): number => lines.length + rest

@@ -4754,7 +4754,6 @@ export const de: Record<CatalogKey, string> = {
   'workingCopy.discardBodyOffline': 'Die Arbeitskopie wird mit allen Änderungen darin endgültig gelöscht. Der Entwurf bleibt, wie er gespeichert ist.',
   'workingCopy.notice.leftoverLoaded': 'Arbeitskopie geladen, noch nicht im Entwurf gespeichert.',
   'workflow.copyStays': 'Die Arbeitskopie bleibt erhalten.',
-  'workflow.refusedFields': 'Nichts wurde gespeichert. Diese Felder müssen zuerst korrigiert werden: {fields}.',
   'workflow.saveRefused': 'Ihre Änderungen konnten nicht gespeichert werden.',
   'workingCopy.loadFailed': 'Das Formular ist unverändert. Die Arbeitskopie konnte nicht geladen werden.',
   'workingCopy.notPublished': 'Die Arbeitskopie wurde nicht veröffentlicht und liegt weiter vor.',

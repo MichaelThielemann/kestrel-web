@@ -51,6 +51,9 @@ export const placesOf = (...texts: readonly DisplayText[]): { places?: readonly 
   return places.length ? { places } : {}
 }
 
+/** `text` naming its places without leading to them, for a dialog that covers the form. */
+export const withoutLinks = (text: DisplayText): DisplayText => (typeof text === 'string' || text.places === undefined ? text : { ...text, places: text.places.map(({ label }) => ({ label })) })
+
 /** Where the links of a notice lead, as JSON Pointers in their order. */
 export const pointersOf = (text: DisplayText): string[] => (placesOf(text).places ?? []).flatMap(({ pointer }) => pointer ?? [])
 

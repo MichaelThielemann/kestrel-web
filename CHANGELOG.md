@@ -3379,8 +3379,9 @@
   wrong there. A refused publish says "Not published." before them. The notice about content that breaks the rules of its field
   leaves out the places the refusal below it names. The notices about limits and about files and entries that do not exist
   keep the same order, before a save and after it, and the count is that of the places listed.
-- The question before a page with unsaved changes is taken offline names the places that stop the save as the notice does: in the
-  order of the form, the row and the block included, and also a number that cannot be read.
+- The question before a page with unsaved changes is taken offline lists the places that stop the save as the notice does, each
+  with its cause, and names the way out: in the order of the form, the row and the block included, and also a number that
+  cannot be read.
 - A place that a condition hides, in any field, is named with the fields that hide it, and its link and a refused save lead to
   the one of them that is on screen. Before, only a file or an entry was; for any other field the focus went nowhere. Where none
   can be reached, both go on to the next place listed.
