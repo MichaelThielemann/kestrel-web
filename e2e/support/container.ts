@@ -26,7 +26,7 @@ export function runPlaywrightInContainer(image: string, projects: readonly strin
       "-e", "KESTREL_E2E_SKIP_BUILD=1",
       "-e", `KESTREL_E2E_PORT=${String(PORT)}`,
       image,
-      "node", "node_modules/@playwright/test/cli.js", "test", "--config", "e2e/playwright.config.ts", ...projects.flatMap((project) => ["--project", project]),
+      "node", "node_modules/@playwright/test/cli.js", "test", "--config", "e2e/playwright.config.ts", ...projects.map((project) => `--project=${project}`),
       ...process.argv.slice(2),
     ],
     { stdio: "inherit" },

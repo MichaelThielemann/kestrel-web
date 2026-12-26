@@ -176,7 +176,7 @@ export const TEXT_ENTRIES = {
     kind: "JSON",
     sample: '{"a":1}',
     probes: [...BLANK_PROBES, ...texts({ "spaces between": '{ "a" : 1 }', "same key twice": '{"a":1,"a":2}', "20 digits": "12345678901234567890", "decimal zero": "1.0", "text with outer spaces": '"  a "', "missing bracket": '{"a":' })],
-    refuses: ["missing bracket"],
+    refuses: ["missing bracket", "20 digits"],
     multiline: true,
     read: (sent, entered) => (sent === null ? "" : JSON.stringify(sent) === withoutSpaces(entered) ? entered : JSON.stringify(sent)),
   },

@@ -158,9 +158,18 @@ describe("the ci workflow", () => {
     const inputs = job(ci, "inputs");
     expect(inputs).toMatch(/strategy:\n\s+fail-fast: false\n\s+matrix:\n\s+part: \[fields, forms\]\n/);
     expect(inputs).toMatch(/- run: pnpm test:e2e:inputs specs\/inputs\/\$\{\{ matrix\.part \}\}\n/);
+    expect(readFileSync(join(ROOT, "package.json"), "utf8")).toMatch(/"test:e2e:inputs": "[^"]* --project=inputs"/);
     const specs = readdirSync(join(ROOT, "e2e", "specs", "inputs"));
     for (const part of ["fields", "forms"]) expect(specs, part).toContain(`${part}.spec.ts`);
     expect(specs.filter((file) => !/^(?:fields|forms)/.test(file))).toEqual([]);
+  });
+
+  it("names a Playwright project with an equals sign, so that a spec file after the script is not taken for another project", () => {
+    for (const file of ["package.json", "e2e/populated.ts", "e2e/queue.ts", "e2e/support/container.ts"]) {
+      const source = readFileSync(join(ROOT, file), "utf8");
+      expect(source, file).toContain("--project=");
+      expect(source, file).not.toMatch(/--project(?!=)/);
+    }
   });
 
   it("builds the playground and then the packages in the verify job, so a type error in a package fails the pull request", () => {
