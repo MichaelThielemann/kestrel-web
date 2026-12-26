@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AutoRedirect } from '#kestrel-admin/types/api'
 import { useAutoRedirects } from '../composables/useAutoRedirects'
-import { autoRedirectNote, removalQuestion } from '../utils/auto-redirect-note'
+import { autoRedirectNote, redirectRemovalQuestion } from '../utils/auto-redirect-note'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -19,7 +19,7 @@ const spoken = ref('')
 const pending = ref<AutoRedirect | null>(null)
 const question = computed(() => {
   if (pending.value === null) return ''
-  return t(removalQuestion(pending.value), { from: pending.value.from, to: pending.value.to })
+  return t(redirectRemovalQuestion(pending.value), { from: pending.value.from, to: pending.value.to })
 })
 
 async function confirmRemove() {

@@ -10,6 +10,7 @@ const adminApp = path("../layers/admin/app");
 const coreLayer = path("../layers/core");
 const consumerEntries = path("../layers/core/modules/consumer-entries");
 const nuxtStubs = path("./nuxt-stubs.ts");
+const siteStubs = path("./site-stubs.ts");
 
 const config: StorybookConfig = {
   stories: ["../stories/**/*.stories.ts"],
@@ -22,11 +23,12 @@ const config: StorybookConfig = {
         { find: /^#kestrel-admin\//, replacement: `${adminApp}/` },
         { find: /^#kestrel-core\//, replacement: `${coreLayer}/` },
         { find: "#kestrel/cast", replacement: `${coreLayer}/app/utils/cast.ts` },
+        { find: /^#kestrel\/(blocks|block-images|layouts|image-sizes)$/, replacement: siteStubs },
         { find: "#kestrel/collections-ui", replacement: `${coreLayer}/collections-ui/index.ts` },
         { find: "#kestrel/consumer-admin-i18n", replacement: `${consumerEntries}/admin-i18n.default.ts` },
         { find: "#kestrel/field-types", replacement: `${consumerEntries}/field-types.default.ts` },
         { find: "#kestrel/consumer-block-tags", replacement: `${consumerEntries}/block-tags.default.ts` },
-        { find: /^#app$/, replacement: nuxtStubs },
+        { find: /^#(app|imports)$/, replacement: nuxtStubs },
       ],
     },
     define: { "import.meta.client": "true", "import.meta.server": "false", "import.meta.dev": "false" },

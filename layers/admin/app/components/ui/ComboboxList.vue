@@ -48,6 +48,7 @@ const note = computed(() => (props.loading ? (props.labels?.loading ?? t('combob
 const optionName = (o: FieldOption) => (o.hint ? [o.label, o.hint, o.detail].filter(Boolean).join(' ') : undefined)
 
 const activeValue = ref<string | null>(null)
+const shownActive = computed(() => (note.value === null ? activeValue.value : null))
 const viaKeyboard = ref(false)
 const search = ref<HTMLInputElement | null>(null)
 const list = ref<HTMLElement | null>(null)
@@ -104,7 +105,7 @@ function pick(option: FieldOption | undefined) {
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'ArrowDown') move(1)
   else if (event.key === 'ArrowUp') move(-1)
-  else if (event.key === 'Enter' && activeValue.value !== null) pick(flat.value.find((o) => o.value === activeValue.value))
+  else if (event.key === 'Enter' && shownActive.value !== null) pick(flat.value.find((o) => o.value === shownActive.value))
   else return
   event.preventDefault()
 }
@@ -126,7 +127,7 @@ defineExpose({ focus: () => search.value?.focus() })
         aria-expanded="true"
         aria-autocomplete="list"
         :aria-controls="listId"
-        :aria-activedescendant="activeValue !== null ? optionId(activeValue) : undefined"
+        :aria-activedescendant="shownActive !== null ? optionId(shownActive) : undefined"
         :aria-label="labels?.input ?? t('combobox.search')"
         :placeholder="labels?.placeholder ?? labels?.input ?? t('combobox.search')"
         :value="query"

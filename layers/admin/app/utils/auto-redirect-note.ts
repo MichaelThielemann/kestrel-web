@@ -47,7 +47,7 @@ export function autoRedirectNote(t: Translate, item: AutoRedirect, canChangeRule
 }
 
 /** The text that asks before `item` is removed, as what a visitor finds at the old address differs with its state. */
-export function removalQuestion({ waiting, leftOut }: AutoRedirect): string {
+export function redirectRemovalQuestion({ waiting, leftOut }: AutoRedirect): string {
   if (waiting === 'still-answered') return 'redirects.auto.confirmStillAnswered'
   if (waiting === undefined && leftOut === undefined) return 'redirects.auto.confirm'
   return waiting === undefined || WAITING[waiting] === undefined ? 'redirects.auto.confirmUnpublished' : 'redirects.auto.confirmWaiting'

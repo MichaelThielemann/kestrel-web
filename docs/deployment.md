@@ -2488,16 +2488,21 @@ rendered at its new address. As long as that render waits or fails, `redirects.j
 the addresses the page had before that one to it, so no visitor is sent to an address without a page. The Node origin renders the new address from the content, and redirects
 to it as soon as `pathsMovedRedirects` has recorded the move.
 
-**How long a moved page can answer 404.** The render that stores the page at its new address removes the file at the old
-one, and the edge answers the redirect once it has read it in `redirects.json`. With `eventsQueue` two waits add up:
+**How long the old file of a moved page stays.** The render that stores the page at its new address leaves the file at
+the old one for two more minutes, so an edge that has not read the redirect yet still answers with the previous version.
+Then the process removes it; with `eventsQueue` the next run of `resumeStalePages` does, up to five minutes later.
+
+**How long a moved page can answer 404.** The edge answers the redirect once it has read it in `redirects.json`. With
+`eventsQueue` two waits add up:
 
 1. `refreshRedirects` writes the file once the page is delivered and `pathsMovedRedirects` has recorded the redirect, both
    jobs of the queue. In an idle queue this is about a second later; behind a backlog it waits its turn in the main lane,
    but at most five minutes after both, because the pipeline also runs every five minutes outside the queue.
 2. The edge reads the file with its next poll, 60 s apart by default (`REDIRECTS_INTERVAL_MS` of the njs example).
 
-So the old address can answer 404 for up to five minutes plus one poll, and longer while `pathsMovedRedirects` waits
-behind other jobs or the blob store cannot be reached.
+While both together take less than the old file stays, the old address never answers 404. Behind a backlog they can take
+up to five minutes plus one poll, and longer while `pathsMovedRedirects` waits behind other jobs or the blob store cannot
+be reached; from the removal of the file until then the old address answers 404.
 
 **What happens to the static page of a redirected address.** When a redirect rule covers the address of a delivered
 page, static delivery records the page as redirected instead of failed: it is not retried, `sitemap.xml`, `llms.txt`

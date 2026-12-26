@@ -31,6 +31,21 @@ describe('KestrelUiComboboxList', () => {
     wrapper.unmount()
   })
 
+  it('neither points at an option nor picks one on Enter while the options are hidden behind the loading note', async () => {
+    const wrapper = await mountList({ loading: true })
+    const input = wrapper.get('input')
+    expect(wrapper.findAll('[role="option"]')).toHaveLength(0)
+    expect(input.attributes('aria-activedescendant')).toBeUndefined()
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('pick')).toBeUndefined()
+
+    await wrapper.setProps({ loading: false })
+    expect(input.attributes('aria-activedescendant')).toBe(wrapper.findAll('[role="option"]')[0]?.attributes('id'))
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('pick')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('shows the loading and the empty note beside the listbox and marks the listbox busy while loading', async () => {
     const loading = await mountList({ options: [], loading: true })
     expect(loading.get('[role="listbox"]').attributes('aria-busy')).toBe('true')

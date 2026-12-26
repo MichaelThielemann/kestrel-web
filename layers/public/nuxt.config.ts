@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { loadOnDemand } from "./prefetch";
 
 const app = fileURLToPath(new URL("./app", import.meta.url));
 
@@ -11,6 +12,7 @@ export default defineNuxtConfig({
       for (const chunk of Object.values(manifest)) {
         if (chunk.src?.includes("node_modules/minisearch/")) Object.assign(chunk, { prefetch: false, preload: false });
       }
+      loadOnDemand(manifest, (src) => src.endsWith("/public/app/utils/markup-limits.ts"));
     },
   },
 });

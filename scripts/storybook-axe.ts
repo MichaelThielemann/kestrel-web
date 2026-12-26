@@ -44,29 +44,33 @@ const { port } = address;
 const browser = await chromium.launch();
 const findings: Finding[] = [];
 const failures: { story: string; theme: string; error: string }[] = [];
-try {
+
+async function checkTheme(theme: string): Promise<void> {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
-  for (const theme of THEMES) {
-    for (const story of stories) {
-      const errors: string[] = [];
-      const onError = (error: Error): void => { errors.push(error.message); };
-      page.on("pageerror", onError);
-      const [scheme, contrast] = theme.split("-");
-      await page.emulateMedia({ contrast: contrast === "more" ? "more" : "no-preference" });
-      await page.goto(`http://127.0.0.1:${port}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${scheme ?? "light"}`);
-      await page.waitForSelector("#storybook-root > *, .sb-show-errordisplay", { timeout: 15_000 });
-      await page.waitForTimeout(150);
-      page.off("pageerror", onError);
-      const label = `${story.title} / ${story.name}`;
-      const shown = await page.locator(".sb-show-errordisplay").count();
-      if (shown > 0 || errors.length > 0) failures.push({ story: label, theme, error: errors[0] ?? (await page.locator("#error-message").innerText()) });
-      const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-      for (const violation of result.violations) {
-        findings.push({ story: label, theme, rule: violation.id, impact: violation.impact ?? "unknown", nodes: violation.nodes.length, targets: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")) });
-      }
+  const [scheme, contrast] = theme.split("-");
+  await page.emulateMedia({ contrast: contrast === "more" ? "more" : "no-preference" });
+  for (const story of stories) {
+    const errors: string[] = [];
+    const onError = (error: Error): void => { errors.push(error.message); };
+    page.on("pageerror", onError);
+    await page.goto(`http://127.0.0.1:${port}/iframe.html?id=${story.id}&viewMode=story&globals=theme:${scheme ?? "light"};a11y.manual:!true`);
+    await page.waitForSelector("#storybook-root > *, .sb-show-errordisplay", { timeout: 15_000 });
+    await page.waitForTimeout(150);
+    page.off("pageerror", onError);
+    const label = `${story.title} / ${story.name}`;
+    const shown = await page.locator(".sb-show-errordisplay").count();
+    if (shown > 0 || errors.length > 0) failures.push({ story: label, theme, error: errors[0] ?? (await page.locator("#error-message").innerText()) });
+    const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+    for (const violation of result.violations) {
+      findings.push({ story: label, theme, rule: violation.id, impact: violation.impact ?? "unknown", nodes: violation.nodes.length, targets: violation.nodes.slice(0, 3).map((node) => node.target.join(" ")) });
     }
   }
+  await context.close();
+}
+
+try {
+  await Promise.all(THEMES.map(checkTheme));
 } finally {
   await browser.close();
   server.close();

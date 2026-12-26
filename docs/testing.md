@@ -208,9 +208,10 @@ and `Admin/UI/ActionMenu`, every story that opens the menu), explained in the op
   (de, en) through the same cookie refs the admin reads, and the viewport (390, 768, 1280 and 1440 px). The a11y panel
   shows axe's result for the story on screen.
 - Storybook runs on `@storybook/vue3-vite`, not on the Nuxt app: `.storybook/main.ts` maps the layer's `#kestrel*`
-  aliases, and `.storybook/nuxt-stubs.ts` stands in for the few Nuxt composables the kit uses (`useCookie`,
-  `useState`, `useNuxtApp`, `useRouter`, `useRoute`, `navigateTo`, `<NuxtLink>`). There is no backend, so a story only
-  shows states that need no API request.
+  aliases, `.storybook/nuxt-stubs.ts` stands in for the few Nuxt composables the kit uses (`useCookie`, `useState`,
+  `useNuxtApp`, `useRouter`, `useRoute`, `navigateTo`, `<NuxtLink>`), and `.storybook/site-stubs.ts` for the modules the
+  build writes from the site, as if it had no blocks and image sizes. There is no backend, so a story only shows states
+  that need no API request.
 
 Neither the stories nor the configuration are part of the npm package; `files` in `package.json` lists only the
 layer, the CLI and the docs.

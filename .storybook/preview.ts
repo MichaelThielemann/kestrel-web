@@ -4,7 +4,9 @@ import type { Component } from "vue";
 import "#kestrel-admin/assets/scss/main.scss";
 import "./contrast.scss";
 import { withAdminFrame } from "./admin-frame";
-import { NuxtLink } from "./nuxt-stubs";
+import { fetchNothing, NuxtLink } from "./nuxt-stubs";
+
+Object.assign(globalThis, { $fetch: fetchNothing });
 
 const uiComponents = import.meta.glob<Component>("../layers/admin/app/components/ui/*.vue", { eager: true, import: "default" });
 

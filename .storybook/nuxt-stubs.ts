@@ -4,7 +4,7 @@ import { boundaryCast } from "#kestrel/cast";
 
 const cookies = new Map<string, Ref<unknown>>();
 const states = new Map<string, Ref<unknown>>();
-const app = { hooks: {}, payload: {}, $config: { public: {} } };
+const app = { hooks: {}, payload: {}, $config: { public: {}, app: { baseURL: "/" } } };
 
 function readCookie(name: string): string | undefined {
   const pair = document.cookie.split("; ").find((entry) => entry.startsWith(`${name}=`));
@@ -78,3 +78,8 @@ export const NuxtLink = defineComponent({
     return () => h("a", { href: props.to }, slots.default?.());
   },
 });
+
+/** Stand-in for Nuxt's global `$fetch`: a request of a story stays open, so the story shows what it is given. */
+export function fetchNothing(): Promise<never> {
+  return new Promise<never>(() => {});
+}

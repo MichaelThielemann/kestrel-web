@@ -1774,7 +1774,10 @@ the implicit submission of its form), so no click listener of the caller (`onCli
 An open `KestrelUiMenu` or `KestrelUiActionMenu` keeps reka's default modal mode: a focus trap, outside pointer events blocked, and the rest of the page `aria-hidden`. The axe rule `aria-hidden-focus` reports
 the focusable content under that `aria-hidden` in the open-menu stories of Storybook. That result is accepted, because the
 trap makes the hidden content unreachable while the menu is open, and neither the rule nor the stories are excluded
-from `pnpm storybook:axe`.
+from `pnpm storybook:axe`. Two more results are accepted: `color-contrast` for the chosen entries of a locked
+`KestrelUiCombobox`, which WCAG exempts as part of an inactive control, and `label-content-name-mismatch` for the menu
+button of `KestrelUiTabList` that counts marked tabs, whose name holds its visible label and lists those tabs instead of
+their number.
 
 ### Admin search
 The rail starts with a Search button (`AdminSearchTrigger.vue`; on a phone the header carries an icon button instead, because the rail is a closed drawer there), and Ctrl+K or Cmd+K opens the same search from any

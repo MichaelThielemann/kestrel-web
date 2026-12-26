@@ -443,7 +443,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       expect(mtime(page("/kontakt"))).toBe(untouchedBefore);
     }, 180_000);
 
-    it("re-renders the pages that link to a page whose path changed, and removes the old path", async () => {
+    it("re-renders the pages that link to a page whose path changed, and keeps the old file for now", async () => {
       if (seeded === null) throw new Error("expected the seed to have run");
       await admin().write("PATCH", `/pages/${seeded.contact}`, { locale: "de", slug: "kontakt-neu" });
       await until("the link re-render", () => existsSync(page("/kontakt-neu")) && readFileSync(page("/"), "utf8").includes('href="/kontakt-neu"'));
@@ -454,8 +454,7 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         expect(html, path).toContain('href="/kontakt-neu"');
         expect(html, path).not.toContain('href="/kontakt"');
       }
-      await expect.poll(() => existsSync(page("/kontakt")), { timeout: 180_000, interval: 1000 }).toBe(false);
-    }, 360_000);
+    }, 180_000);
 
     const searchText = (path: string): string | null => {
       const index = join(siteRoot(), "_search", "de.json");
@@ -745,5 +744,11 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
       await until("the withdrawn entry", () => people().length === 0 && !readFileSync(page("/team"), "utf8").includes("Ada Neumann"));
       await settled(admin(), mode);
     }, 180_000);
+
+    it("removes the old file of the moved page two minutes after the move, with the queue at the next run of the recovery pass", async () => {
+      const wait = mode === "queue" ? 450_000 : 180_000;
+      await expect.poll(() => existsSync(page("/kontakt")), { timeout: wait, interval: 1000 }).toBe(false);
+      expect(existsSync(page("/kontakt-neu"))).toBe(true);
+    }, 480_000);
   });
 });
