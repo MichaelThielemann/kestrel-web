@@ -42,6 +42,7 @@ const LAX: SerializedBlock[] = [
 const teaser = (heading: unknown, label: unknown = "row"): Record<string, unknown> => ({ id: "t", type: "teaser", props: { heading, rows: [{ label }] } });
 const complete = [{ id: "s", type: "section", props: {}, slots: { main: [teaser("Head")] } }];
 const gapped = [{ id: "s", type: "section", props: {}, slots: { main: [teaser("")] } }];
+const storedGap = [{ id: "s", type: "section", props: {}, slots: { main: [teaser(null)] } }];
 const GAP = "/body/0/slots/main/0/props/heading";
 
 interface Answer {
@@ -532,7 +533,7 @@ describe("content with an empty required place", () => {
       expect((await run("deletePage", { params: { id } })).status).toBe(200);
       const fresh = await importFile(file, "skip");
       expect(fresh.report).toContain("incomplete");
-      expect(await read(id)).toMatchObject({ status: "draft", body: gapped });
+      expect(await read(id)).toMatchObject({ status: "draft", body: storedGap });
     }, 120_000);
   });
 });

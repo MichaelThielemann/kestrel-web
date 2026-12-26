@@ -1,7 +1,7 @@
 import { DATE_PROBES, INPUT_PROBES, type InputOutcome, type KnownDifference } from "@michaelthielemann/kestrel-contracts/testing/inputFields";
 import { INPUT_FIELDS, keysOf, type InputFieldName } from "../../../../../e2e/inputs/kinds";
 import { fieldIdOf, fieldsAt } from "./observe";
-import { ENTRY, PLACES, SETTINGS, SINGLE, TRANSLATED, type Place } from "./site";
+import { BLOCK, ENTRY, PLACES, ROW, SETTINGS, SINGLE, TRANSLATED, type Place } from "./site";
 import { WAYS, type Way } from "./ways";
 
 /** One cause: the outcome `probes` have in `fields` at `places`, by every one of `ways` that gets them there. */
@@ -17,6 +17,9 @@ interface Cause {
 const COLLECTIONS = [ENTRY, TRANSLATED, SINGLE, SETTINGS];
 const FIELDS = keysOf(INPUT_FIELDS);
 const judging = ({ takes }: Way): boolean => takes === "new";
+const inAnotherLanguage = ({ name }: Way): boolean => /translat/.test(name);
+const TEXT_FIELDS: readonly InputFieldName[] = ["text", "textLimit", "lines", "linesLimit", "prose"];
+const EMPTIED = "An empty text is stored as `null`, and the answer shows that without a word about it. A localized text of an entry stays an empty text in every language but the default one, where `null` would show the text of the default language.";
 /** The probes that send a text to a field without a limit. */
 const TEXTS = INPUT_PROBES.filter(({ build }) => {
   const built = build({ id: "", source: "", kind: "", required: false, sample: "Text" });
@@ -46,13 +49,14 @@ const CAUSES: readonly Cause[] = [
     outcome: `changed: to ${Date.parse(text)}`,
     reason: "A date field of a collection takes an ISO text as a second form of input and stores the same instant in milliseconds. In a block and in a row a date is a number.",
   })),
+  { places: PLACES.filter((place) => place !== TRANSLATED), fields: TEXT_FIELDS, probes: ["empty"], outcome: "changed: to null", reason: EMPTIED },
+  { places: [TRANSLATED], fields: TEXT_FIELDS, ways: (way) => !inAnotherLanguage(way), probes: ["empty"], outcome: "changed: to null", reason: EMPTIED },
   {
-    places: COLLECTIONS,
+    places: [BLOCK, ROW],
     fields: ["slug"],
-    ways: judging,
     probes: ["empty"],
-    outcome: "refused",
-    reason: "A field of a collection holds an address or `null`, which the admin sends for an emptied one. In a block and in a row an emptied address keeps its empty text.",
+    outcome: "changed: to null",
+    reason: "In a block and in a row an emptied address is an emptied text and is stored as `null`. A field of a collection holds an address or `null`, which the admin sends for an emptied one, and refuses an empty text.",
   },
   {
     places: [TRANSLATED],

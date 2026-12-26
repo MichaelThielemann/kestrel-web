@@ -22,6 +22,7 @@ const ELSEWHERE = [
 ];
 
 const EMPTY_VALUES = ["missing", "null"];
+const CHANGED_ALIKE = ["missing", "empty"];
 
 function reportOf(observations: readonly InputObservation[], { gaps }: Coverage): string {
   const known = knownDifferences();
@@ -97,7 +98,7 @@ describe("the survey", () => {
       await site.stop();
     }
     expect(survey.errors).toEqual([]);
-    return compareInputFields(survey.observations.filter(({ probe }) => probe.name !== "missing")).map(({ problem, message }) => `${problem}: ${message}`).join("\n");
+    return compareInputFields(survey.observations.filter(({ probe }) => !CHANGED_ALIKE.includes(probe.name))).map(({ problem, message }) => `${problem}: ${message}`).join("\n");
   };
 
   it("finds nothing where every way does the same", async () => {
