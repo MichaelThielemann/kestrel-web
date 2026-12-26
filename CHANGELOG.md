@@ -3385,9 +3385,9 @@
   the one of them that is on screen. Before, only a file or an entry was; for any other field the focus went nowhere. Where none
   can be reached, both go on to the next place listed.
 - A field that holds something is framed like every other field in red for an error and in amber for a warning: a media field with a
-  file, a choice shown as buttons, pills or checkboxes, yes/no, and the selects of the collection addresses. In a list of files
-  and in a choice that can be sorted the frame is around the entry the message is about; the button or the select that adds one
-  has it for a message about the list.
+  file, a choice shown as buttons, pills or checkboxes, yes/no, and the selects of the collection addresses. A field of a type
+  this admin does not have is framed as well and shows its error. In a list of files and in a choice that can be sorted the
+  frame is around the entry the message is about; the button or the select that adds one has it for a message about the list.
 - A field that shows an error or a warning says what to do about it on a line of its own ("Fix:"), as a notice does. A field that
   misses a file and an entry names both.
 - A refused redirect rule is listed like every other refused place, with a link to its row and what to do about it. The list of

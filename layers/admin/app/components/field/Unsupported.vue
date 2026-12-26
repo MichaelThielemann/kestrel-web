@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiFieldset from '../ui/Fieldset.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -8,34 +9,38 @@ const { t } = useT()
 </script>
 
 <template>
-  <div class="field-unsupported">
-    <span class="field-unsupported__label">{{ name }}</span>
-    <p class="field-unsupported__note">{{ t('field.unsupported', { type: field.type }) }}</p>
-  </div>
+  <UiFieldset :id="id" class="field-unsupported" :label="name" :hint="hint" :error="error" :warning="gap" :required="!!field.required">
+    <template #default="f">
+      <div
+        class="field-unsupported__note" :class="f.class" role="group" tabindex="0" :aria-label="`${name}: ${t('field.unsupported', { type: field.type })}`"
+        :aria-invalid="f['aria-invalid']" :aria-describedby="f['aria-describedby']"
+      >
+        {{ t('field.unsupported', { type: field.type }) }}
+      </div>
+    </template>
+  </UiFieldset>
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
-  .field-unsupported {
-    display: flex;
-    flex-direction: column;
-    gap: var(--k-space-4);
+  .field-unsupported__note {
+    padding: var(--k-space-6) var(--k-space-8);
+    border: var(--k-line) solid var(--k-border);
+    border-radius: var(--k-radius-md);
+    background: var(--k-bg-subtle);
+    color: var(--k-text-secondary);
+    font-size: var(--k-text-md);
+    line-height: var(--k-leading-md);
 
-    &__label {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-medium);
+    &.is-warning {
+      @include mixins.warning-frame;
     }
-    &__note {
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      color: var(--k-text-secondary);
-      padding: var(--k-space-6) var(--k-space-8);
-      border: 1px solid var(--k-border);
-      border-radius: var(--k-radius-md);
-      background: var(--k-bg-subtle);
+
+    &[aria-invalid='true'] {
+      @include mixins.invalid-frame($focus: true);
     }
   }
 }

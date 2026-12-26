@@ -20,6 +20,7 @@ describe('the frame of a field that is refused or warned about', () => {
     ['one line of buttons', './ButtonGroup.vue', '.ui-btngroup', `[aria-invalid=true]`],
     ['checkboxes', './CheckboxGroup.vue', '.ui-checkbox-group', `[aria-invalid=true]`],
     ['an entry of a list', './SortRow.vue', '.ui-sort-row', '.is-invalid'],
+    ['the note in place of an unknown field', '../field/Unsupported.vue', '.field-unsupported__note', `[aria-invalid=true]`],
     ['the file of a single field', '../field/MediaSingleRow.vue', '.field-media__item', '.is-invalid'],
   ])('is the same for %s as for an input', (_what, file, selector, refused) => {
     const css = stylesOf(file)

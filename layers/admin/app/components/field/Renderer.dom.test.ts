@@ -6,6 +6,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import { fieldComponents, registerFieldComponent } from '#kestrel-admin/utils/field-registry'
 import { registerFieldEmpty, resolveFieldEmpty } from '#kestrel-admin/utils/field-empty'
 import { interpolate } from '#kestrel-admin/composables/useT'
+import { refusedControl } from '../../utils/go-to-place'
 import FieldRenderer from './Renderer.vue'
 
 const Duration = defineComponent({ name: 'Duration', setup: () => () => h('div', { class: 'duration' }, 'duration') })
@@ -54,6 +55,20 @@ describe('field Renderer and the component registry', () => {
     expect(wrapper.find('.field-unsupported').exists()).toBe(true)
     expect(wrapper.get('.field-unsupported__note').text()).toBe(interpolate(en['field.unsupported'], { type: 'duration' }))
     expect(wrapper.find('.field-fallback-note').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['refused', { error: `Not allowed.\n${en['fix.label']}: Ask your administrator.` }, '.ui-fieldset__error', 'true', false],
+    ['still empty', { gap: 'Required to publish.' }, '.ui-fieldset__warning', undefined, true],
+  ] as const)('marks a field of an unknown type that is %s like any other, with what is wrong at it', async (_state, said, line, invalid, warned) => {
+    const wrapper = await mountSuspended(FieldRenderer, { props: { field: { type: 'duration', label: 'Duration' }, name: 'duration', locale: 'en', modelValue: 12, ...said } })
+    const note = wrapper.get('.field-unsupported__note')
+    expect(wrapper.get(line).text()).toContain('error' in said ? 'Not allowed.' : said.gap)
+    expect(note.attributes('aria-invalid')).toBe(invalid)
+    expect(note.classes('is-warning')).toBe(warned)
+    expect(note.attributes('aria-describedby')).toContain(wrapper.get(line).attributes('id'))
+    expect(refusedControl(wrapper.get('.ui-fieldset').element)).toBe(invalid ? note.element : undefined)
     wrapper.unmount()
   })
 
