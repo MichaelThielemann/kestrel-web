@@ -97,8 +97,7 @@ function checkedFields(name: string, fields: AdminCollection["fields"], type: Co
 }
 
 function blockFlags(blocks: AdminCollection["blocks"], verdict: HiddenBlockVerdict | undefined): Partial<Pick<AdminCollection, "blocks">> {
-  if (verdict === undefined || (!verdict.hideable && verdict.omitting.length === 0)) return {};
-  return { blocks: { ...blocks, ...(verdict.hideable ? { hideable: true } : {}), ...(verdict.omitting.length > 0 ? { publicReadsOmitHidden: true } : {}) } };
+  return verdict?.hideable === true ? { blocks: { ...blocks, hideable: true } } : {};
 }
 
 /** The smallest `limit` maximum a pipeline's steps declare in their query schemas, by pipeline name; a pipeline whose steps declare none is left out. */
@@ -209,6 +208,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...addressRules(checkedFields(collection.name, collection.fields, model.types[collection.name], fieldSchemas), model.types[collection.name], siteRoutes[collection.name]),
     ...blockFlags(collection.blocks, verdicts[collection.name]),
     capabilities: capabilities.collections[collection.name] ?? {},
+    ...(collection.mode === "single" && verbs[collection.name]?.getAny !== undefined ? { editorRead: true as const } : {}),
     ...transitionsOf(collection.name, workflows, actions, capabilities.of),
     ...(workingCopies?.[collection.name] === undefined ? {} : { workingCopy: workingCopies[collection.name] }),
     ...bulkOf(collection.name, actions, capabilities.of),

@@ -93,11 +93,13 @@ export interface BlockReads {
 /**
  * The public and editor reads of a collection as the preset names them. A multi collection is read for visitors by its
  * list and read pipelines and, when routed, by its resolve pipeline; the editor loads it from `listAll`, `readAny` and the
- * revision reads. A single collection is read for visitors by `get` and loaded by the editor from `getAny`.
+ * revision reads. A single collection is read for visitors by `get` and loaded by the editor from `getAny`;
+ * `redirects` has only `get`, which the editor saves from, so it has no public read of its own.
  */
 export function blockReads(name: string, model: CollectionModel, collectionsUi?: HiddenBlockOptions["collectionsUi"]): BlockReads {
   const verbs = collectionVerbs(name, model, collectionsUi?.[name]);
   const named = (...names: (string | undefined)[]): string[] => names.filter((entry): entry is string => entry !== undefined);
+  if (model.kind === "single" && verbs.getAny === undefined) return { public: [], editor: named(verbs.get), load: verbs.get };
   if (model.kind === "single") return { public: named(verbs.get), editor: named(verbs.getAny), load: verbs.getAny };
   const resolve = isRoutedCollection(name, model) ? routedPipelineNames(name).resolve : undefined;
   return { public: named(verbs.list, verbs.read, resolve), editor: named(verbs.listAll, verbs.readAny, verbs.revisions, verbs.revision), load: verbs.readAny };
@@ -119,7 +121,8 @@ export function omitsHiddenBlocks(steps: readonly string[], collection: string, 
 
 const READ_PREFIXES = ["content.list:", "content.get:", "site.resolve:"];
 
-function readsCollection(entry: PresetEntry, collection: string): boolean {
+/** Whether `entry` is the step that reads documents of `collection`: `content.list`, `content.get` or `site.resolve`. */
+export function readsCollection(entry: PresetEntry, collection: string): boolean {
   if (isAtomicGroup(entry)) return false;
   return READ_PREFIXES.some((prefix) => entry === `${prefix}${collection}` || entry.startsWith(`${prefix}${collection}?`));
 }
@@ -153,8 +156,6 @@ export interface HiddenBlockVerdict {
   losing: string[];
   /** The read the editor loads a document from (`getAny<Name>` of a single, `readAny<Name>` of a multi collection) is not booted. */
   editorReadMissing: boolean;
-  /** The public reads that leave hidden blocks out: an editor who cannot run the editor read must not edit from them. */
-  omitting: string[];
   /** Whether an editor may hide a block here: none of `delivering`, `losing` and `editorReadMissing` holds. */
   hideable: boolean;
 }
@@ -173,9 +174,8 @@ export function hiddenBlockVerdicts(pipelines: Readonly<Record<string, readonly 
     const delivering = reads.public.filter((pipeline) => pipelines[pipeline] !== undefined && !omitsHiddenBlocks(pipelines[pipeline] ?? [], name, fields));
     const losing = reads.editor.filter((pipeline) => omitsHiddenBlocks(pipelines[pipeline] ?? [], name, []));
     const editorReadMissing = reads.load === undefined || pipelines[reads.load] === undefined;
-    const omitting = reads.public.filter((pipeline) => omitsHiddenBlocks(pipelines[pipeline] ?? [], name, []));
     const hideable = delivering.length === 0 && losing.length === 0 && !editorReadMissing;
-    result[name] = { fields, delivering, losing, editorReadMissing, omitting, hideable };
+    result[name] = { fields, delivering, losing, editorReadMissing, hideable };
   }
   return result;
 }
@@ -262,15 +262,6 @@ export function hiddenBlockFindings(
         code: "preset/hidden-blocks-editor-read",
         pipeline,
         message: `preset: pipeline "${pipeline}" is a read the editor loads collection "${name}" from, and it runs "${OMIT_HIDDEN_BLOCKS_STEP}" – saving the document would delete every hidden block; remove the step from this pipeline`,
-      });
-    }
-    const model = options.collections[name];
-    if (model?.kind === "single" && verdict.editorReadMissing && verdict.omitting.length > 0) {
-      const load = blockReads(name, model, options.collectionsUi).load ?? "getAny";
-      findings.warnings.push({
-        code: "preset/hidden-blocks-view-only",
-        message: `preset: collection "${name}" runs without pipeline "${load}", so the editor could only load it from ${quoted(verdict.omitting)}, which leaves hidden blocks out: the admin opens it view only for everyone, admins included`,
-        hint: `keep "${load}" in the preset`,
       });
     }
   }

@@ -21,7 +21,7 @@ const { schema } = vi.hoisted(() => {
     seo: false,
     status: false,
     layoutField: false,
-    blocks: { enabled: true, publicReadsOmitHidden: true },
+    blocks: { enabled: true },
     editor: 'blocks',
     nav: true,
     placement: 'rail',

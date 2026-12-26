@@ -461,7 +461,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const partialRead = computed(() =>
     mode.value === 'single'
-    && findCollection(schema.value, collection)?.blocks?.publicReadsOmitHidden === true
+    && findCollection(schema.value, collection)?.editorRead === true
     && !capabilities.hasVerb(collection, 'getAny'),
   )
   const canWrite = computed(() => {

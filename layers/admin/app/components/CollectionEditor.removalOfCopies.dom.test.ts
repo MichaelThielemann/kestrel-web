@@ -21,7 +21,7 @@ const { schema, card } = vi.hoisted(() => {
   const card: SerializedBlock = { name: 'card', label: 'Card', fields: { text: field('richtext', { label: 'Text' }), lines: rows('Lines') } }
   const kept: AdminSchema['collections'][number] = {
     name: 'kept', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: true, layoutField: false, nav: true, placement: 'rail',
-    blocks: { enabled: true, publicReadsOmitHidden: true },
+    blocks: { enabled: true },
     editor: 'blocks',
     fields: { name: field('text', { label: 'Name' }), rows: rows('Rows'), body: field('json', { label: 'Body' }), status: field('choice', { label: 'Status', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'live', label: 'Live' }] } }) },
     workflow: { field: 'status', live: 'live', draft: 'draft' },

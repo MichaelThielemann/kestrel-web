@@ -66,6 +66,7 @@ import { requiredNotJudged } from "./required-schemas";
 import { fieldBoundSchemaMismatches, referenceAcceptMismatches } from "./field-bound-schemas";
 import { fieldBoundSchemas } from "../field-bounds";
 import { hiddenBlockFindings, withHiddenBlocksOmitted } from "./hidden-blocks";
+import { undeclaredContentFindings, withUndeclaredDropped } from "./undeclared-content";
 import { IDLE_SESSION_MODULE, IDLE_TIMEOUT_KEY, SESSION_TIMES_PIPELINE, idleSessionEnabled } from "./idle-session";
 import { mediaStripEnabled } from "./media-strip";
 import { mediaReplaceEnabled, validateReplaceEtagGrant, validateReplaceVariantLane } from "./media-replace";
@@ -614,7 +615,7 @@ function stepName(step: string): string {
   return step.split(/[:?]/, 1)[0] ?? step;
 }
 
-const PUBLIC_READ_STEPS: ReadonlySet<string> = new Set(["content.get", "site.resolveLinks", "site.omitHiddenBlocks"]);
+const PUBLIC_READ_STEPS: ReadonlySet<string> = new Set(["content.get", "content.dropUndeclared", "site.resolveLinks", "site.omitHiddenBlocks"]);
 
 /** Whether `step` keeps a revision, the reference index or the link index in step with a content write or delete. */
 export function isWriteCompanion(step: string): boolean {
@@ -1082,7 +1083,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   }
 
   const hiddenBlockOptions = { collections, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
-  pipelines = withHiddenBlocksOmitted(pipelines, hiddenBlockOptions);
+  pipelines = withUndeclaredDropped(withHiddenBlocksOmitted(pipelines, hiddenBlockOptions), hiddenBlockOptions);
 
   const folded: Record<string, PresetEntry[]> = {};
   for (const [name, composed] of Object.entries(pipelines)) {
@@ -1659,13 +1660,15 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
 
   const validator = options.modules.find((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE);
   const deliveryEntry = options.modules.find((entry) => entry.use === DELIVERY_STATIC_MODULE);
-  const hiddenBlocks = hiddenBlockFindings(Object.fromEntries(Object.entries(pipelines).map(([name, entries]) => [name, pipelineSteps(entries)])), {
+  const flatPipelines = Object.fromEntries(Object.entries(pipelines).map(([name, entries]) => [name, pipelineSteps(entries)]));
+  const hiddenBlocks = hiddenBlockFindings(flatPipelines, {
     ...hiddenBlockOptions,
     ...(validator === undefined ? {} : { bodySchemas: schemasOf(effectiveModuleConfig(validator)) }),
     ...(deliveryEntry === undefined || !enabledFeatures.has("delivery") ? {} : { deliveryConfig: effectiveModuleConfig(deliveryEntry) }),
   });
-  for (const problem of hiddenBlocks.problems) sink.report(problem);
-  for (const warning of hiddenBlocks.warnings) sink.warn(warning);
+  const undeclaredContent = undeclaredContentFindings(flatPipelines, hiddenBlockOptions);
+  for (const problem of [...hiddenBlocks.problems, ...undeclaredContent.problems]) sink.report(problem);
+  for (const warning of [...hiddenBlocks.warnings, ...undeclaredContent.warnings]) sink.warn(warning);
   for (const note of hiddenBlocks.notes) sink.note(note);
 
   checkCollectionData({

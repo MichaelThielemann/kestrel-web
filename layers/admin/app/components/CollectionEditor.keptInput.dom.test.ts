@@ -40,7 +40,7 @@ const { schema, panel } = vi.hoisted(() => {
   const paged: AdminSchema['collections'][number] = {
     ...shared,
     name: 'keptBlocks',
-    blocks: { enabled: true, publicReadsOmitHidden: true },
+    blocks: { enabled: true },
     editor: 'blocks',
     fields: { body: { type: 'json', required: false, unique: false, localized: false, label: 'Body' } },
     fieldLayout: [],

@@ -227,8 +227,6 @@ export interface SerializedCollection {
     enabled: boolean
     /** Whether an editor may hide a block of this collection: every public read leaves hidden blocks out and the read the editor loads from keeps them. Absent when not. */
     hideable?: boolean
-    /** Whether a read visitors get leaves this collection's hidden blocks out, so an editor who cannot load the full document must not edit it. Absent when not. */
-    publicReadsOmitHidden?: boolean
   }
   editor: string
   nav: boolean
@@ -247,6 +245,8 @@ export interface SerializedCollection {
 export interface AdminCollection extends SerializedCollection {
   /** The verbs the caller can use on this collection; a missing verb means hide the control. */
   capabilities: CollectionCapabilities
+  /** Present for a single collection whose editor loads it from `getAny`: `get` answers what visitors get, so a caller without `getAny` must not save what it answered. */
+  editorRead?: true
   /** The transitions of the collection's workflow in the order the editor offers them; absent without the `workflow` feature. */
   transitions?: AdminTransition[]
   /** Reads the state, the options and the schedules of one document; absent when the caller may not read them. */

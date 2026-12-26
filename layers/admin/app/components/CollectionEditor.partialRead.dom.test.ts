@@ -10,7 +10,7 @@ import CollectionEditor from './CollectionEditor.vue'
 const { schema } = vi.hoisted(() => {
   const titleField: SerializedField = { type: 'text', required: true, unique: false, localized: true, label: 'Title' }
   const bodyField: SerializedField = { type: 'json', required: false, unique: false, localized: true, label: 'Body' }
-  const single = (name: string, options: { getAny: boolean; omitting: boolean }): AdminSchema['collections'][number] => ({
+  const single = (name: string, options: { getAny: boolean; editorRead: boolean; editor?: 'fields' }): AdminSchema['collections'][number] => ({
     name,
     mode: 'single',
     translatable: true,
@@ -20,8 +20,9 @@ const { schema } = vi.hoisted(() => {
     seo: false,
     status: false,
     layoutField: false,
-    blocks: { enabled: true, ...(options.omitting ? { publicReadsOmitHidden: true } : {}) },
-    editor: 'blocks',
+    blocks: { enabled: options.editor === undefined },
+    editor: options.editor ?? 'blocks',
+    ...(options.editorRead ? { editorRead: true as const } : {}),
     nav: true,
     placement: 'rail',
     fields: { title: titleField, body: bodyField },
@@ -36,9 +37,10 @@ const { schema } = vi.hoisted(() => {
   const schema: AdminSchema = {
     locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
     collections: [
-      single('strippedHome', { getAny: false, omitting: true }),
-      single('fullHome', { getAny: true, omitting: true }),
-      single('sharedHome', { getAny: false, omitting: false }),
+      single('strippedHome', { getAny: false, editorRead: true }),
+      single('strippedContact', { getAny: false, editorRead: true, editor: 'fields' }),
+      single('fullHome', { getAny: true, editorRead: true }),
+      single('sharedHome', { getAny: false, editorRead: false }),
     ],
     features: [],
     capabilities: {},
@@ -85,9 +87,9 @@ async function mountSingle(collection: string) {
   return { wrapper, reads, writes }
 }
 
-describe('a block single whose public read leaves hidden blocks out, opened without its editor read', () => {
-  it('opens view only and says why without naming a permission', async () => {
-    const { wrapper } = await mountSingle('strippedHome')
+describe('a single opened from the read visitors get', () => {
+  it.each(['strippedHome', 'strippedContact'])('opens view only and says why without naming a permission (%s)', async (collection) => {
+    const { wrapper } = await mountSingle(collection)
     const notice = wrapper.get('.editor__view-only').text()
     expect(notice).toBe(en['editor.viewOnlyPartial'])
     expect(notice).not.toMatch(/manage|getAny|\.read|\.write/)
@@ -121,7 +123,7 @@ describe('a block single whose public read leaves hidden blocks out, opened with
   })
 })
 
-describe('a block single the caller can load in full', () => {
+describe('a single the caller can load in full', () => {
   it('loads from the editor read and stays editable', async () => {
     const { wrapper, reads } = await mountSingle('fullHome')
     expect(reads).toEqual(['getAny'])
@@ -130,7 +132,7 @@ describe('a block single the caller can load in full', () => {
     wrapper.unmount()
   })
 
-  it('stays editable when its one read keeps hidden blocks', async () => {
+  it('stays editable when it has one read for everyone', async () => {
     const { wrapper, reads } = await mountSingle('sharedHome')
     expect(reads).toEqual(['get'])
     expect(wrapper.find('.editor__view-only').exists()).toBe(false)

@@ -17,7 +17,7 @@ vi.mock('./BlockFields.vue', () => ({
 const { schema } = vi.hoisted(() => {
   const lateHome: AdminSchema['collections'][number] = {
     name: 'lateHome', mode: 'single', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false,
-    blocks: { enabled: true, publicReadsOmitHidden: true }, editor: 'blocks', nav: true, placement: 'rail',
+    blocks: { enabled: true }, editor: 'blocks', nav: true, placement: 'rail',
     fields: { body: { type: 'json', required: false, unique: false, localized: false, label: 'Body' } },
     fieldLayout: [], editorOwned: ['body'],
     capabilities: { getAny: { method: 'GET', path: '/admin/lateHome' }, set: { method: 'PUT', path: '/lateHome' } },

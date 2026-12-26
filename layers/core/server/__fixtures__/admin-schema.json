@@ -482,7 +482,8 @@
           "method": "PUT",
           "path": "/settings"
         }
-      }
+      },
+      "editorRead": true
     },
     {
       "name": "redirects",

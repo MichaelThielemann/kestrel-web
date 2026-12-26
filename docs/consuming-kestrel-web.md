@@ -2766,9 +2766,15 @@ stay checked alongside your addition.
 - An `overrides` entry for `getSettings` or `get<Name>` of a single that adds a step of its own while `getAny<Name>` has no
   entry → `preset/editor-read-not-overridden`, a warning naming the step: the editor and an export read `getAny<Name>`, so
   they get what the override leaves out. Override `getAny<Name>` as well, without the step when it is meant for visitors only.
-- A block single whose `getAny<Name>` the `exclude` of the `pipelines` option removes →
-  `preset/hidden-blocks-view-only`, a warning: the editor could only load it from the public `get<Name>`,
-  which leaves hidden blocks out, so the admin opens it view only for every role, admins included.
+- A single collection or the settings whose `getAny<Name>` the `exclude` of the `pipelines` option removes →
+  `preset/editor-read-missing`, a warning: the editor could only load what the public `get<Name>` gives visitors, and a
+  save would delete the rest, so the admin opens it view only for every role, admins included.
+- A public read of a collection with a `json` field that an `overrides` entry leaves without its
+  `content.dropUndeclared:<collection>` step (§5, "Content the site no longer declares") →
+  `preset/undeclared-content-delivered`, a warning naming the pipeline.
+- A read the editor loads a collection from that runs `content.dropUndeclared` → throws
+  `preset/undeclared-content-editor-read`, naming the pipeline: a save would delete what the step leaves out, and nobody
+  would be asked.
 - A `delivery-static` type of a block collection without `omitHiddenBlocks` for its block fields →
   `preset/hidden-blocks-static`, a warning.
 - A collection that sets `hiddenBlocks: true` in `collectionsUi` while the body schema in the `validate-jsonschema`
@@ -3473,14 +3479,16 @@ which skips hidden blocks, or strips them first with `withoutHiddenBlocks(body)`
 **Whether editors may hide blocks** follows from the pipelines the server booted: the admin schema marks a collection
 with `blocks.hideable: true` when it is a block collection, the read the editor loads a document from (`readAny<Name>`,
 or `getAny<Name>` of a single) is booted, every public read of it that exists runs `site.omitHiddenBlocks` for its
-block fields, and no read the editor loads from runs it. `blocks.publicReadsOmitHidden: true` says that a public read
-leaves hidden blocks out. An editor who may save a single but not run its `getAny<Name>`, because an override asks for
-another right, would load the form from that read and delete every hidden block on save, so the admin opens such a
-single view only and says that editing needs the right to see the full content. An override that drops the
+block fields, and no read the editor loads from runs it. An override that drops the
 step from a public read withdraws it, and `definePreset()` warns with `preset/hidden-blocks-delivered`; an editor read
 that runs the step stops the preset (§4, "Errors and warnings"). Pipelines of your own in `pipelines/index.ts` that
 read a block collection for visitors need the step too: place it right after the read step, before
-`site.resolveLinks` and `authz.fields`.
+`content.dropUndeclared`, `site.resolveLinks` and `authz.fields`.
+
+**View only for part of the content.** `editorRead: true` in the admin schema says that a single has a read of its own for
+the editor. An editor who may save it but not run its `getAny<Name>`, because an override asks for another right, would load
+the form from the public read, which leaves out hidden blocks and what the site no longer declares, and a save would delete
+both. The admin opens such a single view only and says that editing needs the right to see the full content.
 
 **Hand-written configs.** `hiddenBlockFields()` gives a hand-written module list the same fields the preset derives:
 each type's `omitHiddenBlocks` in `delivery-static` (§3), and, for a project that adds kestrel's `transfer-default`
@@ -3502,6 +3510,38 @@ on the site and in the preview tab. In the preview next to the editor it gets th
 (`BlockNode.hidden`): skip or dim them, or render the body through `KestrelBlockRenderer`, which marks them there with
 the site text `previewHiddenBlock`. `KestrelBlockRenderer` and the page payload leave out every node marked
 `hidden: true` in any collection, so a body schema of your own must not use a node key `hidden` for anything else.
+
+### Content the site no longer declares
+
+A block that is taken out of the project, a field that leaves a block, or a slot that goes, stays in every entry that was
+saved with it. Visitors do not get it:
+
+- **The public reads.** `definePreset()` puts `content.dropUndeclared:<collection>` into every public read of a collection
+  with a `json` field, the settings and the other single collections included. A block whose type is gone is left out as a
+  whole, a field or a slot that is gone with its value, on every level. Neither the value nor its name is in the answer,
+  in the page or in the page's payload.
+- **The static export, the search index and `llms-full.txt`.** `delivery-static` leaves the same parts out of every page it
+  renders. What it wrote before the update stays until the page is rendered again; a new build renders every page.
+- **Never in an editor read.** `listAll<Name>`, `readAny<Name>`, the revision reads and `getAny<Name>` keep everything, and so
+  does an export. The block or the field shows its value again once the project declares it again.
+
+It lasts until somebody saves the entry with another body: the save asks, names the places and deletes them. An entry
+nobody has saved since comes back whole when the block is declared again; one that was saved does not.
+
+What counts is the JSON Schema of the field: the generated one for blocks, `schemas/<name>.body.json` of a collection with
+its own. A `json` field without a schema declares everything. A choice that is no longer offered is still declared.
+
+**Pipelines of your own** in `pipelines/index.ts` that read such a collection for visitors need the step too. The order is
+the read step, `site.omitHiddenBlocks`, `content.dropUndeclared`, then `site.resolveLinks` and `authz.fields`:
+
+```ts
+definePipeline({ name: "latestPages", steps: ["content.list:pages", "site.omitHiddenBlocks:pages?field=body", "content.dropUndeclared:pages", "site.resolveLinks:pages"] })
+```
+
+`site.omitHiddenBlocks` comes first because it reads the stored mark `hidden: true`, and `site.resolveLinks` last so that
+`_links` names no target only a left-out block links to. The server refuses to start with the first two the other way
+round. A block with `hidden: true` in a collection whose own schema does not declare `hidden` is left out as a whole, never
+shown without its mark.
 
 ### Link targets
 A `link` field stores `{ type, label? }` plus the member of its type: `url` (external), `email`, `tel`, or

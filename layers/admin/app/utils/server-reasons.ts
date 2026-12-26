@@ -28,6 +28,7 @@ const REASONS = {
     'asset-invalid': { cause: 'reason.delivery.asset-invalid', adminFix: 'reason.delivery.asset-invalid.adminFix' },
     reserved: { cause: 'reason.delivery.reserved', fix: 'reason.delivery.reserved.fix' },
     'no-path': { cause: 'reason.delivery.no-path', fix: 'reason.delivery.no-path.fix' },
+    'value-too-large': { cause: 'reason.delivery.value-too-large', fix: 'reason.delivery.value-too-large.fix' },
     'paths-replaced': { cause: 'reason.delivery.paths-replaced' },
     'paths-building': { cause: 'reason.delivery.paths-building', fix: 'reason.delivery.paths-building.fix' },
     'paths-failed': { cause: 'reason.delivery.paths-failed', adminFix: 'reason.delivery.paths-failed.adminFix' },
@@ -82,6 +83,7 @@ const REASONS = {
   },
   authz: {
     'unreadable-field': { cause: 'reason.authz.unreadable-field', fix: 'reason.authz.unreadable-field.fix' },
+    'value-too-deep': { cause: 'reason.authz.value-too-deep', named: { param: 'field', cause: 'reason.authz.value-too-deep.named' }, fix: 'reason.authz.value-too-deep.fix' },
     unknown: { cause: 'reason.authz.unknown' },
   },
   content: {
@@ -96,6 +98,8 @@ const REASONS = {
     'invalid-filter-value': { cause: 'reason.content.invalid-filter-value', named: { param: 'field', cause: 'reason.content.invalid-filter-value.named' }, fix: 'reason.content.invalid-filter-value.fix' },
     'unsupported-filter-operator': { cause: 'reason.content.unsupported-filter-operator', named: { param: 'field', cause: 'reason.content.unsupported-filter-operator.named' }, fix: 'reason.content.unsupported-filter-operator.fix' },
     'conflicting-filter-operators': { cause: 'reason.content.conflicting-filter-operators', named: { param: 'field', cause: 'reason.content.conflicting-filter-operators.named' }, fix: 'reason.content.conflicting-filter-operators.fix' },
+    'value-too-deep': { cause: 'reason.content.value-too-deep', named: { param: 'field', cause: 'reason.content.value-too-deep.named' }, fix: 'reason.content.value-too-deep.fix' },
+    'value-too-large': { cause: 'reason.content.value-too-large', named: { param: 'field', cause: 'reason.content.value-too-large.named' }, fix: 'reason.content.value-too-large.fix' },
     unknown: { cause: 'reason.content.unknown' },
   },
   storage: {
@@ -128,6 +132,7 @@ const REASONS = {
     tooLarge: { cause: 'reason.revisions.tooLarge', fix: 'reason.revisions.tooLarge.fix', adminFix: 'reason.revisions.tooLarge.adminFix' },
     sameActor: { cause: 'reason.revisions.sameActor', fix: 'reason.revisions.sameActor.fix' },
     workingCopy: { cause: 'reason.revisions.workingCopy', fix: 'reason.revisions.workingCopy.fix' },
+    'value-too-deep': { cause: 'reason.revisions.value-too-deep', named: { param: 'field', cause: 'reason.revisions.value-too-deep.named' }, fix: 'reason.revisions.value-too-deep.fix' },
     unknown: { cause: 'reason.revisions.unknown' },
   },
   site: {
@@ -144,6 +149,7 @@ const REASONS = {
     tooDeep: { cause: 'reason.site.tooDeep', fix: 'reason.site.tooDeep.fix', adminFix: 'reason.site.tooDeep.adminFix' },
     parentWithoutSlug: { cause: 'reason.site.parentWithoutSlug', fix: 'reason.site.parentWithoutSlug.fix' },
     publishedBelowLosePath: { cause: 'reason.site.publishedBelowLosePath', fix: 'reason.site.publishedBelowLosePath.fix' },
+    'value-too-deep': { cause: 'reason.site.value-too-deep', named: { param: 'field', cause: 'reason.site.value-too-deep.named' }, fix: 'reason.site.value-too-deep.fix' },
     cascadeTooLarge: { cause: 'reason.site.cascadeTooLarge', adminFix: 'reason.site.cascadeTooLarge.adminFix' },
     ownSlugMissing: { cause: 'reason.site.ownSlugMissing', fix: 'reason.site.ownSlugMissing.fix' },
     translationIncomplete: { cause: 'reason.site.translationIncomplete', fix: 'reason.site.translationIncomplete.fix' },

@@ -35,6 +35,20 @@
     `getAny<Name>` as well, without the step when it is meant for visitors only.
   - A pipeline, a route or a collection of your own may not take the names `getAny<Name>` and `GET /admin/<name>`.
   Upgrade rule: none, by hand.
+- Visitors no longer get what the blocks and fields of the site no longer declare: a block whose type is gone, and the value of
+  a field or a slot that is gone, in every public read, on the page, in its payload, in the static export, in the search index
+  and in `llms-full.txt`. Before, the value of a removed prop reached the page as an attribute of its block, and a block of a
+  removed type as an empty element with its name. The editor, versions and exports keep the parts. What changes for a site:
+  - `definePreset()` puts `content.dropUndeclared:<collection>` into the public reads of every collection with a `json` field,
+    the settings included. It warns with `preset/undeclared-content-delivered` about a public read an override leaves without
+    it, and throws `preset/undeclared-content-editor-read` for a read the editor loads from that runs it.
+  - A pipeline of your own that reads such a collection for visitors delivers these parts until it has the step. Fix: add it
+    behind `site.omitHiddenBlocks` and before `site.resolveLinks`.
+  - A frontend that reads a prop its block does not declare no longer gets it. Fix: declare the prop.
+  - Declare the block or the field again and the content is back, in an entry nobody has saved since. A save with another body
+    asks and then deletes these parts.
+  - Pages exported before the update hold the parts until they are rendered again, which a new build does for every page.
+  Upgrade rule: none, by hand.
 - `GET /api/admin/schema` no longer has the top-level `homeSlug`. Each collection with a start page has
   `startPage: { field, slug }`, read from its `site-default` route. In every other collection, and below a parent page,
   an empty address is no longer saved as `home`: it is an empty field, which a stored draft may leave out and which
@@ -1975,14 +1989,14 @@
   - `definePreset()` warns with `preset/hidden-blocks-delivered` about a public read an override leaves without the
     step (the next major refuses it), with `preset/hidden-blocks-static` about a `delivery-static` type without
     `omitHiddenBlocks`, with `preset/hidden-blocks-schema` about an opted-in own body schema without a `hidden`
-    property, and with `preset/hidden-blocks-view-only` about a block single whose `getAny<Name>` is
-    excluded, which every role then gets view only, and throws with `preset/hidden-blocks-editor-read` for a read the editor loads from that runs the step.
+    property, and throws with `preset/hidden-blocks-editor-read` for a read the editor loads from that runs the step.
     `checkPreset()` returns the new `notes`: `preset/hidden-blocks-own-schema` for a collection with its own body
     schema that has not opted in; `definePreset()` prints them with `console.info` at start.
-  - An editor who may save a block single but not load it in full (`getAny<Name>`) gets it view only,
+  - An editor who may save a single but not load it in full (`getAny<Name>`) gets it view only,
     with a note that editing needs the right to see the full content: saving from the public read would delete every
-    hidden block. The admin schema says so with `blocks.publicReadsOmitHidden`, and `blocks.hideable` requires the
-    read the editor loads a document from to be booted.
+    hidden block and what the site no longer declares. The admin schema marks a single that has this read with
+    `editorRead`, `definePreset()` warns with `preset/editor-read-missing` where it is excluded, and `blocks.hideable`
+    requires the read the editor loads a document from to be booted.
   - `withoutHiddenBlocks(nodes)` in the public layer strips hidden blocks from a body that code of your own fetched,
     such as `GET /<single>` of a block single without a workflow, which answers the stored body as it is.
   - Editors hide and show a block with **Hide** / **Show** in the block tree's "More actions" menu or with the **Show

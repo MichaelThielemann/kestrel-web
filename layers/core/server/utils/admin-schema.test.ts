@@ -168,11 +168,11 @@ describe("buildAdminSchema", () => {
       expect(hideable(booted(definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes })))).toEqual({ settings: false, redirects: false, pages: true, blog: true, team: false, departments: false });
     });
 
-    it("withdraws it when the read the editor loads from is not booted, and still says the public reads leave hidden blocks out", () => {
+    it("withdraws it when the read the editor loads from is not booted", () => {
       const all = booted(definePreset({ modules: allModules, features, collections: contentTypes, collectionsUi, fieldTypes }));
       const blocksOf = (pipelines: ReturnType<typeof booted>) => buildAdminSchema({ ...sources, pipelines }).collections.find((collection) => collection.name === "pages")?.blocks;
-      expect(blocksOf(all)).toEqual({ enabled: true, hideable: true, publicReadsOmitHidden: true });
-      expect(blocksOf(all.filter((pipeline) => pipeline.name !== "readAnyPage"))).toEqual({ enabled: true, publicReadsOmitHidden: true });
+      expect(blocksOf(all)).toEqual({ enabled: true, hideable: true });
+      expect(blocksOf(all.filter((pipeline) => pipeline.name !== "readAnyPage"))).toEqual({ enabled: true });
     });
 
     it("offers it nowhere without the booted pipelines", () => {
@@ -185,6 +185,11 @@ describe("buildAdminSchema", () => {
       const readAnyPage = ["authn.requireUser", "authz.require:pages.manage", "content.get:pages", "site.omitHiddenBlocks:pages?field=body", "site.attachPaths:pages"] as const;
       expect(hideable(composed({ readAnyPage: [...readAnyPage] }))).toMatchObject({ pages: false, blog: true });
     });
+  });
+
+  it("names the singles the editor loads from a read of its own, which the redirects do not have", () => {
+    expect(schema.collections.filter((collection) => collection.editorRead).map(({ name }) => name)).toEqual(["settings"]);
+    expect(schema.collections.filter((collection) => collection.mode === "single").map(({ name }) => name).sort()).toEqual(["redirects", "settings"]);
   });
 
   it("derives the pages workflow from the status enum", () => {

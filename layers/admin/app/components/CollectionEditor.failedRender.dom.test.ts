@@ -13,7 +13,7 @@ const { schema } = vi.hoisted(() => {
     locales: { all: ['en'], primary: 'en', prefixPrimary: false },
     collections: [{
       name: 'failedPages', mode: 'multi', translatable: true, routed: true, published: true, hasSlug: false, seo: false, status: false, layoutField: false,
-      blocks: { enabled: true, publicReadsOmitHidden: true, hideable: true }, editor: 'blocks', nav: true, placement: 'rail',
+      blocks: { enabled: true, hideable: true }, editor: 'blocks', nav: true, placement: 'rail',
       fields: { title, body }, fieldLayout: [], editorOwned: ['body'],
       capabilities: {
         readAny: { method: 'GET', path: '/admin/failedPages/:id' },

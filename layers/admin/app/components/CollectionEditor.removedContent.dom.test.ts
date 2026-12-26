@@ -16,7 +16,7 @@ const { schema, card } = vi.hoisted(() => {
   const card: SerializedBlock = { name: 'card', label: 'Card', fields: { text: field('richtext', { label: 'Text' }) } }
   const stored: AdminSchema['collections'][number] = {
     name: 'kept', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false, nav: true, placement: 'rail',
-    blocks: { enabled: true, publicReadsOmitHidden: true },
+    blocks: { enabled: true },
     editor: 'blocks',
     fields: {
       name: field('text', { label: 'Name' }),

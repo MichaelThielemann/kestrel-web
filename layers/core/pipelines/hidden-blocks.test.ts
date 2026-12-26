@@ -83,10 +83,10 @@ describe("the preset's public reads of block collections", () => {
   it("leave hidden blocks out right after the read, before paths, links and the field cut", () => {
     const { preset, problems } = check();
     expect(problems).toEqual([]);
-    expect(stepsOf(preset, "listPages")).toEqual(["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "site.omitHiddenBlocks:pages?field=body", "site.attachPaths:pages?reachable", "authz.fields:pages?shape=list"]);
-    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published&fallback=true", "site.omitHiddenBlocks:blog?field=body", "site.resolveLinks:blog?status=published&fallback=true", "authz.fields:blog?shape=item"]);
-    expect(stepsOf(preset, "getHome")).toEqual(["authn.identifyUser", "authz.require:home.read", "content.get:home?status=published", "site.omitHiddenBlocks:home?field=body", "authz.fields:home?shape=item"]);
-    expect(stepsOf(preset, "getFooter")).toEqual(["authn.identifyUser", "authz.require:footer.read", "content.get:footer", "site.omitHiddenBlocks:footer?field=body", "authz.fields:footer?shape=item"]);
+    expect(stepsOf(preset, "listPages")).toEqual(["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "site.omitHiddenBlocks:pages?field=body", "content.dropUndeclared:pages", "site.attachPaths:pages?reachable", "authz.fields:pages?shape=list"]);
+    expect(stepsOf(preset, "resolveBlog")).toEqual(["authn.identifyUser", "authz.require:blog.read", "site.resolve:blog?status=published&fallback=true", "site.omitHiddenBlocks:blog?field=body", "content.dropUndeclared:blog", "site.resolveLinks:blog?status=published&fallback=true", "authz.fields:blog?shape=item"]);
+    expect(stepsOf(preset, "getHome")).toEqual(["authn.identifyUser", "authz.require:home.read", "content.get:home?status=published", "site.omitHiddenBlocks:home?field=body", "content.dropUndeclared:home", "authz.fields:home?shape=item"]);
+    expect(stepsOf(preset, "getFooter")).toEqual(["authn.identifyUser", "authz.require:footer.read", "content.get:footer", "site.omitHiddenBlocks:footer?field=body", "content.dropUndeclared:footer", "authz.fields:footer?shape=item"]);
   });
 
   it("keep them in the reads an editor loads from", () => {
@@ -107,18 +107,18 @@ describe("hiddenBlockVerdicts", () => {
   it("offers hiding where the public reads leave hidden blocks out and the editor loads the full document", () => {
     const all = verdicts();
     expect(Object.fromEntries(Object.entries(all).map(([name, verdict]) => [name, verdict.hideable]))).toEqual({ pages: true, blog: true, home: true, footer: true });
-    expect(all.home).toMatchObject({ editorReadMissing: false, omitting: ["getHome"] });
-    expect(all.footer).toMatchObject({ editorReadMissing: false, omitting: ["getFooter"] });
+    expect(all.home).toMatchObject({ editorReadMissing: false });
+    expect(all.footer).toMatchObject({ editorReadMissing: false });
   });
 
-  it("withholds it from a single whose editor read is not booted, while its public read still leaves hidden blocks out", () => {
-    expect(verdicts(["getAnyHome"]).home).toMatchObject({ hideable: false, editorReadMissing: true, omitting: ["getHome"] });
+  it("withholds it from a single whose editor read is not booted", () => {
+    expect(verdicts(["getAnyHome"]).home).toMatchObject({ hideable: false, editorReadMissing: true });
   });
 
   it("has checkPreset warn about a single whose editor read is excluded, which every editor gets view only", () => {
     const { warnings, problems } = check({ exclude: ["getAnyHome"] });
     expect(problems).toEqual([]);
-    expect(warnings.map((warning) => warning.code)).toEqual(["preset/hidden-blocks-view-only"]);
+    expect(warnings.map((warning) => warning.code)).toEqual(["preset/editor-read-missing"]);
     expect(warnings[0]?.message).toContain('collection "home" runs without pipeline "getAnyHome"');
     expect(check().warnings).toEqual([]);
   });
@@ -130,7 +130,7 @@ describe("hiddenBlockVerdicts", () => {
 
 describe("checkPreset on hidden blocks", () => {
   it("warns about an override of a public read that delivers hidden blocks", () => {
-    const { warnings, problems } = check({ overrides: { listPages: ["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "site.attachPaths:pages?reachable"] } });
+    const { warnings, problems } = check({ overrides: { listPages: ["authn.identifyUser", "authz.require:pages.read", "content.list:pages?status=published", "content.dropUndeclared:pages", "site.attachPaths:pages?reachable"] } });
     expect(problems).toEqual([]);
     expect(warnings).toEqual([{
       code: "preset/hidden-blocks-delivered",

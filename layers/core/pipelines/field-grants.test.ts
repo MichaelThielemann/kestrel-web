@@ -104,7 +104,7 @@ describe("the preset's field cut on public reads", () => {
       "redirects.lookup",
       "site.route:pages?home=home&status=published&fallback=true",
       "site.resolve:pages?home=home&status=published&fallback=true",
-      "site.omitHiddenBlocks:pages?field=body",
+      "site.omitHiddenBlocks:pages?field=body", "content.dropUndeclared:pages",
       "site.resolveLinks:pages?home=home&status=published&fallback=true",
       "authz.fields:pages?shape=item",
     ]);
