@@ -63,7 +63,7 @@ test("an end before the start is named on the field and not saved", async ({ pag
   await hours.getByRole("textbox", { name: "Bis", exact: true }).fill("09:00");
   await hours.getByRole("textbox", { name: "Bis", exact: true }).press("Tab");
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
-  await expect(page.getByText("Das Ende darf nicht vor dem Beginn liegen.")).toBeVisible();
+  await expect(page.locator('[data-field-key="hours"]').getByText("Das Ende darf nicht vor dem Beginn liegen.")).toBeVisible();
   await expect(hours.getByRole("textbox", { name: "Bis", exact: true })).toHaveAttribute("aria-invalid", "true");
   expect((await stored(adminApi, id)).hours).toEqual({ from: "17:30", to: null });
 });
