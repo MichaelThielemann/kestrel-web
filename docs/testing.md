@@ -73,6 +73,26 @@ finding names the field and the text. The list says what happens today, not that
 A new kind of field needs an entry in `INPUT_FIELDS`, the same declaration in the three places, its way of entering in
 `e2e/inputs/entries.ts` or `e2e/inputs/choices.ts`, and stored values in `e2e/inputs/stored.ts`.
 
+### The ways into the content
+
+`layers/core/server/input-ways.test.ts`, part of `pnpm test`, sends the same values to the same fields through every
+pipeline that puts the values of an entry somewhere: creating, updating, translating, the working copy, the import, the
+versions, the trash, the workflow, planned transitions and the bulk jobs. Each way runs for a block, a row of its list,
+an entry with and without languages, a single collection and the settings, where they have it, and what the field holds
+afterwards must be the same everywhere. A way that takes a new value gets every one of them; a way that carries stored
+values gets those that creating an entry took, and must leave them as they are.
+
+`layers/core/server/__fixtures__/input-ways/` holds its parts:
+
+- `ways.ts` has an entry for each way. The test fails when the preset derives a pipeline that carries values and that no
+  way runs, and when a module has a new writing step: `coverage.ts` says of each whether it carries the values of an
+  entry, and which pipelines are left out for which reason.
+- `known-differences.ts` lists where a field answers otherwise, with the values, the outcome and the reason, by the same
+  rules as the list of the input fields above.
+
+The run writes `input-ways-report/report.txt`, which has the same bytes for the same outcomes and ends with what it does
+not cover. A field that `INPUT_FIELDS` gains is part of it with the next run and needs a value in `observe.ts`.
+
 ## Running against the events queue
 
 Delivery works the same with direct event delivery and with the queue, but the timing differs: with the queue an event
