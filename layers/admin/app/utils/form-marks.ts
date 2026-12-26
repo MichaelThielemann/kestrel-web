@@ -1,5 +1,5 @@
 import type { Translate } from '../actions/types'
-import type { BlockErrors, RowErrors } from '../composables/useEditFormValidation'
+import type { BlockErrors, BlockMarks, RowErrors } from '../composables/useEditFormValidation'
 import { findInTree } from './block-tree'
 import { blocksOf } from './edit-form'
 import { fieldLabel } from './field-label'
@@ -40,6 +40,20 @@ function blockMarks({ blockErrors, heldCause, values, blocksField, schema }: Mar
       return { pointer: [block, 'props', mark.field, ...rows].join('/'), cause: heldCause(id, mark.field, mark.path ?? []) ?? mark.message }
     })
   })
+}
+
+/** The ids of the blocks `marks` stand in. */
+export const markedBlocks = (marks: BlockErrors): Set<string> => new Set(marks.keys())
+
+/** What `of` makes of the marks of each block, by the id of the block. */
+export const perBlock = <T>(marks: BlockErrors, of: (list: BlockMarks, id: string) => T): Map<string, T> => new Map([...marks].map(([id, list]) => [id, of(list, id)] as const))
+
+/** `marks` with `list` in place of what block `id` had; an empty one takes its marks away. */
+export function withBlockMarks(marks: BlockErrors, id: string, list: BlockMarks): BlockErrors {
+  const next = new Map(marks)
+  if (list.length) next.set(id, list)
+  else next.delete(id)
+  return next
 }
 
 /** The places a form marks, in the order it shows them: its fields from top to bottom, each with its rows, then its blocks. */

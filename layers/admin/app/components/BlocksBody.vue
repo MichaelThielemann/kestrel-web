@@ -20,6 +20,8 @@ import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toa
 import { revealInvalid } from '../utils/reveal'
 import { useT } from '#kestrel-admin/composables/useT'
 import { blockMarkTexts } from '../utils/row-gaps'
+import { markedBlocks, perBlock } from '../utils/form-marks'
+import type { BlockMarks } from '../composables/useEditFormValidation'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
 const { t, lang } = useT()
@@ -179,16 +181,15 @@ const treeCtx: BlockTreeCtx = {
   announce,
 }
 
-const directErrorIds = computed(() => new Set(ctx.blockErrors.value.keys()))
+const directErrorIds = computed(() => markedBlocks(ctx.blockErrors.value))
 const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorIds.value))
 type MarkTexts = ReturnType<typeof blockMarkTexts>
-const textsByBlock = (marks: ReadonlyMap<string, Parameters<typeof blockMarkTexts>[0]> | undefined) => new Map([...(marks ?? [])].map(([id, list]) =>
-  [id, blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)] as const))
+const textsOf = (list: BlockMarks, id: string) => blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)
 const namesByBlock = (texts: ReadonlyMap<string, MarkTexts>) => new Map([...texts].flatMap(([id, { name }]) => (name === undefined ? [] : [[id, name] as const])))
-const markTexts = computed(() => textsByBlock(ctx.blockErrors.value))
+const markTexts = computed(() => perBlock(ctx.blockErrors.value, textsOf))
 const errorMessages = computed(() => new Map([...markTexts.value].map(([id, texts]) => [id, texts.lines])))
 const markNames = computed(() => namesByBlock(markTexts.value))
-const gapNames = computed(() => namesByBlock(textsByBlock(ctx.blockGaps?.value)))
+const gapNames = computed(() => namesByBlock(perBlock(ctx.blockGaps?.value ?? new Map<string, BlockMarks>(), textsOf)))
 const gapIds = computed(() => errorBearingIds(tree.blocks.value, new Set(gapNames.value.keys())))
 const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
 

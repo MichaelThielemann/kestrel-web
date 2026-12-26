@@ -8,6 +8,7 @@ import { fieldShownAt, pointerOfSteps, type RowMemory } from '../utils/row-memor
 import type { Translate } from '../actions/types'
 import { invalidJsonText, validationText } from '../utils/validation-text'
 import { formGaps } from '#kestrel-core/app/utils/form-gaps'
+import { withBlockMarks } from '../utils/form-marks'
 import { gapMarks, nestedGaps } from '../utils/gap-marks'
 import { inFormOrder, placeName, type GapSchema } from '../utils/gap-places'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
@@ -26,7 +27,8 @@ export const blockScopeKey = (blockId: string) => `${BLOCK_SCOPE_PREFIX}${blockI
 
 /** `alias` marks the refusal of the block's alias, which belongs to the folded alias section and not to a field. */
 export type BlockErrors = Map<string, { field?: string; message: string; path?: string[]; alias?: true }[]>
-type BlockMarks = NonNullable<ReturnType<BlockErrors['get']>>
+/** The marks of one block. */
+export type BlockMarks = NonNullable<ReturnType<BlockErrors['get']>>
 export type RowErrors = Record<string, RowErrorMap>
 
 export interface UseEditFormValidationOptions {
@@ -143,10 +145,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       if (!atPlace || (now === undefined && mark.message !== was)) return [mark]
       return cause ? [{ ...mark, message: cause }] : []
     })
-    const map = new Map(blockErrors.value)
-    if (next.length) map.set(id, next)
-    else map.delete(id)
-    blockErrors.value = map
+    blockErrors.value = withBlockMarks(blockErrors.value, id, next)
   }
 
   const kept = keptInputs({ markInvalid, shown: entryShows })

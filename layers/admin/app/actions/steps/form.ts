@@ -151,10 +151,10 @@ function countedList(form: EditFormPort, failure: SaveFailure): string | undefin
 function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change, unsaid: string[], refuse: Refuse): boolean {
   const refs = (failure.details?.refs ?? []).filter((ref) => ref.contentType !== undefined && ref.accept !== undefined)
   const blocksField = form.blocksField()
-  const blockErrors: BlockErrors = new Map()
+  const blockMarks: BlockErrors = new Map()
   const fieldErrors: Record<string, string> = {}
   const causes: string[] = []
-  const rowErrors: Record<string, RowErrorMap> = {}
+  const rowMarks: Record<string, RowErrorMap> = {}
   const lost: LostPlace[] = []
   for (const ref of refs) {
     const message = mediaTypeFieldText(t, ref.accept ?? [], ref.contentType ?? '')
@@ -162,7 +162,7 @@ function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditF
     const inBlocks = blocksField !== undefined && ref.field === blocksField && path.length > 0
     const block = inBlocks ? blockMark(t, lang, form, { pointer: `/${path.join('/')}`, message, worded: true }) : null
     if (block) {
-      blockErrors.set(block.blockId, [...(blockErrors.get(block.blockId) ?? []), { field: block.field, message: block.message, path: block.path }])
+      blockMarks.set(block.blockId, [...(blockMarks.get(block.blockId) ?? []), { field: block.field, message: block.message, path: block.path }])
       continue
     }
     const place = isList(form, ref.field) && path.length > 0 ? placeIn(form, ref.field, path) : []
@@ -170,14 +170,14 @@ function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditF
       lost.push({ field: ref.field, path, message, worded: true })
       continue
     }
-    if (place.length > 0) insert(rowErrors[ref.field] ??= {}, place, message)
+    if (place.length > 0) insert(rowMarks[ref.field] ??= {}, place, message)
     else fieldErrors[ref.field] = besides(fieldErrors[ref.field], message)
     causes.push(message)
   }
   for (const [field, text] of Object.entries(fieldErrors)) form.setFieldError(field, text)
-  for (const [field, rows] of Object.entries(rowErrors)) form.setRowErrors(field, rows)
-  if (blockErrors.size) form.setBlockErrors(blockErrors)
-  causes.push(...causesOf(blockErrors))
+  for (const [field, rows] of Object.entries(rowMarks)) form.setRowErrors(field, rows)
+  if (blockMarks.size) form.setBlockErrors(blockMarks)
+  causes.push(...causesOf(blockMarks))
   const lead = refusedLead(t, form, change)
   if (lost.length) refuseLost(t, lang, form, lost, { causes, lead }, unsaid, refuse)
   else if (causes.length) form.setFormError(markedText(t, lang, form, lead), 'warning')

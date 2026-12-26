@@ -10,6 +10,7 @@ import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
 import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
+import { withBlockMarks } from '../utils/form-marks'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
 import type { WorkingCopyView } from '../utils/working-copy'
@@ -448,13 +449,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (name === blocksField.value && blockErrors.value.size) {
       const [, edit, editedId] = /^content:(prop|hidden):([^:]+)/.exec(coalesceAs) ?? []
       if (editedId && blockErrors.value.has(editedId)) {
-        const next = new Map(blockErrors.value)
-        const marks = next.get(editedId) ?? []
+        const marks = blockErrors.value.get(editedId) ?? []
         const others = edit === 'hidden' ? marks.filter((mark) => !isGapMessage(deps.t, mark.message)) : []
-        const left = [...others, ...stillEmpty(editedId, marks)]
-        if (left.length) next.set(editedId, left)
-        else next.delete(editedId)
-        blockErrors.value = next
+        blockErrors.value = withBlockMarks(blockErrors.value, editedId, [...others, ...stillEmpty(editedId, marks)])
       }
     }
 
