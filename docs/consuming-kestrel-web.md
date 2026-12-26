@@ -2909,8 +2909,8 @@ saved, and "Clear formatting" removes it. The starter project of `create-kestrel
 
 **Pasting into rich text.** Pasted plain text gives the same document as the same text typed: a line break starts a
 new paragraph (or list item), empty lines and all spaces stay. The shortcuts for typing are not applied, neither in
-pasted text nor in pasted HTML: `# Title`, `- item` and `**word**` stay as they are; a web address becomes a link where
-the field offers links. Pasted HTML keeps its paragraphs and the formats the field offers, also bold, italic, underline
+pasted text nor in pasted HTML: `# Title`, `- item`, `3. item` and `**word**` stay as they are; a web address becomes
+a link where the field offers links. Pasted HTML keeps its paragraphs and the formats the field offers, also bold, italic, underline
 and strikethrough of cells copied in a spreadsheet, and runs of spaces count as one, as in every HTML page. A pasted
 table becomes one paragraph per row with ` | ` between the cells, for example `Monday | 9 to 5`; an empty cell keeps its
 place. A picture, an embedded video or map and a file cannot stand in rich text and are left out, dropped with the mouse
@@ -2918,6 +2918,20 @@ as well as pasted. A note at the field names what was left out, that a table was
 the website refuses, and which headings, lists, quotes, code blocks or links the field does not offer; it goes away with
 the next change of the text. Missing colours, fonts, sizes, bold or italic, comments and scripts are not mentioned. Text
 copied in the editor has one line per paragraph as plain text.
+
+**Stored rich text the editor cannot keep.** The server stores more HTML than the editor can edit, such as tables and
+pictures that came with an import, through the API or from an earlier version. The editor opens a table as one paragraph
+per row and leaves a picture out; what is stored stays as it is until the text itself is changed and saved, also while
+other fields of the entry are saved. A notice at the field says what would go: how many pictures, with their alternative
+texts and the address each one links to, how many tables and anchors (elements with an `id`), links whose address the
+website refuses, and the formatting: formats the field does not offer or cannot have in that place, such as a heading in
+a list, small print, definition lists, captions, and `lang`, `dir` and `class` attributes where the editor drops them.
+The words stay. The first save or publication that would remove any of it asks once and names every place; undoing the
+change to the text keeps it. The question says that the version so far can be restored only when the newest version holds
+it, `revisions.keep` is high enough for it to outlive the save (at least 2, for publishing 3; a published or named
+version always stays) and the person has the right to restore versions. For a working copy, which has no versions, it
+points to the published version only while that still holds the content. The version history shows the text as it was stored and names the
+pictures, tables, anchors and formats that went.
 
 **Dates and the site time zone.** A `datetimeField` value, like a collection field of the storage type `date`, is
 a point in time in milliseconds since the epoch. Editors enter it and visitors read it in the site time zone, the

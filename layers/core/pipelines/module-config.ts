@@ -5,6 +5,7 @@ import { configSchema as deliveryStaticConfig } from "@michaelthielemann/kestrel
 import { configSchema as eventsQueueConfig } from "@michaelthielemann/kestrel-events-queue";
 import { configSchema as referencesDefaultConfig } from "@michaelthielemann/kestrel-references-default";
 import { configSchema as replicationSqliteConfig } from "@michaelthielemann/kestrel-replication-sqlite";
+import { configSchema as revisionsDefaultConfig } from "@michaelthielemann/kestrel-revisions-default";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
 import { configSchema as transferDefaultConfig } from "@michaelthielemann/kestrel-transfer-default";
 import { configSchema as workflowDefaultConfig } from "@michaelthielemann/kestrel-workflow-default/definitions";
@@ -20,6 +21,7 @@ const CONFIG_SCHEMAS = {
   "@michaelthielemann/kestrel-events-queue": eventsQueueConfig,
   "@michaelthielemann/kestrel-references-default": referencesDefaultConfig,
   "@michaelthielemann/kestrel-replication-sqlite": replicationSqliteConfig,
+  "@michaelthielemann/kestrel-revisions-default": revisionsDefaultConfig,
   "@michaelthielemann/kestrel-site-default": siteDefaultConfig,
   "@michaelthielemann/kestrel-transfer-default": transferDefaultConfig,
   "@michaelthielemann/kestrel-workflow-default": workflowDefaultConfig,

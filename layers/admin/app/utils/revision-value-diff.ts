@@ -3,6 +3,8 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { flattenBlockTree } from './block-flatten'
 import { isEmptyValue } from './kestrel/empty-value'
 import { dropEmpty, hasDefault, stable } from './revision-normalize'
+import type { RichtextLoss } from './richtext-loss'
+import { richtextDifference } from './revision-richtext-diff'
 import { withoutSourceBreaks } from './richtext/source-breaks'
 import { alignLists, diffWords, richtextPlainText, type WordOp } from './revision-word-diff'
 
@@ -16,6 +18,10 @@ export interface WordsDiff extends DiffSides {
   ops: WordOp[]
   /** Richtext whose text is equal in both values while the markup differs. */
   formattingOnly: boolean
+  /** The pictures, tables, anchors and formats of richtext that only the first value holds. */
+  gone?: RichtextLoss
+  /** The pictures, tables, anchors and formats of richtext that only the second value holds. */
+  come?: RichtextLoss
 }
 
 export interface WholeValueDiff extends DiffSides {
@@ -132,7 +138,10 @@ export function diffValue(field: SerializedField | undefined, before: unknown, a
   if (textual && (typeof before === 'string' || isEmptyValue(before)) && (typeof after === 'string' || isEmptyValue(after))) {
     const textBefore = typeof before === 'string' ? (isRichtext ? richtextPlainText(before) : before) : ''
     const textAfter = typeof after === 'string' ? (isRichtext ? richtextPlainText(after) : after) : ''
-    return { kind: 'words', ops: diffWords(textBefore, textAfter), formattingOnly: isRichtext && textBefore === textAfter }
+    const ops = diffWords(textBefore, textAfter)
+    const { gone, come } = isRichtext && typeof before === 'string' && typeof after === 'string' ? richtextDifference(before, after, ops) : {}
+    const objects = [gone, come].some((side) => side && side.pictures.length + side.tables + side.anchors > 0)
+    return { kind: 'words', ops, formattingOnly: isRichtext && textBefore === textAfter && !objects, ...(gone ? { gone } : {}), ...(come ? { come } : {}) }
   }
   return { kind: 'value', before, after }
 }

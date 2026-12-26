@@ -20,6 +20,8 @@ export interface UseWorkflowControlsOptions {
   editor: () => EditorExpose | null
 }
 
+type Outcome = 'done' | 'stale' | 'failed' | 'refused' | 'declined'
+
 /** The workflow of the entry in the editor: the steps its state allows, running, planning and cancelling them. */
 export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   const deps = useActionDeps()
@@ -71,7 +73,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     await Promise.all([opts.editor()?.sync(), state.reload()])
   }
 
-  async function execute(name: string, comment: string, withoutInput = false): Promise<'done' | 'stale' | 'failed' | 'refused'> {
+  async function execute(name: string, comment: string, withoutInput = false): Promise<Outcome> {
     const transition = transitionOf(name)
     const collection = opts.collection.value
     const editor = opts.editor()
@@ -79,7 +81,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     const action = actionOf(name)
     running.value = name
     try {
-      return await settling<'done' | 'stale' | 'failed' | 'refused'>(async () => {
+      return await settling<Outcome>(async () => {
         const step = `${name}:${opts.locale()}`
         if (unanswered?.step === step) {
           await state.reload()
@@ -97,7 +99,9 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
           }
         }
         const from = unanswered?.step === step ? unanswered.from : state.status.value?.state ?? editor.savedStatus
-        if (!withoutInput && editor.dirty && !(await editor.save())) {
+        const saved = withoutInput || !editor.dirty ? 'saved' : await editor.saveBeforeStep(transition.to === collection.workflow?.live)
+        if (saved === 'declined') return 'declined'
+        if (saved === 'refused') {
           if (editor.leavesLive?.(transition.to) === true && request.value !== null) {
             request.value = { ...request.value, refused: editor.takeRefusal() }
             return 'refused'
@@ -139,7 +143,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
           }
           return stale ? 'stale' : 'failed'
         })
-      }, (outcome) => outcome === 'done' || outcome === 'refused')
+      }, (outcome) => outcome === 'done' || outcome === 'refused' || outcome === 'declined')
     } finally {
       running.value = null
     }
@@ -209,7 +213,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
     dialogBusy.value = true
     try {
       const outcome = await execute(current.name, comment, withoutInput)
-      if (outcome === 'done' || outcome === 'stale') close()
+      if (outcome === 'done' || outcome === 'stale' || outcome === 'declined') close()
     } finally {
       dialogBusy.value = false
     }

@@ -12,10 +12,12 @@ import { schemaProblemsOf } from './schema-problems'
 import { correctName } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
 import { PARENT_FIELD } from '../composables/usePathPreview'
 
-export type SubmitResult = { ok: true; record: Document | null } | { ok: false }
+/** `declined`: nothing was refused, the person editing answered a question before the save with no. */
+export type SubmitResult = { ok: true; record: Document | null } | { ok: false; declined?: true }
 
-export function toSubmitResult(result: { ok: true, result?: { record: Document | null } } | { ok: false }): SubmitResult {
-  return result.ok ? { ok: true, record: result.result?.record ?? null } : { ok: false }
+export function toSubmitResult(result: { ok: true, result?: { record: Document | null } } | { ok: false, meta?: Record<string, unknown> }): SubmitResult {
+  if (result.ok) return { ok: true, record: result.result?.record ?? null }
+  return result.meta?.declined === true ? { ok: false, declined: true } : { ok: false }
 }
 
 export function asFieldDef(field: SerializedField): FieldDef {

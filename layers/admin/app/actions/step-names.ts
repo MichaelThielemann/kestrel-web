@@ -4,6 +4,7 @@ export const uiStepNames = [
   'guard.selection', 'delete.offline', 'delete.copies',
   'guard.tab',
   'guard.status',
+  'guard.removal',
   'dialog.confirm',
   'guard.anySucceeded',
   'guard.filesDeleted',

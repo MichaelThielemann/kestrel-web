@@ -31,6 +31,7 @@ import { useEditFormLocale } from './useEditFormLocale'
 import { useEditFormValidation } from './useEditFormValidation'
 import { useEditFormLoad } from './useEditFormLoad'
 import { useEditFormActions } from './useEditFormActions'
+import { useRemovedContent } from './useRemovedContent'
 import { useEditDraft } from './useEditDraft'
 import { readableValues } from '../utils/readable-values'
 import { knownTitles } from '../utils/known-titles'
@@ -41,6 +42,8 @@ import { useFieldUploads } from './useFieldUploads'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
+import { rowsAreStored } from '../utils/row-memory'
+import { canRestoreStored } from '../utils/stored-version'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
@@ -567,6 +570,32 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (!isAccountChanged()) await schemaStore.load()
   }
 
+  const removedContent = useRemovedContent({
+    t: deps.t,
+    lang: () => deps.lang?.() ?? 'en',
+    ask: useConfirmQuestion(),
+    stored,
+    baseline,
+    values,
+    valuesRevision: versions.revision,
+    schema: () => ({ fields: fields.value, blocks: useBlocks().blocks.value }),
+    blocksField,
+    published: () => (workingCopy.writesCopy(dirtyKeys.value) ? formValuesOf(workingCopy.page()) : null),
+    rowMemory,
+    writtenKeys: () => writtenKeys.value,
+    canRestore: (keys, publishing) => canRestoreStored(deps, {
+      collection,
+      id,
+      locale: locale.value,
+      kept: schema.value?.revisionsKept,
+      adds: publishing ? 2 : 1,
+      isStored: (snapshot) => {
+        const kept = formValuesOf(snapshot)
+        return keys.every((key) => key in snapshot && sameFieldValue(key, kept[key], baseline.value[key], locale.value))
+      },
+    }),
+  })
+  watch(baselineGeneration, () => rowsAreStored(rowMemory), { flush: 'post' })
   const actions = useEditFormActions({
     heldPlaces,
     heldCause,
@@ -617,6 +646,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     validateAll: correctingAddresses(validateAll),
     validateBlocksClientSide,
     refusedGaps: correctingAddresses(refusedGaps),
+    confirmRemoval: removedContent.confirmRemoval,
+    onSaved: removedContent.forgetAgreed,
     limitBlocked,
     applySaved,
     loadDelivery,
@@ -794,13 +825,13 @@ export function useEditForm(opts: UseEditFormOptions) {
     copyLoad.forget()
     if (dropped) draft.keep(dropped, before)
   }
-  const submit = (): Promise<SubmitResult> => {
+  const submit = (publishing = false): Promise<SubmitResult> => {
     if (!canWrite.value) return refused()
     if (gone.value) return recreate()
     const beside = workingCopy.enabled.value && !workingCopy.live.value && workingCopy.view.value.pending
-    if (!beside) return actions.submit()
+    if (!beside) return actions.submit(publishing)
     return holdSaves(async () => {
-      const result = await actions.submit()
+      const result = await actions.submit(publishing)
       if (result.ok && workingCopy.live.value) await sync().catch(() => {})
       return result
     })
@@ -871,7 +902,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (!workingCopy.enabled.value) return actions.setStatus(next)
     if (leavesLive(next) && (unsaved.value || workingCopy.view.value.pending)) {
       if ((await ask()) === 'cancel') return { ok: false }
-      if (unsaved.value && !(await submit()).ok) {
+      const before: SubmitResult = unsaved.value ? await submit() : { ok: true, record: null }
+      if (!before.ok) {
+        if (before.declined) return before
         if ((await ask(takeRefusal())) !== 'without') return { ok: false }
         return changeStatus(next, true)
       }
@@ -1063,7 +1096,10 @@ export function useEditForm(opts: UseEditFormOptions) {
     draftOffer: draft.offer,
     restoreDraft: draft.restore,
     discardDraft: draft.discard,
-    saving,
+    /** A save runs, or waits for what its question has to say. */
+    saving: computed(() => saving.value || removedContent.reading.value),
+    /** The fields take no input while the form is written. */
+    locked: saving,
     ready,
     setField,
     ownStep,
@@ -1098,6 +1134,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     gone,
     canRecreate,
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
+    removedFrom: removedContent.removedFrom,
     workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null, equal: copyEqual.value })),
     copyLoad,
     question,

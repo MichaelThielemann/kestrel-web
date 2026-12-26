@@ -114,7 +114,7 @@ export const INDEPENDENT: Record<string, string> = {
   'utils/pixel-limit.ts:known': 'dimensions of local files',
   'utils/reveal-above-toasts.ts:generation': 'scroll position',
   'utils/reveal-above-toasts.ts:releaseRoom': 'scroll position',
-  'utils/richtext-loss.ts:fullSchema': 'the editor schema of the code',
+  'utils/richtext/structure-formats.ts:everyFormat': 'the editor schema of the code',
   'utils/text-suggestions.ts:providers': 'registered code',
   'utils/time-zones.ts:offsets': 'time zone names',
   'utils/time-zones.ts:spellings': 'time zone names',

@@ -14,6 +14,15 @@ import type { RichtextConfig } from './richtext-options'
 
 const StoredOnlyTextAlign = TextAlign.extend({ addKeyboardShortcuts: () => ({}) })
 
+const FormatsAsStored = StarterKit.extend({
+  addExtensions() {
+    return (this.parent?.() ?? []).map((extension) => {
+      if (extension.name === 'code') return extension.extend({ excludes: 'code' })
+      return extension.name === 'orderedList' ? extension.extend({ addProseMirrorPlugins: () => [] }) : extension
+    })
+  },
+})
+
 const HistoryKeysStayInField = Extension.create({
   name: 'historyKeysStayInField',
   priority: 1,
@@ -24,7 +33,7 @@ const HistoryKeysStayInField = Extension.create({
 export function buildRichtextExtensions(config: RichtextConfig): Extensions {
   const on = (format: RichtextFormat) => config.formats.has(format)
   return [
-    StarterKit.configure({
+    FormatsAsStored.configure({
       trailingNode: false,
       heading: config.headings.length ? { levels: [...config.headings] } : false,
       bold: on('bold') ? {} : false,

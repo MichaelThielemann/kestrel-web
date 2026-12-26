@@ -54,6 +54,14 @@ describe('the question before something is lost', () => {
     expect(document.querySelector('.ui-dialog__desc')).toBeNull()
   })
 
+  it('draws several things that follow as a list', async () => {
+    await host()
+    void askQuestion({ title: 'Remove content?', warning: ['This is removed:', [{ name: 'First', text: ': 1 table.' }, { name: 'Second', text: ': 1 image.' }]], confirm: 'Remove' })
+
+    await vi.waitFor(() => expect([...document.querySelectorAll('[role="dialog"] .ui-alert--warning li')].map((line) => line.textContent)).toEqual(['First: 1 table.', 'Second: 1 image.']))
+    expect(document.querySelectorAll('[role="dialog"] .ui-alert--warning p')).toHaveLength(1)
+  })
+
   it('puts the focus on the button that loses nothing', async () => {
     await host()
 

@@ -7,7 +7,7 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import type { DisplayText } from '../../utils/display-text'
 import { contentLang } from '../../utils/field-lang'
 import { resolveRichtextConfig } from '../../utils/richtext-options'
-import { editorFormContextKey } from '../../utils/editor-form-context'
+import { BLOCK_SCOPE_PREFIX, editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -15,6 +15,7 @@ import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 const props = defineProps<FieldComponentProps>()
 const { t } = useT()
 const form = inject(editorFormContextKey, null)
+const scope = inject(fieldScopeKey, null)
 const model = defineModel<string | null>()
 const viewOnly = useViewOnly()
 const words = ref<number | null>(null)
@@ -22,6 +23,7 @@ const note = ref<DisplayText | null>(null)
 const counter = computed(() => (words.value === null ? undefined : t(words.value === 1 ? 'richtext.words_one' : 'richtext.words_other', { n: words.value })))
 const required = computed(() => !!props.field.required)
 const lang = computed(() => contentLang(props.field, props.locale))
+const removed = (value: string) => form?.removedFrom?.(scope?.startsWith(BLOCK_SCOPE_PREFIX) ? scope.slice(BLOCK_SCOPE_PREFIX.length) : null, props.fieldKey ?? '', value)
 const announced = computed(() => {
   const state = form?.saveState?.value.state
   if (state === 'saving') return t('editorStatus.detail.saving')
@@ -48,6 +50,7 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
         :lang="lang"
         :config="config"
         :rebase-key="form?.baselineGeneration.value"
+        :removed="removed"
         :aria-label="name"
         :describedby="f['aria-describedby']"
         :invalid="f['aria-invalid'] === 'true'"

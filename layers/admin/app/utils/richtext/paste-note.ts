@@ -1,6 +1,7 @@
 import type { Translate } from '../../actions/types'
 import { joinTexts, partsOf, type DisplayText } from '../display-text'
-import { CELL_SEPARATOR, type PasteLoss } from './pasted-html'
+import type { PasteLoss } from './pasted-html'
+import { CELL_SEPARATOR } from './unfold'
 
 /** What a paste lost, in the words of an editor: each loss with its cause and, for a picture, where it belongs instead. */
 export function pasteNote(t: Translate, loss: PasteLoss): DisplayText {

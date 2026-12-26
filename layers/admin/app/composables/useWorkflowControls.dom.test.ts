@@ -51,7 +51,7 @@ describe('useWorkflowControls', () => {
       workingCopy: { pending: false },
       leavesLive: () => false,
       snapshotDelivery: () => Promise.resolve(),
-      save: () => { calls.push('save'); return Promise.resolve(true) },
+      saveBeforeStep: () => { calls.push('save'); return Promise.resolve('saved') },
       sync: () => { calls.push('sync'); return Promise.resolve() },
       reload: () => { calls.push('reload'); return Promise.resolve() },
       checkFreshness: () => { calls.push('freshness'); return Promise.resolve() },
@@ -76,6 +76,32 @@ describe('useWorkflowControls', () => {
     await vi.waitFor(() => expect(toasts.items.map((toast) => [toast.type, toast.message])).toEqual([['warning', en['workflow.alreadyDoneUnsaved']]]))
     expect(calls).toEqual(['freshness'])
     expect(runs).toBe(1)
+    wrapper.unmount()
+  })
+
+  it('ends the step without a message when the person says no to the save before it', async () => {
+    registerEndpoint('/api/admin/blog/b10/workflow', { method: 'GET', handler: () => ({ collection: 'blog', documentId: 'b10', locale: 'de', state: 'draft', options: [], schedules: [] }) })
+    const asked: boolean[] = []
+    const editor = boundaryCast<EditorExpose>({
+      dirty: true,
+      savedStatus: 'draft',
+      pageUpdatedAt: 7,
+      workingCopy: { pending: false },
+      leavesLive: () => false,
+      saveBeforeStep: (publishing: boolean) => { asked.push(publishing); return Promise.resolve('declined') },
+    }, 'json')
+    let controls: ReturnType<typeof useWorkflowControls> | undefined
+    const Probe = defineComponent({
+      setup() {
+        controls = useWorkflowControls({ collection: ref(collection), id: 'b10', locale: () => 'de', editor: () => editor })
+        return () => null
+      },
+    })
+    const wrapper = await mountSuspended(Probe)
+    controls?.run('publish')
+    await vi.waitFor(() => expect(asked).toEqual([true]))
+    await vi.waitFor(() => expect(controls?.busy.value).toBe(false))
+    expect(useToast().items).toEqual([])
     wrapper.unmount()
   })
 
@@ -238,7 +264,7 @@ describe('useWorkflowControls', () => {
       leavesLive: () => leaves,
       takeRefusal: () => 'Title is missing.',
       currentVersion: () => Promise.resolve(50),
-      save: () => { calls.push('save'); return Promise.resolve(stored) },
+      saveBeforeStep: () => { calls.push('save'); return Promise.resolve(stored ? 'saved' : 'refused') },
       snapshotDelivery: () => { calls.push('snapshot'); return Promise.resolve() },
       followDelivery: (record: unknown) => { followed.push(record); calls.push('follow'); return Promise.resolve() },
       reload: () => { calls.push('reload'); return Promise.resolve() },

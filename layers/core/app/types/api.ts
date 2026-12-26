@@ -611,6 +611,8 @@ export interface AdminSchema {
   maxCascade?: number
   /** The most entries one job on many entries may have, `bulk-default`'s `maxEntries`; absent without the `bulk` feature. */
   bulkMaxEntries?: number
+  /** How many of the newest versions the server keeps of an entry in each language, `revisions-default`'s `keep`; live and named versions stay beyond it. Absent without the `revisions` feature. */
+  revisionsKept?: number
   /** The site composes the media trash, whether or not the caller may reach its pipelines; a delete in the admin then moves media to the trash and never deletes for good. */
   mediaTrash?: boolean
   /** The route that starts each action on many files as a job the server runs: `move` (`{ folder }` in `body`) and `delete`, which deletes for good, from the trash where the site has one. An action the caller may not start is left out; absent without the `bulk` feature. */

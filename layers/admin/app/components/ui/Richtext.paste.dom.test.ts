@@ -134,8 +134,13 @@ describe('ui/Richtext pasted text', () => {
     pasteHtml(editor, `<p>${text}</p>`)
     expect(editor.getHTML()).toBe(`<p>${text}</p>`)
     editor.commands.setContent('')
+    pasteText(editor, '3. Gate\n4. Quay\n\n- Pier')
+    expect(editor.getHTML()).toBe('<p>3. Gate</p><p>4. Quay</p><p></p><p>- Pier</p>')
+    editor.commands.setContent('')
     pasteText(editor, 'a https://example.test/ b')
     expect(editor.getHTML()).toBe('<p>a <a href="https://example.test/">https://example.test/</a> b</p>')
+    editor.commands.undo()
+    expect(editor.getHTML()).toBe('<p></p>')
     expect(note()).toBeNull()
   })
 
@@ -148,6 +153,14 @@ describe('ui/Richtext pasted text', () => {
     editor.commands.setTextSelection(2)
     paste(editor, { 'text/html': html, 'text/plain': ' one\n\ntwo' })
     expect(editor.getHTML()).toBe('<p>a one</p><p></p><p>twob</p>')
+    expect(note()).toBeNull()
+  })
+
+  it('keeps code that stands in a link or in bold words', async () => {
+    const { editor, note } = await mountEditor('')
+    const html = '<p><a href="/a"><code>one</code></a> <strong>two <code>three</code></strong></p>'
+    pasteHtml(editor, html)
+    expect(editor.getHTML()).toBe(html)
     expect(note()).toBeNull()
   })
 

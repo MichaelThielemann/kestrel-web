@@ -1,4 +1,4 @@
-import { withoutSourceBreaks } from './richtext/source-breaks'
+import { editableHtml } from './richtext/stored-html'
 
 export type WordOpKind = 'same' | 'added' | 'removed'
 
@@ -155,9 +155,9 @@ const NAMED_ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', g
 const BLOCK_NAMES = 'address|article|aside|blockquote|caption|dd|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|ol|p|pre|section|table|tr|ul'
 const BLOCK_EDGE = new RegExp(`</(?:${BLOCK_NAMES})>|<(?=(?:${BLOCK_NAMES})\\b)`, 'gi')
 
-/** The text of richtext markup: tags dropped, entities decoded, a line break where a paragraph, list item or line ends. */
+/** The text of richtext markup: tags dropped, entities decoded, a line break where a paragraph, list item or line ends, and tables as the rows of text the editor opens them as. */
 export function richtextPlainText(html: string): string {
-  return withoutSourceBreaks(html)
+  return editableHtml(html)
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(BLOCK_EDGE, (edge) => (edge === '<' ? '\n<' : '\n'))
     .replace(/<[^>]*>/g, '')

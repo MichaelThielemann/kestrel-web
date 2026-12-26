@@ -13,7 +13,7 @@ import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type Dup
 import { deliveryOwed, deliveryRefresh, deliverySnapshot, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formRebase } from './steps/rebase'
 import { formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, sentAs, statusFailedLead } from './steps/form'
-import { dialogConfirm, guardAnySucceeded, guardBypass, guardStatus, guardTab, guardUnsaved } from './steps/guard'
+import { dialogConfirm, guardAnySucceeded, guardBypass, guardRemoval, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
 import { FAILURE_TOAST_MS, hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import { routeNavigate } from './steps/route'
@@ -27,6 +27,8 @@ export interface SaveInput extends WithDeps {
   form: EditFormPort
   /** The save creates again a record deleted while it was edited. */
   recreate?: boolean
+  /** The save is the first part of publishing the record. */
+  publishing?: boolean
 }
 export interface SetStatusInput extends SaveInput {
   status: string
@@ -129,6 +131,7 @@ function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): Act
   return [
     formReset<I>(),
     formValidate<I>(),
+    guardRemoval<I>((input) => input.publishing === true || publishing?.(input) === true),
     formSaving<I, SaveOutcome>(true),
     deliverySnapshot<I>(),
     apiWrite<I>(),

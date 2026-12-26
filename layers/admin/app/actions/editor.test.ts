@@ -191,6 +191,62 @@ describe('saveRecord', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
+  it('asks about stored content the written fields lose, and writes once that is confirmed', async () => {
+    const { deps, calls } = fakeDeps([doc()])
+    const asked: Array<{ publishing: boolean, saving: boolean }> = []
+    const { form, state } = fakeForm({
+      confirmRemoval: (publishing) => {
+        asked.push({ publishing, saving: state.saving })
+        return Promise.resolve(true)
+      },
+    })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(true)
+    expect(asked).toEqual([{ publishing: false, saving: false }])
+    expect(calls).toHaveLength(1)
+  })
+
+  it.each([
+    ['a save', {}, {}, false],
+    ['a save that a step publishes', {}, { publishing: true }, true],
+    ['the save of a working copy that is applied', { writesCopy: () => true, applyingCopy: () => true }, {}, true],
+  ])('says whether %s publishes', async (_name, overrides, input, publishing) => {
+    const { deps } = fakeDeps([doc()])
+    const confirmRemoval = vi.fn(() => Promise.resolve(false))
+    await runAction(saveRecord, { deps, form: fakeForm({ ...overrides, confirmRemoval }).form, ...input })
+    expect(confirmRemoval).toHaveBeenCalledExactlyOnceWith(publishing)
+  })
+
+  it.each([['published', true], ['review', false]])('says whether the status %s publishes', async (status, publishing) => {
+    const { deps } = fakeDeps([doc()])
+    const confirmRemoval = vi.fn(() => Promise.resolve(false))
+    await runAction(setStatus, { deps, form: fakeForm({ confirmRemoval }).form, status, previousStatus: 'draft' })
+    expect(confirmRemoval).toHaveBeenCalledExactlyOnceWith(publishing)
+  })
+
+  it('writes nothing and reports no failure when the stored content is to stay', async () => {
+    const { deps, calls, toast } = fakeDeps([])
+    const { form, state } = fakeForm({ confirmRemoval: () => Promise.resolve(false) })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result).toMatchObject({ ok: false, error: 'guard.removal', meta: { declined: true } })
+    expect(calls).toEqual([])
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(state.formError).toBe('')
+    expect(state.savingLog).not.toContain(true)
+  })
+
+  it('does not ask while a field is refused', async () => {
+    const { deps } = fakeDeps([])
+    const confirmRemoval = vi.fn(() => Promise.resolve(true))
+    await runAction(saveRecord, { deps, form: fakeForm({ confirmRemoval }, { valid: false }).form })
+    expect(confirmRemoval).not.toHaveBeenCalled()
+  })
+
   it('refuses to save while a block has an empty required field, and leads to the block', async () => {
     const { deps, calls, toast } = fakeDeps([doc()])
     const { form, state } = fakeForm({}, { blockProblems: 2 })

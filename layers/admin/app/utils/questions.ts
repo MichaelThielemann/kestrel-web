@@ -70,3 +70,32 @@ export function pickerUploadQuestion(t: Translate): Question {
 export function removeJobQuestion(t: Translate, action: string): Question {
   return { title: t('ask.removeJob.title', { action }), text: t('bulkJob.removeHelp'), confirm: t('bulkJob.remove'), keep: t('ask.removeJob.keep') }
 }
+
+/** Stored content that a save removes: where it stands and what goes, in a few words. */
+export interface Removal {
+  place: string
+  items: string
+  /** A sentence on what follows from it, said once for all places that share it. */
+  effect?: string
+  /** Everything that goes had words, and all of them are kept. */
+  keepsWords?: boolean
+}
+
+/**
+ * Before a save that takes stored content out. `before` says what becomes of the version so far: it is among the
+ * versions, it is lost, or it stays public until the working copy is published; null when that is not known.
+ */
+export function removalQuestion(t: Translate, removals: readonly Removal[], before: 'versions' | 'lost' | 'copy' | null, publishing = false): Question {
+  return {
+    title: t('ask.removal.title'),
+    ...(before === null ? {} : { text: t(`ask.removal.${before}`) }),
+    warning: [
+      t(publishing ? 'ask.removal.leadLive' : 'ask.removal.lead'),
+      removals.map(({ place, items }) => ({ name: place, text: t('ask.removal.items', { items }) })),
+      ...new Set(removals.flatMap(({ effect }) => effect ?? [])),
+      ...(removals.every(({ keepsWords }) => keepsWords) ? [t('ask.removal.words')] : []),
+    ],
+    confirm: t(publishing ? 'ask.removal.confirmLive' : 'ask.removal.confirm'),
+    keep: t('ask.changes.keep'),
+  }
+}

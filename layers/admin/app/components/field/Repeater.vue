@@ -43,7 +43,7 @@ const path = `${inject(rowPathKey, null) ?? scope ?? ''}/${props.fieldKey ?? pro
 const memory = inject(rowMemoryKey, null)
 const saved = memory?.get(path)
 const form = inject(editorFormContextKey, null)
-const { rows, keys, nextKey, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved, form?.ownStep)
+const { rows, keys, nextKey, atStart, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved, form?.ownStep)
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
 const hintId = `${useId()}-repeater-hint`
@@ -99,10 +99,17 @@ onReplaced((change) => {
   holdFocus()
   replacements.value++
   disclosure.replaced(change)
+  remember(change)
 })
-const remember = () => memory?.set(path, { rows: rows.value, keys: keys.value, next: nextKey(), open: disclosure.openKeys() })
-watch([rows, keys], remember, { immediate: true })
-onBeforeUnmount(remember)
+function remember({ added, changed }: typeof atStart = { added: [], changed: [] }) {
+  const known = memory?.get(path)
+  const guessed = [...new Set([...known?.guessed ?? [], ...changed])]
+  const brought = [...known?.brought ?? [], ...added]
+  memory?.set(path, { stored: { rows: rows.value, keys: keys.value }, ...known, rows: rows.value, keys: keys.value, guessed, brought, next: nextKey(), open: disclosure.openKeys() })
+}
+remember(atStart)
+watch([rows, keys], () => remember())
+onBeforeUnmount(() => remember())
 const collapsible = computed(() => rows.value.length > 3)
 const headers = computed(() => rows.value.map((row) => ({ lead: rowHeading(subFields.value, row, lang.value), summary: rowSummary(subFields.value, row) })))
 const { names: fileNames } = useMediaNames(() => [...new Set(headers.value.flatMap(({ lead, summary }) => [lead, summary]).flatMap((part) => (part?.kind === 'media' ? part.ids : [])))].sort())

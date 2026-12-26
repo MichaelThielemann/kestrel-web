@@ -2,15 +2,18 @@
 import { computed, nextTick, ref, useId, watch, watchEffect } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import type { Editor } from '@tiptap/vue-3'
-import type { Schema } from '@tiptap/pm/model'
+import type { Node as ProseNode, Schema } from '@tiptap/pm/model'
 import { EditorState } from '@tiptap/pm/state'
 import RichtextToolbar from './RichtextToolbar.vue'
-import UiAlert from './Alert.vue'
+import UiRemovalNotice from './RemovalNotice.vue'
 import { resolveRichtextConfig, type RichtextConfig } from '../../utils/richtext-options'
 import { countWords } from '../../utils/word-count'
 import { buildRichtextExtensions } from '../../utils/richtext-extensions'
 import { valueHtml } from '../../utils/richtext/after-last-block'
-import { withoutSourceBreaks } from '../../utils/richtext/source-breaks'
+import { editableHtml, PARSE_STORED } from '../../utils/richtext/stored-html'
+import { keepsWords } from '../../utils/richtext/gone-content'
+import type { RemovedText } from '../../utils/richtext/removed-texts'
+import { storedNote } from '../../utils/richtext/stored-note'
 import { detectRichtextLoss, type RichtextLoss } from '../../utils/richtext-loss'
 import { CopyAsLines, PasteAsEntered } from '../../utils/richtext/paste-as-entered'
 import { pasteNote } from '../../utils/richtext/paste-note'
@@ -32,6 +35,7 @@ const props = withDefaults(
     required?: boolean
     config?: RichtextConfig
     rebaseKey?: number
+    removed?: (value: string) => RemovedText | undefined
   }>(),
   { disabled: false },
 )
@@ -39,21 +43,27 @@ const model = defineModel<string | null>()
 const note = defineModel<DisplayText | null>('note', { default: null })
 const emit = defineEmits<{ words: [count: number] }>()
 
-const PARSE = { preserveWhitespace: true }
-
 const resolved = props.config ?? resolveRichtextConfig(undefined)
 const { t } = useT()
 
 let lastDoc: unknown = null
+let opened: { doc: ProseNode, html: string } | null = null
+let shown = ''
+let replaces: RemovedText | undefined
 const loss = ref<RichtextLoss | null>(null)
 const edited = ref(false)
+const reworded = ref(false)
 const lossId = useId()
 const root = ref<HTMLElement | null>(null)
 const toolbar = ref<PanelHandle | null>(null)
 
-function refreshLoss(e: { schema: Schema }, html: string | null | undefined): void {
-  loss.value = detectRichtextLoss(e.schema, html)
-  edited.value = false
+function takeAsStored(e: { schema: Schema, state: { doc: ProseNode } }, html: string | null | undefined): void {
+  shown = html ?? ''
+  opened = shown === '' ? null : { doc: e.state.doc, html: shown }
+  replaces = props.removed?.(shown)
+  loss.value = replaces?.loss ?? detectRichtextLoss(e.schema, html)
+  edited.value = replaces !== undefined
+  reworded.value = replaces?.keepsWords === false
 }
 
 const syncWords = (e: { getText: (options: { blockSeparator: string }) => string }): void => { emit('words', countWords(e.getText({ blockSeparator: ' ' }), props.lang ?? props.locale)) }
@@ -74,24 +84,27 @@ async function notePaste(lost: PasteLoss | null): Promise<void> {
 }
 
 const editor = useEditor({
-  content: withoutSourceBreaks(model.value ?? ''),
-  parseOptions: PARSE,
+  content: editableHtml(model.value ?? ''),
+  parseOptions: PARSE_STORED,
   editable: !props.disabled && !props.readonly,
   enablePasteRules: ['link'],
 
   extensions: [...buildRichtextExtensions(resolved), CopyAsLines, PasteAsEntered.configure({ onLoss: (lost) => { void notePaste(lost) } })],
   onCreate: ({ editor }) => {
     lastDoc = editor.state.doc
-    refreshLoss(editor, model.value)
+    takeAsStored(editor, model.value)
     syncWords(editor)
   },
   onUpdate: ({ editor, transaction }) => {
     if (editor.state.doc === lastDoc) return
     lastDoc = editor.state.doc
     if (!transaction.docChanged) return
-    edited.value = true
+    const unchanged = opened?.doc.eq(editor.state.doc) === true
+    edited.value = !unchanged || replaces !== undefined
     syncWords(editor)
-    model.value = valueHtml(editor)
+    shown = unchanged && opened ? opened.html : valueHtml(editor)
+    if (loss.value) reworded.value = !keepsWords(replaces?.before ?? opened?.html ?? '', shown)
+    model.value = shown
   },
 })
 
@@ -100,10 +113,10 @@ watch(model, (value) => {
   if (!e) return
   const next = value ?? ''
 
-  if (next !== valueHtml(e)) {
-    refreshLoss(e, next)
-    e.commands.setContent(withoutSourceBreaks(next), { emitUpdate: false, parseOptions: PARSE })
+  if (next !== shown && next !== valueHtml(e)) {
+    e.commands.setContent(editableHtml(next), { emitUpdate: false, parseOptions: PARSE_STORED })
     forgetHistory(e)
+    takeAsStored(e, next)
     syncWords(e)
   }
 })
@@ -111,21 +124,11 @@ watch(model, (value) => {
 watch(() => props.rebaseKey, () => {
   const e = editor.value
   if (!e) return
-  refreshLoss(e, model.value)
   forgetHistory(e)
+  takeAsStored(e, model.value)
 })
 
-const lossFormats = computed(() => (loss.value?.formats ?? []).map((key) => {
-  const label = t(key)
-  return key.startsWith('richtext.heading') ? label.replace(/ /g, '\u00a0') : label
-}).join(', '))
-const LOSS_LINKS_SHOWN = 5
-const lossLinks = computed(() => {
-  const texts = [...new Set((loss.value?.links ?? []).filter((text) => text !== ''))]
-  const shown = texts.slice(0, LOSS_LINKS_SHOWN).map((text) => t('richtext.loss.linkText', { text: text.length > 40 ? `${text.slice(0, 40)}…` : text }))
-  return `${shown.join(', ')}${texts.length > LOSS_LINKS_SHOWN ? ', …' : ''}`
-})
-const lossTitleKey = computed(() => (loss.value?.formats.length || loss.value?.alignment ? 'richtext.loss.title' : 'richtext.loss.titleLinks'))
+const removal = computed(() => (loss.value ? storedNote(t, loss.value, props.readonly ? 'viewed' : edited.value ? (reworded.value ? 'reworded' : 'edited') : 'stored') : null))
 const lossDescribedby = computed(() => [props.describedby, loss.value ? lossId : undefined].filter(Boolean).join(' ') || undefined)
 
 watch(() => props.disabled || props.readonly, (d) => editor.value?.setEditable(!d, false))
@@ -154,12 +157,7 @@ watchEffect(() => {
   <div ref="root" class="ui-richtext" :class="{ 'ui-richtext--held': fullscreen }" :data-warning="warning || undefined" :style="fullscreen && heldHeight !== null ? { minHeight: `${heldHeight}px` } : undefined">
     <Teleport :to="host" :disabled="!teleported">
       <div class="ui-richtext__frame">
-        <UiAlert v-if="loss" :id="lossId" variant="warning" live="off" class="ui-richtext__loss">
-          <template #title>{{ t(lossTitleKey) }}</template>
-          <p v-if="loss.formats.length">{{ t(edited ? 'richtext.loss.formatsEdited' : 'richtext.loss.formats', { formats: lossFormats }) }}</p>
-          <p v-if="loss.alignment">{{ t('richtext.loss.alignment') }}</p>
-          <p v-if="loss.links.length">{{ t(loss.links.length === 1 ? 'richtext.loss.links_one' : 'richtext.loss.links_other', { links: lossLinks }) }}</p>
-        </UiAlert>
+        <UiRemovalNotice v-if="removal" :id="lossId" class="ui-richtext__loss" :heading="removal.title" :text="removal.text" :harmless="readonly" />
         <RichtextToolbar v-if="!readonly" ref="toolbar" :editor="editor" :locale="locale" :disabled="disabled" :config="resolved" :fullscreen="fullscreen" @toggle-fullscreen="toggleFullscreen" />
         <EditorContent v-if="editor" :editor="editor" class="ui-richtext__content" />
       </div>
@@ -263,11 +261,7 @@ watchEffect(() => {
 
     &__note .ui-note-line { margin-block-start: var(--k-space-8); }
 
-    &__loss {
-      margin: var(--k-space-6);
-
-      p + p { margin-top: var(--k-space-6); }
-    }
+    &__loss { margin: var(--k-space-6); }
 
     &__content {
       .ProseMirror { white-space: pre-wrap; }

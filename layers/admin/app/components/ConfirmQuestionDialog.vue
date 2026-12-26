@@ -18,7 +18,12 @@ function focusKeep(e: Event) {
 
 <template>
   <KestrelUiDialog v-if="shown" :key="shown.number" :open="pending !== null" :title="shown.question.title" :title-file="shown.question.file" :description="shown.question.text" nested ignore-double-click @update:open="(v) => { if (!v) answerQuestion(false) }" @open-auto-focus="focusKeep">
-    <KestrelUiAlert v-if="shown.question.warning" variant="warning"><p v-for="line in shown.question.warning" :key="line" class="confirm-question__line">{{ line }}</p></KestrelUiAlert>
+    <KestrelUiAlert v-if="shown.question.warning" variant="warning">
+      <template v-for="(part, i) in shown.question.warning" :key="i">
+        <p v-if="typeof part === 'string'" class="confirm-question__line">{{ part }}</p>
+        <KestrelUiPlaceList v-else :places="part" />
+      </template>
+    </KestrelUiAlert>
     <template #footer>
       <KestrelUiDialogCancel ref="keep" data-test="question-keep" :label="shown.question.keep" @cancel="answerQuestion(false)" />
       <KestrelUiButton :variant="shown.question.harmless ? 'primary' : 'danger-primary'" data-test="question-confirm" @click="answerQuestion(true)">{{ shown.question.confirm }}</KestrelUiButton>
@@ -30,6 +35,6 @@ function focusKeep(e: Event) {
 .confirm-question__line {
   margin: 0;
 
-  & + & { margin-block-start: var(--k-space-6); }
+  &:not(:first-child) { margin-block-start: var(--k-space-6); }
 }
 </style>

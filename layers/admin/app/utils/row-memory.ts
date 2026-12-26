@@ -11,6 +11,21 @@ export interface RowMemory {
   /** The key the next new row gets; a key is never given twice. */
   next: number
   open: number[]
+  /** The keys that values from outside, such as an undo or a restored draft, left at rows not known for sure to be the ones the keys were given to. */
+  guessed?: number[]
+  /** Those of them that are new with such a value. */
+  brought?: number[]
+  /** The rows and their keys as the record was last read or saved, which a comparison with the stored rows starts from. */
+  stored?: Pick<RowMemory, 'rows' | 'keys'>
+}
+
+/** Notes that the rows of every repeater are what is stored now, under the keys they have. */
+export function rowsAreStored(memory: ReadonlyMap<string, RowMemory>): void {
+  for (const entry of memory.values()) {
+    entry.stored = { rows: entry.rows, keys: entry.keys }
+    entry.guessed = []
+    entry.brought = []
+  }
 }
 
 /** The memory of the repeaters of one form, by the path of the repeater; the editor provides it for as long as it shows a record. */

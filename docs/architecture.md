@@ -313,8 +313,8 @@ module whose `maxBytes` cannot be determined — not in the entry config and not
 own `configSchema` — fails the boot with a clear message instead of silently dropping the limit.
 
 The preset checks (`checkPreset()`, `definePreset()`) and the admin schema read the standard modules
-`kestrel-authz-roles`, `kestrel-delivery-static`, `kestrel-events-queue`, `kestrel-replication-sqlite` and
-`kestrel-site-default` by their package name in the module list, through the `configSchema` each of those
+`kestrel-authz-roles`, `kestrel-delivery-static`, `kestrel-events-queue`, `kestrel-replication-sqlite`,
+`kestrel-revisions-default` and `kestrel-site-default` by their package name in the module list, through the `configSchema` each of those
 packages exports (`pipelines/module-config.ts`, `parsedConfigOf()`): a default such as `site-default`'s
 `maxCascade` or `replication-sqlite`'s `prefix` is the schema's, not a copy. A config that does not parse is read as
 written and left to the boot to report; a key the schema would fill but the entry does not write counts as not
@@ -1542,6 +1542,10 @@ Kit inventory:
 - `NoteLine.vue` — a line with the icon of its `tone` before the words; the icon carries the tone, the words keep
   the text colour unless `toned` gives them the colour of the tone, as a message at a field has it. `icon` replaces the tone's own icon. It is for warnings and hints; the failure of an action is
   `Alert.vue` with `variant="error"`.
+- `RemovalNotice.vue` — the warning beside a value of which a save removes something that is stored: a `heading` and the
+  `text` that says what goes; `harmless` where it is only not shown and nothing goes. The default slot takes what lets
+  that content be read or copied before it goes. The question before the save is `removalQuestion`
+  (`utils/questions.ts`), asked by the step `guard.removal`.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text at
   the end of its line, a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
   `status` slot), a message line and an `actions` slot. The message of a warned or
@@ -2028,7 +2032,7 @@ A step never reaches for a composable. Every collaborator arrives as a field of 
 | `EditFormPort` | The editor form's whole state surface — field keys, dirty keys, request body, block tree, errors, the expired-session notice (`setSessionExpired`, and `sessionExpired()`, which answers false once the editor was left for the sign-in page), saving flag, `validateAll` / `validateBlocks`, `applySaved`, `setDelivery`, `revealError`. Built by `useEditForm`. |
 | `BusyPort` (`setBusy`, `busy`, `setError?`) | A screen's busy flag, with a reader so `ops.busy:off` only clears what its own run turned on, plus an optional inline error line. The error, like `EditFormPort.setFormError` and every message of the `ToastPort` (`success`, `error`, `info` and `warning`), takes a `DisplayText`: a plain string, or the parts `failureDisplay` gives, whose technical segments `KestrelUiMessageLines` sets apart. |
 | `NavigatePort` | `navigateTo(path)` or `router.replace({ query })`, chosen by the `Destination` union the step hands it. |
-| `ConfirmPort` | Takes a `Question` (title, text or a warning, and the words of the two buttons) and resolves to whether it was confirmed. The pages pass `confirmDiscard` from `useUnsavedGuard` around the shared dialog of `useConfirmQuestion`, which asks only while something is unsaved. |
+| `ConfirmPort` | Takes a `Question` (title, text or a warning of paragraphs and lists, and the words of the two buttons) and resolves to whether it was confirmed. The pages pass `confirmDiscard` from `useUnsavedGuard` around the shared dialog of `useConfirmQuestion`, which asks only while something is unsaved. |
 | `RefreshPort` | Whatever the screen does to refetch (`list.refresh` / `data.reload`). |
 
 A step takes its collaborators as input, never a composable, so it is testable without Nuxt. Inside
@@ -2073,6 +2077,7 @@ listed name is never registered.
 | `delete.copies` | `shared.ts` | Adds to the report how many of the entries that go have a working copy in any language. Each language is one read of `listWorkingCopies` when the step runs. Where a read fails, the entries without a known copy count as unknown; for the language the list shows, the copies it lists still count. |
 | `guard.tab` | `steps/guard.ts` | Fails on an unknown tab id or the already-active tab. |
 | `guard.status` | `steps/guard.ts` | Fails while a save runs, without a status field, or when the record already has that status. |
+| `guard.removal` | `steps/guard.ts` | Asks through `form.confirmRemoval` before a write that takes stored content out which the person editing did not remove, such as a table a rich text field cannot keep; asks nothing when there is none, or when the same removal was confirmed before a save that then failed. A stored repeater row is found again by the key the form gives it, or by its words after a value from outside, such as an undo or a restored draft, replaced the rows (`changedRowPairs`, `utils/row-pairs.ts`). The step passes on whether the write publishes, for the words of the question, and `utils/stored-version.ts` reads the newest version before the question promises that the content can be restored; the form counts as `saving` meanwhile, its fields stay editable, and an answer that takes too long leaves the promise out. A no fails the action with `meta.declined`, which is no refusal: no notice, no toast, the full screen stays. |
 | `dialog.confirm` | `steps/guard.ts` | Fails when the dialog's already-collected answer is false. It does not open anything. |
 | `guard.anySucceeded` | `steps/guard.ts` | Fails a per-item batch only when *nothing* in it succeeded, writing the batch's last failure, named by the record's title, as the inline error (as a warning for an answered 4xx refusal); shared by `deleteRecord` and `bulkDelete`. |
 | `api.write` | `steps/api.ts` | The one document write of the editor. Collects an `ApiError` into `ctx.result.failure` instead of throwing. |
@@ -2233,7 +2238,7 @@ These writes carry no token:
 ### Actions
 | action | file | steps | called from |
 |---|---|---|---|
-| `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `form.saving:on`, `delivery.snapshot`, `api.write`, `form.rebase`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
+| `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `guard.removal`, `form.saving:on`, `delivery.snapshot`, `api.write`, `form.rebase`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
 | `setStatus` | `actions/editor.ts` | `guard.status`, `form.setStatus`, then `saveRecord`'s steps; always `form.restoreStatus`, then `saveRecord`'s | `useEditForm.setStatus`, reached from `CollectionEditor.vue` |
 | `discardRecord` | `actions/editor.ts` | `guard.unsaved`, `route.navigate` | `pages/admin/[collection]/[id].vue` cancel |
 | `leaveEditor` | `actions/editor.ts` | `guard.bypass`, `route.navigate` | the post-create redirect in `pages/admin/[collection]/[id].vue` |
@@ -2442,7 +2447,9 @@ of a row, everything else as a before/after pair. A repeater without sub-fields 
 block props are compared against the block's definition (a type without a definition is compared prop by prop). A prop
 with a default that only one version stores always counts as different, and `notStored` names the other side: its words
 or rows are shown in full below a line that reads "(not stored)" for that side, any other value as a before/after pair
-with "(not stored)" in it. The default itself is never shown, because the one of today says nothing about the one the
+with "(not stored)" in it. For richtext, `utils/revision-richtext-diff.ts` adds what the plain text does not show: the
+pictures, tables and anchors only one version has, and the formats that words of both versions have in only one of them.
+The default itself is never shown, because the one of today says nothing about the one the
 site had when the version was stored.
 `composables/useRevisionComparison.ts` turns a snapshot and a second set of values (the editor's, or a second
 snapshot) into the changed fields and block entries; `usePageHistory` keeps `compareId`/`compareDetail` for the

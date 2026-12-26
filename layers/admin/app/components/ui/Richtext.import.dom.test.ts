@@ -23,11 +23,11 @@ const cases: [string, string, string][] = [
 
 const unwrapped: [string, string, string][] = [
   [
-    'an indented table, which the editor runs into one text',
+    'an indented table, whose rows become paragraphs',
     '<table>\n  <caption>Open</caption>\n  <tbody>\n    <tr>\n      <td>Mon</td>\n      <td>9 to 5</td>\n    </tr>\n    <tr>\n      <th>Tue</th>\n      <td>closed</td>\n    </tr>\n  </tbody>\n</table>\n',
-    '<p>Open Mon 9 to 5 Tue closed</p>',
+    '<p>Open</p><p>Mon | 9 to 5</p><p>Tue | closed</p>',
   ],
-  ['terms of a list', '<dl>\n  <dt>a</dt>\n  <dt>b</dt>\n</dl>\n', '<p>a b</p>'],
+  ['terms of a list', '<dl>\n  <dt>a</dt>\n  <dt>b</dt>\n</dl>\n', '<p>a</p><p>b</p>'],
 ]
 
 async function mountWith(modelValue: string) {
@@ -39,7 +39,7 @@ async function mountWith(modelValue: string) {
 }
 
 describe('ui/Richtext line breaks of the HTML source', () => {
-  it.each([...cases, ...unwrapped])('are not content: %s', async (_name, source, shown) => {
+  it.each([...cases, ...unwrapped])('are not content: %s', async (name, source, shown) => {
     const { wrapper, editor } = await mountWith(source)
     expect(editor.getHTML()).toBe(shown)
     await wrapper.setProps({ modelValue: '<p>other</p>' })
@@ -47,7 +47,7 @@ describe('ui/Richtext line breaks of the HTML source', () => {
     expect(editor.getHTML()).toBe(shown)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     expect(wrapper.text()).not.toContain('richtext.loss')
-    expect(wrapper.find('.ui-alert').exists()).toBe(false)
+    expect(wrapper.find('.ui-alert').exists()).toBe(unwrapped.some(([other]) => other === name))
     wrapper.unmount()
   })
 
@@ -64,6 +64,6 @@ describe('ui/Richtext line breaks of the HTML source', () => {
     const body = { type: 'richtext' }
     for (const [, source, shown] of cases) expect(diffValue(boundaryCast(body, 'host'), source, shown)).toBeNull()
     const table = unwrapped[0]?.[1] ?? ''
-    expect(richtextPlainText(table)).toBe('Open\nMon 9 to 5\nTue closed')
+    expect(richtextPlainText(table)).toBe('Open\nMon | 9 to 5\nTue | closed')
   })
 })

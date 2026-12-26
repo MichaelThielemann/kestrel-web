@@ -3,13 +3,14 @@ import { fileURLToPath } from "node:url";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { configSchema as bulkDefaultConfig } from "@michaelthielemann/kestrel-bulk-default";
+import { configSchema as revisionsDefaultConfig } from "@michaelthielemann/kestrel-revisions-default";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { checkPreset, definePreset, presetBulkConfig, resolveWorkflowDefinitions } from "#kestrel/pipelines";
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
-import { buildAdminSchema, type AdminSchemaSources, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
+import { buildAdminSchema, type AdminSchemaSources, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { contentModel, contentTypes, defaultLocale, features, locales, prefixPrimary } from "../../../../playground/shared/model";
 import fieldTypes from "../../../../playground/shared/field-types";
@@ -334,6 +335,18 @@ describe("bulkMaxEntriesOf", () => {
     expect(bulkMaxEntriesOf(bulk({ routes: [], maxEntries: 250 }))).toBe(250);
     expect(bulkMaxEntriesOf(bulk({ routes: [] }))).toBe(bulkDefaultConfig.parse({ routes: [] }).maxEntries);
     expect(bulkMaxEntriesOf([])).toBeUndefined();
+  });
+});
+
+describe("revisionsKeptOf", () => {
+  const revisions = (config?: unknown) => [{ use: "@michaelthielemann/kestrel-revisions-default", config }];
+
+  it("reports how many versions revisions-default keeps, the default of its own schema where none is set, and nothing without the module", () => {
+    expect(revisionsKeptOf(revisions({ keep: 1 }))).toBe(1);
+    expect(revisionsKeptOf(revisions())).toBe(revisionsDefaultConfig.parse({}).keep);
+    expect(revisionsKeptOf([])).toBeUndefined();
+    expect(buildAdminSchema({ ...sources, revisionsKept: 1 }).revisionsKept).toBe(1);
+    expect(buildAdminSchema(sources)).not.toHaveProperty("revisionsKept");
   });
 });
 

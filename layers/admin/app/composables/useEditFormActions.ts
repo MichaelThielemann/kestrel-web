@@ -89,6 +89,9 @@ export interface UseEditFormActionsOptions {
   readStored: () => Promise<StoredRecord | null>
   rebaseOnto: (stored: StoredRecord, keep: Record<string, unknown>) => void
   applyingCopy?: EditFormPort['applyingCopy']
+  confirmRemoval?: EditFormPort['confirmRemoval']
+  /** Called after each save that went through. */
+  onSaved?: () => void
 }
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
@@ -163,6 +166,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ...(opts.copyRebase === undefined ? {} : { copyRebase: opts.copyRebase }),
       ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),
       ...(opts.applyingCopy === undefined ? {} : { applyingCopy: opts.applyingCopy }),
+      ...(opts.confirmRemoval === undefined ? {} : { confirmRemoval: opts.confirmRemoval }),
       blocks: () => blocksOf(values, blocksField.value),
       gapSchema: () => opts.placeSchema(),
       values: () => values,
@@ -280,12 +284,13 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     toastUnexpected(deps, result)
     dismissSessionToast()
     if (!result.ok && sessionExpired.value && editorOpen()) sessionToast = toasts.warning(deps.t('error.sessionExpiredShort'))
+    if (result.ok) opts.onSaved?.()
     if (result.ok && afterExpiry) void recheckSession()
     return toSubmitResult(result)
   }
 
-  async function submit(): Promise<SubmitResult> {
-    const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form: port() }))
+  async function submit(publishing = false): Promise<SubmitResult> {
+    const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form: port(), publishing }))
     if (result.ok && keptBlocks.value.size) keptBlocks.value = new Map()
     return result
   }

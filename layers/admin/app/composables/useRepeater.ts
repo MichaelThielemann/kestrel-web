@@ -29,6 +29,8 @@ export interface UseRepeater {
   onReplaced: (listener: (change: RowsReplaced) => void) => void
   /** The key the next new row gets. */
   nextKey: () => number
+  /** What became of the rows of `saved` before the list came on screen. */
+  atStart: Pick<RowsReplaced, 'added' | 'changed'>
 }
 
 export function useRepeater(
@@ -47,7 +49,8 @@ export function useRepeater(
   }
 
   const rows = ref<Record<string, unknown>[]>(cloneRows(model.value))
-  const keys = ref<number[]>(saved ? reconcileKeys(saved.rows, saved.keys, rows.value, () => seq++).keys : rows.value.map(() => seq++))
+  const start = saved ? reconcileKeys(saved.rows, saved.keys, rows.value, () => seq++) : { keys: rows.value.map(() => seq++), added: [], changed: [] }
+  const keys = ref<number[]>(start.keys)
 
   function emit(): void {
     model.value = rows.value.map(r => ({ ...r }))
@@ -133,5 +136,5 @@ export function useRepeater(
 
   const onReplaced = (listener: (change: RowsReplaced) => void) => { replaced = listener }
 
-  return { rows, keys, nextKey: () => seq, addRow, removeRow, move, setCell, insertRow, duplicateRow, restoreRow, onReplaced }
+  return { rows, keys, nextKey: () => seq, atStart: start, addRow, removeRow, move, setCell, insertRow, duplicateRow, restoreRow, onReplaced }
 }

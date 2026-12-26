@@ -1,4 +1,5 @@
 import { getCurrentScope, onScopeDispose, shallowRef } from 'vue'
+import type { ListedPlace } from '../utils/place-parts'
 
 /** A question before something is lost, or before a step with an effect that is easily missed: what is asked, what follows, and what the two buttons do. */
 export interface Question {
@@ -6,8 +7,8 @@ export interface Question {
   /** The file or folder name the title holds, which gets no added hyphen. */
   file?: string
   text?: string
-  /** What follows, where it is worth a warning; each entry is a paragraph. */
-  warning?: readonly string[]
+  /** What follows, where it is worth a warning; each entry is a paragraph, or a list of places with what happens there. */
+  warning?: readonly (string | readonly ListedPlace[])[]
   confirm: string
   keep?: string
   /** Nothing is lost, so the confirming button is not marked as dangerous. */

@@ -307,5 +307,5 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     discardError: discardError.value,
   }))
 
-  return { enabled, copy, superseded, live, view, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, drop, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
+  return { enabled, copy, superseded, live, view, page: () => page, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, drop, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
 }

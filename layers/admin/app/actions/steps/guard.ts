@@ -2,7 +2,7 @@ import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { defineUiStep } from '../define'
 import { isUnworded } from '../../utils/display-text'
 import { changesQuestion } from '../../utils/questions'
-import type { BusyPort, ConfirmPort, EachReport, EditFormPort, Translate, WithDeps } from '../types'
+import type { BusyPort, ConfirmPort, EachReport, EditFormPort, SaveOutcome, Translate, WithDeps } from '../types'
 import { lastFailureRefused, lastFailureText, type ItemLead } from './notify'
 
 export function guardUnsaved<I extends { t: Translate, confirm: ConfirmPort }, R = unknown>(): ActionStep<I, R> {
@@ -34,6 +34,14 @@ export function guardStatus<I extends { form: EditFormPort, status: string }, R 
   return defineUiStep<I, R>('guard.status', (ctx) => {
     const { form, status } = ctx.input
     if (form.saving() || !form.workflow() || form.status() === status) ctx.fail('guard.status')
+  })
+}
+
+/** Asks before a save that takes stored content out; a no ends the save as `declined`, which is no failure. */
+export function guardRemoval<I extends { form: EditFormPort }>(publishing: (input: I) => boolean): ActionStep<I, SaveOutcome> {
+  return defineUiStep<I, SaveOutcome>('guard.removal', async (ctx) => {
+    const { form } = ctx.input
+    if (await form.confirmRemoval?.(publishing(ctx.input) || form.applyingCopy?.() === true) === false) ctx.fail('guard.removal', { declined: true })
   })
 }
 

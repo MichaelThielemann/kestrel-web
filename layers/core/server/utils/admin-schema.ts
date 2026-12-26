@@ -41,6 +41,8 @@ export interface AdminSchemaSources {
   maxCascade?: number | undefined;
   /** `bulk-default`'s `maxEntries`, reported to the admin for selections over several pages. */
   bulkMaxEntries?: number | undefined;
+  /** `revisions-default`'s `keep`, reported to the admin for what it says about restoring a version. */
+  revisionsKept?: number | undefined;
   /** Whether delivery-static writes llms-full.txt (`llmsFullOf`), so System → Delivery lists its export. */
   llmsFull?: boolean;
   /** Whether delivery-static writes the search index files (`searchOf`), so System → Delivery lists their export. */
@@ -169,7 +171,7 @@ function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipelin
   return bulk === undefined ? {} : { bulk };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, bulkMaxEntries, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, bulkMaxEntries, revisionsKept, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -209,6 +211,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     capabilities: capabilities.global,
     ...(maxCascade === undefined ? {} : { maxCascade }),
     ...(bulkMaxEntries === undefined ? {} : { bulkMaxEntries }),
+    ...(revisionsKept === undefined ? {} : { revisionsKept }),
     ...(mediaTrash ? { mediaTrash: true } : {}),
     ...(mediaBulk === undefined ? {} : { mediaBulk }),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
@@ -287,6 +290,15 @@ export function bulkMaxEntriesOf(modules: readonly { use: string; config?: unkno
   const config = parsedConfigOf(modules, BULK_MODULE);
   const maxEntries = config === undefined ? undefined : valueOf(config, "maxEntries");
   return typeof maxEntries === "number" ? maxEntries : undefined;
+}
+
+const REVISIONS_MODULE = "@michaelthielemann/kestrel-revisions-default";
+
+/** `revisions-default`'s `keep` in a module list, its schema's default when the config names none; `undefined` without the module. */
+export function revisionsKeptOf(modules: readonly { use: string; config?: unknown }[]): number | undefined {
+  const config = parsedConfigOf(modules, REVISIONS_MODULE);
+  const keep = config === undefined ? undefined : valueOf(config, "keep");
+  return typeof keep === "number" ? keep : undefined;
 }
 
 const DELIVERY_STATIC_MODULE = "@michaelthielemann/kestrel-delivery-static";

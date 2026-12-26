@@ -10,6 +10,7 @@ import type { KeptReason } from './block-merge'
 import type { DisplayText } from './display-text'
 import type { KeptInputs } from './kept-inputs'
 import type { FieldUploads } from '../composables/useFieldUploads'
+import type { RemovedText } from './richtext/removed-texts'
 
 /** A request to show a block: in its fields on a phone, or in the structure; `n` tells repeated requests for one block apart. */
 export interface BlockReveal {
@@ -121,6 +122,8 @@ export interface EditorFormContext {
   unmarkedFailures?: Ref<number>
   /** Reads the delivery status until a render started again by hand has ended. */
   followRetry?: () => void
+  /** What a save takes from the stored text that `value` replaces in the field `name` of the block `block`, `null` for one of the entry; undefined when that is nothing. */
+  removedFrom?: (block: string | null, name: string, value: string) => RemovedText | undefined
   /** Holds that input while its field is off the screen. */
   kept?: KeptInputs
   /** The uploads into media fields, which go on while their field is off the screen. */

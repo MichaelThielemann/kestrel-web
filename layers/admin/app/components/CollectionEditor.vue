@@ -109,7 +109,7 @@ const pageFieldsBindings = computed(() => ({
   translatable: f.translatable.value, collection: props.collection, id: props.id, mode: f.mode.value,
   locale: f.locale.value, fields: renderable.value, fieldLayout: f.fieldLayout.value,
   seoLocalized: f.fields.value.seo?.localized === true,
-  values: fieldValues, errors: f.errors, gaps: f.gaps.value, rowErrors: f.rowErrors, rowGaps: f.quiet.value.rows, disabled: f.saving.value || !canWrite.value, translations: f.translations.value, stale: f.staleByLocale.value,
+  values: fieldValues, errors: f.errors, gaps: f.gaps.value, rowErrors: f.rowErrors, rowGaps: f.quiet.value.rows, disabled: f.locked.value || !canWrite.value, translations: f.translations.value, stale: f.staleByLocale.value,
 }))
 
 const pageFieldsHandlers = { update: f.setField }
@@ -152,7 +152,7 @@ const { onRefusedSave, leaveForRefusal } = refusalExits()
 
 provide(editorFormContextKey, {
   values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, errorReasons: f.errorReasons, blockErrors: f.blockErrors, blockGaps: computed(() => f.quiet.value.blocks), following: f.following, formError: f.formError, setField: f.setField, ownStep: f.ownStep, fields: f.fields, locale: f.locale,
-  saving: f.saving, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
+  saving: f.locked, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
   renderable, startPage, pristine: computed(() => props.id === 'new' && f.addressUntouched.value), undo: f.undo, redo: f.redo, restores: f.restores,
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
@@ -162,6 +162,7 @@ provide(editorFormContextKey, {
   failedBlocks: computed(() => failedBlockTexts(t, failedEntry.value, renderRights.value)),
   unmarkedFailures: computed(() => unmarkedFailures(failedEntry.value)),
   followRetry: f.followRetry,
+  removedFrom: f.removedFrom,
   onRefusedSave,
   keptBlocks: f.keptBlocks,
   saveState: computed(() => ({ ...saveButton.value, behind: f.behind.value, savedAt: f.expectedUpdatedAt.value, formId })),
@@ -170,10 +171,10 @@ provide(editorFormContextKey, {
 })
 
 const ask = useConfirmQuestion()
-const { onSave, setStatus, applyWorkingCopy, onResolveConflict, onSaveMine, onRecreate } = useEditorWrites({ form: f, id: props.id, ask, saved: (record) => emit('saved', record), leaveForRefusal, focusFirstInvalid: () => focusFirstInvalid() })
+const { onSave, saveBeforeStep, setStatus, applyWorkingCopy, onResolveConflict, onSaveMine, onRecreate } = useEditorWrites({ form: f, id: props.id, ask, saved: (record) => emit('saved', record), leaveForRefusal, focusFirstInvalid: () => focusFirstInvalid() })
 
 defineExpose({
-  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, setStatus, save: onSave,
+  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, setStatus, save: onSave, saveBeforeStep,
   recordTitle: heading,
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,

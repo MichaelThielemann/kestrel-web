@@ -6,6 +6,9 @@ import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { WorkingCopyState } from '../utils/working-copy'
 
+/** What became of a save: `refused` with the reason shown, or `declined` by the person in the question before it. */
+export type SaveAnswer = 'saved' | 'declined' | 'refused'
+
 export interface EditorExpose {
   dirty: boolean
 
@@ -32,6 +35,9 @@ export interface EditorExpose {
 
   /** Saves the form and tells whether it was stored; a form that cannot be saved or fails validation answers `false` with the reason shown. */
   save: () => Promise<boolean>
+
+  /** Saves the form before a workflow step, one that publishes it when `publishing`. */
+  saveBeforeStep: (publishing: boolean) => Promise<SaveAnswer>
 
   recordTitle: string
 

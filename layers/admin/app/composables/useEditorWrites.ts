@@ -1,6 +1,7 @@
 import { confirmBeforeWrite } from './useUnsavedGuard'
 import type { useEditForm } from './useEditForm'
 import type { Question } from './useConfirmQuestion'
+import type { SaveAnswer } from '../utils/editor-expose'
 
 export interface UseEditorWritesOptions {
   form: ReturnType<typeof useEditForm>
@@ -18,26 +19,32 @@ export function useEditorWrites({ form: f, id, ask, saved, leaveForRefusal, focu
 
   async function settle(r: Result) {
     if (r.ok) return saved(r.record)
+    if (r.declined) return
     await leaveForRefusal()
     await focusFirstInvalid()
   }
 
-  async function writeRecord(write: () => Promise<Result>): Promise<boolean> {
+  async function writeRecord(write: () => Promise<Result>): Promise<SaveAnswer> {
     const release = id === 'new' || f.gone.value ? await confirmBeforeWrite(ask) : () => {}
-    if (!release) return false
+    if (!release) return 'declined'
     const r = await write()
     if (!r.ok || id === 'single') release()
     await settle(r)
-    return r.ok
+    return r.ok ? 'saved' : r.declined ? 'declined' : 'refused'
+  }
+
+  async function save(publishing: boolean): Promise<SaveAnswer> {
+    const held = f.heldSaves()
+    if (held) await held
+    if (!f.canSave.value || f.saving.value) return 'refused'
+    return writeRecord(() => f.submit(publishing))
   }
 
   return {
     async onSave(): Promise<boolean> {
-      const held = f.heldSaves()
-      if (held) await held
-      if (!f.canSave.value || f.saving.value) return false
-      return writeRecord(f.submit)
+      return await save(false) === 'saved'
     },
+    saveBeforeStep: save,
     async setStatus(next: string): Promise<void> {
       await writeRecord(() => f.setStatus(next))
     },

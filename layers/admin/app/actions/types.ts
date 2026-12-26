@@ -166,6 +166,8 @@ export interface EditFormPort {
   /** Whether the editor stayed open with the expired-session notice: false once it was left for the sign-in page. */
   sessionExpired: () => boolean
   setSaving: (on: boolean) => void
+  /** Asks before the write takes stored content out, `publishing` when it goes live with it; false when the person editing wants to keep it. */
+  confirmRemoval?: (publishing: boolean) => Promise<boolean>
   validateAll: () => boolean
   validateBlocks: () => number
   /** Whether a working copy is being published, which the save before it is part of. */
