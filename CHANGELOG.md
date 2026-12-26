@@ -2284,7 +2284,8 @@
 - A field that `editorOwned` keeps out of the form and that a save is refused for, because its file or entry does not exist,
   has a type the field does not take, or its list is too long, is named above the form with a way out. A button empties a field
   that holds one file or entry; out of a list or the rows of a repeater it takes only the files and entries that are wrong or
-  missing, and everything else stays. The content can be given back until the next save. These checks are new for a single
+  missing, and everything else stays. Each field and cause is named once, with the number of files, entries and rows, at most
+  four at a time. The content can be given back until the next save. These checks are new for a single
   collection (see "Breaking"), and the form has no other place to correct such a field. Where a required value would go with
   them, and in a list that is too long, nothing is offered; the notice says so and whom to ask.
 

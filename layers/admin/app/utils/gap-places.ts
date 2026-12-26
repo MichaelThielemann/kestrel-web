@@ -77,12 +77,14 @@ interface PlaceEnd {
   value: unknown
 }
 
+const PATH = ' › '
+
 const layoutOf = (options: unknown): readonly LayoutNode[] | undefined => {
   const layout = isRecord(options) ? options.fieldLayout : undefined
   return Array.isArray(layout) ? boundaryCast<LayoutNode[]>(layout, 'json') : undefined
 }
 
-function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): { name: string, hidden: HiddenField | undefined, position: Step[], end?: PlaceEnd } {
+function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): { name: string, hidden: HiddenField | undefined, position: Step[], parts: string[], end?: PlaceEnd } {
   let hidden: HiddenField | undefined
   let end: PlaceEnd | undefined
   let names = schema.order ?? Object.keys(schema.fields)
@@ -155,7 +157,7 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
     value = node?.props ?? {}
     inProps = true
   }
-  return { name: parts.join(' › '), hidden, position, ...(end === undefined ? {} : { end }) }
+  return { name: parts.join(PATH), hidden, position, parts, ...(end === undefined ? {} : { end }) }
 }
 
 function byPosition(a: { position: readonly Step[] }, b: { position: readonly Step[] }): number {
@@ -180,6 +182,18 @@ export const inFormOrder = <P>(...of: Parameters<typeof walked<P>>): P[] => walk
  */
 export function placeName(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): string {
   return walkPlace(pointer, document, schema, lang, t).name
+}
+
+/**
+ * One name for `pointers`, places outside the blocks that differ only in the rows on the way: the name `placeName` gives,
+ * with how many rows there are where they are not the same.
+ */
+export function rowsName(pointers: readonly [string, ...string[]], document: GapDocument, schema: GapSchema, lang: string, t: Translate): string {
+  const all = pointers.map(tokensOf)
+  return walkPlace(pointers[0], document, schema, lang, t).parts.map((part, at) => {
+    const rows = new Set(all.map((tokens) => tokens.slice(0, at + 1).join('/'))).size
+    return Number.isInteger(Number(all[0]?.[at])) && rows > 1 ? t('gaps.rows', { n: rows }) : part
+  }).join(PATH)
 }
 
 /** A place a notice names and, in an editor, leads to. */
@@ -219,7 +233,8 @@ export interface ListedPlaces {
   rest: number
 }
 
-const listedOf = (all: number, unnamed = 0) => (all === SHOWN + 1 && unnamed === 0 ? all : SHOWN)
+/** How many of `all` places a notice names: the first three, or all four; with `unnamed` ones among the rest never four. */
+export const listedOf = (all: number, unnamed = 0): number => (all === SHOWN + 1 && unnamed === 0 ? all : SHOWN)
 
 /** The places of empty required fields, over all languages, each language in the order of the form; places that read alike are named once and a language is named when it is not `shown`. */
 export function gapList(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): ListedPlaces {

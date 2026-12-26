@@ -174,7 +174,7 @@ test("a field the form leaves out and that points at nothing is named above it, 
     await page.getByRole("dialog").getByRole("button", { name: "Neu anlegen" }).click();
 
     const refusal = page.locator(".editor__error");
-    await expect(refusal).toHaveText("Nicht gespeichert. Der Grund steht im Hinweis über dem Formular.");
+    await expect(refusal).toHaveText("Nicht gespeichert. Der Grund steht im Hinweis darüber.");
     await expect(refusal.getByRole("link")).toHaveCount(0);
     const notice = page.locator(".editor__unshown");
     const lead = notice.getByText("Speichern wird an 1 Stelle abgelehnt, die dieses Formular nicht zeigt:");

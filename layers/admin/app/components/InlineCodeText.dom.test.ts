@@ -22,6 +22,11 @@ describe('inline code text', () => {
     expect(wrapper.get('code').text()).toBe('kestrel restore --generation 2026')
   })
 
+  it('keeps a file name with a hyphen whole where a line has room for it', async () => {
+    const wrapper = await mountSuspended(InlineCodeText, { props: { text: 'Take it out of `editorOwned` in `shared/collections-ui.ts`.' } })
+    expect(wrapper.findAll('.inline-code-text__whole').map((word) => word.text())).toEqual(['shared/collections-ui.ts'])
+  })
+
   it('marks code as no language, so a name is never hyphenated', async () => {
     const wrapper = await mountSuspended(InlineCodeText, { props: { text: 'Raise `memoryLimitMb`.' } })
     expect(wrapper.get('code').attributes('lang')).toBe('zxx')

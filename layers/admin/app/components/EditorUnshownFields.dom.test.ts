@@ -11,6 +11,7 @@ import type { DocumentReference } from '../utils/document-references'
 import type { RowErrorMap } from '../utils/row-errors'
 import { editorFormContextKey, type EditorFormContext } from '../utils/editor-form-context'
 import { goToPlace } from '../utils/go-to-place'
+import { acceptLabel } from '../utils/media-accept'
 import { mediaTypeFieldText, mediaTypeText } from '../utils/media-type-text'
 import EditorUnshownFields from './EditorUnshownFields.vue'
 
@@ -71,7 +72,7 @@ describe('EditorUnshownFields', () => {
     const { wrapper, state, press, steps, saved, leads, lines, pending, buttons, fix } = await opened({ contact: 'closed' }, { places: [missing('contact')] })
     expect(leads()).toEqual([interpolate(en['editor.unshown.refused_one'], { count: 1 })])
     expect(lines()).toEqual([`Contact: ${en['field.relation.missing']}`])
-    expect(fix()).toContain(en['editor.unshown.fix'])
+    expect(fix()).toContain(en['editor.unshown.fix.empty'])
 
     await press(EMPTY('Contact'))
     expect(state.values.contact).toBeNull()
@@ -156,10 +157,10 @@ describe('EditorUnshownFields', () => {
     expect(only.buttons()).toEqual([])
     expect(only.lines()).toEqual([`Contact: ${en['field.relation.missing']} ${en['editor.unshown.stuckRequired']}`, `gallery: Not an image. ${en['editor.unshown.stuckRequired']}`, `panels 0 icon: Not an image. ${en['editor.unshown.stuck']}`])
     expect(only.fix()).toContain(interpolate(en['editor.unshown.fix.stuck_other'], { fields: '“Contact”, “Gallery”, and “Panels”' }))
-    expect(only.fix()).not.toContain(en['editor.unshown.fix'])
+    expect(only.fix()).not.toContain('here')
 
     const beside = await opened({ contact: 'closed', photo: 'gone' }, { fields, places: [missing('contact'), missing('photo', { kind: 'file' })] })
-    expect(beside.fix()).toContain(`${interpolate(en['editor.unshown.fix.stuck_one'], { fields: '“Contact”' })} ${en['editor.unshown.fix.others']}`)
+    expect(beside.fix()).toContain(`${interpolate(en['editor.unshown.fix.stuck_one'], { fields: '“Contact”' })} ${en['editor.unshown.fix.others.empty']}`)
 
     const others = await opened({ gallery: ['plan', 'photo'] }, { fields, limits: [wrong(['gallery'], ['plan'])] })
     expect(others.buttons()).toEqual([interpolate(en['editor.unshown.remove.wrong_one'], { field: 'Gallery' })])
@@ -167,6 +168,102 @@ describe('EditorUnshownFields', () => {
     const long = await opened({ gallery: ['a', 'b', 'c'] }, { limits: [{ ...wrong(['gallery'], [], 'Two files at most.'), kind: 'limit', references: undefined }] })
     expect(long.buttons()).toEqual([])
     expect(long.lines()).toEqual([`gallery: Two files at most. ${en['editor.unshown.stuck']}`])
+  })
+
+  it('says once, with the number, what is wrong with several files of a list and with the same field of several rows', async () => {
+    const ids = Array.from({ length: 12 }, (_, at) => `plan-${at}`)
+    const images = (reference: DocumentReference): DocumentReference => ({ ...reference, accept: ['image/*'] })
+    const typed = (place: LimitPlace): LimitPlace => ({ ...place, references: place.references?.map(images) })
+    const rows = [{ icon: 'a', office: ['closed'] }, { icon: 'photo', office: [] }, { icon: 'b', office: ['left', 'moved'] }]
+    const office = (row: number, gone: string[]) => missing('panels', { key: `/panels/${row}/office`, where: `row ${row}`, blocking: false, references: gone.map((id) => held(['panels', row, 'office'], id, { target: 'offices' })) })
+    const { lines, buttons, leads, press, state } = await opened({ gallery: [...ids, 'photo'], panels: rows }, {
+      limits: [typed(wrong(['gallery'], ids)), typed(wrong(['panels', 0, 'icon'], ['a'])), typed(wrong(['panels', 2, 'icon'], ['b']))],
+      places: [office(0, ['closed']), office(2, ['left', 'moved'])],
+    })
+    const { t } = useT()
+    const other = (count: number) => t('editor.unshown.cause.wrong', { types: acceptLabel(t, ['image/*']), count })
+    expect(lines()).toEqual([`gallery: ${other(12)}`, `Panels › 2 rows › Icon: ${other(2)}`, `Panels › 2 rows › Office: ${t('editor.unshown.cause.entry', { count: 3 })}`])
+    expect(leads()).toEqual([interpolate(en['editor.unshown.refused_other'], { count: 2 }), interpolate(en['editor.unshown.rest_one'], { count: 1 })])
+    await press(buttons()[0] ?? '')
+    expect(state.values.gallery).toEqual(['photo'])
+  })
+
+  it('names what a refused save said of the same field in several rows once', async () => {
+    const refused = { fields: { icon: 'Not an image.' } }
+    const { lines } = await opened({ panels: [{ icon: 'a' }, { icon: 'b' }, { icon: 'c' }] }, { rowErrors: { panels: { 0: refused, 2: refused } } })
+    expect(lines()).toEqual([`Panels › 2 rows › Icon: Not an image. ${en['editor.unshown.stuck']}`])
+  })
+
+  it('names four places at most, those that stop the save first, and offers what can be done about these', async () => {
+    const names = ['a1', 'a2', 'a3', 'a4', 'a5']
+    const fields = Object.fromEntries(names.map((name) => [name, field(name.toUpperCase())]))
+    const values = { ...Object.fromEntries(names.map((name) => [name, `gone-${name}`])), gallery: ['gone', 'photo'] }
+    const places = [missing('gallery', { blocking: false, kind: 'file', references: [held(['gallery'], 'gone')] }), ...names.map((name) => missing(name))]
+    const { lines, leads, buttons, press, pending, state } = await opened(values, { fields, places })
+    const more = (n: number) => interpolate(en['gaps.rest'], { n })
+    const gone = (name: string) => `${name}: ${en['field.relation.missing']}`
+    expect(leads()).toEqual([interpolate(en['editor.unshown.refused_other'], { count: 5 }), interpolate(en['editor.unshown.restAlone_one'], { count: 1 })])
+    expect(lines()).toEqual([...['A1', 'A2', 'A3'].map(gone), more(2)])
+    expect(buttons()).toEqual(['A1', 'A2', 'A3'].map(EMPTY))
+
+    await press(EMPTY('A2'))
+    expect(lines()).toEqual([...['A1', 'A3', 'A4'].map(gone), more(1)])
+    expect(document.activeElement?.textContent.trim()).toBe(RESTORE('A2'))
+    await press(EMPTY('A1'))
+    expect(lines()).toHaveLength(4)
+    expect(leads()).toEqual([interpolate(en['editor.unshown.refused_other'], { count: 3 }), interpolate(en['editor.unshown.rest_one'], { count: 1 })])
+    for (const name of ['A3', 'A4', 'A5']) await press(EMPTY(name))
+    expect(pending()).toEqual([interpolate(en['editor.unshown.emptied'], { fields: interpolate(en['gaps.more'], { places: 'A1, A2, A3', n: 2 }) })])
+    expect(buttons()).toEqual([interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }), RESTORE('A4'), RESTORE('A5')])
+    await press(RESTORE('A5'))
+    expect(state.values.a5).toBe('gone-a5')
+    expect(buttons()).toEqual([interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }), RESTORE('A4'), EMPTY('A5')])
+    await press(interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }))
+    expect(buttons()).toEqual([RESTORE('Gallery'), RESTORE('A4'), EMPTY('A5')])
+    await press(EMPTY('A5'))
+    expect(buttons()).toEqual([RESTORE('Gallery'), RESTORE('A4'), RESTORE('A5')])
+  })
+
+  it('offers the ways back of the last steps only beside what is still to do, so that the form stays near', async () => {
+    const names = ['a1', 'a2', 'a3', 'a4']
+    const fields = Object.fromEntries(names.map((name) => [name, field(name.toUpperCase())]))
+    const { buttons, press } = await opened(Object.fromEntries(names.map((name) => [name, 'gone'])), { fields, places: names.map((name) => missing(name)) })
+    await press(EMPTY('A1'))
+    expect(buttons()).toEqual([RESTORE('A1'), EMPTY('A2'), EMPTY('A3'), EMPTY('A4')])
+    await press(EMPTY('A2'))
+    expect(buttons()).toEqual([RESTORE('A1'), RESTORE('A2'), EMPTY('A3'), EMPTY('A4')])
+  })
+
+  it('names a place it has a button for before those it has none for', async () => {
+    const names = ['r1', 'r2', 'r3', 'r4', 'r5']
+    const fields = Object.fromEntries(names.map((name) => [name, field(name.toUpperCase(), { required: true })]))
+    const values = { ...Object.fromEntries(names.map((name) => [name, 'gone'])), photo: 'lost' }
+    const { lines, buttons, fix } = await opened(values, { fields, places: [...names.map((name) => missing(name)), missing('photo', { kind: 'file' })] })
+    expect(lines()[0]).toBe(`Photo: ${en['field.media.missing']}`)
+    expect(lines()).toHaveLength(4)
+    expect(buttons()).toEqual([EMPTY('Photo')])
+    expect(fix()).toContain(interpolate(en['editor.unshown.fix.stuck_other'], { fields: interpolate(en['gaps.more'], { places: '“R1”, “R2”, “R3”', n: 2 }) }))
+  })
+
+  it('puts the focus on its lead where the field given back is not among the places it names', async () => {
+    const names = ['a1', 'a2', 'a3', 'a4', 'a5']
+    const fields = Object.fromEntries(names.map((name) => [name, field(name.toUpperCase())]))
+    const { press, lines, state } = await opened({ ...Object.fromEntries(names.map((name) => [name, `gone-${name}`])), gallery: ['gone', 'photo'] }, { fields, places: [missing('gallery', { blocking: false, kind: 'file', references: [held(['gallery'], 'gone')] }), ...names.map((name) => missing(name))] })
+    for (const name of ['A1', 'A2', 'A3']) await press(EMPTY(name))
+    await press(interpolate(en['editor.unshown.remove.file_one'], { field: 'Gallery' }))
+    for (const name of ['a1', 'a2', 'a3']) state.values[name] = `gone-${name}`
+    await press(RESTORE('Gallery'))
+    expect(lines().some((line) => line.startsWith('Gallery'))).toBe(false)
+    expect(document.activeElement?.className).toBe('editor__unshown-lead')
+  })
+
+  it('names the step by the verb of the buttons', async () => {
+    const parts = { limits: [wrong(['gallery'], ['plan'])] }
+    const list = await opened({ gallery: ['plan', 'photo'] }, parts)
+    expect(list.fix()).toContain(en['editor.unshown.fix.remove'])
+    list.wrapper.unmount()
+    const both = await opened({ contact: 'closed', gallery: ['plan', 'photo'] }, { ...parts, places: [missing('contact')] })
+    expect(both.fix()).toContain(en['editor.unshown.fix.both'])
   })
 
   it('leaves an error of a field alone that has an editor of its own', async () => {
