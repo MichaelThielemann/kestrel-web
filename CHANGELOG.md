@@ -3266,6 +3266,8 @@
   not offer, such as a heading; the note goes away with the next change. A picture pasted alone no longer deletes the
   selected text. Text copied from the editor as plain text has one line per paragraph, without an empty line between
   them. New text keys `richtext.paste.*`.
+- Error, warning and note at a field, a group of fields, a date or time input and the link panel of rich text are the
+  same line, with the icon at the same height. The refused address in the link panel has the icon too.
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.
 - A block drag begun before a save no longer changes the content while the save runs.
 - The publication state no longer moves when the delivery badge appears after publishing.

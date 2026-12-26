@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import UiIcon from './Icon.vue'
+import UiNoteLine from './NoteLine.vue'
 import UiFieldHelp from './FieldHelp.vue'
-import { noticeIcon } from '../../utils/notice-icon'
 import { useFieldA11y } from '../../utils/useFieldA11y'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
@@ -49,8 +48,8 @@ const slotProps = computed(() => ({
     </legend>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-fieldset__hint" :class="{ 'ui-fieldset__hint--described': hintBehindHelp }">{{ hint }}</p>
-    <p v-if="error" :id="errId" class="ui-fieldset__error" role="alert"><UiIcon :name="noticeIcon.error" :size="14" />{{ error }}</p>
-    <p v-else-if="showWarning" :id="warnId" class="ui-fieldset__warning"><UiIcon :name="noticeIcon.warning" :size="14" />{{ warning }}</p>
+    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-fieldset__error" role="alert">{{ error }}</UiNoteLine>
+    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-fieldset__warning">{{ warning }}</UiNoteLine>
   </fieldset>
 </template>
 
@@ -117,24 +116,6 @@ const slotProps = computed(() => ({
       &--described {
         @include mixins.sr-only;
       }
-    }
-    &__error,
-    &__warning {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--k-space-4);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-
-      > svg {
-        flex: none;
-      }
-    }
-    &__error {
-      color: var(--k-danger-text);
-    }
-    &__warning {
-      color: var(--k-warning-text);
     }
   }
 }

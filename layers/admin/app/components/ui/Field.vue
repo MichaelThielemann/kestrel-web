@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import UiIcon from './Icon.vue'
 import UiFieldHelp from './FieldHelp.vue'
 import UiNoteLine from './NoteLine.vue'
 import UiMessageLines from './MessageLines.vue'
 import UiLiveStatus from './LiveStatus.vue'
-import { noticeIcon } from '../../utils/notice-icon'
 import { spokenText, type DisplayText } from '../../utils/display-text'
 import { useFieldA11y } from '../../utils/useFieldA11y'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -57,8 +55,8 @@ const slotProps = computed(() => ({
     </div>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>
-    <p v-if="error" :id="errId" class="ui-field__error" role="alert"><UiIcon :name="noticeIcon.error" :size="14" />{{ error }}</p>
-    <p v-else-if="showWarning" :id="warnId" class="ui-field__warning"><UiIcon :name="noticeIcon.warning" :size="14" />{{ warning }}</p>
+    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert">{{ error }}</UiNoteLine>
+    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning">{{ warning }}</UiNoteLine>
     <UiNoteLine v-if="note" :id="noteId" tone="info" size="sm" as="div"><UiMessageLines :text="note" /></UiNoteLine>
     <UiLiveStatus v-if="note !== undefined" :message="spokenNote" />
   </div>
@@ -126,24 +124,6 @@ const slotProps = computed(() => ({
       &--described {
         @include mixins.sr-only;
       }
-    }
-    &__error,
-    &__warning {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--k-space-4);
-      font-size: var(--k-text-sm);
-      line-height: var(--k-leading-sm);
-
-      > svg {
-        flex: none;
-      }
-    }
-    &__error {
-      color: var(--k-danger-text);
-    }
-    &__warning {
-      color: var(--k-warning-text);
     }
   }
 }

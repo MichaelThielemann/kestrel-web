@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { POPUP_GAP } from '../../utils/popup-gap'
 import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
-import { noticeIcon } from '../../utils/notice-icon'
 import UiIcon from './Icon.vue'
+import UiNoteLine from './NoteLine.vue'
 import UiButton from './Button.vue'
 import UiTimeInput from './TimeInput.vue'
 import UiTextInput from './TextInput.vue'
@@ -242,7 +242,7 @@ function clear() {
           />
         </div>
         <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNowInline">{{ t('datePicker.now') }}</UiButton>
-        <p v-if="missingShown" :id="inlineMissingId" class="ui-field__error ui-datepicker__missing"><UiIcon :name="noticeIcon.error" :size="14" />{{ inlineMissing === 'time' ? (timeMissingText ?? t('datePicker.timeMissing')) : (dateMissingText ?? t('datePicker.dateMissing')) }}</p>
+        <UiNoteLine v-if="missingShown" :id="inlineMissingId" tone="error" size="sm" toned class="ui-datepicker__missing">{{ inlineMissing === 'time' ? (timeMissingText ?? t('datePicker.timeMissing')) : (dateMissingText ?? t('datePicker.dateMissing')) }}</UiNoteLine>
       </template>
     </div>
 

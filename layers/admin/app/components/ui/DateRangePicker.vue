@@ -5,7 +5,7 @@ import { computed, reactive, ref, shallowReactive, shallowRef, useId, watch, typ
 import { DateFieldRoot, DateFieldInput, PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from 'reka-ui'
 import { getLocalTimeZone, now, parseDate, toCalendarDate, type DateValue } from '@internationalized/date'
 import UiIcon from './Icon.vue'
-import { noticeIcon } from '../../utils/notice-icon'
+import UiNoteLine from './NoteLine.vue'
 import UiTooltip from './Tooltip.vue'
 import UiButton from './Button.vue'
 import UiTimeInput from './TimeInput.vue'
@@ -322,7 +322,7 @@ function returnFocus(event: Event) {
               />
             </div>
             <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNow(end)">{{ t('datePicker.now') }}</UiButton>
-            <p v-if="shownOf(end)" :id="missingIds[end]" class="ui-field__error ui-datepicker__missing"><UiIcon :name="noticeIcon.error" :size="14" />{{ shownOf(end) === 'time' ? t('datePicker.timeMissing') : t('datePicker.dateMissing') }}</p>
+            <UiNoteLine v-if="shownOf(end)" :id="missingIds[end]" tone="error" size="sm" toned class="ui-datepicker__missing">{{ shownOf(end) === 'time' ? t('datePicker.timeMissing') : t('datePicker.dateMissing') }}</UiNoteLine>
           </template>
           </div>
         </div>

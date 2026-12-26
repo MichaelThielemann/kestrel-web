@@ -7,8 +7,8 @@ import {
   ListboxRoot, ListboxContent, ListboxItem, ListboxItemIndicator,
 } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import UiNoteLine from './NoteLine.vue'
 import UiTooltip from './Tooltip.vue'
-import { noticeIcon } from '../../utils/notice-icon'
 import { parseTimeText, timeSlots, timeTextOf } from '../../utils/time-text'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -200,9 +200,7 @@ onUnmounted(() => {
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
-    <p v-if="typedInvalid" :id="invalidId" class="ui-time__invalid">
-      <UiIcon :name="noticeIcon.error" :size="14" />{{ t('timeInput.invalid') }}
-    </p>
+    <UiNoteLine v-if="typedInvalid" :id="invalidId" tone="error" size="sm" toned class="ui-time__invalid">{{ t('timeInput.invalid') }}</UiNoteLine>
   </div>
 </template>
 
@@ -295,16 +293,6 @@ onUnmounted(() => {
     flex: none;
     color: var(--k-accent);
   }
-  .ui-time__invalid {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--k-space-4);
-    margin-top: var(--k-space-4);
-    color: var(--k-danger-text);
-    font-size: var(--k-text-sm);
-    line-height: var(--k-leading-sm);
-
-    > svg { flex: none; }
-  }
+  .ui-time__invalid { margin-top: var(--k-space-4); }
 }
 </style>

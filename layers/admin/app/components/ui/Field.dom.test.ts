@@ -23,6 +23,16 @@ describe('KestrelUiField messages', () => {
     expect(none.find('.ui-field__error, .ui-field__warning').exists()).toBe(false)
   })
 
+  it('draws error, warning and note with the same line, in the tone of the message', async () => {
+    for (const kind of ['error', 'warning'] as const) {
+      const wrapper = await mountSuspended(Field, { props: { label: 'Titel', [kind]: 'Pflichtfeld', note: 'Leerzeichen am Rand entfernt.' }, slots: { default: '<input>' } })
+      const lines = wrapper.findAll('.ui-note-line.ui-note-line--sm')
+      expect(lines.map((line) => line.attributes('data-tone'))).toEqual([kind, 'info'])
+      expect(lines.map((line) => line.classes().includes('ui-note-line--toned'))).toEqual([true, false])
+      expect(lines[0]?.attributes('role')).toBe(kind === 'error' ? 'alert' : undefined)
+    }
+  })
+
   it('draws the same two icons in a fieldset', async () => {
     const error = await mountSuspended(Fieldset, { props: { label: 'Status', error: 'Pflichtfeld' }, slots: { default: '<input>' } })
     expect(error.get('.ui-fieldset__error .ui-icon').attributes('data-icon')).toBe('circle-x')
@@ -60,7 +70,7 @@ describe('KestrelUiField note', () => {
   it.each([['error', '.ui-field__error'], ['warning', '.ui-field__warning']])('stands after the %s, which stays', async (kind, selector) => {
     const wrapper = await mount({ hint: 'Ohne Leerzeichen.', note: 'Leerzeichen am Rand entfernt.', [kind]: 'Schon vergeben.' })
     const other = wrapper.get(selector)
-    const line = wrapper.get('.ui-note-line')
+    const line = wrapper.get('.ui-note-line--info')
     expect(other.element.compareDocumentPosition(line.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(described(wrapper)).toEqual([wrapper.get('.ui-field__hint').attributes('id'), other.attributes('id'), line.attributes('id')])
     wrapper.unmount()

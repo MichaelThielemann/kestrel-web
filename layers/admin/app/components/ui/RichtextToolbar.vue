@@ -6,6 +6,7 @@ import UiButton from './Button.vue'
 import UiField from './Field.vue'
 import type { MenuItem } from './Menu.vue'
 import UiIcon from './Icon.vue'
+import UiNoteLine from './NoteLine.vue'
 import UiRichtextLinkActions from './RichtextLinkActions.vue'
 import UiSelect from './Select.vue'
 import UiSeparator from './Separator.vue'
@@ -233,7 +234,7 @@ function onMenuClosed(event: Event) {
           @keydown.enter.prevent="applyLink"
         />
       </UiField>
-      <p v-if="linkRefused" :id="linkErrorId" class="ui-field__error ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</p>
+      <UiNoteLine v-if="linkRefused" :id="linkErrorId" tone="error" size="sm" toned class="ui-rt-toolbar__link-error" role="alert">{{ t('richtext.linkSchemeRefused') }}</UiNoteLine>
       <UiRichtextLinkActions :removable="inLink" @remove="removeLink" @apply="applyLink" />
     </div>
 

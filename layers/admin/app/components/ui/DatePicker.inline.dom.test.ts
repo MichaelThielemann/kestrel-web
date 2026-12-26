@@ -72,7 +72,7 @@ describe('a date and time picker with separate date and time fields', () => {
     expect(timeField(wrapper).getAttribute('aria-invalid')).toBe('true')
     expect(wrapper.get('.ui-datepicker__field').attributes('aria-invalid')).toBe('true')
     expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Time missing. Add a time or clear the date.')
-    expect(wrapper.get('.ui-datepicker__missing').classes()).toContain('ui-field__error')
+    expect(wrapper.get('.ui-datepicker__missing').attributes('data-tone')).toBe('error')
     expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true])
     expect(wrapper.get('.ui-datepicker__field').attributes('aria-describedby')).toContain(wrapper.get('.ui-datepicker__missing').attributes('id'))
     expect(wrapper.get('.ui-datepicker__field').text()).toContain('2026')
