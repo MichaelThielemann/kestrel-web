@@ -25,7 +25,7 @@ const emit = defineEmits<{ delete: [ids: string[], name: string]; duplicate: [id
 const { t, lang } = useT()
 const deps = useActionDeps()
 const { primary } = useContentLocales()
-const { titles, translations, statuses, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value, () => props.workflow?.field)
+const { titles, translations, statuses, copies, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value, () => props.workflow?.field)
 const nodeLabel = (node: PageTreeNode) => titleText(titles.value[node.id]) || (node.label !== node.id ? titleText(node.label) : '') || t('common.untitled')
 const slugOf = (node: PageTreeNode) => pathIn(node.paths, props.locale).split('/').at(-1) ?? ''
 const query = computed(() => normalizeSearch(props.search ?? ''))
@@ -98,6 +98,7 @@ const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node
 const nodeIds = computed(() => rows.value.map((row) => row.node.id))
 const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds, () => quiet.value)
 const staleOf = (row: PageTreeRow): boolean => staleIds.value.has(row.node.id)
+const hasCopy = (row: PageTreeRow): boolean => copies.value.has(row.node.id)
 const lacksTitle = (row: PageTreeRow) => titlesLoaded.value && !titles.value[row.node.id]
 
 async function focusRow(id: string | null | undefined) {
@@ -206,7 +207,7 @@ defineExpose({
             </span>
             <span class="collection-tree__text">
               <KestrelRecordName class="collection-tree__label" :name="labelOf(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitled(row)" />
-              <KestrelTitleLocale v-if="lacksTitle(row)" :locale="isUntitled(row) ? undefined : primary" :translated="translatedIn(row)" />
+              <KestrelTitleLocale v-if="lacksTitle(row) || (isUntitled(row) && !translatedIn(row))" :locale="isUntitled(row) ? undefined : primary" :translated="translatedIn(row)" />
               <KestrelUiTooltip v-if="staleOf(row)" touch>
                 <KestrelUiBadge variant="warning" class="collection-tree__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
                 <template #content>{{ t('list.translationStaleHint') }}</template>
@@ -215,11 +216,13 @@ defineExpose({
               <span class="collection-tree__sub">
                 <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
                 <span v-else>{{ t('tree.noPath') }}</span>
-                <KestrelUiTooltip v-if="statusOf(row).missing" touch>
-                  <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="statusOf(row).missing" /></span>
-                  <template #content>{{ statusOf(row).missing }}</template>
-                </KestrelUiTooltip>
-                <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+                <KestrelEntryStatus class="collection-tree__state" :live="statusOf(row).live" :copy="hasCopy(row)">
+                  <KestrelUiTooltip v-if="statusOf(row).missing" touch>
+                    <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="statusOf(row).missing" /></span>
+                    <template #content>{{ statusOf(row).missing }}</template>
+                  </KestrelUiTooltip>
+                  <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+                </KestrelEntryStatus>
                 <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, row.node.id)" :label="labelOf(row)" :tabindex="row.node.id === activeId ? 0 : -1" />
               </span>
             </span>
@@ -229,11 +232,13 @@ defineExpose({
             <template v-else>{{ t('tree.noPath') }}</template>
           </td>
           <td class="collection-tree__status">
-            <KestrelUiTooltip v-if="statusOf(row).missing" touch>
-              <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="statusOf(row).missing" /></span>
-              <template #content>{{ statusOf(row).missing }}</template>
-            </KestrelUiTooltip>
-            <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+            <KestrelEntryStatus class="collection-tree__state" :live="statusOf(row).live" :copy="hasCopy(row)">
+              <KestrelUiTooltip v-if="statusOf(row).missing" touch>
+                <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="statusOf(row).missing" /></span>
+                <template #content>{{ statusOf(row).missing }}</template>
+              </KestrelUiTooltip>
+              <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
+            </KestrelEntryStatus>
           </td>
           <td class="collection-tree__actions ui-table__col--actions">
             <div class="ui-table__actions">
@@ -305,6 +310,9 @@ defineExpose({
       cursor: pointer;
       color: var(--k-text-secondary);
       vertical-align: middle;
+    }
+    &__state {
+      flex-wrap: wrap;
     }
     &__unknown {
       color: var(--k-text-muted);

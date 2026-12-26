@@ -166,11 +166,10 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
             <KestrelPresenceMark v-if="presence.enabled(collection)" class="list-table__presence" :class="{ 'presence-mark--wide': secondaryColumns.length }" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="sub in secondaryColumns" :key="sub.key">
-                <span v-if="sub.key === 'status' && workflow" class="list-table__status list-table__status--card">
+                <KestrelEntryStatus v-if="sub.key === 'status' && workflow" class="list-table__status list-table__status--card" :live="isLiveRow(row)" :copy="row._workingCopy === true">
                   <KestrelUiEmptyText v-if="lacksStatus(row)" as="span" :label="t('list.noTranslation')" />
                   <KestrelUiBadge v-else :class="`list-table__sub-${sub.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(sub, row) }}</KestrelUiBadge>
-                  <KestrelUiBadge v-if="row._workingCopy === true" dot :variant="isLiveRow(row) ? 'info' : 'warning'" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
-                </span>
+                </KestrelEntryStatus>
                 <span v-else :class="`list-table__sub-${sub.key}`"><KestrelPathText v-if="sub.key === 'path' && cellText(sub, row)" :path="cellText(sub, row)" /><KestrelUiEmptyText v-else as="span" :value="valueText(sub, row)" /></span>
               </template>
               <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
@@ -179,11 +178,10 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
               <KestrelUiIcon :name="schedules[String(row.id)]?.missed ? 'triangle-alert' : 'clock'" :size="14" />{{ schedules[String(row.id)]?.text }}
             </span>
           </template>
-          <span v-else-if="c.key === 'status' && workflow" class="list-table__status">
+          <KestrelEntryStatus v-else-if="c.key === 'status' && workflow" class="list-table__status" :live="isLiveRow(row)" :copy="row._workingCopy === true">
             <KestrelUiEmptyText v-if="lacksStatus(row)" as="span" :label="t('list.noTranslation')" />
             <KestrelUiBadge v-else :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
-            <KestrelUiBadge v-if="row._workingCopy === true" :variant="isLiveRow(row) ? 'info' : 'warning'" dot data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
-          </span>
+          </KestrelEntryStatus>
           <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row)" :path="cellText(c, row)" />
           <KestrelUiEmptyText v-else as="span" :value="valueText(c, row)" />
         </td>
@@ -295,10 +293,7 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
   }
 
   .list-table__status {
-    display: flex;
     flex-wrap: nowrap;
-    align-items: center;
-    gap: var(--k-space-4);
   }
 
   @container table-scroll (max-width: 64rem) {
@@ -309,7 +304,6 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
 
   .list-table__status--card {
     flex-wrap: wrap;
-    row-gap: var(--k-space-4);
   }
 
 }

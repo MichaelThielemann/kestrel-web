@@ -1493,7 +1493,7 @@
   See "Renaming a model field" in `docs/migrations.md`.
 - Working copies for live pages: with `revisions: { workingCopy: true | [collections] }`, saving a live entry stores a
   working copy, and a person with the right to publish applies it from the editor; with four eyes the person who saved
-  it cannot. The editor, the list badge and filter, the history drawer ("load into the working copy") and the discard
+  it cannot. The editor, the badge in the list and the page tree, the list filter, the history drawer ("load into the working copy") and the discard
   confirmation follow it. A copy whose page changed meanwhile is merged against the page in the conflict dialog before it is applied. The preset refuses a collection whose status field or live state the revisions module's one `statusField` and `liveStatuses` do not match. Without the option nothing changes. See "Working copies for live pages" in the consuming guide.
 - The page history compares two versions and previews one. The details pane has a "Compare with" select (the editor or
   any other version), "Differences" opens a dialog with the changed fields and blocks, and "Preview"
@@ -3760,7 +3760,7 @@
   The heading of an entry that is not translated has the badge in place of the note "Translation of …".
 - The list and the page tree say the same of an untranslated entry: "no path", and a dash for the status. The list called
   the entry a draft, and the tree said its status was not loaded. Below an entry without a title in any language both
-  say in words that it has no translation.
+  say in words that it has no translation, in the primary language too.
 - The admin no longer misses entries where a list it reads in several requests changes meanwhile, such as the files of a
   folder in the warning before a delete. It reads the list again, and where the files of a folder keep changing, the
   warning says that they could not be read.

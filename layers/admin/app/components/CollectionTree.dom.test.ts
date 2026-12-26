@@ -325,6 +325,39 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('marks a page with a working copy beside its status, in both places a row shows the status', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => tree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages', { method: 'GET', handler: () => ({ items: [{ id: 'about', status: 'published', _workingCopy: true }, { id: 'contact', status: 'draft', _workingCopy: true }, { id: 'team', status: 'draft' }], total: 3 }) }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false, ...workflowProps }, attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="working-copy-badge"]').exists()).toBe(true))
+    await wrapper.findAll('[aria-level]')[1]!.trigger('keydown', { key: 'ArrowRight' })
+    const badgesOf = (label: string) => wrapper.findAll('[aria-level]').find((row) => row.find('.collection-tree__label').text() === label)!.findAll('[data-test="working-copy-badge"]')
+    expect(badgesOf('Über uns').map((badge) => badge.text())).toEqual([en['workingCopy.badge'], en['workingCopy.badge']])
+    expect(badgesOf('Über uns').map((badge) => badge.attributes('data-variant'))).toEqual(badgesOf('Über uns').map(() => 'info'))
+    expect(badgesOf('Kontakt')).toHaveLength(2)
+    expect(badgesOf('Kontakt').map((badge) => badge.attributes('data-variant'))).toEqual(badgesOf('Kontakt').map(() => 'warning'))
+    expect(badgesOf('Team')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('says under an untitled page without a translation that there is none, also in the primary locale', async () => {
+    const id = '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f'
+    const untitled: PageTreeNode[] = [
+      { id, parent: null, label: id, paths: { de: null, en: '/en/empty' }, live: { de: false, en: true } },
+      tree[0]!,
+    ]
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withTree }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => untitled }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'de', localeQuery: '', label: 'Seiten', liveLabel: 'Published', busy: false }, attachTo: document.body })
+    await vi.waitFor(() => expect(labels(wrapper)).toContain(en['common.untitled']))
+    const said = wrapper.findAll('[aria-level]').map((row) => [row.get('.collection-tree__label').text(), row.find('.title-locale__missing').exists() && row.get('.title-locale__missing').text()])
+    expect(said).toEqual(expect.arrayContaining([[en['common.untitled'], en['list.noTranslation']], ['Über uns', false]]))
+    wrapper.unmount()
+  })
+
   it('names a page without a title with the common untitled word and never with its id', async () => {
     const untitled: PageTreeNode[] = [
       { id: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', parent: null, label: '3f2b7c1e-9a44-4d1e-8c55-0a1b2c3d4e5f', paths: { de: '/leer', en: null }, live: { de: true, en: false } },
