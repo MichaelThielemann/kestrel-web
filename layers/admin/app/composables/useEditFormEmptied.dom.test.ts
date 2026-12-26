@@ -531,6 +531,16 @@ describe('the defaults of a new entry and a new translation', () => {
     expect(server.bodies).toEqual([{ locale: 'en', remark: null, title: 'Hall', ...sent }])
   })
 
+  it.each([['de', ''], ['fr', null]])('send a text that is empty in %s, which the translation is copied from, as %j', async (source, sent) => {
+    const server = backend('/api/admin/halls/h1', { path: '/api/halls/h1', method: 'PATCH' }, hall({}))
+    const form = await open('halls', 'h1', 'en')
+    server.store({ title: 'Halle' })
+    expect(await form.copyTranslation(source, true)).toBe(true)
+    expect(form.values.title).toBe('Halle')
+    await form.submit()
+    expect(server.bodies.at(-1)).toEqual({ locale: 'en', title: 'Halle', hint: sent, intro: sent })
+  })
+
   it('take a text emptied elsewhere as empty, though the form shows both the same', async () => {
     const server = backend('/api/venue', { path: '/api/venue', method: 'PUT' }, hall({ title: 'Old hall' }))
     const form = await open('venue', 'venue', 'en')

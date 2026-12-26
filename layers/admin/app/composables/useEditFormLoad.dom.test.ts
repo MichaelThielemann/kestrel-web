@@ -4,6 +4,7 @@ import type { ActionDeps } from '../actions/types'
 import type { CollectionVerb } from '#kestrel/pipelines'
 import { boundaryCast } from '#kestrel/cast'
 import { useEditFormLoad } from './useEditFormLoad'
+import { useStoredNulls } from './useStoredNulls'
 import { useValueVersions } from './useValueVersions'
 
 function loader(verbs: CollectionVerb[]) {
@@ -18,6 +19,7 @@ function loader(verbs: CollectionVerb[]) {
       verbRoute: (collection: string, verb: CollectionVerb) => ({ method: 'GET', path: verb === 'getAny' ? `/admin/${collection}` : `/${collection}` }),
     },
   }, 'host')
+  const versions = useValueVersions()
   const load = useEditFormLoad({
     deps,
     schema: ref(null),
@@ -26,8 +28,9 @@ function loader(verbs: CollectionVerb[]) {
     locale: ref('de'),
     primaryLocale: ref('de'),
     values: reactive({}),
-    versions: useValueVersions(),
+    versions,
     savedVersions: ref({}),
+    storedNulls: useStoredNulls(versions, () => true),
     fields: ref({}),
     fieldLayout: ref(undefined),
     mode: ref('single'),

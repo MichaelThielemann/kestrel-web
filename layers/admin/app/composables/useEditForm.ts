@@ -29,6 +29,7 @@ import { useHistoryShortcuts } from './useHistoryShortcuts'
 import { panelChanged } from '../utils/history-reach'
 import { useValueVersions } from './useValueVersions'
 import type { ValueVersions } from './useValueVersions'
+import { useStoredNulls } from './useStoredNulls'
 import { useEditFormDelivery } from './useEditFormDelivery'
 import { useEditFormLocale } from './useEditFormLocale'
 import { useEditFormValidation } from './useEditFormValidation'
@@ -114,6 +115,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   const contentEqual = fieldContentEqual(() => ({ fields: fields.value, blocksField: blocksField.value, blockFields: blockFields() }))
   const sameStored = (key: string, a: unknown, b: unknown): boolean => sameFieldValue(key, a, b, locale.value, contentEqual)
   const slugKeys = computed(() => Object.keys(fields.value).filter((k) => fields.value[k]?.type === 'slug'))
+  const storedNulls = useStoredNulls(versions, (name) => !contentChanged(name))
+  const nullCounts = (name: string): boolean => fields.value[name]?.localized === true && locale.value !== primaryLocale.value && name !== statusField.value && !slugKeys.value.includes(name)
+  const nullDiffers = (name: string, a: Record<string, unknown>, b: Record<string, unknown>): boolean => nullCounts(name) && (a[name] === null) !== (b[name] === null)
+  const nullChanged = (name: string): boolean => nullCounts(name) && storedNulls.differs(name)
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
@@ -285,12 +290,12 @@ export function useEditForm(opts: UseEditFormOptions) {
       const live = workflow.value?.live
       if (page === null || live === undefined || page.row[statusField.value] !== live) return false
       const theirs = formValuesOf(sent.snapshot)
-      return fieldKeys().filter((key) => key !== statusField.value && key in sent.snapshot).every((key) => sameStored(key, theirs[key], page.values[key]))
+      return fieldKeys().filter((key) => key !== statusField.value && key in sent.snapshot).every((key) => sameStored(key, theirs[key], page.values[key]) && !nullDiffers(key, sent.snapshot, page.row))
     },
   })
 
-  const { storedAddresses, storedNulls, fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
-    deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields: declaredFields, fieldLayout, mode, translatable,
+  const { storedAddresses, fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+    deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, storedNulls, fields: declaredFields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(),
@@ -342,7 +347,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   const copyLoad = useCopyLoad({
     replacing,
-    locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, blockFields, equal: contentEqual, values, formValuesOf,
+    locale, fieldKeys, statusField: computed(() => workflow.value?.field ?? ''), blocksField, blockFields, equal: contentEqual, nullDiffers, values, formValuesOf,
     dirty: () => dirty.value,
     revision: () => versions.revision.value,
     loadedUpdatedAt: () => loadedUpdatedAt.value,
@@ -359,7 +364,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     historyDepth: depth,
     writeField: (name, value, asNull) => {
       writeField(name, value)
-      if (asNull) storedNulls.mark(name)
+      storedNulls.mark(name, asNull)
     },
   })
   edited = copyLoad.edited
@@ -384,7 +389,8 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   const compared = new Map<string, { version: number; saved: unknown; equal: boolean }>()
-  function changed(key: string): boolean {
+  const changed = (key: string): boolean => contentChanged(key) || nullChanged(key)
+  function contentChanged(key: string): boolean {
     const version = versions.of(key)
     if (version === undefined) return !valuesEqual(values[key], baseline.value[key])
     if (version === savedVersions.value[key]) return false
@@ -535,7 +541,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     for (const key of fieldKeys()) {
       if (key === statusField.value || !(key in snapshot)) continue
       setField(key, next[key])
-      if (snapshot[key] === null) storedNulls.mark(key)
+      storedNulls.mark(key, snapshot[key] === null)
     }
     uploads.valuesReplaced()
   }
@@ -545,7 +551,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (field === undefined || name === statusField.value || slugKeys.value.includes(name)) return false
     if (field.required && !isTextField(field)) return emptied.has(name)
     if (field.localized && missingTranslation.value) return false
-    return storedNulls.marked(name) || (storedNulls.unchanged(name) && !changed(name))
+    return storedNulls.holds(name)
   }
 
   function bodyFor(dirty: string[]): Record<string, unknown> {
@@ -679,6 +685,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     replacing: uploads.replacing,
     applyingCopy: () => workingCopy.view.value.applying,
     contentLocales: () => contentLocales.value,
+    primaryLocale: () => primaryLocale.value,
     deps,
     statusShown: opts.statusShown === true,
     startPage: () => startPageOf(schema.value, collection),
@@ -694,6 +701,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     blocksField,
     blockFields,
     contentEqual,
+    nullChanged,
     fields,
     placeSchema,
     formError,
@@ -777,6 +785,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       blockFields: blockFields(),
       locale: locale.value,
       equal: contentEqual,
+      ...(from === baseline.value ? { nullChanged } : {}),
     })
   }
 
@@ -865,6 +874,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       return
     }
     const base = sentBase ?? (await workingCopy.baseSnapshot(copy))
+    const began = base ?? page.row
     const live = page.row[statusField.value] === workflow.value?.live
     const plan = planCopyMerge({
       fieldKeys: fieldKeys().filter((key) => key !== statusField.value),
@@ -875,6 +885,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       blockFields: blockFields(),
       locale: locale.value,
       equal: contentEqual,
+      nullChanged: (name) => nullCounts(name) && name in began && storedNulls.holds(name) !== (began[name] === null),
     })
     workingCopy.startRebase(copy)
     workflowSync.value += 1
@@ -1015,7 +1026,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     const copy = workingCopy.copy.value
     if (copy === null || workingCopy.live.value || copy === workingCopy.superseded.value) return false
     const theirs = formValuesOf(copy.snapshot)
-    return fieldKeys().filter((key) => key !== statusField.value && key in copy.snapshot).every((key) => sameStored(key, theirs[key], baseline.value[key]))
+    return fieldKeys().filter((key) => key !== statusField.value && key in copy.snapshot).every((key) => sameStored(key, theirs[key], baseline.value[key]) && !(nullCounts(key) && (copy.snapshot[key] === null) !== storedNulls.stored(key)))
   })
 
   const publishedElsewhere = computed(() => {

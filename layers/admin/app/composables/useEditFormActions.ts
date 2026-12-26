@@ -40,6 +40,8 @@ export interface UseEditFormActionsOptions {
   blockFields: () => BlockFieldsByType
   /** Compares two values of a field by what they hold. */
   contentEqual: FieldContentEqual
+  /** Whether an empty value became a `null`, or a `null` an empty value, since the form was read. */
+  nullChanged: (key: string) => boolean
   fields: Ref<Record<string, SerializedField>>
   /** The definitions the places of the form are named from, with its fields in the order shown. */
   placeSchema: () => GapSchema
@@ -89,6 +91,7 @@ export interface UseEditFormActionsOptions {
   toasts: { warning: (message: string) => number, dismiss: (id: number) => void }
   locale: Ref<string>
   contentLocales: () => readonly string[]
+  primaryLocale: () => string
   baseline: Ref<Record<string, unknown>>
   loadedUpdatedAt: Ref<number | null>
   readStored: () => Promise<StoredRecord | null>
@@ -102,7 +105,7 @@ export interface UseEditFormActionsOptions {
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
   const {
-    deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField, blockFields, contentEqual,
+    deps, collection, id, mode, deliveryEnabled, hasDelivery, workflow, statusField, values, saving, blocksField, blockFields, contentEqual, nullChanged,
     fields, formError, formErrorTone, gone, sessionExpired, errors, errorReasons, rowErrors, blockErrors, fieldKeys, dirtyKeys, bodyFor, setField, writeField,
     validateAll, validateBlocksClientSide, refusedGaps, goneBlocks, markGone, applySaved, loadDelivery, snapshotDelivery, trackDelivery, noteDeliveryToast, wasOnline, savedStatus, holdGaps, setInFlightSnapshot, onTranslationCopied, recheckSession,
     editorOpen, toasts, locale, baseline, loadedUpdatedAt, readStored, rebaseOnto,
@@ -256,6 +259,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         blockFields: blockFields(),
         locale: locale.value,
         equal: contentEqual,
+        nullChanged,
         ...(statusField.value ? { status: { field: statusField.value, publishing: options?.publishing === true } } : {}),
       }),
       rebaseOnto,
@@ -327,7 +331,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   }
 
   async function copyTranslation(source: string, confirmed: boolean): Promise<boolean> {
-    const result = await runAction(copyTranslationAction, { deps, form: port(), fields: fields.value, startPage: opts.startPage(), source, confirmed })
+    const result = await runAction(copyTranslationAction, { deps, form: port(), fields: fields.value, startPage: opts.startPage(), source, fromDefault: source === opts.primaryLocale(), confirmed })
     toastUnexpected(deps, result)
     if (result.ok) onTranslationCopied()
     return result.ok

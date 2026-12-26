@@ -67,6 +67,8 @@ export interface RebaseInput {
   sent?: Record<string, unknown> | null
   /** Compares two values of a field; without it every difference counts, that between an empty text and `null` too. */
   equal?: FieldContentEqual
+  /** Whether the form's empty value is a change although `equal` finds none: `null` where the baseline holds an empty text, or the reverse. */
+  nullChanged?: (key: string) => boolean
 }
 
 function aliasMaps(value: unknown): LocaleAliasMaps | undefined {
@@ -125,7 +127,7 @@ export function planRebase(input: RebaseInput): RebasePlan {
   for (const key of input.fieldKeys) {
     const aliases = key === BLOCK_ALIASES_FIELD
     if (blocks && unit.includes(key)) continue
-    if (sameFieldValue(key, values[key], baseline[key], locale, equal)) continue
+    if (sameFieldValue(key, values[key], baseline[key], locale, equal) && input.nullChanged?.(key) !== true) continue
     if (sameFieldValue(key, stored[key], baseline[key], locale, equal) || sameFieldValue(key, stored[key], values[key], locale, equal)) {
       keep[key] = ownValue(key, stored, values, locale)
       continue
@@ -216,11 +218,12 @@ export function withExpectedUpdatedAt(query: Record<string, unknown> | undefined
  * tells which side changed a field, so every field that differs is asked about; blocks are then chosen as a whole.
  */
 export function planCopyMerge(input: Omit<RebaseInput, 'baseline' | 'status'> & { baseline: Record<string, unknown> | null }): RebasePlan {
-  const { baseline, fieldKeys, values, stored, blocksField, locale, equal } = input
+  const { baseline, fieldKeys, values, stored, blocksField, locale, equal, nullChanged } = input
   if (baseline !== null) return planRebase({ ...input, baseline })
   const differing = fieldKeys.filter((key) => !sameFieldValue(key, values[key], stored[key], locale, equal))
-  if (differing.length === 0) return { kind: 'merge', keep: {} }
+  const keep = Object.fromEntries(fieldKeys.filter((key) => !differing.includes(key) && nullChanged?.(key) === true).map((key) => [key, values[key]]))
+  if (differing.length === 0) return { kind: 'merge', keep }
   const blocks = differing.some((key) => key === blocksField || key === BLOCK_ALIASES_FIELD)
-  return { kind: 'overlap', keep: {}, fields: differing.filter((key) => key !== blocksField && key !== BLOCK_ALIASES_FIELD), blocks }
+  return { kind: 'overlap', keep, fields: differing.filter((key) => key !== blocksField && key !== BLOCK_ALIASES_FIELD), blocks }
 }
 

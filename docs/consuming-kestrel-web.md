@@ -3679,14 +3679,19 @@ stays as it was entered, and so does an empty list. Code of yours that reads a t
 In two cases the field of a collection keeps `""`, because `null` says something else there:
 
 - In a language other than the default one, an emptied localized text stays `""` and the page shows nothing, while `null`
-  shows the text of the default language. A program that wants the default language's text back sends `null`.
+  shows the text of the default language. A program that wants the default language's text back sends `null`. A single
+  entry such as the settings is read without that fallback, so both show nothing there.
 - In the default language, `""` stays in the localized required texts, which decide whether an entry exists in it, and in
   a text a declared condition such as `liveWhen` reads and answers differently for `""` than for `null`.
 
 The admin sends an emptied text as `""` and leaves the decision to the server. A field nobody touched goes back as it was
 read, `null` as `null`, also where a save sends every field: a working copy, a single entry, an entry created again. So
-saving another field never replaces the default language's text by nothing. Creating a translation writes every localized
-text, the empty ones as `""`.
+saving another field never replaces the default language's text by nothing. A working copy and a version bring their own
+`null` or `""` into the form. Creating a translation writes every localized text, the empty ones as `""`, also when it is
+copied from the default language.
+
+A block receives `null` for an empty field, and a prop declared with a field factory such as `textField()` takes it
+without a warning by Vue, a required one too, since a draft can leave it empty.
 
 `kestrel upgrade data` counts the stored empty texts per field before an update (`data/empty-texts`).
 

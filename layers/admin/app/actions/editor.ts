@@ -103,6 +103,8 @@ export interface CopyTranslationInput extends WithDeps {
   fields: Record<string, SerializedField>
   startPage: StartPage | undefined
   source: string
+  /** Whether `source` is the default language, as it is without this. */
+  fromDefault?: boolean
   confirmed: boolean
 }
 
@@ -369,7 +371,7 @@ export const copyTranslation = defineAction<CopyTranslationInput, undefined>({
     apiRequest<CopyTranslationInput, undefined, Record<string, unknown>>('api.request', {
       call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.form.collection, 'readAny', { id: ctx.input.form.id }), outcome: null, query: { locale: ctx.input.source } }),
       onSuccess: (ctx, doc) => {
-        const values = translationSourceValues(ctx.input.fields, doc, ctx.input.startPage)
+        const values = translationSourceValues(ctx.input.fields, doc, ctx.input.startPage, ctx.input.fromDefault)
         for (const [name, value] of Object.entries(values)) ctx.input.form.setField(name, value)
       },
       onError: (ctx, err) => {

@@ -13,6 +13,8 @@ export interface UseCopyLoadOptions {
   blockFields: () => BlockFieldsByType
   /** Compares two values of a field by what they hold. */
   equal?: FieldContentEqual
+  /** Whether a field is `null` in one of two records only, where that is another content than an empty value. */
+  nullDiffers?: (name: string, a: Record<string, unknown>, b: Record<string, unknown>) => boolean
   values: Record<string, unknown>
   formValuesOf: (source: Record<string, unknown> | null) => Record<string, unknown>
   dirty: () => boolean
@@ -52,7 +54,7 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
 
   function put(page: StoredRecord, keep: Record<string, unknown>, copy: WorkingCopyView): void {
     if (opts.dirty() || page.updatedAt !== opts.loadedUpdatedAt()) opts.replace(page)
-    const changed = Object.keys(keep).filter((key) => !sameFieldValue(key, opts.values[key], keep[key], opts.locale.value, opts.equal))
+    const changed = Object.keys(keep).filter((key) => !sameFieldValue(key, opts.values[key], keep[key], opts.locale.value, opts.equal) || opts.nullDiffers?.(key, copy.snapshot, page.row) === true)
     if (changed.length === 0) return opts.loaded?.()
     loads += 1
     opts.recordHistory(`copy:load:${loads}`)
@@ -83,6 +85,7 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
       if (copy === null || page === null) return await opts.reload()
       if (opts.revision() !== seen && !(await confirmDrop())) return
       const status = opts.statusField.value
+      const began = copy.base ?? page.row
       const mine = opts.formValuesOf(overlayCopy(page.row, copy, status))
       const plan = planCopyMerge({
         fieldKeys: opts.fieldKeys().filter((key) => key !== status),
@@ -93,6 +96,7 @@ export function useCopyLoad(opts: UseCopyLoadOptions) {
         blockFields: opts.blockFields(),
         locale: opts.locale.value,
         equal: opts.equal,
+        nullChanged: (name) => name in began && name in copy.snapshot && opts.nullDiffers?.(name, copy.snapshot, began) === true,
       })
       if (plan.kind === 'merge') put(page, plan.keep, copy)
       else open.value = { conflict: { ...plan, kind: 'overlap', stored: page }, copy, page, mine, baseUnknown: !copy.base }

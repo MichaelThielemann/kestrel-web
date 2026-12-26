@@ -3618,9 +3618,11 @@
 
 - `renderer-nuxt`: the check that an exported page can hydrate takes the time of its length. Before, 256 KiB of `<script` without an
   end, as a block may put out from a field that keeps raw HTML, kept the server busy for 8 seconds at each export of the page.
-- Saving another field no longer hides a text that was never entered in a language. A working copy, a single entry and an
-  entry created again send every field, and the form sent `""` for a text stored as `null`, so the page showed nothing in
-  place of the default language's text. An unchanged field now goes back as it was stored.
+- Saving another field no longer changes a text that was never entered in a language. A working copy, a single entry and
+  an entry created again send every field, and the form sent `""` for a text stored as `null`. A page then showed nothing
+  in place of the default language's text; the settings, which are read without that fallback, showed nothing before as
+  well. An unchanged field now goes back as it was stored. The same goes for a working copy applied to a page that changed
+  meanwhile or loaded beside a draft, and for a version loaded into the form: `null` and `""` stay what they are there.
 - A text typed and deleted again in a block, a repeater row, a link or the texts for search engines leaves the form
   unchanged, as one in a field of the entry does. Before, the form asked for a save.
 - An entry whose title is empty in the chosen language is told apart from one that is not translated. List, page tree and

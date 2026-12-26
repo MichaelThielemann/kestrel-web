@@ -33,6 +33,18 @@ describe('translationSourceValues', () => {
     expect(translationSourceValues(fields, source)).toEqual({ title: 'Über uns' })
   })
 
+  it('copies a text the default language leaves empty as an empty text, which stays empty when that language gets one', () => {
+    const fields: Record<string, SerializedField> = {
+      title: { type: 'text', required: true, unique: false, localized: true },
+      intro: { type: 'richtext', required: false, unique: false, localized: true },
+      image: { type: 'media', required: false, unique: false, localized: true },
+    }
+    const source = { title: null, intro: null, image: null }
+
+    expect(translationSourceValues(fields, source)).toEqual({ title: '', intro: '', image: null })
+    expect(translationSourceValues(fields, source, undefined, false)).toEqual(source)
+  })
+
   it('leaves media and link reference values untouched', () => {
     const fields: Record<string, SerializedField> = {
       image: { type: 'media', required: false, unique: false, localized: true },
