@@ -52,7 +52,7 @@ function withBlocks(settings: Record<string, unknown>, pages: Record<string, unk
   const body = isRecord(pages.fields) ? pages.fields.body : undefined;
   const layout: unknown[] = Array.isArray(settings.fieldLayout) ? settings.fieldLayout : [];
   const verbs = isRecord(settings.capabilities) ? settings.capabilities : {};
-  return { ...settings, capabilities: { ...verbs, getAny: verbs.get }, blocks: pages.blocks, editor: pages.editor, fields: { ...own, body }, fieldLayout: [...layout, { kind: "row", fields: ["body"], tracks: [1] }] };
+  return { ...settings, capabilities: { ...verbs, getAny: verbs.get }, blocks: pages.blocks, editor: pages.editor, editorOwned: pages.editorOwned, fields: { ...own, body }, fieldLayout: [...layout, { kind: "row", fields: ["body"], tracks: [1] }] };
 }
 
 /** Lets the admin of this page know the singles, each with stored content; a save of any is refused. `system` adds one with the block editor among the System tabs, `settingsBlocks` gives the settings the block editor. */

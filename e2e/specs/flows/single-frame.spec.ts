@@ -107,19 +107,19 @@ for (const view of NOTICES) {
 const ENDS = [{ name: "a single without blocks", url: `/admin/${SINGLES.flat}` }, { name: "the settings", url: "/admin/system?tab=settings" }];
 
 for (const view of ENDS) {
-  for (const height of [320, 256]) {
-    test(`the wheel reaches the last field of ${view.name} in a window of ${height} px`, async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height });
+  for (const { width, height } of [{ width: 1280, height: 320 }, { width: 1280, height: 256 }, { width: 360, height: 200 }]) {
+    test(`the wheel reaches the last field of ${view.name} in a window of ${width} by ${height} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
       await declareSingles(page);
       await page.goto(view.url);
       await expect(page.locator(".singleton form.editor")).toBeVisible();
       await quiet(page);
       const last = page.locator(".singleton form.editor").locator('input:not([type="hidden"]):visible, [role="combobox"]:visible').last();
-      await page.mouse.move(700, height - 60);
+      await page.mouse.move(width / 2 + 60, height - 30);
       await expect(async () => {
-        await page.mouse.wheel(0, 2000);
-        await expect(last).toBeInViewport({ ratio: 1, timeout: 500 });
-      }).toPass({ timeout: 10_000 });
+        await page.mouse.wheel(0, 40);
+        await expect(last).toBeInViewport({ ratio: 1, timeout: 100 });
+      }).toPass({ intervals: [50], timeout: 30_000 });
     });
   }
 }
