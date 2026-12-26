@@ -1,4 +1,5 @@
 import type { Condition, ConditionOperator, ConditionRule } from "./app/types/kestrel";
+import { conditionMatcher } from "./condition-matcher";
 import { isEmptyValue } from "./empty-value";
 
 /** The name of the field beside a condition that `path` refers to (`title` or `./title`); `undefined` for any other path. */
@@ -30,13 +31,16 @@ function compare(dep: unknown, target: unknown, op: OrderOperator): boolean {
   return typeof dep === "string" && typeof target === "string" && inOrder(dep, target, op);
 }
 
-function matchesPattern(dep: unknown, pattern: unknown): boolean {
-  if (typeof dep !== "string" || typeof pattern !== "string") return false;
-  try {
-    return new RegExp(pattern, "u").test(dep);
-  } catch {
-    return false;
-  }
+function matchesRegexp(dep: unknown, pattern: unknown): boolean {
+  return typeof dep === "string" && typeof pattern === "string" && conditionMatcher()(pattern, dep);
+}
+
+/** Whether `condition` tests a `regexp` at any depth, so that judging it needs the pattern engine. */
+export function usesRegexp(condition: Condition): boolean {
+  if ("and" in condition) return condition.and.some(usesRegexp);
+  if ("or" in condition) return condition.or.some(usesRegexp);
+  if ("not" in condition) return usesRegexp(condition.not);
+  return condition.op?.regexp !== undefined;
 }
 
 function matchOperator(dep: unknown, op: ConditionOperator): boolean {
@@ -63,7 +67,7 @@ function matchOperator(dep: unknown, op: ConditionOperator): boolean {
         ok = Array.isArray(target) && !(target as unknown[]).includes(dep);
         break;
       case "regexp":
-        ok = matchesPattern(dep, target);
+        ok = matchesRegexp(dep, target);
         break;
       case "empty":
         ok = target ? isEmptyValue(dep) : !isEmptyValue(dep);

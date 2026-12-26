@@ -1,6 +1,7 @@
 import type { Condition, ConditionRule } from "./app/types/kestrel";
 import { boundaryCast } from "./app/utils/cast";
 import { evaluateCondition, siblingField } from "./condition";
+import "./condition-engine";
 import { UntranslatablePattern, re2Pattern } from "./condition-pattern";
 
 type Schema = Record<string, unknown>;

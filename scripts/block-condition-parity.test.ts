@@ -127,6 +127,8 @@ const rewritten: [string, string[]][] = [
   ["^\\cJ$", ["\n", "J"]],
   ["^[\\b]\\0$", ["\b\0", "b0"]],
   ["\\bfoo\\b", ["a foo!", "afoo", "äfoo"]],
+  ["\\B", ["a😀a", "ab"]],
+  ["(?:^-)?\\d{2}", ["a11", "-1"]],
   ["^\\p{Letter}+$", ["aä", "a1"]],
   ["^\\P{gc=Decimal_Number}+$", ["ab", "a1", "\u0663"]],
   ["^[\\p{General_Category=Lu}\\p{punct}]+$", ["A!", "a!"]],
@@ -248,38 +250,6 @@ const formsOfASet = ["braced", "pair", "unit", "byte", "control", "property", "n
 
 const condition = (pattern: string): Condition => ({ field: "a", op: { regexp: pattern } });
 
-const ASTRAL = /[\u{10000}-\u{10FFFF}]/gu;
-
-interface KnownDifference {
-  form: string;
-  reason: string;
-  pattern: string;
-  text: string;
-  byTheStandard: boolean;
-  inThisEngine: boolean;
-  explains?: (pattern: string, text: string) => boolean;
-}
-
-const knownDifferences: KnownDifference[] = [
-  {
-    form: "\\B beside a character outside the basic plane",
-    reason: "V8 finds a non-boundary inside a surrogate pair, the standard reads code points; the server follows the standard",
-    pattern: "\\B",
-    text: "a😀a",
-    byTheStandard: false,
-    inThisEngine: true,
-    explains: (pattern, text) => pattern.includes("\\B") && text.search(ASTRAL) >= 0,
-  },
-  {
-    form: "a quantified group that holds ^",
-    reason: "JavaScriptCore departs from the standard; V8, which runs this test, does not, so only the value of the standard is pinned",
-    pattern: "(?:^-)?\\d{2}",
-    text: "a11",
-    byTheStandard: true,
-    inThisEngine: true,
-  },
-];
-
 describe("a generated pattern", () => {
   const patterns = generatedPatterns(800);
   const refusedPatterns = unstatable.filter(readByJavaScript);
@@ -295,26 +265,15 @@ describe("a generated pattern", () => {
     expect(() => conditionSchema(condition(pattern))).toThrow(ConditionSchemaError);
   });
 
-  it.each(knownDifferences)("has the listed difference for $form: $reason", async ({ pattern, text, byTheStandard, inThisEngine }) => {
-    const own = await createValidator({ schemas: { "known.pattern": { type: "object", ...conditionSchema(condition(pattern)) } }, maxDepth: 32, maxNodes: 1000 }, root, silentLogger);
-    expect(own.check("known.pattern", { a: text }).ok).toBe(byTheStandard);
-    own.close();
-    expect(evaluateCondition(condition(pattern), { a: text }), "the difference is gone or has changed: remove it from the list").toBe(inThisEngine);
-  });
-
-  it("is matched by the server's schema check exactly where the admin finds it, apart from the listed differences", async () => {
+  it("is matched by the server's schema check exactly where the admin finds it", async () => {
     const below = generator(11);
     const texts = ["", ...characters, "aa", "aaa", "ab", "2026", "a{02}", "a😀a", ...Array.from({ length: 60 }, () => Array.from({ length: 2 + below(4) }, () => characters[below(characters.length)] ?? "").join(""))];
     const schemas = Object.fromEntries(patterns.map((pattern, i) => [`generated.p${String(i)}`, { type: "object", ...conditionSchema(condition(pattern)) }]));
     const own = await createValidator({ schemas, maxDepth: 32, maxNodes: 1000 }, root, silentLogger);
-    const differs = (pattern: string, i: number, a: string): boolean => own.check(`generated.p${String(i)}`, { a }).ok !== evaluateCondition(condition(pattern), { a });
     const found = patterns.flatMap((pattern, i) =>
-      texts
-        .filter((a) => differs(pattern, i, a))
-        .map((a) => ({ shown: `/${pattern}/ on ${JSON.stringify(a)}`, listed: knownDifferences.find((known) => known.explains?.(pattern, a) === true && !differs(pattern, i, a.replace(ASTRAL, "\u20AC"))) })),
+      texts.filter((a) => own.check(`generated.p${String(i)}`, { a }).ok !== evaluateCondition(condition(pattern), { a })).map((a) => `/${pattern}/ on ${JSON.stringify(a)}`),
     );
     own.close();
-    expect(found.filter(({ listed }) => listed === undefined).map(({ shown }) => shown).slice(0, 10)).toEqual([]);
-    for (const known of knownDifferences.filter((entry) => entry.explains !== undefined)) expect(found.some(({ listed }) => listed === known), `no generated case shows ${known.form} any more: remove it from the list`).toBe(true);
+    expect(found.slice(0, 10)).toEqual([]);
   }, 60_000);
 });

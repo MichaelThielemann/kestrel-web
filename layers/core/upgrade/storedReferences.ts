@@ -1,3 +1,4 @@
+import "../condition-engine";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
