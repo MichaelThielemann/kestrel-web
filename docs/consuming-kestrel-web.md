@@ -1948,6 +1948,18 @@ draft and why, and sends those again with `?confirmed=true`. The restore raises
 `<event>.restored` stays with restoring a revision. A refused path names the entry that holds it in
 `details.holderId`. The trash shows the stored status with the badge of the page list.
 
+Parts of an entry may not be able to come back: the value of a field whose column is gone, a value its field no longer
+takes, a unique value of a removed field that another entry has by now, or a text in HTML over the limits. The step
+`validate.findUnrestorable:<c>` in front of the question finds all of them, so the server refuses once (`409`) with every
+part in `details.omit`, each with `field`, `reason` and, for a part of a field, `path`. Nothing is lost without a consent:
+only a request that names exactly these parts in `?omitFields=` brings the entry back without them, and `?confirmed=true`
+stays a consent of its own. The admin asks with the names of the fields and blocks, then sends the restore again. A bulk
+restore cannot agree; it lists such an entry as failed, to restore on its own. A choice the site no longer has where the
+field must have one, such as a state its workflow no longer has, comes back as the default; the answer names it in
+`_replaced`, and the admin says what it was and what it is now. An override of a restore pipeline without
+`validate.findUnrestorable` still asks about a value without a field and a unique value that is taken, but refuses a value
+its field no longer takes and a text over the limits at the check behind the question, with no way to agree.
+
 Who deleted an entry is recorded only with `trash: { recordActor: true }`, default `false`: the trash otherwise
 keeps no name beside the entry, and the table shows no deleter. Turn it on after the staff's representatives have
 agreed to the trash naming the person who deleted a page, and list it among the other records of who did what

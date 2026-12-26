@@ -1,5 +1,6 @@
 import { rmSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { boot, defineConfig, silentLogger } from "@michaelthielemann/kestrel";
@@ -144,6 +145,25 @@ describe("restoring from the trash with the workflow feature", () => {
     const run = await restore(await trashed(id), publisher);
     expect(run.status, run.error).toBe(200);
     expect((await read(id, "de")).status).toBe(LIVE);
+  });
+
+  it("asks before it brings an entry back without a field the site no longer has, and names the state it replaced", async () => {
+    const id = await livePage("trash-gone");
+    await remove(id);
+    const db = new DatabaseSync(join(appRoot, "kestrel.db"), { timeout: 5000 });
+    db.prepare(`UPDATE "content_trash" SET "fields" = json_patch("fields", ?) WHERE "documentId" = ?`).run(JSON.stringify({ kicker: "New in the harbour", status: "legal" }), id);
+    db.close();
+    const entry = await trashed(id);
+
+    const asked = await restore(entry, publisher);
+    expect(asked.status, asked.error).toBe(409);
+    expect(asked.error).toContain('"kicker"');
+    expect(asked.error).not.toContain("New in the harbour");
+
+    const run = await restore(entry, publisher, "restorePageFromTrash", { omitFields: "kicker" });
+    expect(run.status, run.error).toBe(200);
+    expect(asRecord(run.result)._replaced).toEqual([{ locale: "de", path: "/status", value: "legal", written: "draft" }]);
+    expect((await read(id, "de")).status).toBe("draft");
   });
 
   it("puts a removed translation back through the guard in the state it was taken offline in", async () => {

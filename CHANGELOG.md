@@ -1124,6 +1124,7 @@
   `redirects.auto.waiting.*`, `redirects.auto.leadsTo`, `redirects.auto.leftOut.*`, `redirects.auto.unpublished`,
   `redirects.auto.unpublishedCount`, `redirects.auto.unpublishedSpoken`, `redirects.auto.confirmStillAnswered`,
   `redirects.auto.confirmWaiting` and `redirects.auto.confirmUnpublished`; `redirects.auto.to` reads "New address".
+- `definePreset()` puts `validate.findUnrestorable:<collection>` in front of the question of both restores from the trash.
 - Admin: a save, a publication and the restore of a version delete stored parts without a field only after a question that names
   them, and send the number of these parts (`?dropUndeclared=<number>`) only after a yes in the same save. So none goes unasked:
   not one another person stored while the form was open, not one a loaded copy or version does not hold, not one removed by hand,

@@ -63,6 +63,24 @@ describe("trash feature", () => {
     expect(restore).not.toContain("content.create:pages");
   });
 
+  it("looks for what the checks and the cleaning behind it would refuse directly before it asks, in the texts in HTML too", () => {
+    const types: Record<string, CollectionModel> = { talks: { kind: "multi", fields: { title: { type: "text", localized: true }, description: { type: "richtext" }, note: { type: "richtext", localized: true } } } };
+    const modules = modulesFor().map((entry) => (entry.use.endsWith("validate-jsonschema") ? { ...entry, config: { schemas: presetSchemas({ features: [], collections: types }) } } : entry));
+    const preset = definePreset({ modules, features: ["trash"], collections: types });
+    for (const name of ["restoreTalksFromTrash", "restoreTalksTranslationFromTrash"]) {
+      const steps = preset.pipelines.flatMap((pipeline) => (pipeline.name === name ? pipelineSteps(pipeline.steps) : []));
+      const asking = steps.findIndex((step) => step.startsWith("content.requireRestorable:talks"));
+      expect(steps[asking - 1]).toBe("validate.findUnrestorable:talks?html=description,note");
+      expect(steps.slice(asking)).toEqual(expect.arrayContaining(["validate.sanitizeHtml:description?origin=trash", "validate.sanitizeHtml:note?origin=trash"]));
+    }
+    expect(JSON.stringify(stepsOf(presetOf(["trash"]), "restorePageFromTrash"))).toContain('"validate.findUnrestorable:pages","content.requireRestorable:pages');
+  });
+
+  it("looks for nothing where no step behind the question can refuse a value", () => {
+    const preset = presetOf(["trash"], { collections: { notes: { kind: "multi", fields: { title: { type: "text" } } } } });
+    expect(JSON.stringify(preset.pipelines)).not.toContain("validate.findUnrestorable:notes");
+  });
+
   it("checks what the trash brings back without the bounds, and what any other pipeline writes with them", () => {
     const judged = new Map<boolean, Set<string>>([[true, new Set()], [false, new Set()]]);
     for (const { preset } of goldenCases) {
@@ -83,7 +101,7 @@ describe("trash feature", () => {
     const presets = goldenCases.map(({ preset }) => preset()).filter(({ pipelines }) => pipelines.some(({ name }) => name === "restorePageFromTrash"));
     expect(presets.length).toBeGreaterThan(0);
     for (const { pipelines } of presets) {
-      const checksOf = (name: string) => pipelineSteps(pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).filter((step) => /^(?:validate|sanitize|references\.check)/.test(step));
+      const checksOf = (name: string) => pipelineSteps(pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).filter((step) => /^(?:validate\.(?!findUnrestorable:)|sanitize|references\.check)/.test(step));
       const unbounded = (steps: string[]) => steps.map((step) => (step.startsWith("validate.") ? `${step}?origin=trash` : step));
       expect(checksOf("restorePageFromTrash")).toEqual(unbounded(checksOf("createPage")));
       expect(checksOf("restorePageTranslationFromTrash")).toEqual(unbounded(checksOf("updatePage")));

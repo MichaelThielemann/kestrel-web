@@ -1,4 +1,5 @@
 import type { Correction, Corrections } from '@michaelthielemann/kestrel-contracts/helpers/corrections'
+import type { RestoreOmission } from '@michaelthielemann/kestrel-contracts/helpers/trash-restore'
 import type { ApplyResult, Migrations } from '@michaelthielemann/kestrel-contracts/migrations'
 import type { Document as PersistedDocument } from '@michaelthielemann/kestrel-contracts/persistence2'
 import type { Ok } from '@michaelthielemann/kestrel/result'
@@ -161,6 +162,8 @@ export interface ApiErrorDetails {
   path?: string
   /** The language of the text at `path` that is not read, beside `reason: "markup-too-deep"`, `"frames-too-complex"` and `"formatting-too-complex"`. */
   locale?: string
+  /** The parts of an entry of the trash that cannot come back; `reason` is that of the first. */
+  omit?: RestoreOmission[]
   /** The state an entry of the trash comes back in instead of its live one, beside `reason: "confirm"`. */
   written?: string
   /** The id of the document that holds the public path a restore from the trash found taken. */

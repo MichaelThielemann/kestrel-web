@@ -79,8 +79,10 @@ function withInGroup(entries: readonly PresetEntry[], replace: string, steps: re
   });
 }
 
+const SANITIZE_HTML = "validate.sanitizeHtml:";
+
 function judgedAsStored(entries: readonly PresetEntry[], name: string): PresetEntry[] {
-  const asStored = [`validate.check:${name}.`, `validate.sanitize:${name}.`, "validate.sanitizeHtml:"];
+  const asStored = [`validate.check:${name}.`, `validate.sanitize:${name}.`, SANITIZE_HTML];
   const swap = (step: string): string => (step === `workflow.guard:${name}` || asStored.some((prefix) => step.startsWith(prefix)) ? `${step}?origin=trash` : step);
   return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
 }
@@ -93,6 +95,13 @@ function requireRestorable(name: string, live: LiveRule): string {
   return `content.requireRestorable:${name}?liveField=${encodeURIComponent(live.field)}&live=${encodeURIComponent(live.value)}&${[`initial=${encodeURIComponent(live.initial)}`, ...live.address].join("&")}`;
 }
 
+function findUnrestorable(name: string, saving: readonly PresetEntry[]): PresetEntry[] {
+  const steps = pipelineSteps(saving);
+  const html = steps.flatMap((step) => (step.startsWith(SANITIZE_HTML) ? [step.slice(SANITIZE_HTML.length)] : []));
+  if (html.length === 0 && !steps.some((step) => step.startsWith(`validate.check:${name}.`))) return [];
+  return [`validate.findUnrestorable:${name}${html.length === 0 ? "" : `?html=${html.join(",")}`}`];
+}
+
 function restoreDocument(name: string, create: readonly PresetEntry[], routed: boolean, live: LiveRule): PresetEntry[] {
   const { singular, event } = collectionNames(name);
   const created = `events.emit:${event}.created`;
@@ -103,6 +112,7 @@ function restoreDocument(name: string, create: readonly PresetEntry[], routed: b
     `content.loadTrash:${name}?kind=document`,
     `content.planImport:${name}`,
     ...(routed ? [`site.planImport:${name}`] : []),
+    ...findUnrestorable(name, create),
     requireRestorable(name, live),
   ];
   const written = entriesWithout(`create${singular}`, create, ["authn.requireUser", `authz.require:${name}.write`, created]);
@@ -116,7 +126,7 @@ function restoreTranslation(name: string, update: readonly PresetEntry[], live: 
   if (updated !== `events.emit:${collectionNames(name).event}.updated`) {
     throw new Error(`preset: feature "trash" expects pipeline "update${singular}" to end with "events.emit:${collectionNames(name).event}.updated"`);
   }
-  const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `content.loadTrash:${name}?kind=translation`, requireRestorable(name, live)];
+  const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `content.loadTrash:${name}?kind=translation`, ...findUnrestorable(name, update), requireRestorable(name, live)];
   const written = entriesWithout(`update${singular}`, update, ["authn.requireUser", `authz.require:${name}.write`, updated]);
   const target = pipelineSteps(written).find((step) => step.startsWith(`content.update:${name}`));
   if (target === undefined) throw new Error(`preset: feature "trash" expects pipeline "update${singular}" to run "content.update:${name}"`);

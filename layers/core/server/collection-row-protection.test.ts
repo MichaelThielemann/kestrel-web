@@ -115,10 +115,10 @@ describe("rich text and links in the rows of a collection's repeater", () => {
     return run("restoreExhibitsRevision", { params: { id, revisionId: first?.id ?? "" }, query: { expectedUpdatedAt: await version(id) }, body: {} });
   };
 
-  const restoreFromTrash = async (id: string): Promise<Answer> => {
+  const restoreFromTrash = async (id: string, query: Record<string, string> = {}): Promise<Answer> => {
     const { items } = await answered(run("listExhibitsTrash"));
     const entry = boundaryCast<{ id: string; documentId: string }[]>(items, "host").find((item) => item.documentId === id);
-    return run("restoreExhibitsFromTrash", { params: { entry: entry?.id ?? "" }, body: {} });
+    return run("restoreExhibitsFromTrash", { params: { entry: entry?.id ?? "" }, query, body: {} });
   };
 
   const expectRefused = (answer: Answer, field: string): void => {
@@ -206,7 +206,7 @@ describe("rich text and links in the rows of a collection's repeater", () => {
     expectRefused(await saveCopy(fresh, { panels: [row(CLEAN, UNSAFE)] }), "exhibits.panels");
   }, 60_000);
 
-  it("sanitizes the text and refuses the link of a version and of an entry from the trash that were stored unchecked", async () => {
+  it("sanitizes the text and refuses the link of a version and of an entry from the trash that were stored unchecked, which comes back without it after a consent", async () => {
     await start({}, false);
     const [text, link, gone, goneLink] = [await created({ panels: [row(DIRTY)] }), await created({ panels: [row(CLEAN, UNSAFE)] }), await created({ panels: [row(DIRTY)] }), await created({ panels: [row(CLEAN, UNSAFE)] })];
     for (const id of [text, link]) {
@@ -223,7 +223,12 @@ describe("rich text and links in the rows of a collection's repeater", () => {
     for (const id of [gone, goneLink]) await answered(run("deleteExhibits", { params: { id } }));
     await answered(restoreFromTrash(gone));
     expect((await read(gone)).panels).toEqual([row(CLEAN)]);
-    expectRefused(await restoreFromTrash(goneLink), "exhibits.panels");
+    const asked = await restoreFromTrash(goneLink);
+    expect(asked.status, asked.error).toBe(409);
+    expect(asked.error).toContain('"/panels/0/target/url" and "/panels/0/steps/0/target/url"');
+    await answered(restoreFromTrash(goneLink, { omitFields: "/panels/0/target/url,/panels/0/steps/0/target/url" }));
+    expect((await read(goneLink)).panels).toMatchObject([{ target: { type: "external" } }]);
+    expect(JSON.stringify((await read(goneLink)).panels)).not.toContain(UNSAFE.url);
   }, 60_000);
 
   it("publishes and renames an entry stored unchecked without judging the rows the save does not carry", async () => {

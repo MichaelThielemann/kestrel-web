@@ -255,7 +255,9 @@ describe("the body of a collection with a schema of its own", () => {
       const { id, files, unsafe } = stored("trash", collection);
       await answered(restoreFromTrash(collection, id));
       await expectProtected(collection, id, files);
-      expectRefused(collection, await restoreFromTrash(collection, unsafe));
+      const asked = await restoreFromTrash(collection, unsafe);
+      expect(asked, collection).toMatchObject({ status: 409, code: "CONFLICT" });
+      expect(asked.error, collection).toContain('"/body/');
       expect((await run(`readAny${named(collection)}`, { params: { id: unsafe } })).status, collection).toBe(404);
     }
   }, 120_000);
