@@ -19,7 +19,7 @@ interface RoundTrip {
   slug: string;
   fields: ReadonlyArray<readonly [name: InputFieldName, cases: Cases]>;
   act(page: Page, place: InputPlace, index: number, block?: string): Promise<void>;
-  untouchedFirst?: true;
+  changesUncomparedField?: true;
 }
 
 const caseAt = (cases: Cases, index: number): readonly [string, unknown] | undefined => Object.entries(cases)[index];
@@ -31,7 +31,7 @@ function valuesAt(fields: RoundTrip["fields"], index: number, place: InputPlace)
   }));
 }
 
-const canHold = (place: InputPlace, name: InputFieldName, index: number): boolean => !(place === "collection" && (name === "pages" || (name === "slug" && index > 0)));
+const canHold = (place: InputPlace, name: InputFieldName, index: number): boolean => (place === "collection" ? name !== "pages" && (name !== "slug" || index === 0) : name !== "rows");
 
 async function mustBeUnchanged(page: Page, where: string): Promise<void> {
   if (await page.locator(SAVE_BUTTON).isEnabled()) throw new Error(`${where} counts as changed although it was only opened`);
@@ -54,7 +54,7 @@ async function runRoundTrip(page: Page, api: Api, tap: WriteTap, trip: RoundTrip
   const id = await createBlocks(api, slug, Array.from({ length: count }, (_, index) => ({ ...valuesAt(fields, index, "block"), rows: [valuesAt(fields, index, "row")] })));
   const storedBlocks = recordAt(await api.call("GET", `/admin/pages/${id}?locale=de`), "body");
   await openBlock(page, id);
-  if (trip.untouchedFirst) {
+  if (trip.changesUncomparedField) {
     for (let index = 0; index < count; index++) {
       await chooseBlock(page, `b${index}`);
       await mustBeUnchanged(page, `block b${index}`);
@@ -84,9 +84,10 @@ async function runRoundTrip(page: Page, api: Api, tap: WriteTap, trip: RoundTrip
     const stored = await api.call("GET", `/admin/${INPUTS}/${entry}`);
     await page.goto(`/admin/${INPUTS}/${entry}`);
     await inputField(page, "collection", "text").waitFor();
-    if (trip.untouchedFirst) await mustBeUnchanged(page, `entry ${index}`);
+    if (trip.changesUncomparedField) await mustBeUnchanged(page, `entry ${index}`);
     await act(page, "collection", index);
     const changed = await page.locator(SAVE_BUTTON).isEnabled();
+    if (!changed && trip.changesUncomparedField) throw new Error(`entry ${index} counts as unchanged although a field was changed`);
     keep("collection", index, changed ? (await saveValid(page, tap, page.locator("main").locator(ERROR_MARK), async () => { throw new Error(`stored values are refused: entry ${index}: ${(await invalidIn(page)).join(", ")}`); })).body : {}, stored);
   }
   return held;
@@ -121,7 +122,7 @@ export async function keepStored(page: Page, api: Api, tap: WriteTap, stored: Re
     const held = await runRoundTrip(page, api, tap, {
       slug,
       fields,
-      untouchedFirst: true,
+      changesUncomparedField: true,
       act: (at, place, _index, block) => inputField(at, place, change, block).locator(".ui-btngroup__item").last().click(),
     });
     observations.push(...(await observe(fields, held, "stored", (name, probe) => fields.find(([other]) => other === name)?.[1][probe])));

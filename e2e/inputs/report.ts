@@ -18,7 +18,7 @@ const GAPS = [
 
 /** What a table with a reason for each name leaves out, as the report lists it. */
 export function gapsOf(reasons: ReadonlyArray<readonly [name: string, reason: string]>): typeof GAPS {
-  return [...new Set(reasons.map(([, reason]) => reason))].map((reason) => ({ reason, items: reasons.filter(([, other]) => other === reason).map(([name]) => name) }));
+  return [...new Set(reasons.map(([, reason]) => reason))].map((reason) => ({ reason, items: [...new Set(reasons.filter(([, other]) => other === reason).map(([name]) => name))] }));
 }
 
 /** Compares the observations with the expected values and the known differences, writes the report, and fails on every finding. */

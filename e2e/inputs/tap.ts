@@ -1,10 +1,9 @@
 import type { Locator, Page, Request } from "@playwright/test";
 
-/** A write request with a JSON body as it left the browser, with the status the server answered. */
+/** A write request with a JSON body as it left the browser. */
 export interface Write {
   path: string;
   body: unknown;
-  status: number;
 }
 
 const WRITES = new Set(["POST", "PUT", "PATCH"]);
@@ -20,7 +19,7 @@ export class WriteTap {
     });
   }
 
-  /** The first write `act` causes, or `undefined` when the form refuses it: an element of `refusal` shows, or no write starts within `waitMs`. */
+  /** The first write `act` causes, once it is answered, or `undefined` when the form refuses it: an element of `refusal` shows, or no write starts within `waitMs`. */
   async next(act: () => Promise<void>, refusal?: Locator, waitMs = 3000): Promise<Write | undefined> {
     const before = this.requests.length;
     await act();
@@ -30,8 +29,8 @@ export class WriteTap {
     }
     const request = this.requests[before];
     if (request === undefined) return undefined;
-    const response = await request.response();
+    await request.response();
     const sent = request.postData();
-    return { path: new URL(request.url()).pathname, body: sent === null ? undefined : JSON.parse(sent), status: response?.status() ?? 0 };
+    return { path: new URL(request.url()).pathname, body: sent === null ? undefined : JSON.parse(sent) };
   }
 }

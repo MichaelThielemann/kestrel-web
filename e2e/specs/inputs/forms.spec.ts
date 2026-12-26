@@ -48,6 +48,6 @@ test.describe("with a workflow", () => {
 test("every other outcome is a known difference", () => {
   reportInputs("forms", observations, FORM_DIFFERENCES, [
     { reason: "what keys can enter is only typed in these forms", items: ["pasting such a text"] },
-    ...gapsOf(Object.entries(FORM_FILES).flatMap(([file, forms]) => (typeof forms === "string" ? [[file, forms] as const] : []))),
+    ...gapsOf(Object.entries(FORM_FILES).flatMap(([file, controls]) => controls.flatMap((control) => (typeof control === "string" ? [] : [[file, control.not] as const])))),
   ]);
 });

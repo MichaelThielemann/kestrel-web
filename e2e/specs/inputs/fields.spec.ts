@@ -2,7 +2,7 @@ import { compareInputFields, type InputObservation } from "@michaelthielemann/ke
 import { observationsOf, recordAt, runInBlocks, runInCollection, TextRun } from "../../inputs/batch.ts";
 import { chosenEntries, toPage, toWeb } from "../../inputs/choices.ts";
 import { allowPaste, enterText } from "../../inputs/enter.ts";
-import { HTML_ENTRY, linkSettings, TEXT_ENTRIES } from "../../inputs/entries.ts";
+import { HTML_ENTRY, linkSettings, ROW_TEXT, TEXT_ENTRIES } from "../../inputs/entries.ts";
 import { INPUT_FIELDS, INPUT_PLACES, keysOf, TYPES_NO_SITE_DECLARES, type InputDeclaration, type InputPlace } from "../../inputs/kinds.ts";
 import { FIELD_DIFFERENCES } from "../../inputs/known-differences.ts";
 import { gapsOf, reportInputs } from "../../inputs/report.ts";
@@ -27,6 +27,7 @@ const runsIn = (place: InputPlace, seed: Seed): TextRun[] => {
     ...Object.entries(chosenEntries(seed)).map(([name, entry]) => new TextRun(place, name, entry, "chosen")),
     ...Object.entries(TEXT_ENTRIES).flatMap(([name, entry]) => typedAndPasted.map((way) => new TextRun(place, name, entry, way))),
     ...linkSettings(toWeb, toPage("Team")).flatMap(({ name, part, entry }) => typedAndPasted.map((way) => new TextRun(place, name, entry, way, part))),
+    ...(place === "collection" ? typedAndPasted.map((way) => new TextRun(place, "rows", ROW_TEXT, way, "text")) : []),
     new TextRun(place, "prose", HTML_ENTRY, "pasted as HTML"),
   ].filter(({ name }) => declared[name]?.missingIn?.[place] === undefined);
 };
@@ -35,7 +36,7 @@ test.beforeEach(({ page }) => allowPaste(page));
 
 test("every kind of field is entered in every place that has it", ({ seed }) => {
   for (const place of INPUT_PLACES) {
-    const kinds = keysOf(INPUT_FIELDS).filter((name) => name !== "rows" && declared[name]?.missingIn?.[place] === undefined);
+    const kinds = keysOf(INPUT_FIELDS).filter((name) => (name !== "rows" || place === "collection") && declared[name]?.missingIn?.[place] === undefined);
     expect([...new Set(runsIn(place, seed).map(({ name }) => name))].sort(), place).toEqual(kinds.sort());
   }
 });
@@ -76,5 +77,8 @@ test("a field that drops spaces without a word is found", async ({ page, adminAp
 });
 
 test("every other outcome is a known difference", () => {
-  reportInputs("fields", observations, FIELD_DIFFERENCES, gapsOf(Object.entries(TYPES_NO_SITE_DECLARES)));
+  reportInputs("fields", observations, FIELD_DIFFERENCES, [
+    { reason: "the rows of a block and the text field of the entry stand for it", items: ["typing and deleting a text in a row of a collection entry"] },
+    ...gapsOf(Object.entries(TYPES_NO_SITE_DECLARES)),
+  ]);
 });

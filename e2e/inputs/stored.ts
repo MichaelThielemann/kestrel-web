@@ -11,7 +11,7 @@ const DAY = Date.parse("2026-11-24T00:00:00+01:00");
 const MOMENT = Date.parse("2026-11-24T09:30:15.250+01:00");
 
 /** Values a website can hold in each field of the test site, by the name the report uses. Opening and saving must leave them as they are. */
-export function storedValues(seed: Seed): Record<Exclude<InputFieldName, "rows">, Readonly<Record<string, unknown>>> {
+export function storedValues(seed: Seed): Record<InputFieldName, Readonly<Record<string, unknown>>> {
   const toPage = { type: "internal", collection: "pages", id: seed.team };
   return {
     text: TEXTS,
@@ -45,5 +45,6 @@ export function storedValues(seed: Seed): Record<Exclude<InputFieldName, "rows">
     page: { "a page": seed.team },
     pages: { "two pages": [seed.projects, seed.team], none: [] },
     data: { "an object": { b: 1, a: [1, { c: null }] }, "a text": "  a ", "a number": 1.5, no: false },
+    rows: { "texts of an entry": [{ text: " Text " }, { text: "" }, {}], none: [] },
   };
 }

@@ -184,6 +184,17 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     disabled: "no text",
     sent: at("provenance", "tool"),
   },
+  "model of a file": {
+    entry: formText("text of a file"),
+    async open(page, api) {
+      await openViewer(page, api);
+      await chooseLast(page, dialog(page).locator(".media-viewer__provenance"));
+      return dialog(page).locator(".media-viewer__provenance input[type=text]").last();
+    },
+    button: confirm,
+    disabled: "no text",
+    sent: at("provenance", "model"),
+  },
 };
 
 /** The comment on a workflow step. It needs a website with a workflow, so it is not among {@link TEXT_FORMS}. */

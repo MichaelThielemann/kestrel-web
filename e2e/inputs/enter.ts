@@ -7,8 +7,7 @@ type PasteWindow = Window & { kestrelClip?: Record<string, string> };
 
 const LINE_BREAK = /\r\n|\r|\n/;
 const UNPAIRED_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
-// eslint-disable-next-line no-control-regex
-const NO_KEY = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/;
+const NO_KEY = /(?!\n)\p{Cc}/u;
 
 /** Whether keys can enter the text. Tab leaves the field, Enter starts a line only where the field has more than one. */
 export function hasKeys(text: string, multiline: boolean): boolean {

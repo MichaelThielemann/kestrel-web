@@ -44,8 +44,8 @@ from `EXTRA_PORTS` in `e2e/support/env.ts` (`KESTREL_E2E_PORT` plus 1 to 4), and
 the rows of its list and the collection `inputs` (`playground/shared/inputs.ts`, served with `KESTREL_PLAYGROUND_INPUTS=1`)
 declare each of them, and `layers/admin/app/utils/input-kinds.dom.test.ts` fails when a field factory, a field type, an
 editing component or a value of an option such as `display` has no entry, or when one of the three places declares a
-field otherwise. It also fails when a component outside the field components gets a text control and
-`e2e/inputs/form-files.ts` does not name it.
+field otherwise. It also fails when a component outside the field components has another number of text controls than
+`e2e/inputs/form-files.ts` names for it.
 
 `pnpm test:e2e:inputs` enters texts into all of them as an editor does, by keys, by paste and with the controls of the
 field, and compares them with what the request to the server holds. The texts and the comparison come from

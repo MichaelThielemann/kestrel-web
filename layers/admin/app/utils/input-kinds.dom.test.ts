@@ -68,11 +68,12 @@ describe('the fields of the input tests', () => {
 
 describe('the forms of the input tests', () => {
   const ADMIN_APP = 'layers/admin/app'
-  const TEXT_CONTROL = /<(?:Kestrel)?(?:Ui)?(?:TextInput|Textarea|NumberInput|TimeInput|DatePicker|DateRangePicker|Combobox|Richtext)\b|<(?:input|textarea)\b/
+  const TEXT_CONTROL = /<(?:Kestrel)?(?:Ui)?(?:TextInput|Textarea|NumberInput|TimeInput|DatePicker|DateRangePicker|Combobox|Richtext)\b|<(?:input|textarea)\b/g
 
-  it('hold every file of the admin with a text control that is no field component', () => {
+  it('hold every text control of the admin outside its field components', () => {
     const files = readdirSync(join(process.cwd(), ADMIN_APP), { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.vue') && !/^components\/(?:ui|field)\//.test(file))
     expect(files.length).toBeGreaterThan(0)
-    expect(files.filter((file) => TEXT_CONTROL.test(readFileSync(join(process.cwd(), ADMIN_APP, file), 'utf8'))).sort()).toEqual(Object.keys(FORM_FILES).sort())
+    const controls = files.map((file) => [file, readFileSync(join(process.cwd(), ADMIN_APP, file), 'utf8').match(TEXT_CONTROL)?.length ?? 0] as const)
+    expect(Object.fromEntries(controls.filter(([, count]) => count > 0))).toEqual(Object.fromEntries(Object.entries(FORM_FILES).map(([file, own]) => [file, own.length])))
   })
 })

@@ -72,7 +72,7 @@ function numberEntry(kind: string, takes: (value: number) => boolean): TextEntry
     sample: "7",
     probes: [...BLANK_PROBES, ...texts(Object.fromEntries(Object.entries(NUMBERS).map(([name, number]) => [name, number.text])))],
     refuses: Object.entries(NUMBERS).flatMap(([name, { value }]) => (value !== undefined && takes(value) ? [] : [name])),
-    read: (sent, entered) => (sent === null ? "" : sent === meantBy(entered) ? entered : String(sent)),
+    read: (sent, entered) => (sent === null ? "" : sent === meantBy(entered) ? entered : typeof sent === "number" ? String(sent) : JSON.stringify(sent)),
     readShown: (shown, entered) => (shown !== "" && Number(shown) === meantBy(entered) ? entered : shown),
   };
 }
@@ -85,7 +85,7 @@ function linkEntry(kind: string, type: string, member: string, sample: string, m
     refuses,
     read(sent) {
       if (sent === null) return "";
-      if (!isRecord(sent)) return sent;
+      if (!isRecord(sent)) return JSON.stringify(sent);
       const { type: heldType, [member]: address, ...rest } = sent;
       return heldType === type && Object.keys(rest).length === 0 ? address : sent;
     },
@@ -113,8 +113,8 @@ const TYPED_FORMATS: Readonly<Record<string, { text: string; html: string }>> = 
 
 const RICH_TEXT_PROBES = [...TEXT_PROBES, ...CLIPBOARD_PROBES, around("line breaks at the end", (sample) => `${sample}\n\n`), ...texts(Object.fromEntries(Object.entries(TYPED_FORMATS).map(([name, format]) => [name, format.text])))];
 
-/** HTML from the clipboard, and the HTML the editor forms from it where nothing the editor could see is lost. */
-export const PASTED_HTML: Readonly<Record<string, { html: string; formed?: string }>> = {
+/** HTML from the clipboard, with the HTML the editor forms from it: `formed` where nothing an editor could see is lost, `left` where the field has to say what it leaves out. */
+export const PASTED_HTML: Readonly<Record<string, { html: string; formed?: string; left?: string }>> = {
   paragraphs: { html: "<p>Text</p><p>a</p>", formed: "<p>Text</p><p>a</p>" },
   "empty paragraph": { html: "<p>Text</p><p></p><p>a</p>", formed: "<p>Text</p><p></p><p>a</p>" },
   "empty paragraph with a break": { html: "<p>Text</p><p><br></p><p>a</p>", formed: "<p>Text</p><p></p><p>a</p>" },
@@ -130,8 +130,8 @@ export const PASTED_HTML: Readonly<Record<string, { html: string; formed?: strin
   "nested list": { html: "<ul><li>Text<ul><li>a</li></ul></li></ul>", formed: "<ul><li><p>Text</p><ul><li><p>a</p></li></ul></li></ul>" },
   "divided text": { html: "<div>Text</div><div>a</div>", formed: "<p>Text</p><p>a</p>" },
   "centred paragraph": { html: '<p style="text-align:center">Text</p>' },
-  table: { html: "<table><tr><td>Text</td><td>a</td></tr></table>" },
-  image: { html: '<p>Text<img src="https://a.test/i.png" alt="i">a</p>' },
+  table: { html: "<table><tr><td>Text</td><td>a</td></tr></table>", left: "<p>Text | a</p>" },
+  image: { html: '<p>Text<img src="https://a.test/i.png" alt="i">a</p>', left: "<p>Text a</p>" },
   link: { html: '<p><a href="https://a.test/x">Text</a></p>', formed: '<p><a href="https://a.test/x">Text</a></p>' },
   "script link": { html: '<p><a href="javascript:alert(1)">Text</a></p>' },
   "script element": { html: "<p>Text</p><script>alert(1)</script>" },
@@ -210,6 +210,17 @@ export function linkSettings(toWeb: (page: Page, field: Locator) => Promise<void
   ];
 }
 
+/** The text field in the rows of a collection entry, whose row is added when it is entered first. */
+export const ROW_TEXT: TextEntry = {
+  ...text("one-line text"),
+  async control(_page, field) {
+    const control = field.locator(".ui-repeater__row input[type=text]").first();
+    if ((await control.count()) === 0) await field.locator(".ui-repeater__add").click();
+    return control;
+  },
+  read: (sent) => (Array.isArray(sent) && sent.length === 1 && isRecord(sent[0]) && Object.keys(sent[0]).join() === "text" ? sent[0].text : JSON.stringify(sent)),
+};
+
 /** The probes of a form without a visible character, which a name must have. */
 export const BLANK_TEXTS = ["empty", "spaces", "tab and line break only", "no-break space only"];
 
@@ -234,7 +245,9 @@ export function probesFor(entry: TextEntry, way: InputWay): InputProbe[] {
 export function expectedOf(entry: TextEntry, way: InputWay): InputField["expected"] {
   return (probe) => {
     if (entry.refuses?.includes(probe.name) === true) return { refused: true };
-    if (way === "pasted as HTML" && PASTED_HTML[probe.name]?.formed === undefined) return undefined;
+    const pasted = way === "pasted as HTML" ? PASTED_HTML[probe.name] : undefined;
+    if (pasted?.left !== undefined) return { value: pasted.left, corrected: true };
+    if (pasted !== undefined && pasted.formed === undefined) return undefined;
     const { kind, sample, maxLength } = entry;
     const built = probe.build({ id: kind, source: "", kind, required: false, sample, ...(maxLength === undefined ? {} : { maxLength }) });
     return "value" in built ? { value: built.value } : undefined;
