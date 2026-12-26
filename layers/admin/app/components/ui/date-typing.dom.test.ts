@@ -3,6 +3,7 @@ import { flushPromises, type DOMWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { interpolate } from '#kestrel-admin/composables/useT'
 import { en } from '#kestrel-admin/i18n/en'
+import { dateKeys } from '../../utils/__fixtures__/date-keys'
 import DatePicker from './DatePicker.vue'
 import DateRangePicker from './DateRangePicker.vue'
 
@@ -24,6 +25,10 @@ afterEach(() => {
 })
 
 type Part = 'day' | 'month' | 'year'
+const FIRST = { de: 'day', en: 'month' } as const
+const LOCALES = ['de', 'en'] as const
+const ORDER = { de: ['day', 'month', 'year'], en: ['month', 'day', 'year'] } as const
+const PARTS = ORDER.de
 const partOf = (part: Part) => `[data-date-part="${part}"]`
 type Mounted = { element: Element, get: (selector: string) => Omit<DOMWrapper<Element>, 'exists'>, find: (selector: string) => DOMWrapper<Element>, emitted: (name: string) => unknown[][] | undefined }
 
@@ -70,11 +75,30 @@ async function open(place: Place, iso: string | null, locale = 'de') {
     } else if (!typesText) activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
     await flushPromises()
   }
+  const compose = async (text: string) => {
+    const { activeElement } = document
+    const send = (type: string, data: string) => activeElement?.dispatchEvent(new CompositionEvent(type, { data, bubbles: true }))
+    send('compositionstart', '')
+    if (activeElement instanceof HTMLInputElement) {
+      const before = activeElement.value
+      for (let length = 1; length <= text.length; length += 1) {
+        activeElement.value = before + text.slice(0, length)
+        activeElement.dispatchEvent(new InputEvent('input', { data: text.slice(0, length), inputType: 'insertCompositionText', isComposing: true, bubbles: true }))
+        await flushPromises()
+      }
+    } else if (activeElement) {
+      activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Process', isComposing: true, bubbles: true, cancelable: true }))
+      activeElement.textContent = text
+    }
+    send('compositionend', text)
+    await flushPromises()
+  }
   return {
     wrapper,
     focus,
     keys,
     press,
+    compose,
     time,
     segment,
     type: async (part: Part, text: string) => { await focus(part); await keys(...text) },
@@ -329,11 +353,65 @@ describe.each(places)('typing into %s', (place) => {
   })
 })
 
+describe.each(places)('digits an input method writes at once into %s', (place) => {
+  it.each([
+    ['de', 'day', '02', '02|01|2026', '2026-01-02'],
+    ['de', 'month', '02', '15|02|2026', '2026-02-15'],
+    ['de', 'month', '12', '15|12|2026', '2026-12-15'],
+    ['de', 'day', '0212', '02|12|2026', '2026-12-02'],
+    ['de', 'day', '28022031', '28|02|2031', '2031-02-28'],
+    ['en', 'day', '02', '02|01|2026', '2026-01-02'],
+    ['en', 'month', '02', '15|02|2026', '2026-02-15'],
+    ['en', 'month', '12', '15|12|2026', '2026-12-15'],
+    ['en', 'month', '1202', '02|12|2026', '2026-12-02'],
+    ['en', 'month', '02282031', '28|02|2031', '2031-02-28'],
+    ['de', 'year', '2031', '15|01|2031', '2031-01-15'],
+    ['en', 'year', '2031', '15|01|2031', '2031-01-15'],
+  ] as const)('stand there and are stored once, in %s from the %s on: %s', async (locale, part, digits, shown, iso) => {
+    const field = await open(place, '2026-01-15', locale)
+    await field.focus(part)
+    await field.compose(digits)
+    expect(field.shown()).toBe(shown)
+    expect(field.values()).toEqual([field.stored(iso)])
+    expect(field.held()).toBe(false)
+  })
+
+  it.each(LOCALES)('go on where the ones before ended, two by two, in %s', async (locale) => {
+    const field = await open(place, null, locale)
+    await field.focus(FIRST[locale])
+    for (const digits of [locale === 'de' ? '29' : '02', locale === 'de' ? '02' : '29', '20', '28']) await field.compose(digits)
+    expect(field.shown()).toBe('29|02|2028')
+    expect(field.own(field.value())).toBe(place.includes('time') ? null : '2028-02-29')
+    expect(field.held()).toBe(place.includes('time'))
+  })
+
+  it('hold the field without a word to the value where they make no date', async () => {
+    const field = await open(place, '2026-01-15')
+    await field.focus('day')
+    await field.compose('02130')
+    expect(field.shown()).toBe('02|13|0')
+    expect(field.values()).toEqual([])
+    expect(field.held()).toBe(true)
+  })
+})
+
+describe.each(places.filter((place) => place.includes('time')))('a time an input method writes into %s', (place) => {
+  it.each(LOCALES.flatMap((locale) => [[locale, ['0745']], [locale, ['07', '45']], [locale, ['07', ':', '45']]] as const))('is stored with hour and minute, in %s as %j', async (locale, pieces) => {
+    const field = await open(place, '2026-01-15', locale)
+    const time = field.time()
+    time?.focus()
+    if (time) time.value = ''
+    for (const piece of pieces) await field.compose(piece)
+    await field.leave()
+    expect(field.time()?.value).toBe('07:45')
+    expect(field.own(field.value())).toBe('2026-01-15T07:45:00')
+    expect(field.held()).toBe(false)
+  })
+})
+
 const RUNS = 12
 const STROKES = 30
 const SEPARATORS = ['.', '/', '-', ' ', ',', ':']
-const FIRST = { de: 'day', en: 'month' } as const
-const LOCALES = ['de', 'en'] as const
 
 function dice(seed: number) {
   let state = seed
@@ -354,8 +432,7 @@ function isoOf([day = '', month = '', year = '']: readonly string[]): string | n
 type Field = Awaited<ReturnType<typeof open>>
 const partsShown = (field: Field) => field.shown().split('|').map((text) => (/^\d+$/.test(text) ? text : ''))
 
-function storable(field: Field): string | null | undefined {
-  const parts = partsShown(field)
+function storable(field: Field, parts: readonly string[]): string | null | undefined {
   const date = isoOf(parts)
   const time = field.time()?.value
   if (parts.join('') === '' && !time) return null
@@ -364,8 +441,8 @@ function storable(field: Field): string | null | undefined {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? `${date}T${time}:00` : undefined
 }
 
-function expectShownOrHeld(field: Field, told: string): void {
-  const expected = storable(field)
+function expectStoredOrHeld(field: Field, parts: readonly string[], told: string): void {
+  const expected = storable(field, parts)
   expect({ held: field.held(), named: Boolean(field.cause()) }, told).toEqual(expected === undefined ? { held: true, named: true } : { held: false, named: false })
   if (expected !== undefined) expect(field.own(field.value()), told).toBe(expected)
 }
@@ -373,24 +450,43 @@ function expectShownOrHeld(field: Field, told: string): void {
 describe.each(places)('whatever is typed into %s', (place) => {
   const timed = place.includes('time')
 
-  it.each(LOCALES)('is stored as it stands there or held with its cause and fix, in %s', async (locale) => {
+  it.each(LOCALES)('stands there as the keys say, stored or held with its cause and fix, in %s', async (locale) => {
     for (let seed = 1; seed <= RUNS; seed += 1) {
       const { below, one } = dice(seed)
       const before = below(3) === 0 ? null : `20${10 + below(80)}-0${1 + below(9)}-${10 + below(19)}`
       const field = await open(place, before, locale)
-      await field.focus(one(['day', 'month', 'year']))
+      const digitsOf = (iso: string | null) => ({ day: String(Number(iso?.slice(8)) || ''), month: String(Number(iso?.slice(5, 7)) || ''), year: iso?.slice(0, 4) ?? '' })
+      const model = dateKeys(ORDER[locale], digitsOf(before), digitsOf(new Date().toISOString().slice(0, 10)), timed)
+      const inField = () => {
+        const { activeElement } = document
+        return PARTS.find((part) => activeElement === field.segment(part).element)
+      }
       const strokes: string[] = []
+      const enter = async () => {
+        const part = one(PARTS)
+        await field.focus(part)
+        model.enter(part)
+        strokes.push(`(${part})`)
+      }
+      await enter()
       for (let stroke = 0; stroke < STROKES; stroke += 1) {
         const kind = below(100)
-        const key = kind < 68 ? String(below(10)) : kind < 80 ? one(['.', ...SEPARATORS]) : kind < 87 ? one(['ArrowUp', 'ArrowDown']) : kind < 94 ? 'Backspace' : 'Tab'
-        await field.press(key)
+        const key = kind < 56 ? String(below(10)) : kind < 68 ? String(below(10_000)) : kind < 80 ? one(['.', ...SEPARATORS]) : kind < 87 ? one(['ArrowUp', 'ArrowDown']) : kind < 94 ? 'Backspace' : 'Tab'
         strokes.push(key)
-        if (document.activeElement !== field.time()) expectShownOrHeld(field, `${before} ${strokes.join(' ')}`)
-        if (!field.wrapper.element.contains(document.activeElement)) await field.focus(one(['day', 'month', 'year']))
+        const composed = /^\d{2,}$/.test(key)
+        if (composed) await field.compose(key)
+        else await field.press(key)
+        if (key === 'Tab') model.enter(inField())
+        else for (const each of composed ? key : [key]) model.press(each)
+        const told = `${before} ${strokes.join(' ')}`
+        expect(partsShown(field), told).toEqual(model.shown())
+        expect(inField(), told).toBe(model.at())
+        if (document.activeElement !== field.time()) expectStoredOrHeld(field, model.shown(), told)
+        if (!field.wrapper.element.contains(document.activeElement)) await enter()
       }
       await field.leave()
       const told = `${before} ${strokes.join(' ')}`
-      expectShownOrHeld(field, told)
+      expectStoredOrHeld(field, model.shown(), told)
       if (field.held()) expect(plain(field.message()), told).toMatch(/\.Fix: ./)
       else expect(field.message(), told).toBe('')
       field.wrapper.unmount()

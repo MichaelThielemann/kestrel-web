@@ -180,3 +180,27 @@ test("the parts follow the English order in an English admin", async ({ page, ad
   await expect(field.getByRole("spinbutton")).toHaveText(["13", "01", "2028"]);
   await expect(field).toContainText("13/01/2028 does not exist. A year has 12 months.");
 });
+
+test("digits a phone keyboard composes are stored as they stand there", async ({ page, adminApi }) => {
+  const id = await createPage(adminApi, "eingabemethode");
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await treeBlock(page, "Alle Feldarten").click();
+  const field = page.locator('.block-fields [data-field-key="starts"]').first();
+  const keyboard = await page.context().newCDPSession(page);
+  const compose = async (text: string) => {
+    for (let length = 1; length <= text.length; length += 1) await keyboard.send("Input.imeSetComposition", { text: text.slice(0, length), selectionStart: length, selectionEnd: length });
+    await keyboard.send("Input.insertText", { text });
+  };
+  const parts = field.getByRole("spinbutton");
+  await parts.first().click();
+  await compose("15012028");
+  await expect(parts).toHaveText(["15", "01", "2028"]);
+  await parts.nth(1).click();
+  await compose("02");
+  await expect(parts).toHaveText(["15", "02", "2028"]);
+  await field.getByRole("textbox").click();
+  await compose("0930");
+  await page.keyboard.press("Tab");
+  await save(page);
+  expect(await storedProps(adminApi, id)).toMatchObject({ starts: berlin("2028-02-15T09:30:00") });
+});

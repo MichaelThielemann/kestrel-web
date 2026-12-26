@@ -1443,7 +1443,7 @@ Kit inventory:
   two fields side by side: the date with its calendar button, and a `TimeInput` with a Now button that fills both in
   the zone. Picking a day in the calendar keeps the time, or puts 00:00 (range From) or 23:59 (range To) there; the
   single picker moves the focus to an empty time field instead. The parts of the date stay as they were typed
-  (`utils/date-typing.ts`, `useTypedDate()`; `DateSegments.vue` draws them, takes the keys and a pasted date and hands a time
+  (`utils/date-typing.ts`, `useTypedDate()`; `DateSegments.vue` draws them, takes the keys, the digits an input method writes at once and a pasted date, and hands a time
   behind the date to the time field, in place of Reka UI, whose field moves an impossible day to the last one of the month). Parts that make no date (one is missing, the
   year has fewer or more than four digits, there is no such day or month) leave the date the value had, are reported with
   `incomplete` and its second argument, the cause, and are named with cause and fix under the field from the moment it is
