@@ -1169,12 +1169,17 @@ of the previous example. The bucket policy of §3 allows anonymous `s3:GetObject
 sends no credentials. A private bucket needs a proxy that signs its requests, which this block does not do. The site allowlist
 (`NUXT_KESTREL_ACCESS_SITE`) never sees a page or a file that nginx fetches from the bucket, so a closed list
 does not protect them: a private site needs a private bucket, a proxy that signs, and `allow` and `deny` lines
-in nginx. The two `map` blocks belong in the `http` context, like the ones of the next section and the `geo`,
+in nginx. The three `map` blocks belong in the `http` context, like the ones of the next section and the `geo`,
 `map` and `limit_req_zone` of §7 that the `/api/` location refers to; the `server` block replaces the one above.
 
 ```nginx
+map $request_uri $kestrel_file {
+  "~*^(?<file>/(?:_nuxt|media)(?:/(?!\.{1,2}(?:[/?]|$))(?:[a-z0-9._~-]|%(?!2[ef]|5c|7f|c[01])[2-9a-f][0-9a-f])+)+)(?:\?|$)"  /site$file;
+  default  "";
+}
+
 map $uri $kestrel_object {
-  ~^/(?:_nuxt|media)/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$  /site$uri;
+  ~^/(?:_nuxt|media)/                                        $kestrel_file;
   ~^/(?:robots\.txt|sitemap\.xml|llms\.txt|llms-full\.txt)$  /site$uri;
   ~^/_search/[A-Za-z0-9_-]+\.json$                           /site$uri;
   ~^/_data/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+(?:\.[0-9]+)?\.json$  /site$uri;
@@ -1296,11 +1301,18 @@ What the block does, and why:
 
 - **Which object.** `$kestrel_object` turns a path into a key: `/` into `site/index.html`, `/about` and `/about/` into
   `site/about/index.html`, and `/media/…`, `/_nuxt/…` and the four index files of §7 into the same path below `site/`.
-  Only the characters that page slugs, locales and media names consist of get through, so no request can reach
+  Only the characters that page slugs, locales and file names consist of get through, so no request can reach
   another prefix of the bucket (`media/` holds every original, `replica/` the database), and any other path is
   answered 404 without a request to the bucket. `try_files` does not work behind `proxy_pass`; the map takes its
   place. `$kestrel_bucket` holds the endpoint and the bucket in path style, as `KESTREL_S3_ENDPOINT` and
   `KESTREL_S3_BUCKET` do; for virtual-hosted addressing it is `https://example-bucket.s3.example.net`.
+- **File names in every script.** A media name holds letters of any script, and its address holds them percent-encoded:
+  `фото.jpg` is `/media/<id>/%D1%84%D0%BE%D1%82%D0%BE.jpg`. nginx decodes `$uri` and sends a variable in `proxy_pass` as
+  it is, so a path from `$uri` would reach the bucket with raw letters and spaces. `$kestrel_file` therefore takes the
+  path of a file from `$request_uri`, as the visitor sent it, and the bucket decodes it once. It takes ASCII letters and
+  digits, `.`, `_`, `~`, `-` and percent-encoded characters, and leaves out the query string. A path with a part `.` or
+  `..`, an empty part, or an encoded dot, slash, backslash or control character is answered 404, also where
+  nginx itself would normalise it.
 - **Missing objects.** A bucket without `s3:ListBucket` answers 403 for a key that does not exist, one with it 404,
   each with an XML error document. `proxy_intercept_errors` and `error_page 403 404 =404 /404.html` turn both into
   the 404 page of the previous example, which nginx reads from `root /srv/mysite/errors` (copy `404.html` from
@@ -2337,7 +2349,7 @@ http {
   include mime.types;
   port_in_redirect off;
 
-  # the geo, map and limit_req_zone of §7, and the two map blocks of §7.5
+  # the geo, map and limit_req_zone of §7, and the three map blocks of §7.5
 
   server {
     # the server block of §7.5, changed in the six places below

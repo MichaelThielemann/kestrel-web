@@ -4357,6 +4357,12 @@
 - The nginx example with a proxy cache in `docs/deployment.md` no longer stores a page whose render left something out:
   `proxy_no_cache` also names `$upstream_http_x_kestrel_render_problems`. Before, the incomplete answer took the place
   of the complete copy for the time of `proxy_cache_valid`. Add the variable to a configuration of your own.
+- The nginx example for an S3 blobstore in `docs/deployment.md` §7.5 answered 404 for a media file whose name holds anything
+  but ASCII letters, digits, `.`, `_` and `-`, such as `фото.jpg`. The new `map $request_uri $kestrel_file` passes the
+  address to the bucket percent-encoded, as the visitor sent it, and refuses encoded slashes, dots and control characters.
+- `cli/redirects-to-nginx-map.mjs` writes the target of a redirect percent-encoded, as the Node server sends it, and leaves
+  out a rule whose target is no valid address. Before, a target such as `/media/<id>/фото.jpg` went into `Location` as raw
+  UTF-8. Run the script again.
 - The nginx examples of `docs/deployment.md` §7.5 and `docs/consuming-kestrel-web.md` §8 for a filesystem blobstore
   served `.meta.json` sidecar files and `.kestrel-tmp` temporary files below `/media/`: `^~` on `/media/` made nginx
   skip the top-level rule that answers 404 for them, and the regex location for variants, which nginx tries first,
@@ -4490,6 +4496,9 @@
 
 ### Upgrading
 
+- With an S3 blobstore behind nginx: take the three `map` blocks of `docs/deployment.md` §7.5 over before the update. kestrel
+  7 keeps the letters of every script in a file name, and the former
+  `~^/(?:_nuxt|media)/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$  /site$uri;` answers 404 for such a file.
 - Run `kestrel status --env <name>` once before the first backup or deploy. When it reports a prefix of
   `kestrel.environments.json` that contradicts the modules, remove the line it names; until then every command that writes
   ends with exit 2. When it names files in no area that another application writes into the same bucket, list their

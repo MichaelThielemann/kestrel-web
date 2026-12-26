@@ -475,6 +475,7 @@ describe("docs/deployment.md", () => {
 
   it("describes the changes that turn the S3 block into the nginx.conf of a Cloud Foundry nginx app", () => {
     const cf = subsection(cloudFoundry, "Cloud Foundry").replace(/\s+/g, " ");
+    expect(cf).toContain("the three map blocks of §7.5");
     expect(cf).toContain("changes in six places");
     expect(cf).toContain("`root /home/vcap/app;` replaces the `root` of `location = /404.html`");
     expect(cf).toContain("assumes that the nginx buildpack runs the app from `/home/vcap/app`");

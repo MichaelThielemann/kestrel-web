@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 const STATUSES = [301, 302, 307, 308];
 const LONGEST = 4000;
+const BASE = "http://localhost";
 
 function stop(message) {
   console.error(`redirects-to-nginx-map: ${message}`);
@@ -10,8 +11,12 @@ function stop(message) {
 
 const quoted = (text) => `"${text.replace(/[\\"]/g, "\\$&")}"`;
 const source = ({ pattern }) => quoted(`~${pattern}`);
+const encoded = (target) => {
+  const url = new URL(target, BASE);
+  return target.startsWith("/") ? `${url.pathname}${url.search}${url.hash}` : url.href;
+};
 const target = (rule) =>
-  quoted(rule.target.replace(/\$(\d+)|\$/g, (_, n) => {
+  quoted(encoded(rule.target).replace(/\$(\d+)|\$/g, (_, n) => {
     if (n === undefined) return "${redirect_dollar}";
     return Number(n) >= 1 && Number(n) <= 9 ? `$${Number(n)}` : "";
   }));
@@ -27,6 +32,7 @@ function problem(rule) {
   if (!STATUSES.includes(rule.status)) return `its status is none of ${STATUSES.join(", ")}`;
   const ofSource = textProblem(rule.from, source(rule));
   if (ofSource !== null) return `its source ${ofSource}`;
+  if (!URL.canParse(rule.target, BASE)) return "its target is no valid address";
   const ofTarget = textProblem(rule.target, target(rule));
   return ofTarget === null ? null : `its target ${ofTarget}`;
 }

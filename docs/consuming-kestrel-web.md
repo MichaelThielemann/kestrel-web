@@ -4712,7 +4712,10 @@ nginx -t && nginx -s reload
 
 It needs Node and nothing else, so the file can be copied to the machine of the static host. It escapes what an editor
 may write in a rule and nginx would read as its own syntax, such as `"`, `$` or a backslash of the pattern; do not
-write the values into a configuration file unescaped. A rule nginx could not hold, for example with a target over 4000
+write the values into a configuration file unescaped. It writes the target percent-encoded, as the Node server sends
+it: `/media/<id>/фото.jpg` as `/media/<id>/%D1%84%D0%BE%D1%82%D0%BE.jpg`. What a wildcard stands for goes into the
+target the way nginx decoded it: a letter of another script leaves nginx as UTF-8, and a `%`, `?` or `#` there leads to
+another address. A rule nginx could not hold, for example with a target over 4000
 bytes, is left out and named on the error output with the cause.
 
 Run it after every deploy (or whenever redirects change). The output belongs in the `http` context, where the files of
