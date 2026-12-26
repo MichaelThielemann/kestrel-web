@@ -1464,7 +1464,7 @@
       "site.planImport:blog",
       "content.requireRestorable:blog?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:blog.body?origin=trash",
-      "validate.sanitize:blog.body",
+      "validate.sanitize:blog.body?origin=trash",
       "validate.check:blog.body?origin=trash",
       "validate.check:blog.days?origin=trash",
       "validate.check:blog.doors?origin=trash",
@@ -1525,7 +1525,7 @@
       "content.loadTrash:blog?kind=translation",
       "content.requireRestorable:blog?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:blog.body?origin=trash",
-      "validate.sanitize:blog.body",
+      "validate.sanitize:blog.body?origin=trash",
       "validate.check:blog.body?origin=trash",
       "validate.check:blog.days?origin=trash",
       "validate.check:blog.doors?origin=trash",
@@ -1627,7 +1627,7 @@
       "site.planImport:pages",
       "content.requireRestorable:pages?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:pages.body?origin=trash",
-      "validate.sanitize:pages.body",
+      "validate.sanitize:pages.body?origin=trash",
       "validate.check:pages.body?origin=trash",
       "validate.check:pages.accent?origin=trash",
       {
@@ -1680,7 +1680,7 @@
       "content.loadTrash:pages?kind=translation",
       "content.requireRestorable:pages?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:pages.body?origin=trash",
-      "validate.sanitize:pages.body",
+      "validate.sanitize:pages.body?origin=trash",
       "validate.check:pages.body?origin=trash",
       "validate.check:pages.accent?origin=trash",
       {
@@ -1707,7 +1707,7 @@
       "content.loadTrash:team?kind=document",
       "content.planImport:team",
       "content.requireRestorable:team?liveField=status&live=published&initial=draft",
-      "validate.sanitizeHtml:bio",
+      "validate.sanitizeHtml:bio?origin=trash",
       {
         "atomic": [
           "references.check:team",
@@ -1746,7 +1746,7 @@
       "authz.require:team.write",
       "content.loadTrash:team?kind=translation",
       "content.requireRestorable:team?liveField=status&live=published&initial=draft",
-      "validate.sanitizeHtml:bio",
+      "validate.sanitizeHtml:bio?origin=trash",
       {
         "atomic": [
           "references.check:team",

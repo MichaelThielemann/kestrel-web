@@ -80,7 +80,8 @@ function withInGroup(entries: readonly PresetEntry[], replace: string, steps: re
 }
 
 function judgedAsStored(entries: readonly PresetEntry[], name: string): PresetEntry[] {
-  const swap = (step: string): string => (step === `workflow.guard:${name}` || step.startsWith(`validate.check:${name}.`) ? `${step}?origin=trash` : step);
+  const asStored = [`validate.check:${name}.`, `validate.sanitize:${name}.`, "validate.sanitizeHtml:"];
+  const swap = (step: string): string => (step === `workflow.guard:${name}` || asStored.some((prefix) => step.startsWith(prefix)) ? `${step}?origin=trash` : step);
   return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
 }
 

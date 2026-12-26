@@ -84,7 +84,7 @@ describe("trash feature", () => {
     expect(presets.length).toBeGreaterThan(0);
     for (const { pipelines } of presets) {
       const checksOf = (name: string) => pipelineSteps(pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).filter((step) => /^(?:validate|sanitize|references\.check)/.test(step));
-      const unbounded = (steps: string[]) => steps.map((step) => (step.startsWith("validate.check:") ? `${step}?origin=trash` : step));
+      const unbounded = (steps: string[]) => steps.map((step) => (step.startsWith("validate.") ? `${step}?origin=trash` : step));
       expect(checksOf("restorePageFromTrash")).toEqual(unbounded(checksOf("createPage")));
       expect(checksOf("restorePageTranslationFromTrash")).toEqual(unbounded(checksOf("updatePage")));
     }
