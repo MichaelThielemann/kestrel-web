@@ -6,8 +6,8 @@ import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { redirectRuleError, redirectRuleDetails } from './redirect-rule-errors'
 
-const FROM = ['blank', 'too-long', 'scheme-or-host', 'query-or-fragment', 'control-characters', 'backslash', 'dot-segments', 'adjacent-double-wildcards', 'too-many-wildcards', 'reserved-path']
-const TO = ['blank', 'control-characters', 'backslash', 'protocol-relative', 'unsupported-scheme', 'invalid-url', 'embedded-credentials', 'placeholder-in-host', 'placeholder-out-of-range', 'placeholder-syntax', 'automatic-redirect-loop', 'redirect-loop']
+const FROM = ['blank', 'only-slashes', 'too-long', 'scheme-or-host', 'query-or-fragment', 'control-characters', 'backslash', 'dot-segments', 'adjacent-double-wildcards', 'too-many-wildcards', 'reserved-path']
+const TO = ['blank', 'only-slashes', 'control-characters', 'backslash', 'protocol-relative', 'unsupported-scheme', 'invalid-url', 'embedded-credentials', 'placeholder-in-host', 'placeholder-out-of-range', 'placeholder-syntax', 'automatic-redirect-loop', 'redirect-loop']
 const RULES = [
   ...FROM.map((reason) => ({ field: 'from', reason })),
   ...TO.map((reason) => ({ field: 'to', reason })),

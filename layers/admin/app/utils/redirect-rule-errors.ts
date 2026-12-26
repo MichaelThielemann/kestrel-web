@@ -15,6 +15,7 @@ interface Wording {
 
 const WORDING: Record<RedirectRuleReason, Partial<Record<Slot, Wording>>> = {
   'blank': { from: { key: 'redirects.reason.from.blank' }, to: { key: 'redirects.reason.to.blank' } },
+  'only-slashes': { from: { key: 'redirects.reason.onlySlashes' }, to: { key: 'redirects.reason.onlySlashes' } },
   'too-long': { from: { key: 'redirects.reason.from.tooLong' } },
   'scheme-or-host': { from: { key: 'redirects.reason.from.schemeOrHost' } },
   'query-or-fragment': { from: { key: 'redirects.reason.from.queryOrFragment' } },

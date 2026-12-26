@@ -4093,6 +4093,7 @@ export const en = {
   'redirects.rowReason': 'Row {row}: {text}',
   'redirects.rowReasonNamed': 'Row {row}, “{label}”: {text}',
   'redirects.reason.from.blank': '"From" must not be empty.',
+  'redirects.reason.onlySlashes': 'The address consists of slashes only. Enter an address with at least one character.',
   'redirects.reason.from.tooLong': '"From" must not be longer than 512 characters.',
   'redirects.reason.from.schemeOrHost': '"From" must be a path of this site, without a scheme or host.',
   'redirects.reason.from.queryOrFragment': '"From" must not contain "?" or "#".',

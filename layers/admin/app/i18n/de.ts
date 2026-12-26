@@ -4095,6 +4095,7 @@ export const de: Record<CatalogKey, string> = {
   'redirects.rowReason': 'Zeile {row}: {text}',
   'redirects.rowReasonNamed': 'Zeile {row}, „{label}“: {text}',
   'redirects.reason.from.blank': '„Von“ darf nicht leer sein.',
+  'redirects.reason.onlySlashes': 'Die Adresse besteht nur aus Schrägstrichen. Eine Adresse mit mindestens einem Zeichen eingeben.',
   'redirects.reason.from.tooLong': '„Von“ darf nicht länger als 512 Zeichen sein.',
   'redirects.reason.from.schemeOrHost': '„Von“ muss ein Pfad dieser Website sein, ohne Schema und Host.',
   'redirects.reason.from.queryOrFragment': '„Von“ darf kein „?“ und kein „#“ enthalten.',
