@@ -11,6 +11,9 @@ import { rowMemoryKey } from '../../utils/row-memory'
 import FieldNumber from './Number.vue'
 import FieldRepeater from './Repeater.vue'
 import BlockFields from '../BlockFields.vue'
+import { useNumberField } from '../../composables/useNumberField'
+import UiField from '../ui/Field.vue'
+import UiNumberInput from '../ui/NumberInput.vue'
 
 const meta = boundaryCast<SerializedField>({ type: 'number', required: false, unique: false, options: { integer: false } }, 'json')
 const rows = boundaryCast<SerializedField>({ type: 'repeater', required: false, unique: false, options: { fields: { amount: meta } } }, 'json')
@@ -154,14 +157,15 @@ describe('a number field', () => {
     expect(validation.validateAll()).toBe(false)
   })
 
-  it('keeps unreadable text when the value changes underneath, as after an undo or a restored draft', async () => {
+  it('drops unreadable text when the value changes underneath, as after an undo or a restored draft', async () => {
     const { state, validation } = await mountEntry(5)
     await enter('12e')
     state.amount = 7
     await nextTick()
-    expect(input().value).toBe('12e')
-    expect(errorText()).toContain('Keine lesbare Zahl.')
-    expect(validation.validateAll()).toBe(false)
+    await nextTick()
+    expect(input().value).toBe('7')
+    expect(errorText()).toBe('')
+    expect(validation.validateAll()).toBe(true)
   })
 
   it('shows a value that changes underneath a readable field', async () => {
@@ -315,5 +319,31 @@ describe('a number field whose text gives no number', () => {
   it('says the unit with the value', async () => {
     await mountEntry(5, 'de', boundaryCast<SerializedField>({ ...meta, options: { unit: 'kg' } }, 'json'))
     expect(input().getAttribute('aria-valuetext')).toBe('5 kg')
+  })
+})
+
+describe('useNumberField in a field of a site\'s own', () => {
+  const Own = defineComponent({
+    props: { modelValue: { type: Number, default: null } },
+    emits: ['update:modelValue'],
+    setup(props, { emit }) {
+      const number = useNumberField({ fieldKey: () => 'amount', label: () => 'Amount', value: () => props.modelValue })
+      return () => h(UiField, { id: 'amount', label: 'Amount', error: number.error.value, note: number.note.value }, {
+        default: (f: Record<string, unknown>) => h(UiNumberInput, { ...f, 'modelValue': props.modelValue, 'rejected': number.rejected.value, 'onUpdate:modelValue': (next: unknown) => emit('update:modelValue', next), 'onReading': number.onReading }),
+      })
+    },
+  })
+
+  it('says why the text is no number, holds the save and keeps the text while the field is away', async () => {
+    const state = reactive<{ amount: number | null }>({ amount: 5 })
+    const { validation, toggle } = await mountForm(Own, () => ({ 'modelValue': state.amount, 'onUpdate:modelValue': (next: number | null) => { state.amount = next } }), { amount: meta }, state)
+    await enter('12e')
+    expect(errorText()).toContain('Keine lesbare Zahl.')
+    await toggle()
+    expect(validation.validateAll()).toBe(false)
+    await toggle()
+    expect(input().value).toBe('12e')
+    expect(errorText()).toContain('Keine lesbare Zahl.')
+    expect(state.amount).toBe(5)
   })
 })

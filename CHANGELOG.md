@@ -697,7 +697,7 @@
   `nuxt typecheck` reports the value where it type-checks the template.
 - `KestrelUiNumberInput` is a text input with the role `spinbutton`. Text that gives no number stays on screen and the
   bound value stays what it was before the edit; the component emits `reading` with the cause, and a consumer's own
-  field has to hold the save and show the message itself (`useHeldInput`, `useNumberReading`; see
+  field has to hold the save and show the message itself (`useNumberField`; see
   `docs/field-types.md`), else the earlier value is saved while the typed text is on screen. The attributes `min`, `max`
   and `step` are no longer set on the input (`aria-valuemin`, `aria-valuemax`), and the mouse wheel no longer changes the
   value.
@@ -3348,7 +3348,10 @@
   read where that differs from what was typed. Text that is no number stays in the field with cause and fix and the
   entry cannot be saved; it is no longer dropped. A number that would be stored with other digits is refused instead
   of rounded, also in a JSON field. The focus and crop fields of a media file say where they adjusted a typed number,
-  and the range and bounds of a number field are written in the same notation.
+  and the range and bounds of a number field are written in the same notation. New admin strings
+  `numberInput.unreadable`, `numberInput.tooLarge`, `numberInput.tooPrecise` (each with `.fix`), `numberInput.readAs`,
+  `numberInput.rounded`, `numberInput.limited`, `numberInput.limitedRange`, `validation.jsonRounded` and
+  `validation.jsonRounded.fix`.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line

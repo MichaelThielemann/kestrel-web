@@ -57,7 +57,7 @@ function showModel(): void {
 
 watch(model, (value) => {
   if (problem.value !== null) {
-    before = value
+    if (value !== before) showModel()
     return
   }
   const reading = read(text.value)

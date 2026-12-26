@@ -100,7 +100,8 @@ function fieldValue(field: RectField): number | null {
 }
 
 function onTyped(field: RectField, value: number | null | undefined): void {
-  typed.set(field, { value: value ?? null, rect: typed.get(field)?.rect ?? model.value })
+  const started = typed.get(field)
+  typed.set(field, { value: value ?? null, rect: started ? started.rect : model.value })
   setField(field, value)
 }
 
@@ -118,7 +119,7 @@ function commitNumber(field: RectField): void {
   if (!entry) return
   typed.delete(field)
   const now = live(field)
-  if (entry.value !== null && now !== null && now !== entry.value) readings[field].adjust(entry.value, now)
+  if (entry.value !== null && now !== null && now !== entry.value) readings[field].adjust(entry.value, now, { min: 0, max: 100 })
 }
 
 let typedSize: { rect: MediaRect, w: number, h: number } | null = null

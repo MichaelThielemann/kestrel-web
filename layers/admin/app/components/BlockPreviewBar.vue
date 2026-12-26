@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue'
-import { DIM_MIN, HEIGHT_MAX, VIEWPORT_MODES, WIDTH_MAX, type Dim, type ViewportMode } from '../utils/preview-viewport'
+import { DIM_MIN, HEIGHT_MAX, VIEWPORT_MODES, WIDTH_MAX, clampDim, type Dim, type ViewportMode } from '../utils/preview-viewport'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
 import { useNumberReading } from '../composables/useNumberReading'
+import type { DisplayText } from '../utils/display-text'
 
 const props = defineProps<{
   mode: ViewportMode | null
@@ -30,16 +31,24 @@ const options = computed(() => VIEWPORT_MODES.map((value) => ({ value, label: t(
 const widthLabel = computed(() => typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'))
 const dims = ref<HTMLElement | null>(null)
 const readings = { w: useNumberReading(), h: useNumberReading() }
-const dimErrorId = useId()
-const dimProblem = computed(() => {
-  if (props.mode !== 'free') return null
-  for (const [target, name] of [['w', 'preview.width'], ['h', 'preview.height']] as const) {
-    const said = readings[target].error.value
-    if (said) return { target, text: typeof said === 'string' ? `${t(name)}: ${said}` : { ...said, message: `${t(name)}: ${said.message}` } }
-  }
-  return null
-})
-const describedBy = (target: 'w' | 'h') => (dimProblem.value?.target === target ? dimErrorId : undefined)
+const dimId = useId()
+const SIDES = [{ target: 'w', name: 'preview.width', max: WIDTH_MAX }, { target: 'h', name: 'preview.height', max: HEIGHT_MAX }] as const
+interface DimLine { id: string, target: 'w' | 'h', tone: 'error' | 'info', text: DisplayText }
+const dimLines = computed<DimLine[]>(() => (props.mode !== 'free' ? [] : SIDES.flatMap(({ target, name }) => {
+  const said = readings[target].error.value
+  const note = readings[target].note.value
+  const id = `${dimId}-${target}`
+  if (said) return [{ id, target, tone: 'error' as const, text: typeof said === 'string' ? `${t(name)}: ${said}` : { ...said, message: `${t(name)}: ${said.message}` } }]
+  return note ? [{ id, target, tone: 'info' as const, text: `${t(name)}: ${note}` }] : []
+})))
+const describedBy = (target: 'w' | 'h'): string | undefined => dimLines.value.find((line) => line.target === target)?.id
+
+function commitDim(target: 'w' | 'h', value: number | null): void {
+  emit('commit-dim', target, value)
+  const max = target === 'w' ? WIDTH_MAX : HEIGHT_MAX
+  const taken = value === null ? null : clampDim(value, DIM_MIN, max)
+  if (value !== null && taken !== null && taken !== value) readings[target].adjust(value, taken, { min: DIM_MIN, max })
+}
 
 async function setWidthByHand(): Promise<void> {
   emit('select-mode', 'free')
@@ -70,7 +79,7 @@ function onMode(next: string | string[] | null | undefined): void {
         :aria-label="t('preview.width')"
         :aria-describedby="describedBy('w')"
         @reading="readings.w.onReading"
-        @commit="emit('commit-dim', 'w', $event)"
+        @commit="commitDim('w', $event)"
       />
       <span class="block-preview-bar__x" aria-hidden="true">×</span>
       <KestrelUiNumberInput
@@ -83,7 +92,7 @@ function onMode(next: string | string[] | null | undefined): void {
         :aria-label="t('preview.height')"
         :aria-describedby="describedBy('h')"
         @reading="readings.h.onReading"
-        @commit="emit('commit-dim', 'h', $event)"
+        @commit="commitDim('h', $event)"
       />
       <span class="block-preview-bar__unit" aria-hidden="true">px</span>
     </div>
@@ -112,7 +121,7 @@ function onMode(next: string | string[] | null | undefined): void {
       </KestrelUiTooltip>
     </div>
     </div>
-    <KestrelUiNoteLine v-if="dimProblem" :id="dimErrorId" tone="error" size="sm" toned as="div" role="alert" class="block-preview-bar__error"><KestrelUiMessageLines :text="dimProblem.text" /></KestrelUiNoteLine>
+    <KestrelUiNoteLine v-for="line in dimLines" :id="line.id" :key="line.id" :tone="line.tone" size="sm" :toned="line.tone === 'error'" as="div" :role="line.tone === 'error' ? 'alert' : 'status'" class="block-preview-bar__message"><KestrelUiMessageLines :text="line.text" /></KestrelUiNoteLine>
   </div>
 </template>
 
@@ -121,6 +130,10 @@ function onMode(next: string | string[] | null | undefined): void {
 @use '../assets/scss/scope' as *;
 
 #{$root} {
+  .block-preview-bar__message {
+    margin-block-start: var(--k-space-4);
+  }
+
   .block-preview-bar {
     @include mixins.control-line;
     @include mixins.bar-height;

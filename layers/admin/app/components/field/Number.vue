@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiNumberInput from '../ui/NumberInput.vue'
 import UiTextInput from '../ui/TextInput.vue'
@@ -8,9 +8,8 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
-import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
-import { useNumberReading, type NumberInputReading } from '#kestrel-admin/composables/useNumberReading'
-import { readNumberText, writeNumberText, type NumberProblem } from '../../utils/number-text'
+import { useNumberField } from '#kestrel-admin/composables/useNumberField'
+import { writeNumberText } from '../../utils/number-text'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<number | null>()
@@ -33,37 +32,16 @@ const range = computed(() => {
 })
 const shown = computed(() => [writeNumberText(model.value, lang.value), unit.value].filter(Boolean).join(' '))
 
-const reading = useNumberReading()
-const rejected = ref<string | null>(null)
-
-function problemOf(typed: string | null): NumberProblem {
-  const read = readNumberText(typed ?? '', lang.value)
-  return 'problem' in read ? read.problem : 'unreadable'
-}
-
-const holdInput = useHeldInput<string>(() => props.fieldKey, () => props.name, () => reading.messageOf(problemOf(rejected.value)), {
-  listed: true,
+const { error: shownError, note, rejected, onReading } = useNumberField({
+  fieldKey: () => props.fieldKey,
+  label: () => props.name,
   value: () => model.value,
-  read: () => (rejected.value === null ? null : { draft: rejected.value, text: rejected.value }),
-  restore: (typed) => { rejected.value = typed },
-  reset: () => { rejected.value = null },
-})
-
-function onReading(next: NumberInputReading) {
-  reading.onReading(next)
-  rejected.value = next.problem === null ? null : next.text
-  holdInput(next.problem !== null)
-}
-
-const problems: readonly NumberProblem[] = ['unreadable', 'tooLarge', 'tooPrecise']
-const shownError = computed(() => {
-  if (rejected.value !== null) return reading.error.value ?? props.error
-  return problems.some((problem) => reading.messageOf(problem) === props.error) ? null : props.error
+  error: () => props.error,
 })
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="shownError" :note="viewOnly ? undefined : reading.note.value" :warning="gap" :required="c.required" :counter="range">
+  <UiField :id="id" :label="name" :hint="hint" :error="shownError" :note="viewOnly ? undefined : note" :warning="gap" :required="c.required" :counter="range">
     <template #default="f">
       <UiTextInput v-if="viewOnly" :model-value="shown" readonly v-bind="f" />
       <UiNumberInput

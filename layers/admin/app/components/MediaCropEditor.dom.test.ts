@@ -849,7 +849,7 @@ describe('MediaCropEditor and a typed crop number outside its range', () => {
     zoom.dispatchEvent(new Event('change', { bubbles: true }))
     await nextTick()
     await nextTick()
-    expect(q('[role="dialog"]')?.textContent).toMatch(/Adjusted to \d+\./)
+    expect(q('[role="dialog"]')?.textContent).toMatch(/Limited to \d+, possible are 100 to \d+\./)
     wrapper.unmount()
   })
 })

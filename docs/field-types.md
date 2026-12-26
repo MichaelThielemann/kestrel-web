@@ -327,27 +327,36 @@ Where a point or comma does not fit as a separator, it is the decimal sign.
 Spaces around the number are skipped, an empty field has no value. A number above 9007199254740991 in either
 direction, and one that would be stored with other digits, gets a message instead of being rounded. The entry keeps the
 value from before the edit while the text gives no number, and it cannot be saved until the text is corrected, emptied
-or discarded. The text stays in the field while the value stays the same: an undo or a restored backup that changes the
-value drops it, also while the field is not on screen. The local backup holds values, not such a text. Reading a text
-and judging the value are apart: `min`, `max` and `integer` apply to the number read.
+or discarded. The text stays while the value stays the same: an undo, a restored backup or another change of the value
+drops it and shows the new value. The local backup holds values, not such a text. Reading a text and judging the value
+are apart: `min`, `max` and `integer` apply to the number read.
 
-A consumer's own field that uses `KestrelUiNumberInput` has to hold the save itself. The input emits `reading` with
-`{ problem, shown, text, readAs }`; report `problem !== null` to the form and pass the text back as `rejected` when the
-field is mounted again:
+A field of a site's own that uses `KestrelUiNumberInput` takes `useNumberField`. It gives the error and the note to
+show, holds the save, keeps the text while the field is away and leads to the field from the notice of a refused save:
 
-```ts
-import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
-import { useNumberReading, type NumberInputReading } from '#kestrel-admin/composables/useNumberReading'
+```vue
+<script setup lang="ts">
+import type { FieldComponentProps } from '#kestrel-admin/utils/field-component'
+import { useNumberField } from '#kestrel-admin/composables/useNumberField'
 
-const reading = useNumberReading()
-const hold = useHeldInput(() => props.fieldKey, () => props.name)
-function onReading(next: NumberInputReading) {
-  reading.onReading(next)
-  hold(next.problem !== null)
-}
+const props = defineProps<FieldComponentProps>()
+const model = defineModel<number | null>()
+const { error, note, rejected, onReading } = useNumberField({
+  fieldKey: () => props.fieldKey,
+  label: () => props.name,
+  value: () => model.value,
+  error: () => props.error,
+})
+</script>
+
+<template>
+  <KestrelUiField :id="id" :label="name" :error="error" :note="note" :warning="gap">
+    <template #default="f">
+      <KestrelUiNumberInput v-model="model" :disabled="disabled" v-bind="f" :rejected="rejected" @reading="onReading" />
+    </template>
+  </KestrelUiField>
+</template>
 ```
-
-`reading.error` and `reading.note` are what `KestrelUiField` shows as `error` and `note`.
 
 ### The date range field
 

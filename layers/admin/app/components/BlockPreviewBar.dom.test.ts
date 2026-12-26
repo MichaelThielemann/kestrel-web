@@ -136,3 +136,31 @@ describe('BlockPreviewBar', () => {
     expect(wrapper.find('.block-preview-bar__size button').exists()).toBe(false)
   })
 })
+
+describe('BlockPreviewBar and a typed size it cannot take as it is', () => {
+  const type = async (input: HTMLInputElement, text: string) => {
+    input.value = text
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    input.dispatchEvent(new FocusEvent('blur'))
+    await flushPromises()
+  }
+
+  it('says what a size beyond the limits was limited to', async () => {
+    const wrapper = await mountBar({ mode: 'free' })
+    const [width] = wrapper.findAll<HTMLInputElement>('.block-preview-bar__dim')
+    await type(width!.element, '99999')
+    expect(wrapper.text()).toMatch(/Width: Limited to \d+, possible are \d+ to \d+\./)
+  })
+
+  it('names both sides while neither can be read', async () => {
+    const wrapper = await mountBar({ mode: 'free' })
+    const [width, height] = wrapper.findAll<HTMLInputElement>('.block-preview-bar__dim')
+    await type(width!.element, 'abc')
+    await type(height!.element, 'def')
+    const said = wrapper.findAll('.block-preview-bar__message').map((line) => line.text()).join(' ')
+    expect(said).toContain(`${en['preview.width']}: `)
+    expect(said).toContain(`${en['preview.height']}: `)
+    expect(height!.element.getAttribute('aria-describedby')).toBeTruthy()
+  })
+})

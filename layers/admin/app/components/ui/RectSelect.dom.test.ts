@@ -294,7 +294,7 @@ describe('KestrelUiRectSelect and a typed number it adjusts', () => {
     await finish(input)
     expect(last()?.x).toBeCloseTo(0.12357, 6)
     expect(input.value).toBe('12.4')
-    expect(wrapper.text()).toContain('Adjusted to 12.4.')
+    expect(wrapper.text()).toContain('Rounded to 12.4.')
     wrapper.unmount()
   })
 
@@ -302,6 +302,38 @@ describe('KestrelUiRectSelect and a typed number it adjusts', () => {
     const { wrapper, last } = await mountSelect({ x: 0.12357, y: 0.2, w: 0.3, h: 0.4 })
     await finish(await typeInto(wrapper, 'x', '12x'))
     expect(last()?.x).toBe(0.12357)
+    wrapper.unmount()
+  })
+})
+
+describe('KestrelUiRectSelect without a selection and text that gives no number', () => {
+  it('leaves no selection behind once the field is emptied again', async () => {
+    const { wrapper } = await mountSelect(null)
+    const input = wrapper.get<HTMLInputElement>('input[data-field="x"]').element
+    for (const text of ['1', '12', '12 ', '12 a', '12 ab', '12 abc', '']) {
+      input.value = text
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+    }
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    input.dispatchEvent(new FocusEvent('blur'))
+    await nextTick()
+    expect(wrapper.props('modelValue')).toBeNull()
+    wrapper.unmount()
+  })
+})
+
+describe('KestrelUiRectSelect and a typed number beyond the image', () => {
+  it('names the limit and its range', async () => {
+    const { wrapper } = await mountSelect({ x: 0.1, y: 0.2, w: 0.3, h: 0.4 })
+    const input = wrapper.get<HTMLInputElement>('input[data-field="x"]').element
+    input.value = '150'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+    await nextTick()
+    expect(wrapper.text()).toContain('Limited to 100, possible are 0 to 100.')
     wrapper.unmount()
   })
 })

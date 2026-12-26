@@ -100,7 +100,7 @@ async function commitNumber(field: NumberField): Promise<void> {
   if (field === 'zoom') zoomTo(value / 100)
   else setPosition(field, value / 100)
   await nextTick()
-  if (live(field) !== value) readings[field].adjust(value, live(field))
+  if (live(field) !== value) readings[field].adjust(value, live(field), { min: field === 'zoom' ? 100 : 0, max: field === 'zoom' ? Math.floor(maxZoom.value * 100) : 100 })
 }
 
 watch(() => typed.size > 0, (value) => emit('pending', value))
