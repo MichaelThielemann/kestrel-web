@@ -168,7 +168,8 @@ Two files have to agree on the name:
      `presetSchemas()`.
    - Any other field that holds HTML is sanitized on every write, with the allowlist block richtext uses:
      a `richtext` field, or one of a custom type stored as `richtext`, gets `validate.sanitizeHtml:<field>`
-     in `create<Name>`, `update<Name>`, `set<Name>`, `setSettings` and `setRedirects`; a field whose schema
+     and `validate.check:<name>.<field>` in `create<Name>`, `update<Name>`, `set<Name>`, `setSettings` and
+     `setRedirects`, so it takes a text only; a field whose schema
      marks a position `format: "html"`, that of a custom type or of a `json` field shown as a repeater with rich
      text in its rows, gets `validate.sanitize:<name>.<field>` between two
      `validate.check:<name>.<field>` steps instead. Markup outside the allowlist, such as event handler
@@ -3483,7 +3484,7 @@ because the sanitizer and the link rule could not judge it.
 
 A field stored as `richtext` is sanitized as a whole. Showing it as another type can add rules and never takes this away. A
 declared type with `storage: "richtext"` is HTML as a whole too, in a field, a block and a row, whatever its schema says about
-a text. A plain text changes there: `a <b and c` is stored as `a `, and `R&D` as `R&amp;D`. Declare a type that holds plain text
+a text, and it takes nothing but a text. A plain text changes there: `a <b and c` is stored as `a `, and `R&D` as `R&amp;D`. Declare a type that holds plain text
 with `storage: "text"`; the stored values stay.
 
 In the schema of a declared type the server finds `format: "html"` below `properties`, `patternProperties`,
@@ -3535,8 +3536,8 @@ the bounds and the rules of `x-kestrel-rules`, and not at all for a `text` or `j
 `kestrel-references-default`, which refuses a file of another type with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field.
 `presetModuleConfig()` sets both; a hand-written module list passes the same `collectionsUi` to `presetSchemas()` and sets
 `accept: referenceAccept({ collections, collectionsUi })` on the references entry. `definePreset()` reports a validator
-without a derived schema as `preset/field-bounds-schema` (every number field and every field shown as a repeater or, stored
-as `text` or `json`, as a choice has one),
+without a derived schema as `preset/field-bounds-schema` (every number field, every field stored as `richtext` and every field
+shown as a repeater or, stored as `text` or `json`, as a choice has one),
 and warns under the same code about one that gives the field another schema, inline or as the path of a file. Not compared are
 the file of a page body (`schemas/<name>.body.json`) and the schemas of `settings.navigation` and `redirects.rules`, which get
 the bounds when the server runs. It reports a references entry with other media types than

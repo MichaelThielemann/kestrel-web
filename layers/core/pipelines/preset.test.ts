@@ -1461,8 +1461,10 @@ describe("definePreset HTML fields outside body", () => {
     banner: { kind: "single", fields: { headline: "text", message: "richtext", note: { type: "styledNote" } } },
   };
 
-  function stepsOf(name: string): readonly PipelineEntry[] | undefined {
-    return definePreset({ modules: baseModules, features: [], collections, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === name)?.steps;
+  const withSchemas = (types: Record<string, CollectionModel>, features: readonly Feature[] = []) => baseModules.map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { ...entry, config: { schemas: presetSchemas({ features: [...features], collections: types, fieldTypes }) } } : entry));
+
+  function stepsOf(name: string, types = collections): readonly PipelineEntry[] | undefined {
+    return definePreset({ modules: withSchemas(types), features: [], collections: types, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === name)?.steps;
   }
 
   it("sanitizes every richtext field of a multi collection on create and update, before the write", () => {
@@ -1470,7 +1472,10 @@ describe("definePreset HTML fields outside body", () => {
       const steps = stepsOf(name) ?? [];
       expect(steps).toContain("validate.sanitizeHtml:description");
       expect(steps).toContain("validate.sanitizeHtml:teaser");
-      expect(steps.indexOf("validate.sanitizeHtml:description")).toBeLessThan(steps.findIndex((entry) => typeof entry !== "string"));
+      const group = steps.findIndex((entry) => typeof entry !== "string");
+      for (const step of ["validate.sanitizeHtml:description", "validate.check:talks.description", "validate.sanitizeHtml:teaser", "validate.check:talks.teaser"]) {
+        expect(steps.slice(0, group), `${name}: ${step}`).toContain(step);
+      }
     }
   });
 
@@ -1493,8 +1498,17 @@ describe("definePreset HTML fields outside body", () => {
 
   it("sanitizes the body of a single collection stored as rich text", () => {
     const withBody = { ...collections, imprint: { kind: "single" as const, fields: { body: "richtext" } } };
-    const steps = definePreset({ modules: baseModules, features: [], collections: withBody, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === "setImprint")?.steps ?? [];
+    const steps = stepsOf("setImprint", withBody) ?? [];
     expect(steps).toContain("validate.sanitizeHtml:body");
+    expect(steps).toContain("validate.check:imprint.body");
+  });
+
+  it("sanitizes the body of a collection stored as rich text as a whole, next to what its own schema marks", () => {
+    const withBody = { ...collections, notices: { kind: "multi" as const, fields: { title: "text", body: "richtext" } } };
+    for (const name of ["createNotices", "updateNotices"]) {
+      const steps = (stepsOf(name, withBody) ?? []).filter((entry) => typeof entry === "string" && entry.startsWith("validate."));
+      expect(steps).toEqual(["validate.check:notices.body", "validate.sanitize:notices.body", "validate.check:notices.body", "validate.sanitizeHtml:body"]);
+    }
   });
 
   it("sanitizes the HTML in the rows of a field shown as a repeater, between two checks", () => {
@@ -1510,18 +1524,14 @@ describe("definePreset HTML fields outside body", () => {
 
   it("sanitizes the HTML fields of settings in setSettings", () => {
     const withSettings = { ...collections, settings: { kind: "single" as const, fields: { title: "text", footer: "richtext", navigation: "json" } } };
-    const steps = definePreset({ modules: baseModules, features: [], collections: withSettings, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === "setSettings")?.steps ?? [];
+    const steps = stepsOf("setSettings", withSettings) ?? [];
     expect(steps).toContain("validate.sanitizeHtml:footer");
     expect(steps.indexOf("validate.sanitizeHtml:footer")).toBeLessThan(steps.findIndex((entry) => typeof entry !== "string"));
   });
 
   it("sanitizes the HTML fields of redirects in setRedirects", () => {
-    const modules = [
-      ...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"),
-      { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
-      { use: "@michaelthielemann/kestrel-redirects-default" },
-    ];
     const withRedirects = { ...collections, redirects: { kind: "single" as const, fields: { rules: "json", intro: "richtext", note: { type: "styledNote" } } } };
+    const modules = [...withSchemas(withRedirects, ["redirects"]), { use: "@michaelthielemann/kestrel-redirects-default" }];
     const steps = definePreset({ modules, features: ["redirects"], collections: withRedirects, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === "setRedirects")?.steps ?? [];
     expect(steps).toContain("validate.sanitizeHtml:intro");
     const at = steps.indexOf("validate.sanitize:redirects.note");

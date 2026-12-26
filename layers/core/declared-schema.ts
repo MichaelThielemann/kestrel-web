@@ -6,6 +6,10 @@ type Schema = Record<string, unknown>;
 
 const REF_KEYWORD = "x-kestrel-ref";
 const NULL: Schema = { type: "null" };
+
+/** The schema of a collection field that holds HTML as a whole: a text, or `null`. */
+export const HTML_TEXT: Readonly<Schema> = Object.freeze({ type: ["string", "null"], format: "html" });
+
 const DATA_KEYWORDS = new Set(["const", "enum", "default", "examples"]);
 const NAMED_SCHEMAS = new Set(["properties", "patternProperties", "dependentSchemas", "$defs", "definitions"]);
 
@@ -66,6 +70,11 @@ export function orNull(schema: Schema): Schema {
 /** The schema of a value of a declared field type, wherever it stands. A type stored as `richtext` holds HTML as a whole. */
 export function declaredSchema({ storage, schema }: FieldTypeDefinition): Schema {
   return storage === "richtext" && !(schema.type === "string" && schema.format === "html") ? { type: "string", format: "html", allOf: [schema] } : schema;
+}
+
+/** The schema of a collection field the model declares with the type: its own, and for one stored as `richtext` for nothing but a text, which is HTML as a whole. */
+export function declaredFieldSchema({ storage, schema }: FieldTypeDefinition): Schema {
+  return storage === "richtext" ? { ...schema, type: "string", format: "html" } : schema;
 }
 
 const PART_PLACES = {

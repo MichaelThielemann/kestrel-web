@@ -82,11 +82,12 @@ describe("the server takes the value the admin writes for an empty field that is
   });
 
   it.each(CASES)("%s as %s in a field of the collection", async (type, _variant, field) => {
-    const stored = [...STORAGE_FIELD_TYPES, ...(type in declaredTypes || type in BUILTIN_FIELD_TYPES ? [type] : [])];
+    const empty = emptyForField(field);
+    const isText = empty === null || typeof empty === "string";
+    const stored = [...STORAGE_FIELD_TYPES.filter((name) => name !== "richtext" || isText), ...(type in declaredTypes || type in BUILTIN_FIELD_TYPES ? [type] : [])];
     const types = { pages: { kind: "multi" as const, fields: Object.fromEntries(stored.map((name) => [name, { type: name }])) } };
     const ui = { pages: { fieldOverrides: Object.fromEntries(stored.map((name) => [name, { type, options: field.options }])) } };
     const schemas = { ...fieldBoundSchemas(types, ui, declaredTypes), ...fieldTypeSchemas(types, declaredTypes, ui) };
-    const empty = emptyForField(field);
     expect(await problemsOf(schemas, empty === null ? [] : [empty])).toEqual([]);
   });
 

@@ -1,5 +1,5 @@
 import { boundaryCast } from "./app/utils/cast";
-import { marksHtml } from "./declared-schema";
+import { declaredFieldSchema, marksHtml } from "./declared-schema";
 import { ADMIN_FIELD_TYPES, BUILTIN_FIELD_TYPE_NAMES, TIME_OF_DAY_PATTERN } from "./field-type-names";
 import type { FieldType, SerializedBlock, SerializedField } from "./app/types/kestrel";
 
@@ -156,7 +156,7 @@ export function customFieldTypes(types: Record<string, FieldTypesModel>, declare
   return custom;
 }
 
-/** The fields of one collection, other than `body`, whose stored value carries HTML that the preset sanitizes on every write. */
+/** The fields of one collection whose stored value carries HTML that the preset sanitizes on every write, a `body` with content blocks aside. */
 export interface HtmlFields {
   /** Fields stored as `richtext`, whatever type the admin shows: the whole value is sanitized. */
   whole: string[];
@@ -165,20 +165,19 @@ export interface HtmlFields {
 }
 
 /**
- * Per collection with at least one such field, the fields that hold HTML, other than the `body` of a multi collection:
- * a field declared `richtext` or of a custom type stored as `richtext` goes to `whole`; any other field whose schema
- * carries `format: "html"` anywhere, that of its custom type or its entry `<collection>.<field>` in `schemas`, goes to
- * `bySchema`.
+ * Per collection with at least one such field, the fields that hold HTML: a field declared `richtext` or of a custom type
+ * stored as `richtext` goes to `whole`; any other field whose schema carries `format: "html"` anywhere, that of its custom
+ * type or its entry `<collection>.<field>` in `schemas`, goes to `bySchema`, other than the `body` of a multi collection.
  */
 export function htmlFieldsOf(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes, schemas: Readonly<Record<string, unknown>>): Record<string, HtmlFields> {
   const result: Record<string, HtmlFields> = {};
   for (const [collection, model] of Object.entries(types)) {
     const fields: HtmlFields = { whole: [], bySchema: [] };
     for (const [field, raw] of Object.entries(model.fields)) {
-      if (field === "body" && model.kind === "multi") continue;
       const type = fieldTypeName(raw);
       const definition = type === undefined ? undefined : fieldTypes[type];
       if ((definition?.storage ?? type) === "richtext") fields.whole.push(field);
+      else if (field === "body" && model.kind === "multi") continue;
       else if (marksHtml(definition?.schema) || marksHtml(schemas[`${collection}.${field}`])) fields.bySchema.push(field);
     }
     if (fields.whole.length + fields.bySchema.length > 0) result[collection] = { whole: fields.whole.sort(), bySchema: fields.bySchema.sort() };
@@ -215,8 +214,8 @@ function isRequired(field: unknown): boolean {
 }
 
 /**
- * One schema per collection field of a declared or built-in type, keyed `<collection>.<field>`. A `dateRange` field takes
- * its mode from `collectionsUi.<collection>.fieldOverrides.<field>.options.mode`.
+ * One schema per collection field of a declared or built-in type, keyed `<collection>.<field>`. That of a type stored as
+ * `richtext` takes nothing but a text, which is HTML as a whole. A `dateRange` field takes its mode from `collectionsUi.<collection>.fieldOverrides.<field>.options.mode`.
  */
 export function fieldTypeSchemas(types: Record<string, FieldTypesModel>, declared: FieldTypes, collectionsUi?: Record<string, unknown>): Record<string, Record<string, unknown>> {
   const fieldTypes = withBuiltins(declared);
@@ -227,7 +226,7 @@ export function fieldTypeSchemas(types: Record<string, FieldTypesModel>, declare
       if (definition === undefined) continue;
       schemas[`${collection}.${field}`] = type === "dateRange"
         ? dateRangeSchema(isRequired(types[collection]?.fields[field]), dateRangeMode(fieldOptions(collectionsUi, collection, field)))
-        : definition.schema;
+        : declaredFieldSchema(definition);
     }
   }
   return schemas;

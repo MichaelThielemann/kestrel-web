@@ -191,6 +191,7 @@
       "authz.requireRole",
       "authz.require:team.write",
       "validate.sanitizeHtml:bio",
+      "validate.check:team.bio",
       {
         "atomic": [
           "references.check:team",
@@ -1605,6 +1606,7 @@
       "content.planImport:team",
       "content.requireRestorable:team?liveField=status&live=published&initial=draft",
       "validate.sanitizeHtml:bio?origin=trash",
+      "validate.check:team.bio?origin=trash",
       {
         "atomic": [
           "references.check:team",
@@ -1624,6 +1626,7 @@
       "authz.require:team.write",
       "revisions.restore:team",
       "validate.sanitizeHtml:bio",
+      "validate.check:team.bio",
       {
         "atomic": [
           "references.check:team",
@@ -1644,6 +1647,7 @@
       "content.loadTrash:team?kind=translation",
       "content.requireRestorable:team?liveField=status&live=published&initial=draft",
       "validate.sanitizeHtml:bio?origin=trash",
+      "validate.check:team.bio?origin=trash",
       {
         "atomic": [
           "references.check:team",
@@ -2078,6 +2082,7 @@
       "authz.requireRole",
       "authz.require:team.write",
       "validate.sanitizeHtml:bio",
+      "validate.check:team.bio",
       {
         "atomic": [
           "references.check:team",

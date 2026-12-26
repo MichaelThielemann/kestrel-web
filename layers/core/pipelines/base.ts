@@ -72,7 +72,7 @@ export interface PresetContext {
   collections?: Record<string, CollectionModel>;
   collectionsUi?: Record<string, CollectionPipelineUi>;
   customFields?: CustomFieldTypes;
-  /** Per collection, the fields other than `body` that hold HTML; their write pipelines sanitize them. */
+  /** Per collection, the fields that hold HTML, a `body` with content blocks aside; their write pipelines sanitize them. */
   htmlFields?: Record<string, HtmlFields>;
   modules?: readonly PresetModuleEntry[];
 }

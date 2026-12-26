@@ -2,7 +2,7 @@ import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-referenc
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
 import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, serializedFields } from "./block-schema";
-import { declaredPart, declaredSchema, holdsProtected, marksHtml, marksReferences, orNull, shownSchema } from "./declared-schema";
+import { declaredPart, declaredSchema, holdsProtected, HTML_TEXT, marksHtml, marksReferences, orNull, shownSchema } from "./declared-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { adminTypeForStorage, fieldTypeSchemas, STORAGE_FIELD_TYPES, type FieldTypeDefinition, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
@@ -93,9 +93,11 @@ function shownChoiceSchema(options: unknown): Schema {
 
 function boundsOf(shown: Shown, fieldTypes: FieldTypes, where: string): Schema | undefined {
   const { stored, type, options } = shown;
-  if (type === "richtext") return stored === "richtext" ? undefined : { type: ["string", "null"], format: "html" };
   const definition = Object.hasOwn(fieldTypes, type) ? fieldTypes[type] : undefined;
-  if (definition !== undefined) return shownAsDeclared(stored, type, definition, where);
+  const declared = definition === undefined ? undefined : shownAsDeclared(stored, type, definition, where);
+  if (stored === "richtext") return declared === undefined ? HTML_TEXT : { ...HTML_TEXT, allOf: [declared] };
+  if (type === "richtext") return HTML_TEXT;
+  if (definition !== undefined) return declared;
   if (isChoice(shown)) return shownChoiceSchema(options);
   if (stored === "text" && type === "text") return withNull("string", textBounds(options));
   if (stored === "number" && type === "number") return numberSchema(options);
@@ -112,7 +114,8 @@ function overriddenSchema(raw: unknown, override: Record<string, unknown> | unde
   if (name === undefined || definition === undefined || typeof type !== "string" || type === name) return undefined;
   const as: Shown = { stored: definition.storage, type, options: override?.options };
   const shown = type === "link" ? orNull(linkValueSchema()) : boundsOf(as, fieldTypes, where);
-  return shown !== undefined && (isChoice(as) || holdsProtected(shown)) ? shownSchema(name, definition, shown, where) : undefined;
+  const isStatedByType = definition.storage === "richtext" && shown === HTML_TEXT;
+  return shown !== undefined && (isChoice(as) || holdsProtected(shown)) && !isStatedByType ? shownSchema(name, definition, shown, where) : undefined;
 }
 
 function mediaSchema(options: unknown): Schema {
@@ -182,7 +185,8 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
  * `decimals`. The lower bound of a text or a list spares an empty one. A `json` field shown as a media field states the
  * id of its file, with `multiple` of each file, as a reference to the media target with its `accept`. A row of a
  * repeater is judged like a row in a block, at any depth: the values of its fields, their bounds, references and
- * required fields, and no member but the fields. A text or `json` field shown as `richtext` or as a type in
+ * required fields, and no member but the fields. A `richtext` field takes nothing but a text, which is HTML as a whole,
+ * whatever the admin shows it as; not so the `body` of a multi collection. A text or `json` field shown as `richtext` or as a type in
  * `fieldTypes` that holds HTML, and a `json` field shown as one that marks references, states that value with the
  * positions the server sanitizes (`format: "html"`) and those it guards. For a field whose schema the layer ships, the entry
  * holds the bounds alone. A field the model declares with a type of `fieldTypes` has an entry only where the admin
@@ -199,6 +203,7 @@ export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collec
       const override = overrideOf(collectionsUi, collection, field);
       const key = `${collection}.${field}`;
       const shown = shownAs(raw, override);
+      if (shown?.stored === "richtext" && field === "body" && model.kind === "multi") continue;
       const schema = shown === undefined ? overriddenSchema(raw, override, fieldTypes, key) : boundsOf(shown, fieldTypes, key);
       if (schema !== undefined) schemas[key] = schema;
     }

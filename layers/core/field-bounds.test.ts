@@ -6,7 +6,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { tempDir } from "../../test-setup/temp-dir.ts";
 import { blockSchema, linkValueSchema } from "./block-schema";
 import { orNull } from "./declared-schema";
-import { fieldBoundSchemas, referenceAccept, referenceFields, shippedFieldBounds } from "./field-bounds";
+import { collectionFieldSchemas, fieldBoundSchemas, referenceAccept, referenceFields, shippedFieldBounds } from "./field-bounds";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { FieldTypes } from "./field-types";
 import { fieldBoundSchemaMismatches } from "./pipelines/field-bound-schemas";
@@ -142,6 +142,24 @@ describe("fieldBoundSchemas", () => {
   it("leaves a field of a type the model declares itself to its own schema", () => {
     const declared = { pages: { kind: "multi" as const, fields: { accent: { type: "color" } } } };
     expect(fieldBoundSchemas(declared, { pages: { fieldOverrides: { accent: { options: { maxLength: 4 } } } } })).toEqual({});
+  });
+
+  it("takes nothing but a text for a field stored as rich text, whatever it is shown as, but leaves the body of a multi collection to its own schema", () => {
+    const html = { type: ["string", "null"], format: "html" };
+    const loose = { anyOf: [{ type: "object", properties: { html: { type: "string", format: "html" } } }, { type: "string" }] };
+    const free = { maxLength: 80 };
+    const declared: FieldTypes = { loose: { storage: "json", schema: loose }, free: { storage: "richtext", schema: free } };
+    const fields = { body: { type: "richtext" }, story: { type: "richtext" }, intro: { type: "richtext" }, free: { type: "free" }, short: { type: "free" } };
+    const fieldOverrides = { story: { type: "text", options: { maxLength: 5 } }, intro: { type: "loose" }, short: { type: "loose" } };
+    const intro = { ...html, allOf: [{ anyOf: [loose, { type: "null" }] }] };
+    const expected = (name: string) => ({
+      [`${name}.story`]: html,
+      [`${name}.intro`]: intro,
+      [`${name}.free`]: { ...free, type: "string", format: "html" },
+      [`${name}.short`]: { ...intro, allOf: [...intro.allOf, { type: "string", format: "html", allOf: [free] }] },
+    });
+    const schemas = collectionFieldSchemas({ exhibits: { kind: "multi", fields }, imprint: { kind: "single", fields } }, { exhibits: { fieldOverrides }, imprint: { fieldOverrides } }, declared);
+    expect(schemas).toEqual({ ...expected("exhibits"), ...expected("imprint"), "imprint.body": html });
   });
 
   it("takes the bound of a number or text field whose override keeps the type", () => {
@@ -501,8 +519,10 @@ describe("the preset checks the bounds of the fields it derives", () => {
     const motto = { type: "string", maxLength: 80 };
     const fieldTypes: FieldTypes = { remark: { storage: "json", schema: remark }, motto: { storage: "richtext", schema: motto } };
     const different = (schemas: Record<string, unknown>) => fieldBoundSchemaMismatches([validate(schemas)], { notes }, undefined, fieldTypes);
-    expect(different({ "notes.remark": remark, "notes.motto": motto })).toEqual({ missing: [], different: [] });
-    expect(different({ "notes.remark": { type: "object", properties: { html: { type: "string" } } }, "notes.motto": motto })).toEqual({ missing: [], different: ["notes.remark"] });
+    const html = { ...motto, format: "html" };
+    expect(different({ "notes.remark": remark, "notes.motto": html })).toEqual({ missing: [], different: [] });
+    expect(different({ "notes.remark": { type: "object", properties: { html: { type: "string" } } }, "notes.motto": html })).toEqual({ missing: [], different: ["notes.remark"] });
+    expect(different({ "notes.remark": remark, "notes.motto": motto })).toEqual({ missing: [], different: ["notes.motto"] });
   });
 
   it("does not compare the schema files the preset names itself", () => {

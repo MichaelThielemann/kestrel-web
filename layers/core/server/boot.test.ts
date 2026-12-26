@@ -1,6 +1,6 @@
-import { rmSync } from "node:fs";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { boot, defineConfig, defineModule, definePipeline, effectiveModuleConfig, isOk, KestrelBootError, type Kestrel, type Logger, type ModuleDefinition } from "@michaelthielemann/kestrel";
@@ -76,11 +76,31 @@ async function bootPlaygroundModel(features: Feature[], prefix: string, migratio
   return bootPlaygroundModelWith(features, prefix, migrations, (kestrel) => kestrel.warnings);
 }
 
-async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, migrations: { migrations: []; mode: "check" } | undefined, read: (kestrel: Kestrel) => T, extra: Partial<PresetModuleConfigOptions> = {}, changes: PresetPipelineChanges = {}): Promise<T> {
+async function playgroundProject() {
   const { contentModel, contentTypes } = await import("../../../playground/shared/model");
   const { default: collectionsUi } = await import("../../../playground/shared/collections-ui");
   const { default: fieldTypes } = await import("../../../playground/shared/field-types");
+  return { contentModel: { ...contentModel }, contentTypes: { ...contentTypes }, collectionsUi: { ...collectionsUi }, fieldTypes: { ...fieldTypes } };
+}
+
+type Project = Awaited<ReturnType<typeof playgroundProject>>;
+
+async function scaffoldedProject(root: string, features: readonly Feature[]): Promise<Project> {
+  const { projectFiles, readVersions } = await import("../../../packages/create-kestrel/src/scaffold.mjs");
+  const packageRoot = fileURLToPath(new URL("../../../packages/create-kestrel/", import.meta.url));
+  const answers = { name: "tides", packageManager: "pnpm", defaultLocale: "de", locales: ["de", "en"], timeZone: "UTC", features: features.filter((feature) => feature !== "ratelimit"), blobstore: "filesystem", adminUser: "admin", password: "long-enough-phrase" };
+  const files = boundaryCast<Map<string, string>>(projectFiles(answers, readVersions(packageRoot), join(packageRoot, "template")), "host");
+  mkdirSync(join(root, "shared"));
+  for (const name of ["shared/model.ts", "shared/collections-ui.ts"]) writeFileSync(join(root, name), files.get(name) ?? "");
+  const load = async <T>(name: string): Promise<T> => boundaryCast<T>(await import(pathToFileURL(join(root, name)).href), "host");
+  const { contentModel, contentTypes } = await load<Pick<Project, "contentModel" | "contentTypes">>("shared/model.ts");
+  const { default: collectionsUi } = await load<{ default: Project["collectionsUi"] }>("shared/collections-ui.ts");
+  return { contentModel, contentTypes, collectionsUi, fieldTypes: {} };
+}
+
+async function bootPlaygroundModelWith<T>(features: Feature[], prefix: string, migrations: { migrations: []; mode: "check" } | undefined, read: (kestrel: Kestrel) => T, extra: Partial<PresetModuleConfigOptions> = {}, changes: PresetPipelineChanges = {}, project: (root: string) => Promise<Project> = playgroundProject): Promise<T> {
   const root = tempDir(prefix);
+  const { contentModel, contentTypes, collectionsUi, fieldTypes } = await project(root);
   try {
     const modules = presetModuleConfig({
       dataDir: root,
@@ -468,6 +488,12 @@ describe("boot", () => {
       expect(steps("applyPageWorkingCopy")).toContain("revisions.applyCopy:pages");
       expect(steps("updatePage")).toContain("revisions.keepLive:pages");
       expect(booted.pipelines.some((pipeline) => pipeline.steps.includes("revisions.keepLive:pages?origin=import"))).toBe(true);
+    });
+
+    it.each([[false], [true]])("boots a scaffolded project with every feature without a boot warning, working copies on: %s", async (workingCopy) => {
+      const features = [...featureOrder];
+      const warnings = await bootPlaygroundModelWith(features, "kestrel-web-boot-scaffold-", { migrations: [], mode: "check" }, (kestrel) => kestrel.warnings, workingCopy ? { revisions: { workingCopy } } : {}, {}, (root) => scaffoldedProject(root, features));
+      expect(warnings, `unexpected boot warnings: ${JSON.stringify(warnings)}`).toEqual([]);
     });
 
     it("keeps request-bound.ts's step list in sync with the steps of every module that read the request", async () => {

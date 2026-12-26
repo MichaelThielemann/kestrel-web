@@ -30,13 +30,13 @@
   - Options that exclude each other stop the start (`preset/field-bounds-conflict`) or the build of the block: `min` above
     `max`, `minLength` above `maxLength`, `integer: true` with `decimals` above 0, `decimals` that is no whole number from 0
     to 100. Fix: correct the option the message names.
-  - An entry of `kestrel-validate-jsonschema` written by hand needs the derived schema of every number field and of every
-    field shown as a repeater, or the start stops with `preset/field-bounds-schema`. Fix: take the schemas from
-    `presetSchemas()`.
+  - An entry of `kestrel-validate-jsonschema` written by hand needs the derived schema of every number field, of every field
+    stored as `richtext` and of every field shown as a repeater, or the start stops with `preset/field-bounds-schema`. Fix:
+    take the schemas from `presetSchemas()`.
   - An override of a pipeline that writes entries, such as `createPage` or `updatePage`, needs the new step
-    `validate.check:<collection>.<field>` for every number field, every field shown as a repeater and every field with a
-    lower bound, or the start stops with `preset/override-drops-guard`. Fix: add each step the message names, as in the
-    list `kestrel explain <pipeline>` prints without the override.
+    `validate.check:<collection>.<field>` for every number field, every field stored as `richtext`, every field shown as a
+    repeater and every field with a lower bound, or the start stops with `preset/override-drops-guard`. Fix: add each step
+    the message names, as in the list `kestrel explain <pipeline>` prints without the override.
   A save, a restore of a version, a working copy, an import and a copy are refused naming the field; the trash gives an entry
   back as it was stored. Upgrade rule: `kestrel upgrade data` lists the stored values as `data/field-bounds` and
   `data/block-body`. Run it and correct them before the update: a migration that writes such a value stops the start, one that writes
@@ -3456,7 +3456,12 @@
 - A field of a declared type that `collectionsUi` shows as `richtext`, `link` or `repeater` is sanitized and restricted as the
   type it is shown as. Before, only the schema of the declared type was checked. Affected are 2.0.0 to 3.0.1.
 - A text or `json` field that `collectionsUi` shows as `richtext`, or as a declared type that holds HTML, and the `body` of a
-  single collection stored as `richtext` are sanitized when they are saved.
+  single collection stored as `richtext` are sanitized when they are saved. A `body` stored as `richtext` in any other
+  collection, where the guide asks for `json`, is sanitized as a whole. Before, only what `schemas/<name>.body.json` marks
+  with `format: "html"` was, so a schema that takes a text without that mark let `<script>` through. Affected are 1.0.0 to
+  3.0.1.
+- A field stored as `richtext` takes a text only, also in a working copy. A list or an object is refused with 400 that names
+  the field.
 
 ### Fixed
 

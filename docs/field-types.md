@@ -99,7 +99,7 @@ presetModuleConfig: collection field "pages.accent" has unknown field type "colo
 ```
 
 `presetSchemas` adds one inline fragment per collection field of a declared type, keyed
-`"<collection>.<field>"`, next to the file-backed `settings.navigation`, `<collection>.body` and
+`"<collection>.<field>"` (for a type stored as `richtext` with `type: "string"` and `format: "html"` set), next to the file-backed `settings.navigation`, `<collection>.body` and
 `redirects.rules` schemas — `kestrel-validate-jsonschema` takes a path or an inline object per
 target. `definePreset` puts a `validate.check:<collection>.<field>` step in front of
 `content.create`/`content.update` (multi collections) and `content.set` (`settings`, `redirects` and

@@ -50,14 +50,16 @@ const rowFields = {
 
 const exhibits: ContentModelType<string> = {
   kind: "multi",
-  fields: { name: { type: "text", required: true }, status: { type: "enum", options: ["draft", "published"], required: true }, panels: { type: "json" }, notes: { type: "json", localized: true } },
+  fields: { name: { type: "text", required: true }, status: { type: "enum", options: ["draft", "published"], required: true }, panels: { type: "json" }, notes: { type: "json", localized: true }, intro: { type: "richtext" } },
 };
+const uncheckedExhibits: ContentModelType<string> = { ...exhibits, fields: { ...exhibits.fields, intro: { type: "text" } } };
+const loose = { storage: "json" as const, schema: { anyOf: [{ type: "object", properties: { html: { type: "string", format: "html" } } }, { type: "string" }] } };
 const cabinet: ContentModelType<string> = { kind: "single", fields: { panels: { type: "json" } } };
 const settings: ContentModelType<string> = { ...contentTypes.settings, fields: { ...contentTypes.settings.fields, panels: { type: "json" } } };
 
 const repeater = { type: "repeater", options: { fields: rowFields } };
 const uiWith = (fieldOverrides: CollectionUi["fieldOverrides"]): Record<string, CollectionUi> => ({
-  exhibits: { label: { singular: "Exhibit", plural: "Exhibits" }, workflow: { field: "status", live: "published", draft: "draft" }, ...(fieldOverrides === undefined ? {} : { fieldOverrides: { ...fieldOverrides, notes: fieldOverrides.panels ?? {} } }) },
+  exhibits: { label: { singular: "Exhibit", plural: "Exhibits" }, workflow: { field: "status", live: "published", draft: "draft" }, ...(fieldOverrides === undefined ? {} : { fieldOverrides: { ...fieldOverrides, notes: fieldOverrides.panels ?? {}, intro: { type: "loose" } } }) },
   cabinet: { label: { singular: "Cabinet" }, ...(fieldOverrides === undefined ? {} : { fieldOverrides }) },
   settings: { label: { singular: "Settings" }, ...(fieldOverrides === undefined ? {} : { fieldOverrides }) },
 });
@@ -73,7 +75,8 @@ describe("rich text and links in the rows of a collection's repeater", () => {
     await preset?.kestrel.stop();
     preset = undefined;
     preset = await bootPlaygroundPreset(appRoot, ROLES, {
-      collections: { exhibits, cabinet, settings },
+      collections: { exhibits: shownAsRepeater ? exhibits : uncheckedExhibits, cabinet, settings },
+      fieldTypes: { loose },
       collectionsUi: uiWith(shownAsRepeater ? { panels: repeater } : undefined),
       logger: silentLogger,
       ...options,
@@ -269,15 +272,15 @@ describe("rich text and links in the rows of a collection's repeater", () => {
 
     it("sanitizes the text and refuses the link", async () => {
       await start(transfer, false);
-      const [text, link] = [await created({ panels: [row(DIRTY)] }), await created({ panels: [row(CLEAN, UNSAFE)] })];
+      const [text, link] = [await created({ panels: [row(DIRTY)], intro: DIRTY }), await created({ panels: [row(CLEAN, UNSAFE)] })];
       await answered(run("setCabinet", { query: { expectedUpdatedAt: "0" }, body: { locale: "de", panels: [row(DIRTY)] } }));
       const file = await exported();
-      for (const id of [text, link]) await answered(update(id, { panels: [] }));
+      for (const id of [text, link]) await answered(update(id, { panels: [], intro: "" }));
       await answered(run("setCabinet", { query: { expectedUpdatedAt: String((await run("getCabinet")).result.updatedAt) }, body: { locale: "de", panels: [] } }));
 
       await start(transfer);
       const report = await imported(file);
-      expect((await read(text)).panels).toEqual([row(CLEAN)]);
+      expect(await read(text)).toMatchObject({ panels: [row(CLEAN)], intro: CLEAN });
       expect((await run("getCabinet")).result.panels).toEqual([row(CLEAN)]);
       expect((await read(link)).panels).toEqual([]);
       expect(report).toContain("exhibits.panels");
