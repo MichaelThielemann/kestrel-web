@@ -2141,8 +2141,7 @@ what can go through. `/admin/<c>?job=<id>` opens that result over the list (`/ad
 nobody knows whether it was moved or deleted stands under "Outcome unknown". A restored entry whose translations stayed in the trash
 lists each with its language, cause and fix. The line of a restore also says how many entries came back with empty required fields
 or with values their choice no longer offers, and stays for them where every entry came back; the result leads to each of them,
-below the entries that did not come back. What the restore corrected stands there too, with links to the entries until the page
-that started the job is loaded again.
+below the entries that did not come back. What the restore corrected stands there too, with links to the entries.
 
 **Undo.** A job that moved entries to the trash keeps its line, also after the page was loaded again, with "Undo" for those who
 may restore in the collection; beside a job that was cancelled or stopped it reads "Undo the delete". It restores what that job

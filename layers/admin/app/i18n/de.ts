@@ -3696,6 +3696,8 @@ export const de: Record<CatalogKey, string> = {
   'replication.notes.write-back-failed.fix.storage-read-only': 'Datenträger mit Schreibrecht einbinden.',
   'replication.notes.write-back-failed.fix.storage-access-denied': 'Dem Benutzerkonto des Servers Schreibrecht auf die Datenbankdatei geben.',
   'replication.notes.write-back-failed.fix.storage-io-failed': 'Datenträger prüfen.',
+  'reason.references.reference-index-taken-over': 'Ein anderer Prozess hat das Erfassen der Verwendungen übernommen, deshalb wurde dieser Lauf abgebrochen.',
+  'reason.references.reference-index-taken-over.adminFix': 'Die Prozesse beenden, die noch mit einer anderen Konfiguration oder Version laufen, und die Verwendungen dann neu erfassen.',
   'reason.replication.wal-index-missing': 'Dem Server fehlt der Index des Schreibprotokolls. Änderungen und Snapshots erreichen die Sicherung nicht; ein Start auf leerem Datenträger verliert die fehlenden Änderungen.',
   'reason.replication.wal-index-missing.adminFix': 'Datenbank auf einen lokalen Datenträger legen.',
   'reason.replication.wal-index-invalid': 'Der Index des Schreibprotokolls ist ungültig. Änderungen und Snapshots erreichen die Sicherung nicht; ein Start auf leerem Datenträger verliert die fehlenden Änderungen.',

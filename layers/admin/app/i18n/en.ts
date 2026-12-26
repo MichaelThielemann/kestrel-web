@@ -3694,6 +3694,8 @@ export const en = {
   'replication.notes.write-back-failed.fix.storage-read-only': 'Mount the disk with write access.',
   'replication.notes.write-back-failed.fix.storage-access-denied': 'Give the server’s user account write access to the database file.',
   'replication.notes.write-back-failed.fix.storage-io-failed': 'Check the disk.',
+  'reason.references.reference-index-taken-over': 'Another process has taken over collecting the uses of content, so this run was given up.',
+  'reason.references.reference-index-taken-over.adminFix': 'End the processes that still run with another configuration or release, then collect the uses anew.',
   'reason.replication.wal-index-missing': 'The server has no index of the write-ahead log. Changes and snapshots do not reach the backup; a start on an empty disk loses the missing changes.',
   'reason.replication.wal-index-missing.adminFix': 'Put the database on a local disk.',
   'reason.replication.wal-index-invalid': 'The index of the write-ahead log is invalid. Changes and snapshots do not reach the backup; a start on an empty disk loses the missing changes.',

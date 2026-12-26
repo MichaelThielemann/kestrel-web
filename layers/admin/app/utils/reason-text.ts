@@ -54,6 +54,7 @@ function areaOf(reason: string, step: string): ReasonArea | null {
   if (reason === 'body-budget') return 'server'
   if (step.startsWith('sanitize.svg')) return 'svg'
   if (isMarkupReason(reason)) return 'markup'
+  if (serverReasonKeys('references', reason).cause !== 'reason.unrecognised') return 'references'
   const module = step.split(/[.:-]/)[0] ?? ''
   return isArea(module) ? module : null
 }

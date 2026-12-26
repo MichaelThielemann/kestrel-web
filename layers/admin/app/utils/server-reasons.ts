@@ -18,6 +18,9 @@ const REASONS = {
     'wal-index-invalid': { cause: 'reason.replication.wal-index-invalid', adminFix: 'reason.replication.wal-index-invalid.adminFix' },
     'restored-image-damaged': { cause: 'reason.replication.restored-image-damaged', adminFix: 'reason.replication.restored-image-damaged.adminFix' },
   },
+  references: {
+    'reference-index-taken-over': { cause: 'reason.references.reference-index-taken-over', adminFix: 'reason.references.reference-index-taken-over.adminFix' },
+  },
   delivery: {
     'render-timeout': { cause: 'reason.delivery.render-timeout', fix: 'reason.delivery.render-timeout.fix', adminFix: 'reason.delivery.render-timeout.adminFix' },
     'render-failed': { cause: 'reason.delivery.render-failed', adminFix: 'reason.delivery.render-failed.adminFix' },

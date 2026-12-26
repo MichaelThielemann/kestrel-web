@@ -494,7 +494,7 @@ describe("the preset checks the bounds of the fields it derives", () => {
   it("runs the same check in the pipeline that restores a revision", () => {
     const { preset } = checkPreset(base([authz, validate({ "pages.title": { type: ["string", "null"], maxLength: 8 } }), { use: "@michaelthielemann/kestrel-revisions-default", config: {} }], { features: ["revisions"] }));
     const restore = preset.pipelines.find((pipeline) => pipeline.name === "restorePageRevision")?.steps.flatMap((step) => (typeof step === "string" ? [step] : step.atomic)) ?? [];
-    expect(restore).toContain("validate.check:pages.title");
+    expect(restore).toContain("validate.check:pages.title?origin=revision");
   });
 
   it("reports a validate-jsonschema entry that has no schema for the field", () => {

@@ -24,6 +24,12 @@ describe('reasonText', () => {
     expect(reasonText(t, { ...storage, step: 'media.upload' })?.fix).toBe(en['reason.storage.storage-io-failed.adminFix'])
   })
 
+  it('says that another process took over a rebuild of the reference index', () => {
+    holdSystemManager(true)
+
+    expect(reasonText(t, { step: 'references.rebuild', details: { reason: 'reference-index-taken-over' } })).toEqual({ message: en['reason.references.reference-index-taken-over'], fix: en['reason.references.reference-index-taken-over.adminFix'] })
+  })
+
   it('names the field and the path the answer states', () => {
     expect(reasonText(t, { step: 'content.create', details: { reason: 'unique', field: 'slug' } })?.message).toContain('“slug”')
     expect(reasonText(t, { step: 'site.claimPaths', details: { reason: 'taken', path: '/a' } })?.message).toContain('“/a”')

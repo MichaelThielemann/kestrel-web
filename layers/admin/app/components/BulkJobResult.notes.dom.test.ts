@@ -16,7 +16,7 @@ const gaps = (...locales: string[]): Gaps => ({ gaps: (locales.length > 0 ? loca
 let incomplete: { id: string, documentId: string, _incomplete: Gaps }[] = []
 let unoffered: { id: string, documentId: string, _unoffered: Gaps }[] = []
 let failures: BulkJobFailure[] = []
-let corrected: { id: string, _corrected: { corrections: object[], total: number } }[] = []
+let corrected: { id: string, documentId?: string, _corrected: { corrections: object[], total: number } }[] = []
 const removed = (path: string) => ({ corrections: [{ path, changes: ['control-characters'], removed: ['U+0000'], locale: 'de' }], total: 1 })
 
 function served(over: Record<string, unknown> = {}, verbs: Record<string, unknown> = { readAny: { method: 'GET', path: '/admin/pages/:id' } }): void {
@@ -98,7 +98,7 @@ describe('what the result of a job says about restored entries that need a look'
 
   it('says what was corrected in the form of the other notes, once for entries it reads alike for, and links them', async () => {
     incomplete = [{ id: 't-a', documentId: 'a', _incomplete: gaps() }]
-    corrected = ['t-a', 't-b'].map((id) => ({ id, _corrected: removed('/title') }))
+    corrected = ['a', 'b'].map((id) => ({ id: `t-${id}`, documentId: id, _corrected: removed('/title') }))
     const wrapper = await show(whole, origin)
     await vi.waitFor(() => expect(wrapper.text()).toContain('Entry b'))
     expect(notices(wrapper)[1]).toEqual({
@@ -109,8 +109,22 @@ describe('what the result of a job says about restored entries that need a look'
     expect(wrapper.find('.ui-alert').exists()).toBe(false)
   })
 
+  it('links the corrected entries of a page that was loaded again, by the documents the job names', async () => {
+    corrected = ['a', 'b'].map((id) => ({ id: `t-${id}`, documentId: id, _corrected: removed('/title') }))
+    const wrapper = await show()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Entry b'))
+    expect(notices(wrapper)[0]?.links).toEqual(['/admin/pages/a?locale=de', '/admin/pages/b?locale=de'])
+  })
+
+  it('links a corrected entry by its own id where the job names no other document', async () => {
+    corrected = [{ id: 'a', _corrected: removed('/title') }]
+    const wrapper = await show()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('Entry a'))
+    expect(notices(wrapper)[0]?.links).toEqual(['/admin/pages/a?locale=de'])
+  })
+
   it('names the entry of each correction where they differ', async () => {
-    corrected = [{ id: 't-a', _corrected: removed('/title') }, { id: 't-b', _corrected: removed('/status') }]
+    corrected = [{ id: 't-a', documentId: 'a', _corrected: removed('/title') }, { id: 't-b', documentId: 'b', _corrected: removed('/status') }]
     const wrapper = await show(whole, origin)
     await vi.waitFor(() => expect(wrapper.text()).toContain('Entry b'))
     expect(notices(wrapper)[0]?.text).toContain('Harbour › Title (DE): Removed null character, which cannot be stored.Market › Status (DE): Removed null character, which cannot be stored.')
