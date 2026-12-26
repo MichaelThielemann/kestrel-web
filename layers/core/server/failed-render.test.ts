@@ -88,7 +88,7 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
       roles: { roles: { admin: ["*"], writer: ["pages.read", "pages.write"], reader: ["pages.read", "pages.manage"], editor: ["pages.read", "pages.write", "pages.manage"] }, anonymous: ["pages.read", "blog.read", "settings.read", "media.read"] },
       bootstrap: { username: "admin", passwordHash: PASSWORD_HASH },
       robots: { policy: "allow" },
-      overrides: { "@michaelthielemann/kestrel-delivery-static": { dependencies: { render: queued ? "events" : "background", maxAttempts: 1 } } },
+      overrides: { "@michaelthielemann/kestrel-delivery-static": { movedFilesSeconds: 0, dependencies: { render: queued ? "events" : "background", maxAttempts: 1 } } },
       ...(queued ? { eventsQueue: { pollMs: 50, maxAttempts: 1 } } : {}),
     });
     const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes });

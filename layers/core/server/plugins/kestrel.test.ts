@@ -212,7 +212,15 @@ describe("the kestrel Nitro plugin", () => {
     cleanups.push(() => vi.unstubAllEnvs());
     const { getKestrel } = await startedPlugin(appRoot);
     await getKestrel();
-    expect(JSON.parse(readFileSync(report, "utf8"))).toEqual({ schema: 1, localStart: false, warnings: [] });
+    expect(JSON.parse(readFileSync(report, "utf8"))).toEqual({
+      schema: 1,
+      localStart: false,
+      namedTables: [
+        { module: "content/default", instanceState: ["content_model"], settled: [] },
+        { module: "site/default", instanceState: ["site_docs", "site_paths", "site_runs", "site_meta"], settled: [] },
+      ],
+      warnings: [],
+    });
   });
 
   it("starts no scheduler and no event consumer and warns when KESTREL_LOCAL_START is 1, and does not warn without it", async () => {
