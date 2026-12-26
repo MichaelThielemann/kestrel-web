@@ -221,23 +221,26 @@ describe('whether the editor offers to render the page again', () => {
 })
 
 describe('what the editor says at a block a render failed on', () => {
+  const MARK = 'Block could not be rendered.'
+  const BLOCK_FAILED = 'Block could not be rendered:'
+
   it('holds the cause, where it is found and the fix by the id of the block', () => {
     expect([...failedBlockTexts(t, entryOf([threw('b', '1'), unreached('d', '2.left.1')], true), optionsOf({}))]).toEqual([
-      ['b', { cause: 'Error in the block.', where: IN_LOG, fix: FIX.block }],
-      ['d', { cause: 'Data source not reachable.' }],
+      ['b', { mark: MARK, message: `${BLOCK_FAILED} Error in the block.`, where: IN_LOG, fix: FIX.block }],
+      ['d', { mark: MARK, message: `${BLOCK_FAILED} Data source not reachable.` }],
     ])
   })
 
   it('offers to render again at every block a new attempt can pass, as the status does', () => {
     const texts = failedBlockTexts(t, entryOf([threw('b', '1'), unreached('d', '2.left.1')], false), optionsOf({}))
-    expect(texts.get('d')).toEqual({ cause: 'Data source not reachable.', fix: FIX_SOURCE, render: true })
-    expect(texts.get('b')).toEqual({ cause: 'Error in the block.', where: IN_LOG, fix: FIX.blockRender, render: true })
+    expect(texts.get('d')).toEqual({ mark: MARK, message: `${BLOCK_FAILED} Data source not reachable.`, fix: FIX_SOURCE, render: true })
+    expect(texts.get('b')).toEqual({ mark: MARK, message: `${BLOCK_FAILED} Error in the block.`, where: IN_LOG, fix: FIX.blockRender, render: true })
     expect([...failedBlockTexts(t, entryOf([threw('b', '1'), UNKNOWN], false), optionsOf({})).values()].some((text) => text.render)).toBe(false)
-    expect(failedBlockTexts(t, entryOf([unreached('d', '2.left.1')], false), optionsOf({ retry: false })).get('d')).toEqual({ cause: 'Data source not reachable.', fix: FIX.hide })
+    expect(failedBlockTexts(t, entryOf([unreached('d', '2.left.1')], false), optionsOf({ retry: false })).get('d')).toEqual({ mark: MARK, message: `${BLOCK_FAILED} Data source not reachable.`, fix: FIX.hide })
   })
 
   it('names the text at its block, without a way to render again', () => {
-    expect(failedBlockTexts(t, entryOf([TEXT], false), optionsOf({})).get('b')).toEqual({ cause: 'Body: The text has more HTML elements inside each other than allowed.', fix: 'Paste the text again without its formatting, then save.' })
+    expect(failedBlockTexts(t, entryOf([TEXT], false), optionsOf({})).get('b')).toEqual({ mark: 'A text could not be rendered.', message: '“Body” could not be rendered: The text has more HTML elements inside each other than allowed.', fix: 'Paste the text again without its formatting, then save.' })
   })
 
   it('counts the failures no block can be marked for', () => {

@@ -7,7 +7,9 @@ import { exportFormat } from '../utils/export-messages'
 import { withheldGroups, withoutTextRows } from '../utils/withheld-messages'
 import { deliveryNotes, failuresSaidByNotes } from '../utils/delivery-failures'
 import { collectionTypeLabel } from '../utils/referrer-label'
+import { failedBlockName, textNameIn } from '../utils/render-failure'
 import { runAction } from '#kestrel-core/app/utils/actions'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useStaleStatus } from '#kestrel-admin/composables/useStaleStatus'
@@ -34,13 +36,16 @@ const lineTone = { current: 'success', waiting: 'warning', failed: 'error', unkn
 const pill = computed(() => staleStatusPill(t, status.value, { loadError: Boolean(loadError.value) }))
 
 const { collections } = useCollections()
+const { blocks } = useBlocks()
 const canOpen = (type: string): boolean => deps.capabilities.hasVerb(type, 'readAny')
 const canWrite = (type: string): boolean => deps.capabilities.hasVerb(type, 'update')
 const savesCopy = (type: string): boolean => deps.capabilities.hasVerb(type, 'saveWorkingCopy')
 const canRender = (type: string): boolean => deps.capabilities.hasVerb(type, 'rerender') && deps.capabilities.hasVerb(type, 'publishStatus')
 const typeLabel = (type: string): string => collectionTypeLabel(collections.value.find((entry) => entry.name === type), type, lang.value)
+const blockName = computed(() => failedBlockName(t, lang.value, [], Object.fromEntries(blocks.value.map((block) => [block.name, block]))))
+const textName = (type: string) => textNameIn(t, lang.value, collections.value.find((entry) => entry.name === type)?.fields, blocks.value)
 const withheld = computed(() => withheldGroups(t, status.value, withheldOutputs.value, canOpen))
-const notes = computed(() => deliveryNotes(t, status.value, failedOutputs.value, { manages: deps.capabilities.has('eventsDeliveryStatus'), canOpen, canWrite, savesCopy, typeLabel, canRender }))
+const notes = computed(() => deliveryNotes(t, status.value, failedOutputs.value, { manages: deps.capabilities.has('eventsDeliveryStatus'), canOpen, canWrite, savesCopy, typeLabel, canRender, blockName: blockName.value, textName }))
 
 const retryAfter = computed(() => (saidByNotes.value && canRetry.value ? notes.value.findLast((note) => note.renders)?.key : undefined))
 

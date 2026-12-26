@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { blockExcerpt, blockTypeLabel, errorBearingIds, hasChildBlocks, type BlockRow, type BlockTreeCtx } from '../utils/block-tree'
 import { indentStyle, rootIndent, slotIndent, titleIndent, type BlockTreeIndent } from '../utils/block-tree-indent'
-import type { FailureText } from '../utils/render-failure'
+import type { FailedBlockText } from '../utils/render-failure'
 import { slotLabel } from '../utils/slot-label'
 import BlockTree from './BlockTree.vue'
 import BlockTreeRow from './BlockTreeRow.vue'
@@ -24,7 +24,7 @@ const props = withDefaults(
     gapNames?: Map<string, string>
     gapIds?: Set<string>
     limitMessages?: Map<string, string[]>
-    failedBlocks?: ReadonlyMap<string, FailureText>
+    failedBlocks?: ReadonlyMap<string, FailedBlockText>
     uploadingIds?: ReadonlySet<string>
     unmarkedFailures?: number
     ctx: BlockTreeCtx
@@ -41,7 +41,7 @@ const props = withDefaults(
 
     focusRequest?: { id: string } | null
   }>(),
-  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), gapIds: () => new Set<string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailureText>(), uploadingIds: () => new Set<string>(), focusRequest: null, indent: () => rootIndent, unmarkedFailures: 0 },
+  { errorIds: () => new Set<string>(), errorMessages: () => new Map<string, string[]>(), markNames: () => new Map<string, string>(), gapNames: () => new Map<string, string>(), gapIds: () => new Set<string>(), limitMessages: () => new Map<string, string[]>(), failedBlocks: () => new Map<string, FailedBlockText>(), uploadingIds: () => new Set<string>(), focusRequest: null, indent: () => rootIndent, unmarkedFailures: 0 },
 )
 
 const { t, lang } = useT()
@@ -195,7 +195,8 @@ function onKeydown(event: KeyboardEvent): void {
           :nested-error="hasNestedError(block)"
           :over-limit="hasLimit(block)"
           :limit-message="limitMessages.get(block.id)?.join('\n')"
-          :failed-message="failedBlocks.get(block.id)?.cause"
+          :failed-mark="failedBlocks.get(block.id)?.mark"
+          :failed-message="failedBlocks.get(block.id)?.message"
           :nested-failure="hasNestedFailure(block)"
           :error-message="errorMessages.get(block.id)?.join('\n')"
           :mark-name="markNames.get(block.id)"

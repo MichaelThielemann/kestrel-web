@@ -31,6 +31,7 @@ const props = defineProps<{
   uploading?: boolean
   overLimit?: boolean
   limitMessage?: string
+  failedMark?: string
   failedMessage?: string
   nestedFailure?: boolean
   collapsible?: boolean
@@ -61,7 +62,7 @@ const tipLines = computed(() => [
   nameClipped.value ? props.label : null,
   props.excerpt && (excerptClipped.value || (props.excerptFull && props.excerptFull !== props.excerpt)) ? (props.excerptFull || props.excerpt) : null,
   props.directError ? (props.errorMessage || t('blocks.hasProblems')) : null,
-  props.failedMessage ? t('blocks.renderFailedCause', { cause: props.failedMessage }) : null,
+  props.failedMessage ?? null,
   props.uploading ? t('blocks.uploading') : null,
   props.directError || props.failedMessage ? null : props.overLimit ? (props.limitMessage || t('blocks.overLimit')) : props.nestedError ? t('blocks.invalid') : props.nestedFailure ? t('blocks.renderFailedInside') : props.gapName ?? (props.nestedGap ? t('blocks.gapsInside') : null),
 ].filter((line): line is string => !!line))
@@ -153,7 +154,7 @@ function onMenu(action: string): void {
           :name="noticeIcon.error"
           :size="16"
           class="block-tree__error-icon"
-          :label="t('blocks.renderFailed')"
+          :label="failedMark"
         />
         <KestrelUiIcon
           v-else-if="overLimit"

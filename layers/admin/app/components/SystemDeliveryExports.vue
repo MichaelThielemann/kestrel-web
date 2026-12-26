@@ -87,6 +87,10 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
       display: flex;
       flex-direction: column;
       min-width: 0;
+
+      > .delivery-rows {
+        margin-top: var(--k-space-4);
+      }
     }
 
     &__name {

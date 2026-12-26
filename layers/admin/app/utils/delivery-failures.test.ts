@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { renderProblemsReason } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import { boundaryCast } from '#kestrel/cast'
 import type { StaleStatus } from '#kestrel-admin/types/api'
 import { deliveryNotes, failuresSaidByNotes, type FailedOutput } from './delivery-failures'
@@ -34,6 +35,16 @@ describe('deliveryNotes', () => {
     expect(said(output('a', 'boom', 'render'), kept)).toEqual([undefined, ['editorStatus.live.keepsPrevious', 'editorStatus.live.keepsPreviousAt{"path":"/old"}']])
     expect(said({ ...kept, keepsPrevious: undefined })).toEqual([undefined, [undefined]])
     expect(said(output('a', 'boom'))).toEqual([undefined, [undefined]])
+  })
+
+  it('names the block and the field of a text a render left out as the reader calls them', () => {
+    const error = renderProblemsReason('/a', [{ kind: 'text', type: 'prose', id: 'b', position: '1', field: '/body', code: 'markup-too-deep' }])
+    const named = { ...reader(true), blockName: () => ({ name: 'Fließtext' }), textName: (collection: string) => (pointer: string, type?: string) => `${collection} ${type} ${pointer}` }
+
+    const [row] = deliveryNotes(t, status({ total: 1, withoutType: 0 }), [output('a', error, 'render')], named)[0]?.failure?.rows ?? []
+
+    expect(row?.name).toBe('Fließtext')
+    expect(row?.cause).toMatch(/^pages prose \/body: reason\.markup\.markup-too-deep/)
   })
 
   it('keeps the server text from who may not manage the system', () => {

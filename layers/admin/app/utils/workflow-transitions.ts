@@ -168,7 +168,7 @@ function missedCause(block: Block, locale: string | undefined, t: Translate, lan
   const { code, details = {} } = block
   if (code === 'incomplete') return typeof details.total === 'number' ? t('workflow.missedCause.incompleteTotal', { total: details.total }) : t('workflow.missedCause.incomplete')
   if (code === 'late' && typeof details.latenessSeconds === 'number') return t('workflow.missedCause.late', { span: formatSpan(details.latenessSeconds, lang) })
-  if (isMarkupReason(code)) return unreadBlock(block, t)?.cause
+  if (isMarkupReason(code)) return blockText(block, t)
   if (code === 'gone') return locale === undefined ? t('workflow.missedCause.gone') : t('workflow.missedCause.goneLocale', { locale: locale.toUpperCase() })
   return MISSED_CODES.includes(code) ? t(`workflow.missedCause.${code}`, { locale: localeName(details) }) : undefined
 }

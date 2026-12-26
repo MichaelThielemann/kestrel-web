@@ -1,7 +1,7 @@
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
 import { leftAddress, type KeptAddress } from './kept-address'
 import { reasonText, wordedFailure } from './reason-text'
-import { failedBlockName, failureTarget, renderFailureView, repairStep, visitorsNote, type RenderFailureView } from './render-failure'
+import { failureTarget, renderFailureView, repairStep, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
 import { counted, entryLink, type WithheldRow } from './withheld-messages'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -39,13 +39,17 @@ export interface DeliveryReader {
   typeLabel: (type: string) => string
   /** May render an entry of the type again. */
   canRender?: (type: string) => boolean
+  /** Names a failed block; by its technical name without. */
+  blockName?: FailedBlockName
+  /** Names a text of an entry of the type or of a block in it. */
+  textName?: (type: string) => FailureOptions['textName']
 }
 
 function refusedRender(t: Translate, output: FailedOutput, reader: DeliveryReader): RenderFailureView | undefined {
   if (output.what !== 'render') return undefined
   const entry = { error: output.error, staleError: null, stale: true, staleFailed: output.attemptsLeft === 0 }
-  const options = { retry: reader.canRender?.(output.type) ?? false, log: reader.manages, step: repairStep({ canWrite: reader.canWrite(output.type), savesCopy: reader.savesCopy(output.type), copy: undefined }), collectionLabel: reader.typeLabel }
-  return renderFailureView(t, entry, options, failedBlockName(t, '', [], {}))
+  const options = { retry: reader.canRender?.(output.type) ?? false, log: reader.manages, step: repairStep({ canWrite: reader.canWrite(output.type), savesCopy: reader.savesCopy(output.type), copy: undefined }), collectionLabel: reader.typeLabel, textName: reader.textName?.(output.type) }
+  return renderFailureView(t, entry, options, reader.blockName)
 }
 
 function listedFailure(t: Translate, output: FailedOutput, reader: DeliveryReader): Pick<DeliveryNote, 'cause' | 'fix' | 'server'> {

@@ -322,7 +322,7 @@ function onTreeKeydown(e: KeyboardEvent): void {
         <template v-if="selectedKept || selectedFailure" #notice>
           <KestrelUiAlert v-if="selectedFailure" variant="error" live="off" class="editor3__kept">
             <div class="editor3__failure">
-              <p>{{ t('blocks.renderFailedCause', { cause: selectedFailure.cause }) }}<template v-if="selectedFailure.where">{{ ' ' }}{{ selectedFailure.where }}</template></p>
+              <p>{{ selectedFailure.message }}<template v-if="selectedFailure.where">{{ ' ' }}{{ selectedFailure.where }}</template></p>
               <KestrelUiFixLine v-if="selectedFailure.fix" :fix="selectedFailure.fix" />
               <DeliveryRetry v-if="selectedFailure.render" :collection="ctx.pageFieldsBindings.value.collection" :record-id="ctx.pageFieldsBindings.value.id" @retried="ctx.followRetry?.()" @focus-lost="focusFieldsTitle" />
             </div>

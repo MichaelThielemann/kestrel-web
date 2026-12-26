@@ -1,6 +1,6 @@
 import { MISSING_DATA_CODES, renderFailureOf, type FailedBlock, type FailedRequest, type FailedText, type MissingDataCode, type RenderFailure } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
-import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
+import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import { blockDisplayName, findInTree, type BlockRow } from './block-tree'
 import type { DisplayText } from './display-text'
@@ -29,7 +29,11 @@ export interface FailureText {
 }
 
 /** What the editor says at a failed block. */
-export interface FailedBlockText extends FailureText {
+export interface FailedBlockText extends Pick<FailureText, 'fix'> {
+  /** That the block, or a text of it, could not be rendered, short enough to name its mark. */
+  mark: string
+  /** The same with the cause. */
+  message: string
   /** Where the cause of an error in the block is found. */
   where?: string
   /** Whether the editor offers to render the page again here. */
@@ -189,6 +193,21 @@ function pageTextRow(t: Translate, { field, code }: FailedText, options: Failure
   return { name, cause: textCause(t, code), fix: textFix(t, code, options.step) }
 }
 
+/** Names the field of a text in a block of `type` or in a page with `fields`, for {@link FailureOptions.textName}. */
+export function textNameIn(t: Translate, lang: string, fields: Record<string, SerializedField> | undefined, blocks: readonly SerializedBlock[]): NonNullable<FailureOptions['textName']> {
+  return (pointer, type) => {
+    const known = type === undefined ? fields : blocks.find((block) => block.name === type)?.fields
+    return placeName(pointer, null, { fields: known ?? {}, blocks }, lang, t)
+  }
+}
+
+function markText(t: Translate, { kind, type, field, code }: FailedBlock, cause: string, options: FailureOptions): Pick<FailedBlockText, 'mark' | 'message'> {
+  if (kind !== 'text') return { mark: t('blocks.renderFailed'), message: t('blocks.renderFailedCause', { cause }) }
+  const mark = t('blocks.textFailed')
+  const said = textCause(t, code)
+  return { mark, message: field === undefined ? `${mark} ${said}` : t('blocks.textFailedCause', { field: namedText(t, field, type, options), cause: said }) }
+}
+
 function blockText(t: Translate, entry: FailedEntry, block: FailedBlock, options: FailureOptions): FailureText {
   const { kind, type, field, code } = block
   if (kind === 'text') return { cause: `${field === undefined ? '' : `${namedText(t, field, type, options)}: `}${textCause(t, code)}`, fix: textFix(t, code, options.step) }
@@ -252,7 +271,8 @@ export function failedBlockTexts(t: Translate, entry: FailedEntry | null, option
     const { id, kind } = block
     if (id === undefined) continue
     const where = whereText(t, kind === 'error' ? 1 : 0, options)
-    texts.set(id, { ...blockText(t, entry, block, options), ...(where === undefined ? {} : { where }), ...(render ? { render } : {}) })
+    const { cause, fix } = blockText(t, entry, block, options)
+    texts.set(id, { ...markText(t, block, cause, options), ...(fix === undefined ? {} : { fix }), ...(where === undefined ? {} : { where }), ...(render ? { render } : {}) })
   }
   return texts
 }

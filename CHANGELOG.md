@@ -994,7 +994,8 @@
   blocked, a planned and a missed step, and a refused restore of a version or from the trash and the report of an import name it as well.
   For an SVG file the upload says at the file why it is refused (`markup-too-deep`, `style-too-complex`, `copied-styles-too-large`).
   New texts: `reason.markup.*`, `reason.svg.*`, `workflow.blocked.*`, `workflow.scheduleFix.*`, `workflow.missedFix.*`,
-  `transfer.unreadFix.*`, `editorStatus.failure.text`, `editorStatus.failure.fixText` and `editorStatus.failure.fixFrames`.
+  `transfer.unreadFix.*`, `blocks.textFailed*`, `editorStatus.failure.text`, `editorStatus.failure.fixText` and `editorStatus.failure.fixFrames`.
+- Admin: System → Delivery names a block a render failed on by the label of its type, as the editor does, and not by its technical name.
 - Admin: System → Delivery says at llms-full.txt how many pages it lists without their text, why and what to do, and links them.
   The badge of the index files then reads "Incomplete". New texts: `delivery.withoutText*` and `delivery.statusIncomplete`.
 - `kestrel-renderer-nuxt`: a `RenderProblem` can have the kind `text`, for a text in HTML that is left out, with `field`, the JSON
