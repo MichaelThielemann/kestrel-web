@@ -1,6 +1,7 @@
 import type { LostPicture, RichtextLoss } from '../richtext-loss'
 import { richtextPlainText } from '../revision-word-diff'
 import { charactersOf, inOrder, lostWays, nameOfWay, wordlessWays } from './format-places'
+import { numberingLost } from './list-numbering'
 import { CELL_SEPARATOR } from './unfold'
 
 /** Nothing is lost. */
@@ -42,7 +43,7 @@ export function goneFrom(stored: HTMLElement, written: HTMLElement): RichtextLos
   return {
     ...NO_LOSS,
     ...objectsBeyond(stored, written),
-    formats: [...lostWays(from, to, inOrder(from.text, to.text)), ...without(wordlessWays(stored), wordlessWays(written))].map(nameOfWay),
+    formats: [...lostWays(from, to, inOrder(from.text, to.text)), ...without(wordlessWays(stored), wordlessWays(written)), ...without(numberingLost(stored), numberingLost(written))].map(nameOfWay),
   }
 }
 

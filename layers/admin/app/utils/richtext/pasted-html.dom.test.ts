@@ -5,7 +5,7 @@ import { buildRichtextExtensions } from '../richtext-extensions'
 import { resolveRichtextConfig } from '../richtext-options'
 import { lossOfFiles, lostAnything, readPastedHtml, type PasteLoss } from './pasted-html'
 
-const NONE: PasteLoss = { pictures: 0, embeds: 0, files: 0, rules: 0, tables: 0, links: 0, formats: [] }
+const NONE: PasteLoss = { pictures: 0, embeds: 0, files: 0, rules: 0, tables: 0, links: 0, formats: [], numbering: [] }
 const schemaOf = (options?: RichtextFieldDefOptions) => getSchema(buildRichtextExtensions(resolveRichtextConfig(options)))
 const everything = schemaOf()
 const read = (html: string, options?: RichtextFieldDefOptions) => readPastedHtml(html, options ? schemaOf(options) : everything)
@@ -124,4 +124,12 @@ describe('what a paste cannot bring', () => {
 it('keeps the words of terms and headings of a list apart, and an empty first line of code', () => {
   expect(read('<dl><dt>a</dt><dt>b</dt></dl><main>c</main>d').html).toBe('<dl><div>a</div><div>b</div></dl><div>c</div>d')
   expect(read('<pre>\n\na</pre>').html).toBe('<pre>\n\na</pre>')
+})
+
+describe('a pasted numbered list', () => {
+  it('says which numbering it does not take over', () => {
+    expect(read('<ol reversed><li value="7">a</li></ol>').loss).toEqual({ ...NONE, numbering: ['richtext.loss.format.reversed', 'richtext.loss.format.itemNumber'] })
+    expect(lostAnything(read('<ol reversed><li>a</li></ol>').loss)).toBe(true)
+    expect(read('<ol start="3" type="a"><li value="3">a</li></ol>').loss).toEqual(NONE)
+  })
 })

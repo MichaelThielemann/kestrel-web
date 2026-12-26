@@ -1,6 +1,7 @@
 import type { Schema } from '@tiptap/pm/model'
 import { isAllowedLinkHref } from './link-url'
 import { selectorOf } from './editor-support'
+import { numberingLost } from './list-numbering'
 import { sourceOf } from './source-breaks'
 import { structuresNotOffered } from './structure-formats'
 import { isFilled, separateRunOnBlocks, takeOut, unfoldTables } from './unfold'
@@ -18,6 +19,8 @@ export interface PasteLoss {
   links: number
   /** The i18n keys of the formats the field does not offer; their words are kept. */
   formats: string[]
+  /** The i18n key of each place whose numbering the field cannot keep. */
+  numbering: string[]
 }
 
 /** Pasted HTML as the editor can take it. */
@@ -38,14 +41,14 @@ const SCRIPT_ADDRESS = /^\s*(?:data|javascript|vbscript):/i
 
 /** Whether something is missing at all. */
 export function lostAnything(loss: PasteLoss): boolean {
-  return loss.pictures + loss.embeds + loss.files + loss.rules + loss.tables + loss.links + loss.formats.length > 0
+  return loss.pictures + loss.embeds + loss.files + loss.rules + loss.tables + loss.links + loss.formats.length + loss.numbering.length > 0
 }
 
 /** The loss of a clipboard that holds nothing but files, such as a screenshot. */
 export function lossOfFiles(files: Iterable<File>): PasteLoss {
   const types = Array.from(files, (file) => file.type.startsWith('image/'))
   const pictures = types.filter(Boolean).length
-  return { pictures, embeds: 0, files: types.length - pictures, rules: 0, tables: 0, links: 0, formats: [] }
+  return { pictures, embeds: 0, files: types.length - pictures, rules: 0, tables: 0, links: 0, formats: [], numbering: [] }
 }
 
 function startsInsideTable(html: string): boolean {
@@ -122,10 +125,11 @@ export function readPastedHtml(html: string, schema: Schema): PastedHtml {
   const embeds = takeOut(body, selectorOf('embed'))
   const pictures = takeOut(body, selectorOf('picture'))
   if (body.querySelector('table')) for (const slice of body.querySelectorAll('[data-pm-slice]')) slice.removeAttribute('data-pm-slice')
+  const numbering = numberingLost(body)
   const { tables, rows } = unfoldTables(body)
   separateRunOnBlocks(body)
   const texts = rows.length ? textsOf(body) : []
   const inRow = (text: Text | undefined) => text !== undefined && rows.some((row) => row.contains(text))
   const read = sourceOf(body)
-  return { html: read, loss: { pictures, embeds, files: 0, tables, ...lostFormats(body, read, schema) }, startsWithRow: inRow(texts[0]), endsWithRow: inRow(texts.at(-1)) }
+  return { html: read, loss: { pictures, embeds, files: 0, tables, ...lostFormats(body, read, schema), numbering }, startsWithRow: inRow(texts[0]), endsWithRow: inRow(texts.at(-1)) }
 }

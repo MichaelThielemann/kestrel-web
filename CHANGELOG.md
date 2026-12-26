@@ -990,6 +990,8 @@
 - `kestrel-renderer-nuxt`: a `RenderProblem` can have the kind `text`, for a text in HTML that is left out, with `field`, the JSON
   Pointer to it, and as `code` the reason a write with it is refused with. `renderFailureOf()` reads both back, in `blocks` or, for a
   text outside the blocks, in `texts`.
+- The rich text editor says where it cannot keep the numbering of a list, an item with a number of its own or a list
+  that counts backwards: below a paste, and on a stored text before it is changed.
 - A numbered list keeps the number it starts at and its kind of numbering (`1`, `a`, `A`, `i`, `I`): a list typed as
   `3.` or pasted as `a)` is stored and shown that way. Needs the kestrel release that keeps `start` and `type` of `ol`.
 - `defineBlock({ offered: false })` keeps a block type but no longer offers it in the admin: the "Add block" dialog leaves it out, also in

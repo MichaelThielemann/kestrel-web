@@ -32,7 +32,7 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
       <KestrelPageHistoryWords :ops="diff.ops" />
       <p v-if="diff.gone" class="value-diff__note">{{ t('revisions.diffGone', { items: removedItems(t, diff.gone) }) }}</p>
       <p v-if="diff.come" class="value-diff__note">{{ t('revisions.diffCome', { items: removedItems(t, diff.come) }) }}</p>
-      <p v-if="diff.formattingOnly" class="value-diff__note">{{ t('revisions.diffFormattingOnly') }}</p>
+      <p v-if="diff.formattingOnly" class="value-diff__note">{{ t(diff.numberingOnly ? 'revisions.diffNumberingOnly' : 'revisions.diffFormattingOnly') }}</p>
     </template>
 
     <KestrelUiFactList v-else-if="diff.kind === 'value'" labels="secondary">

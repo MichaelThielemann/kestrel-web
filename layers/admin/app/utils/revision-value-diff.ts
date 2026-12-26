@@ -3,6 +3,7 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { flattenBlockTree } from './block-flatten'
 import { isEmptyValue } from './kestrel/empty-value'
 import { dropEmpty, hasDefault, stable } from './revision-normalize'
+import { bodyOf } from './richtext/gone-content'
 import type { RichtextLoss } from './richtext-loss'
 import { richtextDifference } from './revision-richtext-diff'
 import { withoutSourceBreaks } from './richtext/source-breaks'
@@ -18,6 +19,8 @@ export interface WordsDiff extends DiffSides {
   ops: WordOp[]
   /** Richtext whose text is equal in both values while the markup differs. */
   formattingOnly: boolean
+  /** Set where the markup differs only in the `start` or `type` of numbered lists. */
+  numberingOnly?: true
   /** The pictures, tables, anchors and formats of richtext that only the first value holds. */
   gone?: RichtextLoss
   /** The pictures, tables, anchors and formats of richtext that only the second value holds. */
@@ -66,6 +69,15 @@ function subFields(field: SerializedField | undefined): Record<string, Serialize
   const raw = field?.options?.fields
   if (!isRecord(raw)) return {}
   return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => isField(entry[1])))
+}
+
+function withoutNumbering(html: string): string {
+  const body = bodyOf(withoutSourceBreaks(html))
+  for (const list of body.querySelectorAll('ol')) {
+    list.removeAttribute('start')
+    list.removeAttribute('type')
+  }
+  return body.innerHTML
 }
 
 function blank(value: unknown): boolean {
@@ -141,7 +153,9 @@ export function diffValue(field: SerializedField | undefined, before: unknown, a
     const ops = diffWords(textBefore, textAfter)
     const { gone, come } = isRichtext && typeof before === 'string' && typeof after === 'string' ? richtextDifference(before, after, ops) : {}
     const objects = [gone, come].some((side) => side && side.pictures.length + side.tables + side.anchors > 0)
-    return { kind: 'words', ops, formattingOnly: isRichtext && textBefore === textAfter && !objects, ...(gone ? { gone } : {}), ...(come ? { come } : {}) }
+    const formattingOnly = isRichtext && textBefore === textAfter && !objects
+    const numberingOnly = formattingOnly && typeof DOMParser !== 'undefined' && withoutNumbering(String(before)) === withoutNumbering(String(after))
+    return { kind: 'words', ops, formattingOnly, ...(numberingOnly ? { numberingOnly } : {}), ...(gone ? { gone } : {}), ...(come ? { come } : {}) }
   }
   return { kind: 'value', before, after }
 }

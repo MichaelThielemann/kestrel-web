@@ -43,3 +43,21 @@ describe('diffValue of richtext with pictures and tables', () => {
     expect(diff).not.toHaveProperty('come')
   })
 })
+
+describe('diffValue of a list whose numbering alone changed', () => {
+  const PLAIN = '<ol><li><p>a</p></li></ol>'
+  it.each([
+    ['its start', '<ol start="3"><li><p>a</p></li></ol>'],
+    ['its kind', '<ol type="a"><li><p>a</p></li></ol>'],
+  ])('says so for %s, set or removed', (_name, numbered) => {
+    for (const [before, after] of [[numbered, PLAIN], [PLAIN, numbered]]) {
+      expect(diffValue(richtext, before, after)).toMatchObject({ kind: 'words', ops: [{ kind: 'same', text: 'a' }], formattingOnly: true, numberingOnly: true })
+    }
+  })
+
+  it('leaves it at the formatting where something else changed with it', () => {
+    const diff = diffValue(richtext, PLAIN, '<ol start="3"><li><p><strong>a</strong></p></li></ol>')
+    expect(diff).toMatchObject({ formattingOnly: true })
+    expect(diff).not.toHaveProperty('numberingOnly')
+  })
+})

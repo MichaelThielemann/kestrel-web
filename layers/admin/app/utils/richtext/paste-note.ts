@@ -14,6 +14,7 @@ export function pasteNote(t: Translate, loss: PasteLoss): DisplayText {
     ...counted('table', loss.tables),
     ...(formats ? [t(`richtext.paste.plain_${loss.formats.length === 1 ? 'one' : 'other'}`, { formats })] : []),
     ...counted('link', loss.links),
+    ...(loss.numbering.length ? [t('richtext.paste.numbering', { items: [...new Set(loss.numbering)].map((key) => t(key)).join(', ') })] : []),
   ]
   return texts.length === 1 ? joinTexts(texts) : { ...partsOf(joinTexts(texts)), blocks: texts.map(partsOf) }
 }

@@ -174,3 +174,21 @@ describe('random stored HTML, opened and written by the editor', () => {
     }
   })
 })
+
+describe('the numbering of a list, which the server and the editor do not keep', () => {
+  it.each([
+    ['an item with a number of its own', '<ol><li value="7"><p>a</p></li><li><p>b</p></li></ol>', ['richtext.loss.format.itemNumber']],
+    ['each item that jumps', '<ol start="3"><li><p>a</p></li><li value="9"><p>b</p></li><li value="2"><p>c</p></li></ol>', ['richtext.loss.format.itemNumber', 'richtext.loss.format.itemNumber']],
+    ['a list that counts backwards', '<ol reversed><li><p>a</p></li><li><p>b</p></li></ol>', ['richtext.loss.format.reversed']],
+  ])('names %s', (_name, html, formats) => {
+    expect(formatsOf(html)).toEqual(formats)
+  })
+
+  it.each([
+    ['numbers that are the ones counted anyway', '<ol start="3"><li value="3"><p>a</p></li><li value="4"><p>b</p></li></ol>'],
+    ['a number on a bullet', '<ul><li value="7"><p>a</p></li></ul>'],
+    ['a value that is no number', '<ol><li value="x"><p>a</p></li></ol>'],
+  ])('says nothing of %s', (_name, html) => {
+    expect(detectRichtextLoss(every, html)).toBeNull()
+  })
+})
