@@ -16,6 +16,7 @@ import { useBlockTree } from '#kestrel-admin/composables/useBlockTree'
 import { useBlockSource } from '#kestrel-admin/composables/useBlockSource'
 import { useEditorFormContext } from '#kestrel-admin/utils/editor-form-context'
 import { useEditorPanelView } from '#kestrel-admin/composables/useEditorPanelView'
+import { refusedControl } from '../utils/go-to-place'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
 import { revealInvalid } from '../utils/reveal'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -231,7 +232,7 @@ async function revealFieldError(id: string | null): Promise<void> {
   if (fieldsPane.value) revealInvalid(fieldsPane.value)
   await nextTick()
   afterToastsPainted(() => {
-    const target = fieldsPane.value?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    const target = fieldsPane.value && refusedControl(fieldsPane.value)
     if (!target) {
       if (id && !panel.isPhone.value) focusRequest.value = { id }
       return

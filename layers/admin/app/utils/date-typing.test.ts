@@ -18,8 +18,20 @@ describe('readTypedDate', () => {
     expect(readTypedDate(typed(day, month, year)).problem).toBe('noSuchDay')
   })
 
-  it.each([['29', '02', ''], ['', '02', '2028'], ['29', '', '2028'], ['29', '02', '202'], ['0', '02', '2028'], ['29', '02', '0000']])('finds "%s" "%s" "%s" partial', (day, month, year) => {
+  it.each([['29', '02', ''], ['', '02', '2028'], ['29', '', '2028'], ['29', '02', '202'], ['32', '13', '']])('finds "%s" "%s" "%s" partial', (day, month, year) => {
     expect(readTypedDate(typed(day, month, year)).problem).toBe('partial')
+  })
+
+  it.each([
+    ['32', '01', '2028', 'noSuchDay'],
+    ['00', '02', '2028', 'noSuchDay'],
+    ['0', '02', '2028', 'noSuchDay'],
+    ['15', '13', '2028', 'noSuchMonth'],
+    ['15', '00', '2028', 'noSuchMonth'],
+    ['32', '13', '2028', 'noSuchMonth'],
+    ['29', '02', '0000', 'noSuchYear'],
+  ])('names the part of "%s" "%s" "%s" that no date has: %s', (day, month, year, problem) => {
+    expect(readTypedDate(typed(day, month, year)).problem).toBe(problem)
   })
 
   it('reads empty parts as no date', () => {
@@ -36,7 +48,7 @@ describe('partsOfDate', () => {
 })
 
 describe('lastDayOf', () => {
-  it.each([[typed('', '', ''), 31], [typed('', '2', ''), 29], [typed('', '2', '2027'), 28], [typed('', '2', '2028'), 29], [typed('', '04', ''), 30]])('is for %j the %i', (parts, last) => {
+  it.each([[typed('', '', ''), 31], [typed('', '2', ''), 29], [typed('', '2', '2027'), 28], [typed('', '2', '2028'), 29], [typed('', '04', ''), 30], [typed('', '13', '2028'), 31]])('is for %j the %i', (parts, last) => {
     expect(lastDayOf(parts)).toBe(last)
   })
 })
@@ -45,14 +57,16 @@ describe('typeDigit', () => {
   it.each<[DatePart, string, string, string, boolean]>([
     ['day', '', '2', '2', false],
     ['day', '2', '9', '29', true],
-    ['day', '', '4', '4', true],
-    ['day', '3', '2', '2', false],
+    ['day', '', '4', '4', false],
+    ['day', '4', '5', '45', true],
+    ['day', '3', '2', '32', true],
+    ['day', '0', '0', '00', true],
     ['day', '0', '5', '05', true],
     ['day', '29', '1', '1', false],
     ['month', '', '1', '1', false],
-    ['month', '', '2', '2', true],
+    ['month', '', '2', '2', false],
     ['month', '1', '2', '12', true],
-    ['month', '1', '5', '5', true],
+    ['month', '1', '5', '15', true],
     ['year', '202', '8', '2028', true],
     ['year', '', '0', '0', false],
     ['year', '2028', '1', '1', false],
@@ -72,6 +86,11 @@ describe('stepPart', () => {
     ['year', 1, typed('29', '02', '2028'), '2029'],
     ['year', -1, typed('', '', '0100'), '0099'],
     ['day', 1, typed('', '02', '2027'), '26'],
+    ['day', 1, typed('32', '01', '2028'), '31'],
+    ['day', -1, typed('45', '02', '2028'), '29'],
+    ['month', 1, typed('15', '13', '2028'), '12'],
+    ['month', -1, typed('15', '20', '2028'), '12'],
+    ['day', 1, typed('15', '13', '2028'), '16'],
     ['year', -1, typed('', '', ''), '2026'],
   ])('moves the %s by %i in %j to "%s"', (part, by, parts, text) => {
     expect(stepPart(part, parts, by, TODAY)).toBe(text)
@@ -89,11 +108,14 @@ describe('pastedDate', () => {
     ['2028-02-29', english, typed('29', '02', '2028')],
     ['31.04.2027', german, typed('31', '04', '2027')],
     ['29.02.28', german, typed('29', '02', '28')],
+    ['32.01.2028', german, typed('32', '01', '2028')],
+    ['13/01/2028', english, typed('01', '13', '2028')],
+    ['00.02.2028', german, typed('00', '02', '2028')],
   ])('takes "%s" in the order %j', (text, order, parts) => {
     expect(pastedDate(text, order)).toEqual(parts)
   })
 
-  it.each(['', 'next Tuesday', '32.01.2028', '29.13.2028', '29.02', '2028-02-29T10:00', '00.02.2028', '290.2.2028'])('takes nothing from "%s"', (text) => {
+  it.each(['', 'next Tuesday', '29.02', '2028-02-29T10:00', '290.2.2028', '29.02.02028'])('takes nothing from "%s"', (text) => {
     expect(pastedDate(text, german)).toBeUndefined()
   })
 })

@@ -86,7 +86,7 @@ export const DateTimeTimeMissing: Story = {
   ...partial("Start", null),
   play: async ({ canvasElement }) => {
     for (const [part, digits] of [["day", "24"], ["month", "11"], ["year", "2026"]] as const) {
-      const segment = canvasElement.querySelector<HTMLElement>(`[data-reka-date-field-segment="${part}"]`);
+      const segment = canvasElement.querySelector<HTMLElement>(`[data-date-part="${part}"]`);
       if (segment) await userEvent.type(segment, digits);
     }
   },

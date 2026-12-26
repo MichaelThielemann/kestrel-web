@@ -5,15 +5,15 @@ import { computed, reactive, ref, shallowReactive, shallowRef, useId, watch, typ
 import { DateFieldRoot, PopoverRoot, PopoverAnchor, PopoverPortal, PopoverContent } from 'reka-ui'
 import { getLocalTimeZone, now, parseDate, toCalendarDate, type DateValue } from '@internationalized/date'
 import UiIcon from './Icon.vue'
-import UiNoteLine from './NoteLine.vue'
 import UiTooltip from './Tooltip.vue'
 import UiButton from './Button.vue'
 import UiTimeInput from './TimeInput.vue'
 import UiDateRangeCalendar from './DateRangeCalendar.vue'
 import UiDateRangeTimes from './DateRangeTimes.vue'
 import UiDateSegments from './DateSegments.vue'
-import UiMessageLines from './MessageLines.vue'
+import UiDateMessages from './DateMessages.vue'
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
+import { clockProblem, missingHalf, missingProblem } from '../../utils/date-problem'
 import { focusStays } from '../../utils/focus-stays'
 import type { DisplayText } from '../../utils/display-text'
 import { shownDate } from '../../utils/date-shown'
@@ -85,6 +85,9 @@ const parts = shallowReactive<Record<RangeEnd, EndParts>>({ from: restoredParts(
 const rejected = reactive<Record<RangeEnd, string | null>>({ from: restored?.from.rejected ?? null, to: restored?.to.rejected ?? null })
 const timeInvalid = reactive<Record<RangeEnd, boolean>>({ from: rejected.from !== null, to: rejected.to !== null })
 const saidIds: Record<RangeEnd, string> = { from: useId(), to: useId() }
+const noteIds: Record<RangeEnd, string> = { from: useId(), to: useId() }
+const left = reactive<Record<RangeEnd, boolean>>({ from: restored !== null, to: restored !== null })
+const revealed = (end: RangeEnd) => left[end] || props.reveal === true
 const timeIds: Record<RangeEnd, string> = { from: useId(), to: useId() }
 
 function composeEnd(end: RangeEnd): string | null {
@@ -114,54 +117,50 @@ const typedOf = (end: RangeEnd) => useTypedDate({
   date: () => valueOf(end),
   take: (date) => onField(end, date),
   locale: () => displayLocale.value,
-  reveal: () => props.reveal === true,
+  reveal: () => revealed(end),
   held: restored?.[end].typed,
 })
 const typed: Record<RangeEnd, ReturnType<typeof useTypedDate>> = { from: typedOf('from'), to: typedOf('to') }
 
-function missingOf(end: RangeEnd): 'time' | 'date' | null {
-  if (!timed.value || typed[end].problem.value) return null
-  const { date, time } = parts[end]
-  if (date && !time && !timeInvalid[end]) return 'time'
-  if (!date && time) return 'date'
-  return null
-}
-const leftEnd = reactive<Record<RangeEnd, boolean>>({ from: restored !== null, to: restored !== null })
-function shownOf(end: RangeEnd): 'time' | 'date' | null {
-  return leftEnd[end] || props.reveal === true ? missingOf(end) : null
-}
-function saidOf(end: RangeEnd): DisplayText | null {
-  const missing = shownOf(end)
-  if (missing === null) return typed[end].said.value
-  return t(missing === 'time' ? 'datePicker.timeMissing' : 'datePicker.dateMissing')
-}
-function onFocusOut(end: RangeEnd, event: FocusEvent) {
-  if (!focusStays(event)) leftEnd[end] = true
-}
-const cause = computed(() => ENDS.map((end) => typed[end].problem.value?.message).find((message) => message !== undefined))
-const incomplete = computed(() => cause.value !== undefined || (timed.value && ENDS.some((end) => missingOf(end) !== null || timeInvalid[end])))
-watch([incomplete, cause], ([held, said]) => {
-  if (said === undefined) emit('incomplete', held)
-  else emit('incomplete', held, said)
-}, { immediate: true, flush: 'sync' })
-
-function heldEnd(end: RangeEnd): HeldClock {
+function draftOf(end: RangeEnd): HeldClock {
   const { problem, parts: shown } = typed[end]
   const time = timed.value ? parts[end].time : props.precision === 'time' ? range.value[end] : null
   return { date: valueOf(end)?.toString() ?? null, typed: problem.value && shown.value, time, rejected: timeInvalid[end] ? rejected[end] : null }
 }
+const problemOf = (end: RangeEnd) => clockProblem(draftOf(end), props.precision, displayLocale.value, t)
+const problems = { from: computed(() => problemOf('from')), to: computed(() => problemOf('to')) }
+const cause = computed(() => (problems.from.value ?? problems.to.value)?.message)
+watch(cause, (said) => {
+  if (said === undefined) emit('incomplete', false)
+  else emit('incomplete', true, said)
+}, { immediate: true, flush: 'sync' })
+for (const end of ENDS) watch(problems[end], (problem) => { if (problem === null) left[end] = false })
+
+function shownOf(end: RangeEnd): 'time' | 'date' | null {
+  return timed.value && revealed(end) ? missingHalf(draftOf(end)) : null
+}
+function saidOf(end: RangeEnd): DisplayText | null {
+  const missing = shownOf(end)
+  return missing ? missingProblem(missing, t) : typed[end].said.value
+}
+function describedbyOf(end: RangeEnd): string | undefined {
+  return [saidOf(end) !== null && saidIds[end], typed[end].note.value !== null && noteIds[end]].filter(Boolean).join(' ') || undefined
+}
+function onFocusOut(end: RangeEnd, event: FocusEvent) {
+  if (!focusStays(event)) left[end] = problems[end].value !== null
+}
 
 defineExpose({
   held(): { draft: Record<RangeEnd, HeldClock>, text: string } | null {
-    if (!incomplete.value && !ENDS.some((end) => timeInvalid[end])) return null
-    const draft = { from: heldEnd('from'), to: heldEnd('to') }
+    if (cause.value === undefined) return null
+    const draft = { from: draftOf('from'), to: draftOf('to') }
     return { draft, text: ENDS.map((end) => heldClockText(draft[end], typed[end].text.value)).filter(Boolean).join(' – ') }
   },
   reset() {
     for (const end of ENDS) {
       rejected[end] = null
       onTimeInvalid(end, false)
-      leftEnd[end] = false
+      left[end] = false
       if (timed.value) parts[end] = partsOf(isoToDate(range.value[end], 'datetime'))
       typed[end].reset()
     }
@@ -290,7 +289,7 @@ function returnFocus(event: Event) {
       <div class="ui-daterange__ends">
         <div v-for="end in ENDS" :key="end" class="ui-daterange__end" :class="{ 'ui-daterange__end--timed': timed }">
           <span :id="labelIds[end]" class="ui-daterange__label">{{ labelOf(end) }}</span>
-          <div class="ui-datepicker" :class="{ 'ui-datepicker--pair': timed }" @focusout="onFocusOut(end, $event)" @focusin="leftEnd[end] = false">
+          <div class="ui-datepicker" :class="{ 'ui-datepicker--pair': timed }" @focusout="onFocusOut(end, $event)">
           <DateFieldRoot
             :id="end === 'from' ? fromId : undefined"
             :model-value="valueOf(end)"
@@ -300,7 +299,7 @@ function returnFocus(event: Event) {
             :locale="displayLocale"
             class="ui-datepicker__field ui-daterange__field"
             :aria-labelledby="labelIds[end]"
-            :aria-describedby="saidOf(end) === null ? undefined : saidIds[end]"
+            :aria-describedby="describedbyOf(end)"
             :aria-invalid="invalidOf(end) || saidOf(end) !== null || undefined"
             :aria-required="required || undefined"
             :data-warning="warning || undefined"
@@ -309,7 +308,7 @@ function returnFocus(event: Event) {
             @focusout="typed[end].onFocusout"
           >
             <span v-if="readonly && !valueOf(end)" class="ui-datepicker__segments"><span class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span></span>
-            <UiDateSegments v-else :parts="typed[end].parts.value" :locale="displayLocale" :time-zone="zone" :locked="disabled || readonly" @type="typed[end].type" />
+            <UiDateSegments v-else :parts="typed[end].parts.value" :locale="displayLocale" :time-zone="zone" :locked="disabled || readonly" @type="typed[end].type" @refuse="typed[end].refuse" />
             <UiTooltip v-if="!(readonly && !valueOf(end))">
             <button
               :ref="(el) => setEl(triggerEls, end, el)"
@@ -345,7 +344,7 @@ function returnFocus(event: Event) {
             </div>
             <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNow(end)">{{ t('datePicker.now') }}</UiButton>
           </template>
-          <UiNoteLine v-if="saidOf(end) !== null" :id="saidIds[end]" tone="error" size="sm" toned class="ui-datepicker__missing" role="alert"><UiMessageLines :text="saidOf(end)" /></UiNoteLine>
+          <UiDateMessages :said="saidOf(end)" :said-id="saidIds[end]" :note="typed[end].note.value" :note-id="noteIds[end]" />
           </div>
         </div>
       </div>

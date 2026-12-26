@@ -322,7 +322,7 @@ describe('SystemReplication', () => {
     const wrapper = await mountSuspended(SystemReplication, { attachTo: document.body })
     const locked = () => wrapper.get('.replication__restore').attributes('disabled') !== undefined
     const type = async (part: string, digits: string) => {
-      for (const key of digits) await wrapper.get(`[data-reka-date-field-segment="${part}"]`).trigger('keydown', { key })
+      for (const key of digits) await wrapper.get(`[data-date-part="${part}"]`).trigger('keydown', { key })
     }
     await type('day', '29')
     await type('month', '02')
@@ -331,7 +331,7 @@ describe('SystemReplication', () => {
     await time.setValue('09:30')
     await time.trigger('blur')
     expect(locked()).toBe(false)
-    wrapper.get<HTMLElement>('[data-reka-date-field-segment="year"]').element.focus()
+    wrapper.get<HTMLElement>('[data-date-part="year"]').element.focus()
     await type('year', '2027')
     expect(locked()).toBe(true)
     wrapper.unmount()

@@ -82,7 +82,7 @@ describe('input a field holds, after it left the screen', () => {
 })
 
 describe('a typed date that makes none, after it left the screen', () => {
-  const segment = (part: string, at: number) => document.body.querySelectorAll<HTMLElement>(`[data-reka-date-field-segment="${part}"]`)[at]
+  const segment = (part: string, at: number) => document.body.querySelectorAll<HTMLElement>(`[data-date-part="${part}"]`)[at]
   async function typeDate(at: number, day: string, month: string, year: string) {
     for (const [part, digits] of Object.entries({ day, month, year })) {
       segment(part, at)?.focus()

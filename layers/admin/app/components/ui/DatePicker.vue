@@ -2,12 +2,11 @@
 import { POPUP_GAP } from '../../utils/popup-gap'
 import { computed, nextTick, ref, shallowRef, useId, watch } from 'vue'
 import UiIcon from './Icon.vue'
-import UiNoteLine from './NoteLine.vue'
 import UiButton from './Button.vue'
 import UiTimeInput from './TimeInput.vue'
 import UiTextInput from './TextInput.vue'
 import UiDateSegments from './DateSegments.vue'
-import UiMessageLines from './MessageLines.vue'
+import UiDateMessages from './DateMessages.vue'
 import {
   DatePickerRoot, DatePickerField, DatePickerTrigger,
   DatePickerContent,
@@ -19,6 +18,7 @@ import { getLocalTimeZone, now, parseDate, today, toCalendarDate, type DateValue
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
 import { timeTextOf } from '../../utils/time-text'
 import { heldClockText, type HeldClock } from '../../utils/date-range'
+import { clockProblem, missingHalf, missingProblem } from '../../utils/date-problem'
 import { focusStays } from '../../utils/focus-stays'
 import type { DisplayText } from '../../utils/display-text'
 import { shownDate } from '../../utils/date-shown'
@@ -46,8 +46,6 @@ const props = withDefaults(
     warning?: boolean
     required?: boolean
     reveal?: boolean
-    dateMissingText?: string
-    timeMissingText?: string
     held?: HeldClock | null
   }>(),
   { precision: 'datetime', disabled: false, readonly: false },
@@ -126,43 +124,43 @@ function setNowInline() {
   void nextTick(() => inlineTimeInput.value?.showModel())
 }
 
+const left = ref(restored !== null)
+const revealed = computed(() => left.value || props.reveal === true)
 const typed = useTypedDate({
   date: () => value.value,
   take: (date) => { value.value = date },
   locale: () => displayLocale.value,
-  reveal: () => props.reveal === true,
+  reveal: () => revealed.value,
   held: restored?.typed,
 })
 
-const inlineMissing = computed<'time' | 'date' | null>(() => {
-  if (!withTime.value || typed.problem.value) return null
-  if (inlineDate.value && !inlineTime.value && !inlineTimeInvalid.value) return 'time'
-  if (!inlineDate.value && inlineTime.value) return 'date'
-  return null
-})
-const incomplete = computed(() => typed.problem.value !== null || (withTime.value && (inlineMissing.value !== null || inlineTimeInvalid.value)))
-watch([incomplete, () => typed.problem.value?.message], ([held, cause]) => {
+const draft = computed<HeldClock>(() => ({
+  date: value.value?.toString() ?? null,
+  typed: typed.problem.value && typed.parts.value,
+  time: withTime.value ? inlineTime.value : null,
+  rejected: inlineTimeInvalid.value ? rejected.value : null,
+}))
+const problem = computed(() => clockProblem(draft.value, withTime.value ? 'datetime' : 'date', displayLocale.value, t))
+const incomplete = computed(() => problem.value !== null)
+watch([incomplete, () => problem.value?.message], ([held, cause]) => {
   if (cause === undefined) emit('incomplete', held)
   else emit('incomplete', held, cause)
 }, { immediate: true, flush: 'sync' })
 const saidId = useId()
+const noteId = useId()
 const inlineTimeId = useId()
 const inlineTimeName = computed(() => (props.ariaLabel ? `${props.ariaLabel}: ${t('datePicker.time')}` : t('datePicker.time')))
 const inlineTimeLabelledby = computed(() => (props.labelledby ? `${props.labelledby} ${inlineTimeId}` : undefined))
-const leftPair = ref(restored !== null)
-const missingShown = computed(() => inlineMissing.value !== null && (leftPair.value || props.reveal === true))
-const invalidShown = computed(() => props.invalid === true || missingShown.value)
-const said = computed<DisplayText | null>(() => {
-  if (!missingShown.value) return typed.said.value
-  return inlineMissing.value === 'time' ? props.timeMissingText ?? t('datePicker.timeMissing') : props.dateMissingText ?? t('datePicker.dateMissing')
-})
-watch(inlineMissing, (missing) => { if (missing === null) leftPair.value = false })
+const missingShown = computed(() => (withTime.value && revealed.value ? missingHalf(draft.value) : null))
+const invalidShown = computed(() => props.invalid === true || missingShown.value !== null)
+const said = computed<DisplayText | null>(() => (missingShown.value ? missingProblem(missingShown.value, t) : typed.said.value))
+watch(incomplete, (held) => { if (!held) left.value = false })
 
 function onFocusOut(event: FocusEvent) {
-  if (!focusStays(event)) leftPair.value = true
+  if (!focusStays(event)) left.value = incomplete.value
 }
 
-const describedbyWith = (shown: boolean) => [props.describedby, shown ? saidId : undefined].filter(Boolean).join(' ') || undefined
+const describedbyWith = (...ids: (string | false)[]) => [props.describedby, ...ids].filter(Boolean).join(' ') || undefined
 
 const open = ref(false)
 
@@ -179,13 +177,12 @@ const pickedDay = computed<DateValue | undefined>({
 defineExpose({
   held(): { draft: HeldClock, text: string } | null {
     if (!incomplete.value) return null
-    const draft = { date: inlineDate.value?.toString() ?? null, typed: typed.problem.value && typed.parts.value, time: inlineTime.value, rejected: inlineTimeInvalid.value ? rejected.value : null }
-    return { draft, text: heldClockText(draft, typed.text.value) }
+    return { draft: draft.value, text: heldClockText(draft.value, typed.text.value) }
   },
   reset() {
     rejected.value = null
     inlineTimeInvalid.value = false
-    leftPair.value = false
+    left.value = false
     if (withTime.value) showCurrent(isoToDate(model.value, 'datetime'))
     typed.reset()
   },
@@ -218,13 +215,13 @@ function clear() {
     :readonly="readonly"
     :locale="displayLocale"
   >
-    <div ref="column" class="ui-datepicker" :class="{ 'ui-datepicker--pair': withTime }" @focusout="onFocusOut" @focusin="leftPair = false">
+    <div ref="column" class="ui-datepicker" :class="{ 'ui-datepicker--pair': withTime }" @focusout="onFocusOut">
       <DatePickerField
         class="ui-datepicker__field"
         role="group"
         :aria-label="ariaLabel"
         :aria-labelledby="labelledby"
-        :aria-describedby="describedbyWith(said !== null)"
+        :aria-describedby="describedbyWith(said !== null && saidId, typed.note.value !== null && noteId)"
         :aria-invalid="invalidShown || said !== null || undefined"
         :data-warning="warning || undefined"
         :aria-required="required || undefined"
@@ -232,7 +229,7 @@ function clear() {
         @focusout="typed.onFocusout"
       >
         <span v-if="readonly && !value" class="ui-datepicker__segments"><span class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span></span>
-        <UiDateSegments v-else :parts="typed.parts.value" :locale="displayLocale" :time-zone="zone" :locked="disabled || readonly" @type="typed.type" />
+        <UiDateSegments v-else :parts="typed.parts.value" :locale="displayLocale" :time-zone="zone" :locked="disabled || readonly" @type="typed.type" @refuse="typed.refuse" />
         <DatePickerTrigger v-if="!(readonly && !value)" class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
       </DatePickerField>
       <template v-if="withTime">
@@ -246,7 +243,7 @@ function clear() {
             :class="{ 'is-warning': warning }"
             :aria-label="inlineTimeName"
             :aria-labelledby="inlineTimeLabelledby"
-            :aria-describedby="describedbyWith(missingShown)"
+            :aria-describedby="describedbyWith(missingShown !== null && saidId)"
             :aria-invalid="invalidShown && !typed.problem.value ? 'true' : undefined"
             :aria-required="required || undefined"
             :rejected="rejected"
@@ -257,7 +254,7 @@ function clear() {
         </div>
         <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNowInline">{{ t('datePicker.now') }}</UiButton>
       </template>
-      <UiNoteLine v-if="said !== null" :id="saidId" tone="error" size="sm" toned class="ui-datepicker__missing" role="alert"><UiMessageLines :text="said" /></UiNoteLine>
+      <UiDateMessages :said="said" :said-id="saidId" :note="typed.note.value" :note-id="noteId" />
     </div>
 
     <DatePickerContent

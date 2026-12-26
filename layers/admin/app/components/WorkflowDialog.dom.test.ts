@@ -131,7 +131,7 @@ describe('WorkflowDialog', () => {
   it('does not schedule the date from before when the typed one does not exist, and says why', async () => {
     const wrapper = await open({ kind: 'schedule', action: 'Publish', comment: 'none' })
     const type = async (part: string, digits: string) => {
-      document.body.querySelector<HTMLElement>(`[data-reka-date-field-segment="${part}"]`)?.focus()
+      document.body.querySelector<HTMLElement>(`[data-date-part="${part}"]`)?.focus()
       for (const key of digits) {
         document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
         await nextTick()

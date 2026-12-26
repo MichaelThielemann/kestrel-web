@@ -1,4 +1,4 @@
-import { isDatePart, type DatePart, type TypedDate } from './date-typing'
+import { isDatePart, isPossible, type DatePart, type TypedDate } from './date-typing'
 
 type Translate = (key: string) => string
 
@@ -26,16 +26,18 @@ export function dateSegments(typed: TypedDate, locale: string, t: Translate): Da
   })
 }
 
-/** The attributes that name a date part in the admin's language and tell what it holds: a month by its name, an empty part as empty. */
+/** The attributes that name a date part in the admin's language and tell what it holds: a month by its name, an empty part as empty. `data-date-part` names the piece for the typing and the styles. */
 export function segmentAttributes(part: DateSegment['part'], typed: TypedDate, locale: string, t: Translate): Record<string, unknown> {
-  if (part === 'literal') return {}
+  if (part === 'literal') return { 'data-date-part': part }
   const value = Number(typed[part])
-  const month = part === 'month' && value ? ` - ${new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, value - 1, 1))}` : ''
+  const possible = isPossible(part, typed[part])
+  const month = part === 'month' && possible ? ` - ${new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' }).format(Date.UTC(2000, value - 1, 1))}` : ''
   return {
+    'data-date-part': part,
     'aria-label': t(`datePicker.segment_${part}`),
     'aria-valuemin': 1,
     'aria-valuemax': part === 'day' ? 31 : part === 'month' ? 12 : 9999,
-    'aria-valuenow': value || undefined,
+    'aria-valuenow': possible ? value : undefined,
     'aria-valuetext': typed[part] === '' ? t('datePicker.empty') : `${value}${month}`,
     'data-placeholder': typed[part] === '' ? '' : undefined,
   }

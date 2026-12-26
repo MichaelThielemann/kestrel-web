@@ -27,6 +27,27 @@ describe('useEditorNotices focusFirstInvalid', () => {
   })
 })
 
+describe('useEditorNotices focusFirstInvalid on a refused group', () => {
+  it('focuses its first control, since the group takes no focus itself', async () => {
+    let focus: (() => Promise<void>) | undefined
+    const Host = defineComponent({
+      setup() {
+        const { formEl, focusFirstInvalid } = useEditorNotices({ places: ref([]), blocked: ref(false), revealBlock: () => {}, form: () => ({ blocksField: '', values: {} }) })
+        focus = focusFirstInvalid
+        return () => h('form', { ref: formEl }, [
+          h('div', { 'role': 'group', 'aria-invalid': 'true' }, [h('input', { type: 'hidden' }), h('span', { id: 'day', tabindex: 0 }), h('span', { tabindex: 0 })]),
+          h('button', { type: 'submit' }, 'Save'),
+        ])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    wrapper.get<HTMLButtonElement>('button').element.focus()
+    await focus!()
+    expect(document.activeElement?.id).toBe('day')
+    wrapper.unmount()
+  })
+})
+
 describe('useEditorNotices showLimit', () => {
   it('leads to the field of the row a limit stands in', async () => {
     let show: ((place: LimitPlace) => void) | undefined

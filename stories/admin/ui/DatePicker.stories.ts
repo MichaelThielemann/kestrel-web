@@ -90,7 +90,7 @@ export const TimeMissing: Story = {
   }),
   play: async ({ canvasElement }) => {
     for (const [part, digits] of [["day", "17"], ["month", "12"], ["year", "2026"]] as const) {
-      const segment = canvasElement.querySelector<HTMLElement>(`[data-reka-date-field-segment="${part}"]`);
+      const segment = canvasElement.querySelector<HTMLElement>(`[data-date-part="${part}"]`);
       if (segment) await userEvent.type(segment, digits);
     }
   },

@@ -459,9 +459,8 @@
   `incomplete` (a typed time that is no time of day counts too), marks both fields invalid and names the missing part
   in the error tone once the focus has left the pair or the new prop `reveal` is set; the field refuses to save until
   both parts are set or both are empty. The value format and the `precision` values are unchanged; the date segments
-  of the field no longer include hour and minute. New admin strings `datePicker.incomplete`, `datePicker.dateMissing`
-  and `datePicker.timeMissing` (the last two say how to fix it) and `dateRange.incomplete`; the string
-  `datePicker.apply` is removed. Upgrade rule: enter the time in the text box "<label>: Time" or press "Now" instead of
+  of the field no longer include hour and minute. New admin strings `datePicker.dateMissing` and
+  `datePicker.timeMissing` (each with `.fix`); the string `datePicker.apply` is removed. Upgrade rule: enter the time in the text box "<label>: Time" or press "Now" instead of
   the time row of the calendar, and in tests drive the date field and that time box separately.
 - `KestrelUiDateRangePicker` with `precision="datetime"` (and so a `dateRange` field of mode `datetime`) splits each end
   the same way: the date with its calendar button and the time with its clock list side by side, and "Now" per end.
@@ -3454,12 +3453,16 @@
   `validation.jsonRounded.fix`.
 - Date fields of the admin keep the day as typed: `29.02.2028` is stored as 29 February, no longer as the 28th, in whatever
   order the parts are typed, and in an English admin a day typed after the month no longer loses its first digit. A date
-  that does not exist (`29.02.2027`, `31.04.2027`) or lacks a part stays on screen with cause and fix, and the entry
-  cannot be saved, instead of being stored as another day or as none. The year takes four digits; `28` is no longer the
-  year 28. A copied date can be pasted, and a point, slash or hyphen moves on to the next part. The same goes for dates
-  with a time, both ends of a period, planned publishing and the restore of a point in time. A link to a refused date in
-  the notice of a refused save puts the focus on its first part. New admin strings `datePicker.noSuchDay`,
-  `datePicker.partial` (each with `.fix`) and `datePicker.placeholder_day`, `_month`, `_year`.
+  that does not exist (`29.02.2027`, `32.01.2028`, `15.13.2028`) or lacks a part stays on screen with cause and fix until
+  it is corrected, and the entry cannot be saved, instead of being stored as another day or as none. The year takes four
+  digits; `28` is no longer the year 28. A single digit no longer moves on to the next part; a second one, a point, a slash
+  or a hyphen does. A copied date can be pasted; of any other text nothing is taken, and the field says so. The same goes
+  for dates with a time, both ends of a period, planned publishing and the restore of a point in time. A refused save, and
+  the link to a refused date in its notice, put the focus on the first part of the date. New admin strings
+  `datePicker.noSuchDay`, `datePicker.noSuchMonth`, `datePicker.noSuchYear`, `datePicker.notPasted`, `datePicker.partial`
+  (each with `.fix`), `datePicker.noSuchDay.fixDay` and `datePicker.placeholder_day`, `_month`, `_year`.
+- A missing or unreadable time is named with cause and fix, in the notice of a refused save with the same statement as at
+  the field. New admin strings `timeInput.invalid` (`{text}` is what was typed) and `timeInput.invalid.fix`.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line

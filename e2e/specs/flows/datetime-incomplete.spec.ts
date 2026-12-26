@@ -34,7 +34,10 @@ test("a date without a time is not saved, is named at the field, and clearing bo
     if (["POST", "PUT", "PATCH"].includes(request.method()) && new URL(request.url()).pathname.startsWith("/api/blog")) writes.push(request.url());
   });
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Uhrzeit fehlt. Uhrzeit ergänzen oder Datum leeren.")).toBeVisible();
+  const field = page.locator('[data-field-key="starts"]');
+  await expect(field).toContainText("Uhrzeit fehlt.");
+  await expect(field).toContainText("Lösung: Uhrzeit ergänzen oder Datum leeren.");
+  await expect(page.locator(".editor__error")).toContainText("Beginn: Uhrzeit fehlt.");
   await expect(first.date).toHaveAttribute("aria-invalid", "true");
   await expect(first.time).toHaveAttribute("aria-invalid", "true");
   expect(writes).toEqual([]);

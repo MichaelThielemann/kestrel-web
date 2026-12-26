@@ -86,17 +86,48 @@ test("a date that does not exist stays as typed, is named with its fix and is no
   expect((await storedProps(adminApi, id)).day).toBe(berlin("2027-02-28T00:00:00"));
 });
 
+test("a day and a month no date has stay as typed, and the refused save leads to them", async ({ page, adminApi }) => {
+  const id = await createPage(adminApi, "kein-monat");
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await treeBlock(page, "Alle Feldarten").click();
+  const field = page.locator('.block-fields [data-field-key="day"]').first();
+  const parts = field.getByRole("spinbutton");
+  await typeDate(page, field, "15.13.2028");
+  await page.keyboard.press("Tab");
+  await expect(parts).toHaveText(["15", "13", "2028"]);
+  await expect(field).toContainText("Den 15.13.2028 gibt es nicht. Das Jahr hat 12 Monate.");
+  await expect(field).toContainText("Lösung: Einen Monat von 1 bis 12 eingeben.");
+
+  await typeDate(page, field, "32.01.2028");
+  await expect(parts).toHaveText(["32", "01", "2028"]);
+  await expect(field).toContainText("Lösung: Einen Tag von 1 bis 31 eingeben.");
+  await saveButton(page).click();
+  await expect(page.locator(".editor__error")).toContainText("Den 32.01.2028 gibt es nicht.");
+  await expect(parts.first()).toBeFocused();
+  await expect(field).toContainText("Den 32.01.2028 gibt es nicht.");
+  await expect(field.getByRole("group", { name: "Tag", exact: true })).toHaveAttribute("aria-invalid", "true");
+
+  await page.keyboard.press("ArrowUp");
+  await expect(parts).toHaveText(["31", "01", "2028"]);
+  await expect(field).not.toContainText("gibt es nicht");
+  await save(page);
+  expect((await storedProps(adminApi, id)).day).toBe(berlin("2028-01-31T00:00:00"));
+});
+
 test("a copied date is pasted into any part", async ({ page, adminApi }) => {
   const id = await createPage(adminApi, "datum-einfuegen");
   await page.goto(`/admin/pages/${id}?locale=de`);
   await treeBlock(page, "Alle Feldarten").click();
-  const parts = page.locator('.block-fields [data-field-key="day"]').first().getByRole("spinbutton");
-  for (const [text, shown] of [["29.02.2028", ["29", "02", "2028"]], ["2032-02-29", ["29", "02", "2032"]], ["1.3.2027", ["01", "03", "2027"]], ["morgen", ["01", "03", "2027"]]] as const) {
+  const field = page.locator('.block-fields [data-field-key="day"]').first();
+  const parts = field.getByRole("spinbutton");
+  for (const [text, shown] of [["29.02.2028", ["29", "02", "2028"]], ["2032-02-29", ["29", "02", "2032"]], ["32.01.2028", ["32", "01", "2028"]], ["1.3.2027", ["01", "03", "2027"]], ["2028-02-29T10:00", ["01", "03", "2027"]]] as const) {
     await page.evaluate((copied) => navigator.clipboard.writeText(copied), text);
     await parts.nth(1).click();
     await page.keyboard.press("Control+v");
     await expect(parts).toHaveText([...shown]);
   }
+  await expect(field).toContainText("Nicht eingefügt. „2028-02-29T10:00“ lässt sich nicht als Datum lesen.");
+  await expect(field).toContainText("Lösung: Ein Datum wie 31.12.2028 oder 2028-12-31 einfügen, ohne Uhrzeit.");
   await save(page);
   expect((await storedProps(adminApi, id)).day).toBe(berlin("2027-03-01T00:00:00"));
 });
@@ -112,4 +143,8 @@ test("the parts follow the English order in an English admin", async ({ page, ad
   await field.getByRole("spinbutton").nth(1).click();
   await page.keyboard.press("ArrowUp");
   await expect(field.getByRole("spinbutton")).toHaveText(["02", "01", "2028"]);
+  await typeDate(page, field, "13/01/2028");
+  await page.keyboard.press("Tab");
+  await expect(field.getByRole("spinbutton")).toHaveText(["13", "01", "2028"]);
+  await expect(field).toContainText("13/01/2028 does not exist. A year has 12 months.");
 });

@@ -39,7 +39,7 @@ describe('KestrelUiDatePicker warning', () => {
     expect(field.find('.ui-datepicker__segment--empty [aria-hidden="true"]').text()).toBe('—')
     expect(field.find('.ui-datepicker__empty-text').text()).toBe('no value')
     expect(wrapper.find('.ui-datepicker__trigger').exists()).toBe(false)
-    expect(field.find('[data-reka-date-field-segment="day"]').exists()).toBe(false)
+    expect(field.find('[data-date-part="day"]').exists()).toBe(false)
   })
 })
 
@@ -113,7 +113,7 @@ describe('KestrelUiDatePicker calendar for a date and time', () => {
     dayButton('12').click()
     await flushPromises()
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-    expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true])
+    expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true, 'Time missing.'])
   })
 
   it('clears the value and closes', async () => {

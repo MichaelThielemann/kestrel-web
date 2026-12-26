@@ -120,8 +120,6 @@ async function close(): Promise<void> {
             :describedby="fieldProps['aria-describedby']"
             :invalid="whenProblem !== null || (attempted && incomplete)"
             :reveal="attempted"
-            :date-missing-text="t('workflow.scheduleDateMissing')"
-            :time-missing-text="t('workflow.scheduleTimeMissing')"
             @incomplete="incomplete = $event"
           />
         </KestrelUiField>

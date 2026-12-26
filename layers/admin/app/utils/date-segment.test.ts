@@ -41,6 +41,14 @@ describe('segmentAttributes', () => {
     expect(segmentAttributes('month', parts, 'de', t)).toMatchObject({ 'aria-valuenow': 2, 'aria-valuetext': '2 - Februar' })
   })
 
+  it('give a month no year has neither a name nor a value beyond the largest one', () => {
+    expect(segmentAttributes('month', { day: '15', month: '13', year: '2028' }, 'de', t)).toMatchObject({ 'aria-valuemax': 12, 'aria-valuenow': undefined, 'aria-valuetext': '13' })
+  })
+
+  it('name each piece for the typing and the styles', () => {
+    expect((['day', 'month', 'year', 'literal'] as const).map((part) => segmentAttributes(part, parts, 'de', t)['data-date-part'])).toEqual(['day', 'month', 'year', 'literal'])
+  })
+
   it('name an empty part as empty', () => {
     expect(segmentAttributes('year', parts, 'de', t)).toMatchObject({ 'aria-label': 'datePicker.segment_year', 'aria-valuenow': undefined, 'aria-valuetext': 'datePicker.empty', 'data-placeholder': '' })
   })

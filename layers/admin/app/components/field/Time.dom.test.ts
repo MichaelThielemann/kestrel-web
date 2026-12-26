@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { boundaryCast } from '#kestrel/cast'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
-import { en } from '#kestrel-admin/i18n/en'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
 import { editorFormContextKey, type EditorFormContext } from '../../utils/editor-form-context'
 import { ref } from 'vue'
@@ -75,10 +74,14 @@ describe('field/Time', () => {
     const input = wrapper.get('input')
     await input.setValue('25:00')
     await input.trigger('blur')
-    expect(markInvalid).toHaveBeenLastCalledWith('start', expect.any(Symbol), true, 'Start', en['timeInput.invalid'])
+    expect(markInvalid).toHaveBeenLastCalledWith('start', expect.any(Symbol), true, 'Start', '“25:00” is not a time.')
+    await input.setValue('9:75')
+    await input.trigger('blur')
+    expect(markInvalid).toHaveBeenLastCalledWith('start', expect.any(Symbol), true, 'Start', '“9:75” is not a time.')
+    expect(wrapper.get('.ui-time__invalid').text()).toBe('“9:75” is not a time.Fix: Enter a time as HH:MM, for example 09:30.')
     await input.setValue('08:00')
     await input.trigger('blur')
-    expect(markInvalid).toHaveBeenLastCalledWith('start', expect.any(Symbol), false, 'Start', en['timeInput.invalid'])
+    expect(markInvalid).toHaveBeenLastCalledWith('start', expect.any(Symbol), false, 'Start', expect.any(String))
     wrapper.unmount()
   })
 

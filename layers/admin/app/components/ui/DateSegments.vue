@@ -7,7 +7,7 @@ import { isDatePart, pastedDate, stepPart, typeDigit, type DatePart, type TypedD
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ parts: TypedDate; locale: string; timeZone: string; locked: boolean }>()
-const emit = defineEmits<{ type: [parts: TypedDate] }>()
+const emit = defineEmits<{ type: [parts: TypedDate], refuse: [pasted: string] }>()
 const { t } = useT()
 
 const segments = computed(() => dateSegments(props.parts, props.locale, t))
@@ -22,7 +22,7 @@ function put(part: DatePart, text: string) {
 
 function goOn(part: DatePart) {
   const next = order.value[order.value.indexOf(part) + 1]
-  root.value?.querySelector<HTMLElement>(`[data-reka-date-field-segment="${next}"]`)?.focus()
+  root.value?.querySelector<HTMLElement>(`[data-date-part="${next}"]`)?.focus()
 }
 
 function press(part: DatePart, key: string): boolean {
@@ -40,7 +40,7 @@ function press(part: DatePart, key: string): boolean {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  const part = event.target instanceof HTMLElement ? event.target.dataset.rekaDateFieldSegment : undefined
+  const part = event.target instanceof HTMLElement ? event.target.dataset.datePart : undefined
   if (props.locked || event.isComposing || !isDatePart(part)) return
   if (event.ctrlKey || event.metaKey || event.altKey) {
     if (event.key.toLowerCase() === 'v') event.stopPropagation()
@@ -54,10 +54,12 @@ function onKeydown(event: KeyboardEvent) {
 function onPaste(event: ClipboardEvent) {
   event.preventDefault()
   event.stopPropagation()
-  const pasted = props.locked ? undefined : pastedDate(event.clipboardData?.getData('text/plain') ?? '', order.value)
-  if (!pasted) return
+  const text = event.clipboardData?.getData('text/plain').trim() ?? ''
+  if (props.locked || text === '') return
+  const pasted = pastedDate(text, order.value)
   fresh = true
-  emit('type', pasted)
+  if (pasted) emit('type', pasted)
+  else emit('refuse', text)
 }
 </script>
 

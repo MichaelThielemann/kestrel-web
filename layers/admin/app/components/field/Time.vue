@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiTimeInput from '../ui/TimeInput.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
+import { timeProblem } from '../../utils/date-problem'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
@@ -22,7 +23,7 @@ const step = computed(() => {
 
 const typedInvalid = ref(false)
 const rejected = ref<string | null>(null)
-const holdInput = useHeldInput<string>(() => props.fieldKey, () => props.name, () => t('timeInput.invalid'), {
+const holdInput = useHeldInput<string>(() => props.fieldKey, () => props.name, () => timeProblem(rejected.value ?? '', t).message, {
   value: () => model.value,
   read: () => (typedInvalid.value && rejected.value !== null ? { draft: rejected.value, text: rejected.value } : null),
   restore: (typed) => {
@@ -34,6 +35,10 @@ const holdInput = useHeldInput<string>(() => props.fieldKey, () => props.name, (
     typedInvalid.value = false
   },
 })
+function onRejected(typed: string) {
+  rejected.value = typed
+  if (typedInvalid.value) holdInput(true)
+}
 function onInvalid(invalid: boolean) {
   typedInvalid.value = invalid
   holdInput(invalid)
@@ -52,7 +57,7 @@ const shownError = computed(() => (typedInvalid.value ? null : props.error))
         :toggle-label="t('field.time.showTimes', { name })"
         v-bind="f"
         :rejected="rejected"
-        @rejected="rejected = $event"
+        @rejected="onRejected"
         @invalid="onInvalid"
       />
     </template>

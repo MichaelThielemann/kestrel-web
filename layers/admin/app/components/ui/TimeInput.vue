@@ -7,8 +7,10 @@ import {
   ListboxRoot, ListboxContent, ListboxItem, ListboxItemIndicator,
 } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import UiMessageLines from './MessageLines.vue'
 import UiNoteLine from './NoteLine.vue'
 import UiTooltip from './Tooltip.vue'
+import { timeProblem } from '../../utils/date-problem'
 import { parseTimeText, timeSlots, timeTextOf } from '../../utils/time-text'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -35,7 +37,9 @@ const { target: portalTarget } = useAdminPortal()
 
 const open = ref(false)
 const text = ref(props.rejected ?? timeTextOf(model.value))
-const typedInvalid = ref(typeof props.rejected === 'string')
+const refused = ref<string | null>(props.rejected ?? null)
+const typedInvalid = computed(() => refused.value !== null)
+const said = computed(() => (refused.value === null ? null : timeProblem(refused.value, t)))
 let edited = typedInvalid.value
 const invalidId = useId()
 const listEl = ref<HTMLElement | null>(null)
@@ -57,7 +61,7 @@ const ariaInvalid = computed(() => (typedInvalid.value || attrs['aria-invalid'] 
 function showModel() {
   text.value = timeTextOf(model.value)
   edited = false
-  typedInvalid.value = false
+  refused.value = null
 }
 
 watch(model, showModel)
@@ -74,11 +78,11 @@ function commit() {
   const parsed = parseTimeText(text.value)
   if (parsed === undefined) {
     emit('rejected', text.value)
-    typedInvalid.value = true
+    refused.value = text.value
     return
   }
   edited = false
-  typedInvalid.value = false
+  refused.value = null
   text.value = parsed ?? ''
   if (parsed !== timeTextOf(model.value) || (parsed === null && model.value != null)) model.value = parsed
 }
@@ -102,7 +106,7 @@ function pick(value: unknown) {
   if (typeof value === 'string') {
     text.value = value
     edited = false
-    typedInvalid.value = false
+    refused.value = null
     model.value = value
   }
   open.value = false
@@ -200,7 +204,7 @@ onUnmounted(() => {
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
-    <UiNoteLine v-if="typedInvalid" :id="invalidId" tone="error" size="sm" toned class="ui-time__invalid">{{ t('timeInput.invalid') }}</UiNoteLine>
+    <UiNoteLine v-if="said" :id="invalidId" tone="error" size="sm" toned class="ui-time__invalid"><UiMessageLines :text="said" /></UiNoteLine>
   </div>
 </template>
 
