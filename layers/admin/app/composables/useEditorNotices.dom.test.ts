@@ -84,4 +84,21 @@ describe('a place of the notice that is not on screen', () => {
     expect(document.activeElement?.id).toBe('title')
     wrapper.unmount()
   })
+
+  it('marks the field it leads to where that one is not refused itself, until the focus leaves it', async () => {
+    let notices: ReturnType<typeof useEditorNotices> | undefined
+    const Host = defineComponent({
+      setup() {
+        notices = useEditorNotices({ places: ref([]), blocked: ref(false), revealBlock: () => {}, form: () => ({ blocksField: '', values: {} }), notice: () => ({ message: 'Not saved.', places: [{ label: 'Colour (hidden, depends on Choice)', pointer: '/choice', place: '/colour' }] }) })
+        return () => h('form', { ref: notices!.formEl }, [h('div', { 'data-field-key': 'choice' }, [h('button', { type: 'button', id: 'choice' }, 'Red')]), h('button', { type: 'button', id: 'next' }, 'Next')])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    await notices!.focusFirstInvalid()
+    expect(document.activeElement?.id).toBe('choice')
+    expect(wrapper.get('[data-field-key="choice"]').attributes()).toHaveProperty('data-place-mark')
+    wrapper.get<HTMLElement>('#next').element.focus()
+    expect(wrapper.get('[data-field-key="choice"]').attributes()).not.toHaveProperty('data-place-mark')
+    wrapper.unmount()
+  })
 })

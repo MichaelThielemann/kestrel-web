@@ -89,8 +89,8 @@ let chosen = 0
 /**
  * Takes the editor to the place a JSON Pointer of the document names and marks it until the focus leaves it: its block,
  * its field or, where it ends at a row or at a file of a list, that row or file. The rows around it open. A list that is
- * refused itself is gone to before what is refused in its rows. `marks: false` leaves the mark out. Returns whether the
- * place is on screen, also where another was asked for meanwhile.
+ * refused itself is gone to before what is refused in its rows. `marks: false` leaves the mark out at a place that is refused
+ * itself and shows so. Returns whether the place is on screen, also where another was asked for meanwhile.
  */
 export async function goToPlace(root: Element, pointer: string, form: PlaceForm, { marks = true }: { marks?: boolean } = {}): Promise<boolean> {
   const choice = ++chosen
@@ -129,7 +129,7 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm,
   const target = invalid ?? retry ?? control ?? title
   if (choice !== chosen) return true
   if (!target) return false
-  if (marks) mark(root, held ?? target.closest('[data-field-key]') ?? target)
+  if (marks || !invalid) mark(root, held ?? target.closest('[data-field-key]') ?? target)
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))
   return true

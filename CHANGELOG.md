@@ -3384,7 +3384,8 @@
   cannot be read.
 - A place that a condition hides, in any field, is named with the fields that hide it, and its link and a refused save lead to
   the one of them that is on screen. Before, only a file or an entry was; for any other field the focus went nowhere. Where none
-  can be reached, both go on to the next place listed.
+  can be reached, both go on to the next place listed. The field a refused save leads to instead is highlighted until the focus
+  leaves it.
 - A field that holds something is framed like every other field in red for an error and in amber for a warning: a media field with a
   file, a choice shown as buttons, pills or checkboxes, yes/no, and the selects of the collection addresses. A field of a type
   this admin does not have is framed as well and shows its error. In a list of files and in a choice that can be sorted the
