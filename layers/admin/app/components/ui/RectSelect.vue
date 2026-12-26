@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { useNumberReading } from '../../composables/useNumberReading'
-import { computed, ref, useId } from 'vue'
+import { useNumberReading, type NumberInputReading } from '../../composables/useNumberReading'
+import { useHeldNumbers } from '../../composables/useHeldNumbers'
+import { computed, reactive, ref, useId } from 'vue'
 import { usePointerDrag, type PointerDragPoint } from '../../composables/usePointerDrag'
 import type { MediaRect } from '../../types/api'
 import {
@@ -89,8 +90,35 @@ function percent(value: number): number {
   return Math.round(value * 1000) / 10
 }
 
+const live = (field: RectField): number | null => (model.value ? percent(model.value[field]) : null)
+const typed = reactive(new Map<RectField, { value: number | null, rect: MediaRect | null }>())
+const held = useHeldNumbers()
+
 function fieldValue(field: RectField): number | null {
-  return model.value ? percent(model.value[field]) : null
+  const entry = typed.get(field)
+  return entry ? entry.value : live(field)
+}
+
+function onTyped(field: RectField, value: number | null | undefined): void {
+  typed.set(field, { value: value ?? null, rect: typed.get(field)?.rect ?? model.value })
+  setField(field, value)
+}
+
+function onReading(field: RectField, reading: NumberInputReading): void {
+  readings[field].onReading(reading)
+  held.hold(field, reading)
+  const entry = typed.get(field)
+  if (reading.problem === null || !entry) return
+  typed.delete(field)
+  model.value = entry.rect
+}
+
+function commitNumber(field: RectField): void {
+  const entry = typed.get(field)
+  if (!entry) return
+  typed.delete(field)
+  const now = live(field)
+  if (entry.value !== null && now !== null && now !== entry.value) readings[field].adjust(entry.value, now)
 }
 
 let typedSize: { rect: MediaRect, w: number, h: number } | null = null
@@ -165,8 +193,11 @@ const rectStyle = computed(() => {
                 slim
                 :disabled="disabled"
                 :data-field="field"
-                @update:model-value="setField(field, $event)"
-                @reading="readings[field].onReading($event)"
+                :rejected="held.rejected(field)"
+                @update:model-value="onTyped(field, $event)"
+                @change="commitNumber(field)"
+                @blur="commitNumber(field)"
+                @reading="onReading(field, $event)"
               />
             </template>
           </KestrelUiField>

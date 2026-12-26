@@ -268,3 +268,40 @@ describe('KestrelUiRectSelect', () => {
     wrapper.unmount()
   })
 })
+
+describe('KestrelUiRectSelect and a typed number it adjusts', () => {
+  async function typeInto(wrapper: Awaited<ReturnType<typeof mountSelect>>['wrapper'], field: string, text: string) {
+    const input = wrapper.get<HTMLInputElement>(`input[data-field="${field}"]`).element
+    for (let end = 1; end <= text.length; end += 1) {
+      input.value = text.slice(0, end)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+    }
+    return input
+  }
+
+  async function finish(input: HTMLInputElement) {
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    input.dispatchEvent(new FocusEvent('blur'))
+    await nextTick()
+    await nextTick()
+  }
+
+  it('leaves the text alone while it is typed and says what was done afterwards', async () => {
+    const { wrapper, last } = await mountSelect({ x: 0.1, y: 0.2, w: 0.3, h: 0.4 })
+    const input = await typeInto(wrapper, 'x', '12.357')
+    expect(input.value).toBe('12.357')
+    await finish(input)
+    expect(last()?.x).toBeCloseTo(0.12357, 6)
+    expect(input.value).toBe('12.4')
+    expect(wrapper.text()).toContain('Adjusted to 12.4.')
+    wrapper.unmount()
+  })
+
+  it('keeps the rectangle from before text that gives no number', async () => {
+    const { wrapper, last } = await mountSelect({ x: 0.12357, y: 0.2, w: 0.3, h: 0.4 })
+    await finish(await typeInto(wrapper, 'x', '12x'))
+    expect(last()?.x).toBe(0.12357)
+    wrapper.unmount()
+  })
+})

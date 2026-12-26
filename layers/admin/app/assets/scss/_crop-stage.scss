@@ -64,5 +64,9 @@ $narrow-stage-height: 40svh;
 
   @media (max-width: $narrow) {
     grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+
+    > :has(.ui-note-line) {
+      grid-column: 1 / -1;
+    }
   }
 }

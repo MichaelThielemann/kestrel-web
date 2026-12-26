@@ -43,6 +43,11 @@ test("reads a German number, says how, and keeps unreadable text out of the save
     await expect(size).toHaveValue("12e");
     expect(await storedSize(adminApi, id)).toBe(1234);
 
+    await size.fill("12345678901234567890");
+    await size.press("Tab");
+    await expect(page.locator(".editor__error")).toContainText("Zahl zu groß.");
+    await expect(page.locator(".editor__error")).not.toContainText("Keine lesbare Zahl.");
+
     await size.fill("7");
     await size.press("ArrowUp");
     await expect(size).toHaveValue("8");

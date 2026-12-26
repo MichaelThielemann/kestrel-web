@@ -796,3 +796,60 @@ describe('MediaCropEditor and leaving the page', () => {
     expect((await leaveAndStay(wrapper.vm.$router)).title).toBe(en['ask.crop.title'])
   })
 })
+
+describe('MediaCropEditor and a number it cannot read', () => {
+  const enterInto = async (selector: string, text: string) => {
+    const field = q<HTMLInputElement>(selector)!
+    field.focus()
+    for (let end = 1; end <= text.length; end += 1) {
+      field.value = text.slice(0, end)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await nextTick()
+    }
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+    field.blur()
+    await nextTick()
+  }
+
+  it('keeps it across the tiles and sends nothing while it is held', async () => {
+    api.answer = (call) => Promise.resolve(call.method === 'PUT' ? photo() : [])
+    const wrapper = await mountEditor(photo())
+    await enterInto('input[data-field="x"]', '12 abc')
+
+    tabs()[1]?.click()
+    await nextTick()
+    button(en['common.save'])?.click()
+    await nextTick()
+    await nextTick()
+
+    expect(api.calls.filter((call) => call.method === 'PUT')).toEqual([])
+    expect(tabs()[0]?.getAttribute('aria-selected')).toBe('true')
+    expect(q<HTMLInputElement>('input[data-field="x"]')?.value).toBe('12 abc')
+    wrapper.unmount()
+  })
+
+  it('asks before Cancel drops it', async () => {
+    const wrapper = await mountEditor(photo())
+    await enterInto('input[data-field="x"]', 'abc')
+    button(en['common.cancel'])?.click()
+    expect((await replyToQuestion(false)).title).toBe(en['ask.crop.title'])
+    expect(wrapper.emitted('update:open')).toBeUndefined()
+    wrapper.unmount()
+  })
+})
+
+describe('MediaCropEditor and a typed crop number outside its range', () => {
+  it('says what it was adjusted to', async () => {
+    const wrapper = await mountEditor(photo())
+    tabs()[1]?.click()
+    await nextTick()
+    const zoom = q<HTMLInputElement>('input[data-field="zoom"]')!
+    zoom.value = '99999'
+    zoom.dispatchEvent(new Event('input', { bubbles: true }))
+    zoom.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+    await nextTick()
+    expect(q('[role="dialog"]')?.textContent).toMatch(/Adjusted to \d+\./)
+    wrapper.unmount()
+  })
+})

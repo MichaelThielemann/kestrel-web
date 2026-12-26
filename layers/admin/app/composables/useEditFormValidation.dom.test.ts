@@ -98,3 +98,17 @@ describe('useEditFormValidation and a number field of a block holding text', () 
     expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'amount', message: 'Not a readable number.' }])
   })
 })
+
+describe('useEditFormValidation and held input that changes its cause', () => {
+  it('rewrites the marks that named the earlier cause', () => {
+    const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x', amount: 1.5 } }] }, 'body')
+    const token = Symbol('x')
+    const hold = (message: string) => validation.markInvalid(blockScopeKey('b1'), token, true, 'Amount', message, `${blockScopeKey('b1')}/amount`)
+    hold('Not a readable number.')
+    validation.validateBlocksClientSide()
+    validation.blockErrors.value = new Map([['b1', [{ field: 'amount', message: 'Not a readable number.' }]]])
+    hold('Number too large.')
+
+    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'amount', message: 'Number too large.' }])
+  })
+})

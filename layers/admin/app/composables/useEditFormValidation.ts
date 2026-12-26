@@ -37,6 +37,8 @@ export interface UseEditFormValidationOptions {
   lang?: () => string
   /** The keys of the fields the next write carries. */
   written: () => readonly string[]
+  /** Held input changed why it has no value: a notice that says `was` has to say `now`. */
+  causeChanged?: (was: string, now: string) => void
   /** Whether a write that does not go live may leave the required field `name` empty; absent, every empty required field refuses the save. */
   mayBeEmpty?: (name: string) => boolean
   /** Whether the next save creates the entry, which needs every required field, also one its condition hides. */
@@ -100,11 +102,19 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   function markInvalid(key: string, token: symbol, invalid: boolean, label?: string, message?: string, place?: string) {
     const tokens = invalidInputs.get(key) ?? new Map<symbol, HeldInput>()
+    const was = tokens.get(token)?.message
+    if (invalid && place !== undefined && was && message && was !== message) restate(was, message)
     if (invalid) tokens.set(token, { label, message, place })
     else tokens.delete(token)
     if (tokens.size > 0) invalidInputs.set(key, tokens)
     else invalidInputs.delete(key)
     holdsInput.value = invalidInputs.size > 0
+  }
+
+  function restate(was: string, now: string): void {
+    for (const [name, text] of Object.entries(errors)) if (text === was) errors[name] = now
+    blockErrors.value = new Map([...blockErrors.value].map(([id, list]) => [id, list.map((mark) => ({ ...mark, message: mark.message.replace(was, now) }))]))
+    opts.causeChanged?.(was, now)
   }
 
   const kept = keptInputs({ markInvalid, shown: entryShows })

@@ -25,9 +25,10 @@ const { t, lang } = useT()
 const range = computed(() => {
   const { min, max } = c.value
   if (viewOnly.value) return undefined
-  if (min != null && max != null) return t('field.number.range', { min, max })
-  if (min != null) return t('field.number.rangeFrom', { min })
-  if (max != null) return t('field.number.rangeUpTo', { max })
+  const written = (value: number) => writeNumberText(value, lang.value)
+  if (min != null && max != null) return t('field.number.range', { min: written(min), max: written(max) })
+  if (min != null) return t('field.number.rangeFrom', { min: written(min) })
+  if (max != null) return t('field.number.rangeUpTo', { max: written(max) })
   return undefined
 })
 const shown = computed(() => [writeNumberText(model.value, lang.value), unit.value].filter(Boolean).join(' '))

@@ -36,6 +36,7 @@ const problem = ref<NumberProblem | null>(typeof props.rejected === 'string' ? p
 const shown = ref(problem.value !== null)
 const readAs = ref<string | null>(null)
 let edited = problem.value !== null
+let before = model.value
 
 const readOnly = computed(() => attrs.readonly === true || attrs.readonly === '')
 
@@ -55,7 +56,10 @@ function showModel(): void {
 }
 
 watch(model, (value) => {
-  if (problem.value !== null) return
+  if (problem.value !== null) {
+    before = value
+    return
+  }
   const reading = read(text.value)
   if (!('value' in reading) || reading.value !== (value ?? null)) showModel()
 })
@@ -69,11 +73,13 @@ watch(() => props.rejected, (rejected, before) => {
 function onInput(event: Event): void {
   if (!(event.target instanceof HTMLInputElement)) return
   text.value = event.target.value
+  if (!edited) before = model.value
   edited = true
   readAs.value = null
   const reading = read(text.value)
   if ('problem' in reading) {
     problem.value = reading.problem
+    if (model.value !== before) model.value = before
   } else {
     problem.value = null
     shown.value = false
@@ -89,6 +95,9 @@ function commit(): void {
     shown.value = true
   } else {
     const shownText = writeNumberText(reading.value, lang.value)
+    problem.value = null
+    shown.value = false
+    if ((model.value ?? null) !== reading.value) model.value = reading.value
     readAs.value = reading.value !== null && shownText !== text.value ? shownText : null
     text.value = shownText
     edited = false
@@ -127,7 +136,7 @@ const inputAttrs = computed(() => ({
   'autocomplete': 'off',
   'inputmode': props.min !== undefined && props.min >= 0 ? 'decimal' as const : undefined,
   'aria-valuenow': problem.value === null ? model.value ?? undefined : undefined,
-  'aria-valuetext': text.value === '' ? undefined : text.value,
+  'aria-valuetext': text.value === '' ? undefined : [text.value, problem.value === null ? props.suffix : undefined].filter(Boolean).join(' '),
   'aria-valuemin': props.min,
   'aria-valuemax': props.max,
   'data-unreadable': problem.value ?? undefined,

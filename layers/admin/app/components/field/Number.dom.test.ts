@@ -282,3 +282,38 @@ describe('a number field in a block', () => {
     expect(validation.kept.texts()).toEqual([{ label: 'Amount', text: 'abc' }])
   })
 })
+
+describe('a number field whose text gives no number', () => {
+  const typeByKey = async (text: string) => {
+    for (let end = 1; end <= text.length; end += 1) await type(text.slice(0, end))
+  }
+
+  it.each(['12345678901234567890', '12 Etage'])('holds the value from before the edit while %s is typed', async (text) => {
+    const { state } = await mountEntry(7)
+    await typeByKey(text)
+    expect(state.amount).toBe(7)
+    await leave()
+    expect(state.amount).toBe(7)
+    expect(input().value).toBe(text)
+  })
+
+  it('takes the text back into the value once the language of the admin can read it', async () => {
+    const { state } = await mountEntry(7)
+    await type('1,234.5')
+    useAdminLang().value = 'en'
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await leave()
+    expect(state.amount).toBe(1234.5)
+    expect(errorText()).toBe('')
+  })
+
+  it('names the range in the notation it reads', async () => {
+    await mountEntry(null, 'de', boundaryCast<SerializedField>({ ...meta, options: { min: 0.5, max: 1.125 } }, 'json'))
+    expect(document.body.querySelector('.ui-field')?.textContent).toContain('0,5 bis 1,125')
+  })
+
+  it('says the unit with the value', async () => {
+    await mountEntry(5, 'de', boundaryCast<SerializedField>({ ...meta, options: { unit: 'kg' } }, 'json'))
+    expect(input().getAttribute('aria-valuetext')).toBe('5 kg')
+  })
+})

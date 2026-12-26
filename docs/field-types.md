@@ -325,10 +325,29 @@ Where a point or comma does not fit as a separator, it is the decimal sign.
 | `1.234.5`, `1.23.456`, `12e`, `5 px` | unreadable | unreadable |
 
 Spaces around the number are skipped, an empty field has no value. A number above 9007199254740991 in either
-direction, and one that would be stored with other digits, gets a message instead of being rounded. The field follows
-the value while it is typed; unreadable text stays in the field, also over undo and a restored draft, and the entry
-cannot be saved until it is corrected, emptied or discarded. Reading a text and judging the value are apart: `min`,
-`max`, `integer` and `decimals` apply to the number read.
+direction, and one that would be stored with other digits, gets a message instead of being rounded. The entry keeps the
+value from before the edit while the text gives no number, and it cannot be saved until the text is corrected, emptied
+or discarded. The text stays in the field while the value stays the same: an undo or a restored backup that changes the
+value drops it, also while the field is not on screen. The local backup holds values, not such a text. Reading a text
+and judging the value are apart: `min`, `max` and `integer` apply to the number read.
+
+A consumer's own field that uses `KestrelUiNumberInput` has to hold the save itself. The input emits `reading` with
+`{ problem, shown, text, readAs }`; report `problem !== null` to the form and pass the text back as `rejected` when the
+field is mounted again:
+
+```ts
+import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
+import { useNumberReading, type NumberInputReading } from '#kestrel-admin/composables/useNumberReading'
+
+const reading = useNumberReading()
+const hold = useHeldInput(() => props.fieldKey, () => props.name)
+function onReading(next: NumberInputReading) {
+  reading.onReading(next)
+  hold(next.problem !== null)
+}
+```
+
+`reading.error` and `reading.note` are what `KestrelUiField` shows as `error` and `note`.
 
 ### The date range field
 

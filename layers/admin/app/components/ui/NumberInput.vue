@@ -49,6 +49,7 @@ function bump(direction: 1 | -1) {
   next = Number(next.toFixed(Math.max(decimalsOf(size), decimalsOf(model.value ?? 0))))
   if (props.min != null) next = Math.max(props.min, next)
   if (props.max != null) next = Math.min(props.max, next)
+  if (Math.abs(next) > Number.MAX_SAFE_INTEGER) return
   model.value = next
   announced.value = writeNumberText(next, lang.value)
 }

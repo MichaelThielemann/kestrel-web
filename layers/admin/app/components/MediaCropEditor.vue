@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, toRef, useId, watch } from 'vue'
+import { computed, nextTick, onUnmounted, provide, reactive, ref, toRef, useId, watch } from 'vue'
+import { heldNumbersKey } from '../composables/useHeldNumbers'
 import type { MediaItem, MediaRect } from '#kestrel-admin/types/api'
 import { useCropRendering, type CropRenderingOutcome } from '../composables/useCropRendering'
 import { useMediaCropEditor } from '../composables/useMediaCropEditor'
@@ -29,6 +30,9 @@ const { question, current, draft, dirty, busy, error, errorTone, usage, width, h
 const selected = ref(FOCUS_TILE)
 const status = ref('')
 const pending = ref(false)
+const unread = reactive(new Map<string, string>())
+const shownTile = () => (ratios.value.some((candidate) => candidate.key === selected.value) ? selected.value : FOCUS_TILE)
+provide(heldNumbersKey, { tile: shownTile, texts: unread })
 const hasCover = computed(() => ratios.value.length > 0)
 const measured = computed(() => width.value > 0 && height.value > 0)
 const measuringStatus = ref<HTMLElement | null>(null)
@@ -79,6 +83,7 @@ watch(() => props.open, (isOpen) => {
     return
   }
   pending.value = false
+  unread.clear()
   rendering.reset()
   selected.value = initialTile(ratios.value, props.sizes)
   status.value = ''
@@ -116,7 +121,7 @@ onUnmounted(stopMeasured)
 
 const saveButton = ref<{ focus: () => void } | null>(null)
 const ask = useConfirmQuestion()
-const unsaved = () => dirty.value || pending.value
+const unsaved = () => dirty.value || pending.value || unread.size > 0
 useUnsavedGuard(() => props.open && unsaved(), () => cropQuestion(t), { updateDrops: leavesContent, saving: () => !asking.value && (saving.value || busy.value) })
 
 async function onOpenChange(value: boolean): Promise<void> {
@@ -135,9 +140,11 @@ watch(question, (next, previous) => {
 })
 
 async function onSave(): Promise<void> {
-  const unread = root.value?.querySelector<HTMLElement>('input[data-unreadable]')
-  if (unread) {
-    unread.focus()
+  const [first] = unread.keys()
+  if (first !== undefined) {
+    selected.value = first.slice(0, first.lastIndexOf('/'))
+    await nextTick()
+    root.value?.querySelector<HTMLElement>('input[data-unreadable]')?.focus()
     return
   }
   if (!dirty.value || busy.value || saving.value) return
@@ -218,7 +225,7 @@ async function onSave(): Promise<void> {
     <template #footer>
       <KestrelUiDialogCancel :disabled="saving || busy" :label="rendering.active.value ? t('common.close') : undefined" @cancel="onOpenChange(false)" />
       <p class="media-crop__rendering" data-test="crop-rendering">{{ progress }}</p>
-      <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="!waiting && (versionUnknown || !(dirty || pending))" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
+      <KestrelUiButton ref="saveButton" variant="primary" :loading="waiting" :disabled="!waiting && (versionUnknown || !(dirty || pending || unread.size > 0))" @click="onSave">{{ t('common.save') }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
   <KestrelMediaFramingConflict v-if="questionShown" :key="questionShown.id" :question="questionShown" />

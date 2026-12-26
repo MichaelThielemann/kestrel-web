@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, useId } from 'vue'
 import { DIM_MIN, HEIGHT_MAX, VIEWPORT_MODES, WIDTH_MAX, type Dim, type ViewportMode } from '../utils/preview-viewport'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
@@ -30,7 +30,16 @@ const options = computed(() => VIEWPORT_MODES.map((value) => ({ value, label: t(
 const widthLabel = computed(() => typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'))
 const dims = ref<HTMLElement | null>(null)
 const readings = { w: useNumberReading(), h: useNumberReading() }
-const dimError = computed(() => (props.mode === 'free' ? readings.w.error.value ?? readings.h.error.value : null))
+const dimErrorId = useId()
+const dimProblem = computed(() => {
+  if (props.mode !== 'free') return null
+  for (const [target, name] of [['w', 'preview.width'], ['h', 'preview.height']] as const) {
+    const said = readings[target].error.value
+    if (said) return { target, text: typeof said === 'string' ? `${t(name)}: ${said}` : { ...said, message: `${t(name)}: ${said.message}` } }
+  }
+  return null
+})
+const describedBy = (target: 'w' | 'h') => (dimProblem.value?.target === target ? dimErrorId : undefined)
 
 async function setWidthByHand(): Promise<void> {
   emit('select-mode', 'free')
@@ -59,6 +68,7 @@ function onMode(next: string | string[] | null | undefined): void {
         :max="WIDTH_MAX"
         :placeholder="fit ? String(shownWidth) : width === 'auto' ? t('preview.auto') : undefined"
         :aria-label="t('preview.width')"
+        :aria-describedby="describedBy('w')"
         @reading="readings.w.onReading"
         @commit="emit('commit-dim', 'w', $event)"
       />
@@ -71,6 +81,7 @@ function onMode(next: string | string[] | null | undefined): void {
         :max="HEIGHT_MAX"
         :placeholder="fit || height === 'auto' ? t('preview.auto') : undefined"
         :aria-label="t('preview.height')"
+        :aria-describedby="describedBy('h')"
         @reading="readings.h.onReading"
         @commit="emit('commit-dim', 'h', $event)"
       />
@@ -101,7 +112,7 @@ function onMode(next: string | string[] | null | undefined): void {
       </KestrelUiTooltip>
     </div>
     </div>
-    <KestrelUiNoteLine v-if="dimError" tone="error" size="sm" as="div" role="alert" class="block-preview-bar__error"><KestrelUiMessageLines :text="dimError" /></KestrelUiNoteLine>
+    <KestrelUiNoteLine v-if="dimProblem" :id="dimErrorId" tone="error" size="sm" toned as="div" role="alert" class="block-preview-bar__error"><KestrelUiMessageLines :text="dimProblem.text" /></KestrelUiNoteLine>
   </div>
 </template>
 

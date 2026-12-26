@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useNumberReading, type NumberInputReading } from '../../composables/useNumberReading'
+import { useHeldNumbers } from '../../composables/useHeldNumbers'
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from 'vue'
 import { useLiveAnnouncer } from '../../composables/useLiveAnnouncer'
 import { usePanZoom } from '../../composables/usePanZoom'
@@ -81,20 +82,25 @@ const NUMBER_FIELDS: readonly { name: NumberField, step: number }[] = [{ name: '
 const typed = reactive(new Map<NumberField, number | null>())
 const readings = { x: useNumberReading(), y: useNumberReading(), zoom: useNumberReading() }
 
+const held = useHeldNumbers()
+
 function onReading(field: NumberField, reading: NumberInputReading): void {
   readings[field].onReading(reading)
+  held.hold(field, reading)
   if (reading.problem !== null) typed.delete(field)
 }
 const live = (field: NumberField) => (field === 'zoom' ? zoomPercent.value : position.value[field])
 const shown = (field: NumberField) => (typed.has(field) ? typed.get(field) ?? null : live(field))
 
-function commitNumber(field: NumberField): void {
+async function commitNumber(field: NumberField): Promise<void> {
   if (!typed.has(field)) return
   const value = typed.get(field)
   typed.delete(field)
   if (value === null || value === undefined || !Number.isFinite(value) || value === live(field)) return
   if (field === 'zoom') zoomTo(value / 100)
   else setPosition(field, value / 100)
+  await nextTick()
+  if (live(field) !== value) readings[field].adjust(value, live(field))
 }
 
 watch(() => typed.size > 0, (value) => emit('pending', value))
@@ -103,7 +109,7 @@ onBeforeUnmount(() => {
 })
 
 function onNumberKeydown(field: NumberField, event: KeyboardEvent): void {
-  if (event.key === 'Enter' && !event.isComposing) commitNumber(field)
+  if (event.key === 'Enter' && !event.isComposing) void commitNumber(field)
 }
 
 const root = ref<HTMLElement | null>(null)
@@ -196,6 +202,7 @@ defineExpose({ focus: () => frame.value?.focus() })
                 slim
                 :disabled="disabled"
                 :data-field="field.name"
+                :rejected="held.rejected(field.name)"
                 @update:model-value="typed.set(field.name, $event ?? null)"
                 @change="commitNumber(field.name)"
                 @blur="commitNumber(field.name)"

@@ -109,6 +109,10 @@ export function useEditForm(opts: UseEditFormOptions) {
     t: deps.t,
     lang: deps.lang,
     written: () => writtenKeys.value,
+    causeChanged: (was, now) => {
+      const said = formError.value
+      formError.value = typeof said === 'string' ? said.replace(was, now) : { ...said, message: said.message.replace(was, now) }
+    },
     mayBeEmpty,
     creates: () => id === 'new',
     savesLive,

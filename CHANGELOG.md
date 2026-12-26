@@ -695,6 +695,13 @@
   value of a former `datetime-local` input expects the seconds.
   Upgrade rule: none; replace such a `KestrelUiTextInput` with `KestrelUiDatePicker precision="datetime"` by hand,
   `nuxt typecheck` reports the value where it type-checks the template.
+- `KestrelUiNumberInput` is a text input with the role `spinbutton`. Text that gives no number stays on screen and the
+  bound value stays what it was before the edit; the component emits `reading` with the cause, and a consumer's own
+  field has to hold the save and show the message itself (`useHeldInput`, `useNumberReading`; see
+  `docs/field-types.md`), else the earlier value is saved while the typed text is on screen. The attributes `min`, `max`
+  and `step` are no longer set on the input (`aria-valuemin`, `aria-valuemax`), and the mouse wheel no longer changes the
+  value.
+  Upgrade rule: none; add the `reading` handler to own fields by hand.
 - `KestrelUiTimeInput` is a text field with a list of times instead of the browser's time control. A typed time
   (`9`, `930`, `9:30`, `09.30`) is taken as `HH:MM` when the field loses focus or on Enter, only after an edit and
   never while the field is read-only or disabled. A text that is no time of day is marked invalid with a message under
@@ -3340,8 +3347,8 @@
   1.2345. After leaving the field it shows the value read, without thousands separators, and a note says how it was
   read where that differs from what was typed. Text that is no number stays in the field with cause and fix and the
   entry cannot be saved; it is no longer dropped. A number that would be stored with other digits is refused instead
-  of rounded, also in a JSON field. The inputs are text inputs with the role `spinbutton`: the arrow keys step as
-  before, the mouse wheel no longer changes the value.
+  of rounded, also in a JSON field. The focus and crop fields of a media file say where they adjusted a typed number,
+  and the range and bounds of a number field are written in the same notation.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line
