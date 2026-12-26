@@ -18,7 +18,8 @@ function loadWithJiti(entry: string, alias: Aliases): Promise<unknown> {
 /**
  * Refuses the build for an image size `shared/collections-ui.ts` names and nothing declares, loading the file
  * with the aliases of the Nuxt config. A file the build cannot load is reported through `warn`; the server checks
- * the names again when it starts.
+ * the names again when it starts. Where `sizes` throws, nothing is checked here: the generated block modules read
+ * the same blocks and fail with that error.
  */
 export async function assertCollectionImageSizes(
   rootDir: string,
@@ -39,6 +40,12 @@ export async function assertCollectionImageSizes(
   }
   const ui: unknown = boundaryCast<{ default?: unknown }>(loaded, "host").default;
   if (typeof ui !== "object" || ui === null) return;
-  const problems = collectionImageSizeProblems(boundaryCast<Record<string, unknown>>(ui, "host"), new Set(sizes().map((size) => size.name)));
+  let declared: readonly ImageSize[];
+  try {
+    declared = sizes();
+  } catch {
+    return;
+  }
+  const problems = collectionImageSizeProblems(boundaryCast<Record<string, unknown>>(ui, "host"), new Set(declared.map((size) => size.name)));
   if (problems.length) throw new Error(problems.join("\n"));
 }

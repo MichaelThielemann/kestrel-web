@@ -31,6 +31,11 @@ describe("the image sizes of shared/collections-ui.ts at build time", () => {
     expect(warnings).toEqual([expect.stringMatching(/no such module\. Fix: /)]);
   });
 
+  it("leaves a fault of the block scan to the place that reads the blocks next", async () => {
+    const scan = (): never => { throw new Error("Notice.vue: fieldLayout does not name \"note\""); };
+    await expect(assertCollectionImageSizes(root, join(root, ".nuxt"), aliases, scan, () => {})).resolves.toBeUndefined();
+  });
+
   it("loads a file that imports through the aliases of the Nuxt config", async () => {
     const project = tempDir("kestrel-sizes-alias-");
     mkdirSync(join(project, "shared"));
