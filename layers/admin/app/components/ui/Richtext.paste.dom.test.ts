@@ -240,17 +240,17 @@ describe('ui/Richtext note about a paste', () => {
     expect(note()).toBe(TABLE_NOTE)
   })
 
-  it('says nothing about the picture a spreadsheet adds to an empty cell, but names a file beside text', async () => {
+  it('says nothing about the picture a program adds to an empty cell or to text', async () => {
     const bitmap = [new File([], 'image.png', { type: 'image/png' })]
     const { editor, note } = await mountEditor('<p>ab</p>')
     paste(editor, { 'text/html': '<table><tr><td></td></tr></table>', 'text/plain': '\r\n' }, bitmap)
     await nextTick()
     expect(editor.getHTML()).toBe('<p>ab</p>')
     expect(note()).toBeNull()
-    paste(editor, { 'text/plain': 'hafen.png' }, bitmap)
+    paste(editor, { 'text/plain': 'Tor 3' }, bitmap)
     await nextTick()
-    expect(editor.getText()).toContain('hafen.png')
-    expect(spokenText(note() ?? '')).toContain('Not inserted: 1 image.')
+    expect(editor.getText()).toContain('Tor 3')
+    expect(note()).toBeNull()
   })
 
   it.each([
@@ -283,7 +283,7 @@ describe('ui/Richtext note about a paste', () => {
     await nextTick()
     const said = note()
     expect(typeof said === 'string' ? said : said?.blocks).toEqual([
-      { message: 'Not inserted: 2 images, 1 embedded item, 1 horizontal rule. The field takes text only.', fix: en['richtext.paste.picture.fix_other'] },
+      { message: 'Not inserted: 2 images, 1 embedded item, 1 horizontal rule. Only text is possible.', fix: en['richtext.paste.picture.fix_other'] },
       { message: TABLE_NOTE },
       { message: 'Inserted as plain text: Heading\u00a01, Bullet list. The field does not offer these formats.' },
     ])
@@ -303,9 +303,9 @@ describe('ui/Richtext note about a paste', () => {
   })
 
   it.each([
-    ['a picture as HTML', { 'text/html': PICTURE }, [], `Not inserted: 1 image. The field takes text only. ${en['richtext.paste.picture.fix_one']}`],
-    ['a screenshot', {}, [new File([], 'a.png', { type: 'image/png' })], `Not inserted: 1 image. The field takes text only. ${en['richtext.paste.picture.fix_one']}`],
-    ['a document', {}, [new File([], 'a.pdf', { type: 'application/pdf' })], 'Not inserted: 1 file. The field takes text only.'],
+    ['a picture as HTML', { 'text/html': PICTURE }, [], `Not inserted: 1 image. Only text is possible. ${en['richtext.paste.picture.fix_one']}`],
+    ['a screenshot', {}, [new File([], 'a.png', { type: 'image/png' })], `Not inserted: 1 image. Only text is possible. ${en['richtext.paste.picture.fix_one']}`],
+    ['a document', {}, [new File([], 'a.pdf', { type: 'application/pdf' })], 'Not inserted: 1 file. Only text is possible.'],
   ])('leaves the text and the selection alone when %s is all there is', async (_name, data, files, said) => {
     const { wrapper, editor, note } = await mountEditor('<p>one two</p>')
     editor.commands.setTextSelection({ from: 1, to: 4 })

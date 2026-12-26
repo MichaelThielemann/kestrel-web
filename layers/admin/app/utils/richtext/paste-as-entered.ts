@@ -117,8 +117,8 @@ export const PasteAsEntered = Extension.create<PasteOptions, PasteStorage>({
   },
   addProseMirrorPlugins() {
     const { editor, options, storage } = this
-    const countFiles = (data: DataTransfer | null) => {
-      if (!storage.html && data?.files.length) storage.loss = lossOfFiles(data.files)
+    const countFiles = (data: DataTransfer | null, slice: Slice) => {
+      if (slice.size === 0 && !storage.html && data?.files.length) storage.loss = lossOfFiles(data.files)
     }
     const reset = () => {
       storage.loss = null
@@ -147,7 +147,7 @@ export const PasteAsEntered = Extension.create<PasteOptions, PasteStorage>({
         },
         handlePaste(view, event, slice) {
           view.dispatch(closeHistory(view.state.tr))
-          countFiles(event.clipboardData)
+          countFiles(event.clipboardData, slice)
           const text = storage.text ?? (storage.loss || holdsContent(slice) ? null : wordsBesideHtml(event))
           if (text !== null) writeLines(editor, text)
           else if (slice.size > 0) return false
@@ -156,7 +156,7 @@ export const PasteAsEntered = Extension.create<PasteOptions, PasteStorage>({
         },
         handleDrop(_view, event, slice, moved) {
           if (moved) return false
-          countFiles(event.dataTransfer)
+          countFiles(event.dataTransfer, slice)
           if (slice.size > 0 || !storage.loss) return false
           options.onLoss(storage.loss)
           return true

@@ -74,6 +74,14 @@ function startsInsideTable(html: string): boolean {
   return TABLE_PART.test(html)
 }
 
+function targetsOf(body: HTMLElement, selector: string): Iterable<HTMLElement> {
+  try {
+    return body.querySelectorAll<HTMLElement>(selector)
+  } catch {
+    return []
+  }
+}
+
 function inlineStyleRules(document: Document): void {
   for (const element of [...document.querySelectorAll('style')].reverse()) {
     const sheet = new CSSStyleSheet()
@@ -83,7 +91,7 @@ function inlineStyleRules(document: Document): void {
       if (!(rule instanceof CSSStyleRule)) continue
       const looks = LOOKS.map((name) => [name, rule.style.getPropertyValue(name)] as const).filter(([, value]) => value !== '')
       if (!looks.length) continue
-      for (const target of document.body.querySelectorAll<HTMLElement>(rule.selectorText)) {
+      for (const target of targetsOf(document.body, rule.selectorText)) {
         for (const [name, value] of looks) if (target.style.getPropertyValue(name) === '') target.style.setProperty(name, value)
       }
     }

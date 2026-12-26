@@ -64,6 +64,13 @@ describe('the style rules that come with pasted HTML', () => {
     expect([...body.querySelectorAll('p')].map(({ style }) => [style.fontWeight, style.fontStyle, style.color])).toEqual([['700', '', ''], ['400', 'italic', ''], ['400', '', '']])
   })
 
+  it('leave out a rule whose selector names a namespace and keep the ones around it', () => {
+    const { html, loss } = read(`<html><head><style>@namespace o "urn:schemas-microsoft-com:office:office"; .a { font-weight: 700 } o|p { font-style: italic } .b { font-style: italic }</style></head><body><p class="a">a</p><p class="b">b${PICTURE}</p></body></html>`)
+    expect(html).toContain('font-weight: 700')
+    expect(html).toContain('font-style: italic')
+    expect(loss).toEqual({ ...NONE, pictures: 1 })
+  })
+
   it('hide a picture nobody could see', () => {
     expect(read(`<style>img { display: none }</style>${PICTURE}`).loss).toEqual(NONE)
   })

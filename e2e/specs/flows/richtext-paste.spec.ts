@@ -10,7 +10,7 @@ test.use({ storageState: ADMIN_STATE });
 
 const HOURS = "<table><thead><tr><th></th><th>Halle 1</th><th>Halle 2</th></tr></thead><tbody><tr><td>Montag</td><td><p>9 Uhr</p><p>14 Uhr</p></td><td></td></tr><tr><td colspan=\"3\">Sonntag geschlossen</td></tr></tbody></table>";
 const HOURS_AS_TEXT = "<p>| Halle 1 | Halle 2</p><p>Montag | 9 Uhr 14 Uhr</p><p>Sonntag geschlossen</p>";
-const TABLE_NOTE = "Tabelle in Absätze umgewandelt: eine Zeile je Absatz, Zellen durch senkrechte Striche ( | ) getrennt. Das Feld nimmt keine Tabellen auf.";
+const TABLE_NOTE = "Tabelle in Absätze umgewandelt: eine Zeile je Absatz, Zellen durch senkrechte Striche ( | ) getrennt. Keine Tabellen möglich.";
 const PICTURE = "<img src=\"https://example.test/hafen.png\" alt=\"Hafen\" width=\"300\" height=\"200\">";
 
 const field = (page: Page, name: string): Locator => page.locator(`[data-field-key="${name}"]`);
@@ -142,9 +142,10 @@ test("the note names what a paste dropped and stays away when only styling is go
   const editor = editorIn(scope);
   const note = noteIn(scope);
   await empty(page, editor);
-  await paste(page, { html: `<h1>Hafen</h1><p>Vor ${PICTURE}</p><p>${PICTURE}</p><iframe src="https://example.test/karte" width="400" height="300">Karte</iframe>${HOURS}` });
+  const rules = "<style>@namespace o \"urn:schemas-microsoft-com:office:office\"; o|p { font-weight: 700 }</style>";
+  await paste(page, { html: `${rules}<h1>Hafen</h1><p>Vor ${PICTURE}</p><p>${PICTURE}</p><iframe src="https://example.test/karte" width="400" height="300">Karte</iframe>${HOURS}` });
   await expect(editor.locator("h1")).toHaveText("Hafen");
-  await expect(note).toContainText("Nicht übernommen: 2 Bilder, 1 eingebetteter Inhalt. Das Feld nimmt nur Text auf.");
+  await expect(note).toContainText("Nicht übernommen: 2 Bilder, 1 eingebetteter Inhalt. Nur Text möglich.");
   await expect(note).toContainText(TABLE_NOTE);
   await expect(note).toContainText("Lösung:");
   await expect(editor).not.toContainText("Karte");
