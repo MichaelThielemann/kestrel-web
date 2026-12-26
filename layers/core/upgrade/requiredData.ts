@@ -4,7 +4,7 @@ import type { FieldDefinition, FieldType } from "@michaelthielemann/kestrel-cont
 import { contentFieldDefinition } from "@michaelthielemann/kestrel-contracts/helpers/content-schema";
 import { localizedColumn } from "@michaelthielemann/kestrel-contracts/helpers/content-locale";
 import { incompleteIn, type JudgedDocument, type LocaleGaps } from "@michaelthielemann/kestrel-contracts/helpers/completeness";
-import { FIELD_STORAGE, translatedLocales } from "@michaelthielemann/kestrel-content-default/impl";
+import { CHANGED, FIELD_STORAGE, stampColumn, translatedLocales } from "@michaelthielemann/kestrel-content-default/impl";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
@@ -93,7 +93,9 @@ function titleOf(row: Record<string, unknown>, locale: string | undefined): stri
 async function liveGaps(db: Persistence, collection: string, type: FieldTypesModel, languages: Languages, ui: WorkflowUi | undefined, completeness: Parameters<typeof incompleteIn>[0]["completeness"]): Promise<Entry[]> {
   const { declared, definitions } = definitionsOf(type.fields);
   const columns = Object.fromEntries(definitions.flatMap(([name, def]) => (def.localized === true && languages.locales.length > 0 ? languages.locales.map((locale) => [localizedColumn(name, locale), FIELD_STORAGE[def.type]]) : [[name, FIELD_STORAGE[def.type]]])));
-  const ensured = await db.ensureCollection(collection, columns);
+  const stamped = definitions.some(([, def]) => def.localized === true) ? languages.locales : [];
+  const stamps = Object.fromEntries(stamped.map((locale) => [stampColumn(CHANGED, locale), "number" as const]));
+  const ensured = await db.ensureCollection(collection, { ...columns, ...stamps });
   if (!ensured.ok) throw new Error(ensured.error.message);
   const workflow = resolveWorkflow(collection, type, ui);
   const entries: Entry[] = [];

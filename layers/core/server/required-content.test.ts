@@ -121,7 +121,7 @@ describe("content with an empty required place", () => {
       await start(emptied("off"));
       const id = await created(complete);
       await start(emptied("apply"));
-      expect((await read(id)).title).toBe("");
+      expect((await read(id)).title).toBeNull();
     }, 60_000);
 
     it("may not leave a live page with one", async () => {

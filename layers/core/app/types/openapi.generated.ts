@@ -2311,7 +2311,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Where each locale of a blog stands against the default locale: translated, when its content last changed, the default-locale state it was saved on, and whether it is stale */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Where each locale of a blog stands against the default locale: whether the document has it, whether anything was stored in it, when its content last changed, the default-locale state it was saved on, and whether it is stale */
         get: operations["readBlogTranslationState"];
         put?: never;
         post?: never;
@@ -2362,7 +2362,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Where each locale of a pages stands against the default locale: translated, when its content last changed, the default-locale state it was saved on, and whether it is stale */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Where each locale of a pages stands against the default locale: whether the document has it, whether anything was stored in it, when its content last changed, the default-locale state it was saved on, and whether it is stale */
         get: operations["readPageTranslationState"];
         put?: never;
         post?: never;
@@ -3271,7 +3271,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → End every session of the user in params.id, e.g. after its second factor was reset; the caller's own id is refused, and a caller needs every right of the user → Remove another user's second factor and answer the one-time enrollment code its owner needs to set up a new one; run it after a step that ends that user's sessions. A caller needs every right of the user → Queue event "user.secondFactorReset" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → End every session of the user in params.id, e.g. after its second factor was reset; the caller's own id is refused, and a caller needs every right of the user → Remove another user's second factor, end every session of that user after it when the authn@1 module has endSessions, and answer the one-time enrollment code the owner needs to set up a new one. A caller needs every right of the user → Queue event "user.secondFactorReset" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["resetSecondFactor"];
         options?: never;
         head?: never;
@@ -3351,7 +3351,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -3378,7 +3378,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3403,7 +3403,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3438,7 +3438,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -3465,7 +3465,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3488,7 +3488,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3520,7 +3520,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -3567,7 +3567,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3592,7 +3592,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3627,7 +3627,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3650,7 +3650,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3680,7 +3680,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3702,7 +3702,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3906,7 +3906,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3923,7 +3923,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3944,7 +3944,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -3974,7 +3974,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4004,7 +4004,7 @@ export interface components {
                 _paths: {
                     [key: string]: string | null;
                 };
-                /** @description per locale: required localized fields present */
+                /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
                 _translations?: {
                     [key: string]: boolean;
                 };
@@ -4036,7 +4036,7 @@ export interface components {
                 _paths: {
                     [key: string]: string | null;
                 };
-                /** @description per locale: required localized fields present */
+                /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
                 _translations?: {
                     [key: string]: boolean;
                 };
@@ -4065,7 +4065,7 @@ export interface components {
                 _paths: {
                     [key: string]: string | null;
                 };
-                /** @description per locale: required localized fields present */
+                /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
                 _translations?: {
                     [key: string]: boolean;
                 };
@@ -4095,7 +4095,7 @@ export interface components {
                 _paths: {
                     [key: string]: string | null;
                 };
-                /** @description per locale: required localized fields present */
+                /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
                 _translations?: {
                     [key: string]: boolean;
                 };
@@ -4121,7 +4121,7 @@ export interface components {
                 _paths: {
                     [key: string]: string | null;
                 };
-                /** @description per locale: required localized fields present */
+                /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
                 _translations?: {
                     [key: string]: boolean;
                 };
@@ -4153,7 +4153,7 @@ export interface components {
                 _paths: {
                     [key: string]: string | null;
                 };
-                /** @description per locale: required localized fields present */
+                /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
                 _translations?: {
                     [key: string]: boolean;
                 };
@@ -4486,7 +4486,7 @@ export interface components {
                 _paths: {
                     [key: string]: string | null;
                 };
-                /** @description per locale: required localized fields present */
+                /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
                 _translations?: {
                     [key: string]: boolean;
                 };
@@ -4516,7 +4516,7 @@ export interface components {
                 _paths: {
                     [key: string]: string | null;
                 };
-                /** @description per locale: required localized fields present */
+                /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
                 _translations?: {
                     [key: string]: boolean;
                 };
@@ -4549,7 +4549,7 @@ export interface components {
             _paths: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4578,7 +4578,7 @@ export interface components {
             _paths: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4604,7 +4604,7 @@ export interface components {
             _paths: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4631,7 +4631,7 @@ export interface components {
             _paths: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4654,7 +4654,7 @@ export interface components {
             _paths: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4683,7 +4683,7 @@ export interface components {
             _paths: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4709,7 +4709,7 @@ export interface components {
             _paths: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4736,7 +4736,7 @@ export interface components {
             _paths: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -4783,7 +4783,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -4881,7 +4881,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -5003,7 +5003,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -5085,7 +5085,7 @@ export interface components {
             _paths?: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5124,7 +5124,7 @@ export interface components {
             _paths?: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5160,7 +5160,7 @@ export interface components {
             _paths?: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5208,7 +5208,7 @@ export interface components {
             _paths?: {
                 [key: string]: string | null;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5251,7 +5251,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -5299,7 +5299,7 @@ export interface components {
                 /** @description what it holds now */
                 written: string;
             }[];
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5347,7 +5347,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5382,7 +5382,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -5411,7 +5411,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5459,7 +5459,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5494,7 +5494,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -5544,7 +5544,7 @@ export interface components {
                 /** @description what it holds now */
                 written: string;
             }[];
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5592,7 +5592,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5627,7 +5627,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -5675,7 +5675,7 @@ export interface components {
                 /** @description what it holds now */
                 written: string;
             }[];
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5721,7 +5721,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5753,7 +5753,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -5782,7 +5782,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5828,7 +5828,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5860,7 +5860,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -5910,7 +5910,7 @@ export interface components {
                 /** @description what it holds now */
                 written: string;
             }[];
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -5956,7 +5956,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -6175,7 +6175,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6204,7 +6204,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -6230,7 +6230,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -6255,7 +6255,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6284,7 +6284,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -6303,7 +6303,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -6332,7 +6332,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6394,7 +6394,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6456,7 +6456,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6518,7 +6518,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6580,7 +6580,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6642,7 +6642,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6704,7 +6704,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6766,7 +6766,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6828,7 +6828,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -6857,7 +6857,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -6882,7 +6882,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -6917,7 +6917,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -7053,7 +7053,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -7082,7 +7082,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -7105,7 +7105,7 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
-            /** @description per locale: required localized fields present */
+            /** @description per locale: whether the language has a version of its own: its required fields hold a value, a required text may be empty once the language was stored */
             _translations?: {
                 [key: string]: boolean;
             };
@@ -7137,7 +7137,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -7184,7 +7184,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -7277,7 +7277,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -7382,7 +7382,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -7462,7 +7462,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -7596,7 +7596,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -7676,7 +7676,7 @@ export interface components {
                         /** @description how many elements and attributes were taken out, also those the list leaves out */
                         total: number;
                     };
-                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                     path: string;
                     /** @description the control characters that were removed, such as U+0007, each once */
                     removed?: string[];
@@ -8420,7 +8420,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -8562,7 +8562,7 @@ export interface operations {
                     "application/json": components["schemas"]["restoreBlogRevision"] | components["schemas"]["restoreBlogRevision.anonymous"];
                 };
             };
-            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9708,7 +9708,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -9878,7 +9878,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -10048,7 +10048,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -10218,7 +10218,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -10388,7 +10388,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -10558,7 +10558,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -10943,7 +10943,7 @@ export interface operations {
                     "application/json": components["schemas"]["restoreBlogFromTrash"] | components["schemas"]["restoreBlogFromTrash.anonymous"];
                 };
             };
-            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11055,7 +11055,7 @@ export interface operations {
                     "application/json": components["schemas"]["restoreBlogTranslationFromTrash"] | components["schemas"]["restoreBlogTranslationFromTrash.anonymous"];
                 };
             };
-            /** @description missing entry; missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11462,7 +11462,7 @@ export interface operations {
                                             /** @description how many elements and attributes were taken out, also those the list leaves out */
                                             total: number;
                                         };
-                                        /** @description JSON Pointer into the body of the entry, or into the fields the trash held; the document holds the value */
+                                        /** @description JSON Pointer into the body of the entry, or into the fields the trash held; one longer than 1024 characters is cut to its first and last 512 with `…` between them; the document holds the value */
                                         path: string;
                                         /** @description the control characters that were removed, such as U+0007, each once */
                                         removed?: string[];
@@ -14781,7 +14781,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -14954,7 +14954,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -16173,7 +16173,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -16313,7 +16313,7 @@ export interface operations {
                     "application/json": components["schemas"]["restorePageRevision"] | components["schemas"]["restorePageRevision.anonymous"];
                 };
             };
-            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17459,7 +17459,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -17629,7 +17629,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -17799,7 +17799,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -17969,7 +17969,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -18139,7 +18139,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -18309,7 +18309,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -18692,7 +18692,7 @@ export interface operations {
                     "application/json": components["schemas"]["restorePageFromTrash"] | components["schemas"]["restorePageFromTrash.anonymous"];
                 };
             };
-            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18802,7 +18802,7 @@ export interface operations {
                     "application/json": components["schemas"]["restorePageTranslationFromTrash"] | components["schemas"]["restorePageTranslationFromTrash.anonymous"];
                 };
             };
-            /** @description missing entry; missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27425,17 +27425,21 @@ export interface operations {
                         id: string;
                         locales: {
                             [key: string]: {
-                                /** @description the sourceChangedAt this locale was saved or confirmed on */
+                                /** @description the sourceChangedAt this locale was saved or confirmed on; null if that is not known */
                                 basedOn: number | null;
+                                /** @description when the localized content of this locale last changed; null if that is not known */
                                 changedAt: number | null;
                                 /** @description translated, and the default locale changed after it */
                                 stale: boolean;
+                                /** @description something was stored in this locale: it is translated, or it was begun and lacks a required field that is no text, such as its address */
+                                stored: boolean;
+                                /** @description the document has this locale, as _translations says */
                                 translated: boolean;
                             };
                         };
                         /** @description the default locale */
                         source: string;
-                        /** @description when the localized content of the default locale last changed; null if never recorded */
+                        /** @description when the localized content of the default locale last changed; null if that is not known */
                         sourceChangedAt: number | null;
                     }[];
                 };
@@ -27519,17 +27523,21 @@ export interface operations {
                         id: string;
                         locales: {
                             [key: string]: {
-                                /** @description the sourceChangedAt this locale was saved or confirmed on */
+                                /** @description the sourceChangedAt this locale was saved or confirmed on; null if that is not known */
                                 basedOn: number | null;
+                                /** @description when the localized content of this locale last changed; null if that is not known */
                                 changedAt: number | null;
                                 /** @description translated, and the default locale changed after it */
                                 stale: boolean;
+                                /** @description something was stored in this locale: it is translated, or it was begun and lacks a required field that is no text, such as its address */
+                                stored: boolean;
+                                /** @description the document has this locale, as _translations says */
                                 translated: boolean;
                             };
                         };
                         /** @description the default locale */
                         source: string;
-                        /** @description when the localized content of the default locale last changed; null if never recorded */
+                        /** @description when the localized content of the default locale last changed; null if that is not known */
                         sourceChangedAt: number | null;
                     };
                 };
@@ -27617,17 +27625,21 @@ export interface operations {
                         id: string;
                         locales: {
                             [key: string]: {
-                                /** @description the sourceChangedAt this locale was saved or confirmed on */
+                                /** @description the sourceChangedAt this locale was saved or confirmed on; null if that is not known */
                                 basedOn: number | null;
+                                /** @description when the localized content of this locale last changed; null if that is not known */
                                 changedAt: number | null;
                                 /** @description translated, and the default locale changed after it */
                                 stale: boolean;
+                                /** @description something was stored in this locale: it is translated, or it was begun and lacks a required field that is no text, such as its address */
+                                stored: boolean;
+                                /** @description the document has this locale, as _translations says */
                                 translated: boolean;
                             };
                         };
                         /** @description the default locale */
                         source: string;
-                        /** @description when the localized content of the default locale last changed; null if never recorded */
+                        /** @description when the localized content of the default locale last changed; null if that is not known */
                         sourceChangedAt: number | null;
                     };
                 };
@@ -27720,17 +27732,21 @@ export interface operations {
                         id: string;
                         locales: {
                             [key: string]: {
-                                /** @description the sourceChangedAt this locale was saved or confirmed on */
+                                /** @description the sourceChangedAt this locale was saved or confirmed on; null if that is not known */
                                 basedOn: number | null;
+                                /** @description when the localized content of this locale last changed; null if that is not known */
                                 changedAt: number | null;
                                 /** @description translated, and the default locale changed after it */
                                 stale: boolean;
+                                /** @description something was stored in this locale: it is translated, or it was begun and lacks a required field that is no text, such as its address */
+                                stored: boolean;
+                                /** @description the document has this locale, as _translations says */
                                 translated: boolean;
                             };
                         };
                         /** @description the default locale */
                         source: string;
-                        /** @description when the localized content of the default locale last changed; null if never recorded */
+                        /** @description when the localized content of the default locale last changed; null if that is not known */
                         sourceChangedAt: number | null;
                     }[];
                 };
@@ -27814,17 +27830,21 @@ export interface operations {
                         id: string;
                         locales: {
                             [key: string]: {
-                                /** @description the sourceChangedAt this locale was saved or confirmed on */
+                                /** @description the sourceChangedAt this locale was saved or confirmed on; null if that is not known */
                                 basedOn: number | null;
+                                /** @description when the localized content of this locale last changed; null if that is not known */
                                 changedAt: number | null;
                                 /** @description translated, and the default locale changed after it */
                                 stale: boolean;
+                                /** @description something was stored in this locale: it is translated, or it was begun and lacks a required field that is no text, such as its address */
+                                stored: boolean;
+                                /** @description the document has this locale, as _translations says */
                                 translated: boolean;
                             };
                         };
                         /** @description the default locale */
                         source: string;
-                        /** @description when the localized content of the default locale last changed; null if never recorded */
+                        /** @description when the localized content of the default locale last changed; null if that is not known */
                         sourceChangedAt: number | null;
                     };
                 };
@@ -27912,17 +27932,21 @@ export interface operations {
                         id: string;
                         locales: {
                             [key: string]: {
-                                /** @description the sourceChangedAt this locale was saved or confirmed on */
+                                /** @description the sourceChangedAt this locale was saved or confirmed on; null if that is not known */
                                 basedOn: number | null;
+                                /** @description when the localized content of this locale last changed; null if that is not known */
                                 changedAt: number | null;
                                 /** @description translated, and the default locale changed after it */
                                 stale: boolean;
+                                /** @description something was stored in this locale: it is translated, or it was begun and lacks a required field that is no text, such as its address */
+                                stored: boolean;
+                                /** @description the document has this locale, as _translations says */
                                 translated: boolean;
                             };
                         };
                         /** @description the default locale */
                         source: string;
-                        /** @description when the localized content of the default locale last changed; null if never recorded */
+                        /** @description when the localized content of the default locale last changed; null if that is not known */
                         sourceChangedAt: number | null;
                     };
                 };
@@ -28439,7 +28463,7 @@ export interface operations {
                     "application/json": components["schemas"]["createBlog"] | components["schemas"]["createBlog.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -28734,7 +28758,7 @@ export interface operations {
                     "application/json": components["schemas"]["updateBlog"] | components["schemas"]["updateBlog.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -31063,7 +31087,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -31285,7 +31309,7 @@ export interface operations {
                                     /** @description how many elements and attributes were taken out, also those the list leaves out */
                                     total: number;
                                 };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name; one longer than 1024 characters is cut to its first and last 512 with `…` between them */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -32260,7 +32284,7 @@ export interface operations {
                     "application/json": components["schemas"]["createPage"] | components["schemas"]["createPage.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -32553,7 +32577,7 @@ export interface operations {
                     "application/json": components["schemas"]["updatePage"] | components["schemas"]["updatePage.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), or a value over `maxDepth` or `maxNodes`, or with paths too long together; a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -34571,7 +34595,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names */
+            /** @description the session belongs to another account than the one the request names; only in a run without a caller, such as one a mailed link started: the password changed meanwhile, so this one was not set */
             409: {
                 headers: {
                     [name: string]: unknown;

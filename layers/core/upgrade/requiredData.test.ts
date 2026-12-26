@@ -170,6 +170,23 @@ describe("stored live content with empty required fields", () => {
     }
   });
 
+  it("judges a stored translation whose required title was emptied to null, not one that was only begun", async () => {
+    const root = project();
+    const shared = { ...model, types: { pages: { kind: "multi", fields: { ...model.types.pages.fields, status: { type: "enum", options: ["draft", "published"], required: true } } } } };
+    const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("pages", { slug__de: "string", slug__en: "string", title__de: "string", title__en: "string", body__de: "json", body__en: "json", status: "string", _changed__de: "number", _changed__en: "number" });
+      const published = { slug__de: "p1", title__de: "Page", body__de: [teaser("Head")], body__en: [teaser("Head")], status: "published" };
+      await db.createOne("pages", { id: "p1", ...published, slug__en: "p1-en", _changed__en: 0 });
+      await db.createOne("pages", { id: "p2", ...published, slug__de: "p2", slug__en: "p2-en" });
+      const [finding] = await requiredGapFindings(db, root, shared, {});
+      expect(finding?.message).toContain("1 live entry");
+      expect(finding?.message).toContain("(p1, en): title");
+    } finally {
+      db.close();
+    }
+  });
+
   it("judges every translation that holds all localized fields where none is required", async () => {
     const root = project();
     const cards = { locales: ["de", "en"], defaultLocale: "de", types: { team: { kind: "multi", fields: { cards: { type: "json", localized: true } } } } };
