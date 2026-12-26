@@ -1,4 +1,5 @@
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
+import { storesJson } from "../body-schema";
 import { marksReferences } from "../declared-schema";
 import { resolveStorageTypes, STORAGE_FIELD_TYPES } from "../field-types";
 import type { FieldTypes } from "../field-types";
@@ -23,19 +24,15 @@ export function schemasOf(config: unknown): SchemaMap | undefined {
   return result;
 }
 
-function isJsonField(field: unknown): boolean {
-  return typeof field === "object" && field !== null && "type" in field && field.type === "json";
-}
-
 function editsBlocks(collectionsUi: Record<string, unknown> | undefined, name: string): boolean {
   const ui = collectionsUi?.[name];
   return typeof ui === "object" && ui !== null && "editor" in ui && ui.editor === "blocks";
 }
 
-function storesJson(types: Record<string, CollectionModel>, collectionsUi: Record<string, unknown> | undefined, type: string, field: string): boolean {
+function keepsJson(types: Record<string, CollectionModel>, collectionsUi: Record<string, unknown> | undefined, type: string, field: string): boolean {
   const model = types[type];
   if (model === undefined) return false;
-  if (field in model.fields) return isJsonField(model.fields[field]);
+  if (field in model.fields) return storesJson(model.fields[field]);
   if (type === "settings" && field === MOUNTS_FIELD) return mountedCollections(types).length > 0;
   return field === BLOCK_ALIASES_FIELD && BODY_FIELD in model.fields && editsBlocks(collectionsUi, type);
 }
@@ -56,7 +53,7 @@ export function jsonFieldSchemas(
   options: { fieldTypes?: FieldTypes; collectionsUi?: Record<string, unknown>; where: string },
 ): SchemaMap {
   const types = resolveStorageTypes(collections, options.fieldTypes ?? {}, options.where);
-  return Object.fromEntries(Object.entries(schemas).filter(([key]) => storesJson(types, options.collectionsUi, ...splitKey(key))));
+  return Object.fromEntries(Object.entries(schemas).filter(([key]) => keepsJson(types, options.collectionsUi, ...splitKey(key))));
 }
 
 function fieldTypeName(field: unknown): string | undefined {
@@ -91,7 +88,7 @@ export function requiredReferenceSchemaKeys(
   return Object.entries(schemas)
     .filter(([key, schema]) => {
       const [type, field] = splitKey(key);
-      if (!storesJson(types, options.collectionsUi, type, field)) return false;
+      if (!keepsJson(types, options.collectionsUi, type, field)) return false;
       return field === BODY_FIELD || marksReferences(schema);
     })
     .map(([key]) => key);

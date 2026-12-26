@@ -3562,6 +3562,9 @@
   shown as a declared field type holds where the type marks it with `x-kestrel-ref`, can no longer be deleted unnoticed: the
   delete is refused with 409, for one item and in the bulk action, and "Used in" names the entry. Stored content counts
   without being saved again: the reference index rebuilds at the first start.
+- The files and entries that a field written by its type name alone holds, `cover: "json"` or `card: "card"` instead of
+  `{ type: "json" }`, are in the reference index as well. Before, the server left such a field out without a word, so a file
+  only it used could be deleted, although its schema marks it with `x-kestrel-ref`.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait

@@ -42,7 +42,7 @@ const fieldTypes: FieldTypes = {
 
 const exhibits: ContentModelType<string> = {
   kind: "multi",
-  fields: { name: { type: "text", required: true }, cover: { type: "json" }, poster: { type: "json", localized: true }, gallery: { type: "json" }, teaser: { type: "json" }, stamp: { type: "json" }, card: { type: "card" } },
+  fields: { name: { type: "text", required: true }, cover: { type: "json" }, poster: { type: "json", localized: true }, gallery: { type: "json" }, teaser: { type: "json" }, stamp: { type: "json" }, card: { type: "card" }, sketch: "json", panels: "json", badge: "card" },
 };
 
 const shown: CollectionUi["fieldOverrides"] = {
@@ -51,6 +51,8 @@ const shown: CollectionUi["fieldOverrides"] = {
   gallery: { type: "media", options: { multiple: true } },
   teaser: { type: "card" },
   stamp: { type: "stamp" },
+  sketch: { type: "media" },
+  panels: { type: "repeater", options: { fields: { picture: { type: "media" } } } },
 };
 
 const ROLES = { roles: { admin: ["*"] }, anonymous: ["media.read"] };
@@ -63,6 +65,9 @@ const HOLDING: Record<string, (id: string) => unknown> = {
   teaser: (id) => ({ cover: id }),
   stamp: (id) => ({ type: "file", id }),
   card: (id) => ({ cover: id }),
+  sketch: (id) => id,
+  panels: (id) => [{ picture: id }],
+  badge: (id) => ({ cover: id }),
 };
 
 describe("the files that a json field of a collection holds", () => {

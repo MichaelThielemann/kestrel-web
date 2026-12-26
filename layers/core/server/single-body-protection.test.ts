@@ -45,7 +45,7 @@ const cells = { text: field("richtext"), target: field("link"), cover: field("me
 const PANEL: SerializedBlock = { name: "panel", fields: { heading: field("text", { required: true }), level: field("number", { options: { max: 6 } }), ...cells, rows: field("repeater", { options: { fields: cells } }) }, slots: ["main"] };
 
 const offices: ContentModelType<string> = { kind: "multi", fields: { name: { type: "text", required: true } } };
-const cabinet: ContentModelType<string> = { kind: "single", fields: { name: { type: "text", required: true }, body: { type: "json" } } };
+const cabinet: ContentModelType<string> = { kind: "single", fields: { name: { type: "text", required: true }, body: "json" } };
 const atrium: ContentModelType<string> = { kind: "single", fields: { name: { type: "text", required: true, localized: true }, status: { type: "enum", options: ["draft", "published"], required: true }, body: { type: "json", localized: true } } };
 const settings: ContentModelType<string> = { ...contentTypes.settings, fields: { ...contentTypes.settings.fields, body: { type: "json" } } };
 
