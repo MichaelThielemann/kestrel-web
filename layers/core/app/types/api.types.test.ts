@@ -147,7 +147,7 @@ interface ExpectedStaleStatus {
   abandoned: number
   exports: {
     indexes: ExpectedExportOutcome | null
-    llmsFull: (ExpectedExportOutcome & { withoutText?: number }) | null
+    llmsFull: ExpectedLlmsOutcome | null
     search: ExpectedExportOutcome | null
     data: ExpectedExportOutcome | null
   }
@@ -161,10 +161,6 @@ interface ExpectedStaleStatus {
   } | null
   removals: number
   failures: { total: number; retrying: number; withoutType: number }
-  withoutText: {
-    total: number
-    outputs: { type: string; docId: string; locale: string; path: string }[]
-  }
   withheld: {
     redirected: number
     gone: number
@@ -179,6 +175,8 @@ interface ExpectedExportOutcome {
   reason?: 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-name-too-long' | 'storage-read-only' | 'storage-unreachable' | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'render-timeout' | 'render-failed' | 'render-unavailable' | 'render-threw' | 'formats-disagree' | 'asset-reserved' | 'asset-invalid' | 'reserved' | 'no-path' | 'paths-replaced'
   skipped: boolean
 }
+
+interface ExpectedLlmsOutcome extends ExpectedExportOutcome { withoutText?: number }
 
 interface ExpectedUser { id: string; username: string; roles: string[]; active: boolean; createdAt: number }
 
