@@ -2,6 +2,9 @@
 import { computed, ref, useAttrs } from 'vue'
 import UiNumberInputControl from './NumberInputControl.vue'
 import UiButton from './Button.vue'
+import { decimalsOf } from '../../utils/number-step'
+import { writeNumberText } from '../../utils/number-text'
+import type { NumberInputReading } from '../../composables/useNumberReading'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineOptions({ inheritAttrs: false })
@@ -19,13 +22,15 @@ const props = withDefaults(
     slim?: boolean
     stepper?: boolean
     label?: string
+
+    rejected?: string | null
   }>(),
   { disabled: false, slim: false, stepper: false },
 )
 
 const model = defineModel<number | null>()
 const attrs = useAttrs()
-const { t } = useT()
+const { t, lang } = useT()
 
 const steps = computed(() => props.stepper && !props.slim)
 const stepSize = computed(() => (typeof props.step === 'number' && props.step > 0 ? props.step : 1))
@@ -33,22 +38,19 @@ const locked = computed(() => props.disabled || attrs.readonly === true || attrs
 const atMin = computed(() => model.value != null && props.min != null && model.value <= props.min)
 const atMax = computed(() => model.value != null && props.max != null && model.value >= props.max)
 
-function decimalsOf(value: number): number {
-  const fraction = String(value).split('.')[1]
-  return fraction ? fraction.length : 0
-}
-
 const announced = ref('')
+const unread = ref(false)
+const onReading = (reading: NumberInputReading) => { unread.value = reading.problem !== null }
 
 function bump(direction: 1 | -1) {
-  if (locked.value || (direction < 0 ? atMin.value : atMax.value)) return
+  if (locked.value || unread.value || (direction < 0 ? atMin.value : atMax.value)) return
   const size = stepSize.value
   let next = model.value == null ? (props.min ?? 0) : model.value + direction * size
   next = Number(next.toFixed(Math.max(decimalsOf(size), decimalsOf(model.value ?? 0))))
   if (props.min != null) next = Math.max(props.min, next)
   if (props.max != null) next = Math.min(props.max, next)
   model.value = next
-  announced.value = String(next)
+  announced.value = writeNumberText(next, lang.value)
 }
 
 const decreaseName = computed(() => (props.label ? t('numberInput.decreaseNamed', { label: props.label }) : t('numberInput.decrease')))
@@ -57,12 +59,12 @@ const increaseName = computed(() => (props.label ? t('numberInput.increaseNamed'
 
 <template>
   <div v-if="steps" class="ui-number-steps">
-    <UiNumberInputControl v-model="model" v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim }" />
-    <UiButton icon="minus" :aria-label="decreaseName" :disabled="locked" :aria-disabled="atMin || undefined" :class="{ 'ui-button--disabled': atMin }" @click="bump(-1)" />
-    <UiButton icon="plus" :aria-label="increaseName" :disabled="locked" :aria-disabled="atMax || undefined" :class="{ 'ui-button--disabled': atMax }" @click="bump(1)" />
+    <UiNumberInputControl v-model="model" v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim, rejected }" @reading="onReading" />
+    <UiButton icon="minus" :aria-label="decreaseName" :disabled="locked" :aria-disabled="atMin || unread || undefined" :class="{ 'ui-button--disabled': atMin || unread }" @click="bump(-1)" />
+    <UiButton icon="plus" :aria-label="increaseName" :disabled="locked" :aria-disabled="atMax || unread || undefined" :class="{ 'ui-button--disabled': atMax || unread }" @click="bump(1)" />
     <span class="ui-number-steps__live" aria-live="polite">{{ announced }}</span>
   </div>
-  <UiNumberInputControl v-else v-model="model" v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim }" />
+  <UiNumberInputControl v-else v-model="model" v-bind="{ ...$attrs, min, max, step, placeholder, disabled, suffix, slim, rejected }" />
 </template>
 
 <style lang="scss">

@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, useAttrs, watch } from 'vue'
+import { readNumberText, writeNumberText, type NumberProblem } from '../../utils/number-text'
+import { arrowStep } from '../../utils/number-step'
+import type { NumberInputReading } from '../../composables/useNumberReading'
+import { useT } from '#kestrel-admin/composables/useT'
 
 defineOptions({ inheritAttrs: false })
 
-defineProps<{
+const props = defineProps<{
   min?: number
   max?: number
   step?: number | 'any'
@@ -11,60 +15,152 @@ defineProps<{
   disabled: boolean
   suffix?: string
   slim: boolean
+  rejected?: string | null
 }>()
 
 const model = defineModel<number | null>()
+const emit = defineEmits<{ reading: [reading: NumberInputReading], commit: [value: number | null] }>()
+const attrs = useAttrs()
+const { lang } = useT()
 
-const text = computed<number | string>({
-  get: () => model.value ?? '',
-  set: (v) => { model.value = v === '' ? null : Number(v) },
+const read = (typed: string) => readNumberText(typed, lang.value)
+const written = () => writeNumberText(model.value, lang.value)
+
+function problemOf(typed: string): NumberProblem | null {
+  const reading = read(typed)
+  return 'problem' in reading ? reading.problem : null
+}
+
+const text = ref(props.rejected ?? written())
+const problem = ref<NumberProblem | null>(typeof props.rejected === 'string' ? problemOf(props.rejected) : null)
+const shown = ref(problem.value !== null)
+const readAs = ref<string | null>(null)
+let edited = problem.value !== null
+
+const readOnly = computed(() => attrs.readonly === true || attrs.readonly === '')
+
+function publish(): void {
+  emit('reading', { problem: problem.value, shown: shown.value, text: text.value, readAs: readAs.value })
+}
+
+if (problem.value !== null) publish()
+
+function showModel(): void {
+  text.value = written()
+  problem.value = null
+  shown.value = false
+  readAs.value = null
+  edited = false
+  publish()
+}
+
+watch(model, (value) => {
+  if (problem.value !== null) return
+  const reading = read(text.value)
+  if (!('value' in reading) || reading.value !== (value ?? null)) showModel()
+})
+watch(lang, () => {
+  if (problem.value === null) showModel()
+})
+watch(() => props.rejected, (rejected, before) => {
+  if (rejected === null && typeof before === 'string' && problem.value !== null) showModel()
 })
 
-function snapBack(el: HTMLInputElement) {
-  if (el.validity?.badInput) el.value = model.value == null ? '' : String(model.value)
-}
-function onBlur(e: Event) {
-  if (e.target instanceof HTMLInputElement) snapBack(e.target)
+function onInput(event: Event): void {
+  if (!(event.target instanceof HTMLInputElement)) return
+  text.value = event.target.value
+  edited = true
+  readAs.value = null
+  const reading = read(text.value)
+  if ('problem' in reading) {
+    problem.value = reading.problem
+  } else {
+    problem.value = null
+    shown.value = false
+    model.value = reading.value
+  }
+  publish()
 }
 
-function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Enter' || e.isComposing) return
-  if (!(e.target instanceof HTMLInputElement)) return
-  const el = e.target
-  if (el.validity?.badInput) { e.preventDefault(); snapBack(el) }
+function commit(): void {
+  if (!edited) return
+  const reading = read(text.value)
+  if ('problem' in reading) {
+    shown.value = true
+  } else {
+    const shownText = writeNumberText(reading.value, lang.value)
+    readAs.value = reading.value !== null && shownText !== text.value ? shownText : null
+    text.value = shownText
+    edited = false
+  }
+  publish()
 }
+
+function onChange(): void {
+  const reading = read(text.value)
+  if ('value' in reading) emit('commit', reading.value)
+}
+
+function stepByKey(input: HTMLInputElement, direction: 1 | -1): void {
+  if (props.disabled || readOnly.value || problem.value !== null) return
+  const next = arrowStep(model.value ?? null, direction, props)
+  if (next === (model.value ?? null)) return
+  input.value = writeNumberText(next, lang.value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  input.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.isComposing || !(event.target instanceof HTMLInputElement)) return
+  if (event.key === 'Enter') {
+    if (problem.value !== null) event.preventDefault()
+    commit()
+  } else if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)) {
+    event.preventDefault()
+    stepByKey(event.target, event.key === 'ArrowUp' ? 1 : -1)
+  }
+}
+
+const inputAttrs = computed(() => ({
+  'type': 'text',
+  'role': 'spinbutton',
+  'autocomplete': 'off',
+  'inputmode': props.min !== undefined && props.min >= 0 ? 'decimal' as const : undefined,
+  'aria-valuenow': problem.value === null ? model.value ?? undefined : undefined,
+  'aria-valuetext': text.value === '' ? undefined : text.value,
+  'aria-valuemin': props.min,
+  'aria-valuemax': props.max,
+  'data-unreadable': problem.value ?? undefined,
+  ...(shown.value && problem.value !== null ? { 'aria-invalid': 'true' as const } : {}),
+}))
 </script>
 
 <template>
 <div v-if="suffix" class="ui-number-wrap" :class="{ 'ui-number-wrap--slim': slim }" :data-disabled="disabled || undefined">
   <input
-    v-model="text"
-    type="number"
-    :min="min"
-    :max="max"
-    :step="step"
+    :value="text"
     :placeholder="placeholder"
     :disabled="disabled"
     class="ui-number-wrap__input"
-    v-bind="$attrs"
-    @blur="onBlur"
+    v-bind="{ ...$attrs, ...inputAttrs }"
+    @input="onInput"
+    @change="onChange"
+    @blur="commit"
     @keydown="onKeydown"
   >
   <span class="ui-number-wrap__suffix" aria-hidden="true">{{ suffix }}</span>
 </div>
 <input
   v-else
-  v-model="text"
-  type="number"
-  :min="min"
-  :max="max"
-  :step="step"
+  :value="text"
   :placeholder="placeholder"
   :disabled="disabled"
   class="ui-number"
   :class="{ 'ui-number--slim': slim }"
-  v-bind="$attrs"
-  @blur="onBlur"
+  v-bind="{ ...$attrs, ...inputAttrs }"
+  @input="onInput"
+  @change="onChange"
+  @blur="commit"
   @keydown="onKeydown"
 >
 </template>
@@ -77,7 +173,6 @@ function onKeydown(e: KeyboardEvent) {
   .ui-number {
     @include mixins.input-base;
     @include mixins.input-placeholder;
-    @include mixins.no-spin;
     width: 100%;
     font-family: inherit;
 
@@ -103,7 +198,6 @@ function onKeydown(e: KeyboardEvent) {
 
     &__input {
       @include mixins.input-placeholder;
-      @include mixins.no-spin;
       flex: 1 1 auto;
       min-width: 0;
       padding: var(--k-space-4) var(--k-space-8);

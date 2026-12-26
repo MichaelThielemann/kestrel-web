@@ -7,6 +7,8 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 import { useT } from '#kestrel-admin/composables/useT'
 import { contentLang } from '../../utils/field-lang'
+import { roundsJsonNumbers } from '../../utils/number-text'
+import type { DisplayText } from '../../utils/display-text'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
@@ -18,13 +20,19 @@ const lang = computed(() => contentLang(props.field, props.locale))
 
 const serialize = (v: unknown) => (v == null ? '' : JSON.stringify(v, null, 2))
 const raw = ref(serialize(model.value))
-const localError = ref<string | null>(null)
-const report = useHeldInput<string>(() => props.fieldKey, () => props.name, undefined, {
+const localError = ref<DisplayText | null>(null)
+
+function refusalOf(text: string): DisplayText | null {
+  if (!tryParseJson(text).ok) return t('validation.invalidJson')
+  return roundsJsonNumbers(text) ? { message: t('validation.jsonRounded'), fix: t('validation.jsonRounded.fix') } : null
+}
+
+const report = useHeldInput<string>(() => props.fieldKey, () => props.name, () => (roundsJsonNumbers(raw.value) && tryParseJson(raw.value).ok ? t('validation.jsonRounded') : ''), {
   value: () => model.value,
   read: () => (localError.value === null ? null : { draft: raw.value, text: raw.value }),
   restore: (typed) => {
     raw.value = typed
-    localError.value = t('validation.invalidJson')
+    localError.value = refusalOf(typed)
   },
   reset: () => {
     raw.value = serialize(model.value)
@@ -34,7 +42,7 @@ const report = useHeldInput<string>(() => props.fieldKey, () => props.name, unde
 
 watch(model, (v, before) => {
   const current = tryParseJson(raw.value)
-  if (!current.ok) {
+  if (!current.ok || refusalOf(raw.value) !== null) {
     if (JSON.stringify(v ?? null) === JSON.stringify(before ?? null)) return
     raw.value = serialize(v)
     localError.value = null
@@ -53,12 +61,12 @@ function onInput(value: string | null | undefined) {
     return
   }
   const parsed = tryParseJson(raw.value)
-  if (parsed.ok) {
+  localError.value = refusalOf(raw.value)
+  if (parsed.ok && localError.value === null) {
     localError.value = null
     report(false)
     model.value = parsed.value
   } else {
-    localError.value = t('validation.invalidJson')
     report(true)
   }
 }

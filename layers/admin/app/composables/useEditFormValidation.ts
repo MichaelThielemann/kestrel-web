@@ -4,7 +4,7 @@ import type { ComputedRef, Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
-import { fieldShownAt, type RowMemory } from '../utils/row-memory'
+import { fieldShownAt, pointerOfSteps, type RowMemory } from '../utils/row-memory'
 import type { Translate } from '../actions/types'
 import { validationText } from '../utils/validation-text'
 import { formGaps } from '#kestrel-core/app/utils/form-gaps'
@@ -17,7 +17,7 @@ import { documentReferences, referencePlace, type DocumentForm } from '../utils/
 import { mediaTypeText } from '../utils/media-type-text'
 import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { resolveLocalized } from '../utils/localized'
-import type { RowErrorMap } from '../utils/row-errors'
+import { rowProblems, type RowErrorMap } from '../utils/row-errors'
 import { BLOCK_SCOPE_PREFIX, type BlockReveal } from '../utils/editor-form-context'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 
@@ -78,7 +78,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const blockErrors = ref<BlockErrors>(new Map())
   const rowErrors = reactive<RowErrors>({})
 
-  interface HeldInput { label?: string; message?: string }
+  interface HeldInput { label?: string; message?: string; place?: string }
   const invalidInputs = new Map<string, Map<symbol, HeldInput>>()
   const holdsInput = ref(false)
 
@@ -98,9 +98,9 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return false
   }
 
-  function markInvalid(key: string, token: symbol, invalid: boolean, label?: string, message?: string) {
+  function markInvalid(key: string, token: symbol, invalid: boolean, label?: string, message?: string, place?: string) {
     const tokens = invalidInputs.get(key) ?? new Map<symbol, HeldInput>()
-    if (invalid) tokens.set(token, { label, message })
+    if (invalid) tokens.set(token, { label, message, place })
     else tokens.delete(token)
     if (tokens.size > 0) invalidInputs.set(key, tokens)
     else invalidInputs.delete(key)
@@ -113,6 +113,26 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   function heldMessage(key: string): string {
     return [...(invalidInputs.get(key)?.values() ?? [])].find((held) => held.message)?.message ?? t('validation.invalidJson')
+  }
+
+  const listedInputs = () => [...invalidInputs.values()].flatMap((tokens) => [...tokens.values()]).filter((held) => held.place !== undefined)
+
+  function heldPlaces(): { pointer: string; cause: string }[] {
+    return listedInputs().flatMap(({ place = '', message = '' }) => {
+      if (place.startsWith(BLOCK_SCOPE_PREFIX)) return []
+      const [at = '', ...steps] = place.split('/')
+      const pointer = pointerOfSteps(values, steps, at, rowMemory)
+      return pointer === null ? [] : [{ pointer, cause: message }]
+    })
+  }
+
+  function markedPlaces(): { pointer: string; cause: string }[] {
+    const held = heldPlaces()
+    if (!held.length) return []
+    const taken = new Set(held.map((place) => place.pointer))
+    const own = Object.entries(errors).flatMap(([name, cause]) => (cause ? [{ pointer: `/${name}`, cause }] : []))
+    const rows = Object.entries(rowErrors).flatMap(([name, map]) => rowProblems(`/${name}`, map))
+    return [...[...own, ...rows].filter((place) => !taken.has(place.pointer)), ...held]
   }
 
   const OVER_LIMIT_KEYS: readonly string[] = ['validation.overItems', 'validation.overFiles', 'validation.overChoices']
@@ -155,6 +175,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   }
 
   function refusedGaps(): string[] {
+    if (listedInputs().length) return []
     const open = openGaps()
     const paths = savesLive() ? emptyPlaces() : [...emptyFields().filter((name) => !open.includes(name)).map((name) => `/${name}`), ...hiddenRefused()]
     const empty = new Set(paths.map((path) => path.split('/')[1]))
@@ -197,7 +218,8 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
       if (!isFieldVisible(field, values)) { errors[name] = ''; continue }
       const own = open.includes(name) ? '' : problemText(field, values[name], name)
       const held = holdsInvalidInput(name)
-      errors[name] = own || (held && field.type !== 'repeater' ? heldMessage(name) : '')
+      const listed = field.type !== 'repeater' && listedInputs().some((input) => input.place === `/${name}`)
+      errors[name] = listed ? heldMessage(name) : own || (held && field.type !== 'repeater' ? heldMessage(name) : '')
       if (own || held) ok = false
     }
     if (savesLive() && !refuseRows()) ok = false
@@ -244,27 +266,39 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     const { blocks: defs } = useBlocks()
     const byName = Object.fromEntries(defs.value.map((d) => [d.name, d]))
     const map: BlockErrors = new Map()
+    const unread = new Set(listedInputs().map((input) => input.place))
     function walk(arr: BlockRow[]) {
       for (const b of arr) {
         const def = byName[b.type]
-        const list: { field?: string; message: string }[] = []
+        const list: { field?: string; message: string; path?: string[] }[] = []
         const props = b.props ?? {}
         const shown = withPropDefaults(props, def?.fields ?? {})
+        const scope = blockScopeKey(b.id)
         for (const [name, field] of Object.entries(def?.fields ?? {})) {
-          if (!isFieldVisible(field, shown) || isGap(field, props[name])) continue
+          if (!isFieldVisible(field, shown) || isGap(field, props[name]) || unread.has(`${scope}/${name}`)) continue
           const msg = problemText(field, props[name], blocksField.value)
           if (msg) list.push({ field: name, message: msg })
         }
-        for (const held of invalidInputs.get(blockScopeKey(b.id))?.values() ?? []) {
+        for (const held of invalidInputs.get(scope)?.values() ?? []) {
           const text = held.message ?? t('validation.invalidJson')
-          list.push({ message: held.label ? `${held.label}: ${text}` : text })
+          const at = held.place === undefined ? null : pointerOfSteps(props, held.place.split('/').slice(1), scope, rowMemory)
+          if (at === null) list.push({ message: held.label ? `${held.label}: ${text}` : text })
+          else {
+            const [, name = '', ...path] = at.split('/')
+            list.push({ field: name, message: text, ...(path.length ? { path } : {}) })
+          }
         }
         if (list.length) map.set(b.id, list)
         if (b.slots) for (const sub of Object.values(b.slots)) if (Array.isArray(sub)) walk(boundaryCast<BlockRow[]>(sub, 'json'))
       }
     }
     walk(blocksOf(values, blocksField.value))
-    if (savesLive()) for (const [id, marks] of nested().blocks) map.set(id, [...(map.get(id) ?? []), ...marks])
+    if (savesLive()) {
+      for (const [id, marks] of nested().blocks) {
+        const others = marks.filter((mark) => !unread.has(`${blockScopeKey(id)}/${mark.field}`))
+        if (others.length) map.set(id, [...(map.get(id) ?? []), ...others])
+      }
+    }
     blockErrors.value = map
     return map.size === 0
   }
@@ -370,5 +404,5 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     return byBlock
   })
 
-  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
+  return { errors, errorReasons, gaps, quiet, openGaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, markedPlaces, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock }
 }

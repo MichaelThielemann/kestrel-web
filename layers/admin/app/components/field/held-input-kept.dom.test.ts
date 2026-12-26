@@ -80,3 +80,15 @@ describe('input a field holds, after it left the screen', () => {
     expect(kept.texts()).toEqual([])
   })
 })
+
+describe('a JSON field and a number it cannot store exactly', () => {
+  it('keeps the text, says why, and does not take over the rounded value', async () => {
+    const { wrapper, heldNow } = await mountToggled(FieldJson, 'json')
+    await type(inputs()[0]!, '{ "id": 12345678901234567890 }')
+    expect(heldNow()).toBe(1)
+    expect(wrapper.text()).toContain('cannot be stored exactly')
+    expect(inputs()[0]?.value).toBe('{ "id": 12345678901234567890 }')
+    await type(inputs()[0]!, '{ "id": "12345678901234567890" }')
+    expect(heldNow()).toBe(0)
+  })
+})

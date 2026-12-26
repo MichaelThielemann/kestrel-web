@@ -3336,6 +3336,12 @@
   blocks nested in it, stays readable and no button holds another one. The public page is unchanged.
 - In the preview a hidden block fades its pictures and videos only; its faded text fell below the contrast of
   WCAG 2.2 AA.
+- Number inputs of the admin read the notation of the admin language: `1.234,5` in a German admin is 1234.5, not
+  1.2345. After leaving the field it shows the value read, without thousands separators, and a note says how it was
+  read where that differs from what was typed. Text that is no number stays in the field with cause and fix and the
+  entry cannot be saved; it is no longer dropped. A number that would be stored with other digits is refused instead
+  of rounded, also in a JSON field. The inputs are text inputs with the role `spinbutton`: the arrow keys step as
+  before, the mouse wheel no longer changes the value.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - Text pasted into rich text gives the same document as the same text typed: empty lines stay, in a list every line

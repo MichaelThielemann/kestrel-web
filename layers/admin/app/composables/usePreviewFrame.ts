@@ -69,13 +69,10 @@ export function usePreviewFrame(stage: Ref<HTMLElement | null>, desktopWidth: nu
     fit.value = true
   }
 
-  function commitDim(target: 'w' | 'h', el: HTMLInputElement): void {
-    let value: Dim
-    if (el.value === '') {
-      if (el.validity?.badInput) return
-      value = 'auto'
-    } else {
-      const v = clampDim(Number(el.value), DIM_MIN, target === 'w' ? WIDTH_MAX : HEIGHT_MAX)
+  function commitDim(target: 'w' | 'h', typed: number | null): void {
+    let value: Dim = 'auto'
+    if (typed !== null) {
+      const v = clampDim(typed, DIM_MIN, target === 'w' ? WIDTH_MAX : HEIGHT_MAX)
       if (v === null) return
       value = v
     }

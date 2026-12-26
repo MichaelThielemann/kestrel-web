@@ -88,3 +88,13 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
     expect(validation.blockErrors.value.size).toBe(0)
   })
 })
+
+describe('useEditFormValidation and a number field of a block holding text', () => {
+  it('marks the field itself with the cause', () => {
+    const validation = setup({ body: [{ id: 'b1', type: 'hero', props: { heading: 'x', amount: 1.5 } }] }, 'body')
+    validation.markInvalid(blockScopeKey('b1'), Symbol('x'), true, 'Amount', 'Not a readable number.', `${blockScopeKey('b1')}/amount`)
+
+    expect(validation.validateBlocksClientSide()).toBe(false)
+    expect(validation.blockErrors.value.get('b1')).toEqual([{ field: 'amount', message: 'Not a readable number.' }])
+  })
+})

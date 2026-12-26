@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useNumberReading } from '../../composables/useNumberReading'
 import { computed, ref, useId } from 'vue'
 import { usePointerDrag, type PointerDragPoint } from '../../composables/usePointerDrag'
 import type { MediaRect } from '../../types/api'
@@ -17,6 +18,7 @@ const keysId = `${useId()}-keys`
 const surface = ref<HTMLElement | null>(null)
 
 const FIELDS: RectField[] = ['x', 'y', 'w', 'h']
+const readings = { x: useNumberReading(), y: useNumberReading(), w: useNumberReading(), h: useNumberReading() }
 const isPoint = computed(() => model.value !== null && model.value.w === 0 && model.value.h === 0)
 const handles = computed<readonly RectHandle[]>(() => (model.value && !isPoint.value ? RECT_HANDLES : []))
 
@@ -151,10 +153,10 @@ const rectStyle = computed(() => {
       </KestrelUiInfoToggle>
       <KestrelUiFieldset :label="t('rectSelect.fields')" class="ui-rect-select__fields">
         <div class="ui-rect-select__grid">
-          <KestrelUiField v-for="field in FIELDS" :key="field" :label="t(`rectSelect.${field}`)">
-            <template #default="{ id }">
+          <KestrelUiField v-for="field in FIELDS" :key="field" :label="t(`rectSelect.${field}`)" :error="readings[field].error.value" :note="readings[field].note.value">
+            <template #default="f">
               <KestrelUiNumberInput
-                :id="id"
+                v-bind="f"
                 :model-value="fieldValue(field)"
                 :min="0"
                 :max="100"
@@ -164,6 +166,7 @@ const rectStyle = computed(() => {
                 :disabled="disabled"
                 :data-field="field"
                 @update:model-value="setField(field, $event)"
+                @reading="readings[field].onReading($event)"
               />
             </template>
           </KestrelUiField>

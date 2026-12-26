@@ -3,6 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import { DIM_MIN, HEIGHT_MAX, VIEWPORT_MODES, WIDTH_MAX, type Dim, type ViewportMode } from '../utils/preview-viewport'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
+import { useNumberReading } from '../composables/useNumberReading'
 
 const props = defineProps<{
   mode: ViewportMode | null
@@ -18,7 +19,7 @@ const emit = defineEmits<{
   fit: []
   refresh: []
   'open-tab': []
-  'commit-dim': [target: 'w' | 'h', event: Event]
+  'commit-dim': [target: 'w' | 'h', value: number | null]
 }>()
 
 const { t } = useT()
@@ -28,6 +29,8 @@ const DEVICE_ICONS: Record<ViewportMode, IconName> = { desktop: 'monitor', table
 const options = computed(() => VIEWPORT_MODES.map((value) => ({ value, label: t(`preview.device.${value}`), icon: DEVICE_ICONS[value] })))
 const widthLabel = computed(() => typeof props.shownWidth === 'number' ? `${props.shownWidth} px` : t('preview.auto'))
 const dims = ref<HTMLElement | null>(null)
+const readings = { w: useNumberReading(), h: useNumberReading() }
+const dimError = computed(() => (props.mode === 'free' ? readings.w.error.value ?? readings.h.error.value : null))
 
 async function setWidthByHand(): Promise<void> {
   emit('select-mode', 'free')
@@ -56,7 +59,8 @@ function onMode(next: string | string[] | null | undefined): void {
         :max="WIDTH_MAX"
         :placeholder="fit ? String(shownWidth) : width === 'auto' ? t('preview.auto') : undefined"
         :aria-label="t('preview.width')"
-        @change="emit('commit-dim', 'w', $event)"
+        @reading="readings.w.onReading"
+        @commit="emit('commit-dim', 'w', $event)"
       />
       <span class="block-preview-bar__x" aria-hidden="true">×</span>
       <KestrelUiNumberInput
@@ -67,7 +71,8 @@ function onMode(next: string | string[] | null | undefined): void {
         :max="HEIGHT_MAX"
         :placeholder="fit || height === 'auto' ? t('preview.auto') : undefined"
         :aria-label="t('preview.height')"
-        @change="emit('commit-dim', 'h', $event)"
+        @reading="readings.h.onReading"
+        @commit="emit('commit-dim', 'h', $event)"
       />
       <span class="block-preview-bar__unit" aria-hidden="true">px</span>
     </div>
@@ -96,6 +101,7 @@ function onMode(next: string | string[] | null | undefined): void {
       </KestrelUiTooltip>
     </div>
     </div>
+    <KestrelUiNoteLine v-if="dimError" tone="error" size="sm" as="div" role="alert" class="block-preview-bar__error"><KestrelUiMessageLines :text="dimError" /></KestrelUiNoteLine>
   </div>
 </template>
 

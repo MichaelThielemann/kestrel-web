@@ -75,9 +75,6 @@ const frameElements = (): HTMLIFrameElement[] => [...(viewport.value?.querySelec
 const frame = usePreviewFrame(stage, 1280)
 const { width, height, fit, mode, shownWidth, scale, scalePct, canvasStyle, viewportStyle } = frame
 
-function onDimCommit(target: 'w' | 'h', e: Event) {
-  if (e.target instanceof HTMLInputElement) frame.commitDim(target, e.target)
-}
 
 function reloadPreview() {
   publishNow()
@@ -135,7 +132,7 @@ onUnmounted(() => {
       @fit="frame.fitToWidth"
       @refresh="reloadPreview"
       @open-tab="openPreviewTab"
-      @commit-dim="onDimCommit"
+      @commit-dim="frame.commitDim"
     />
 
     <div ref="stage" class="block-preview__stage">

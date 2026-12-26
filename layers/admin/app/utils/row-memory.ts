@@ -45,3 +45,17 @@ export function fieldShownAt(
   const row = reconcileKeys(known.rows, known.keys, rows, () => -1).keys.indexOf(Number(key))
   return row >= 0 && fieldShownAt(boundaryCast<Record<string, SerializedField>>(field.options?.fields ?? {}, 'json'), boundaryCast<Record<string, unknown>>(rows[row], 'json'), rest, `${list}#${key}`, memory)
 }
+
+/** The JSON Pointer of the place that `steps` lead to, with each `list#key` step read as the row's index now; `null` once a row is gone. */
+export function pointerOfSteps(values: Record<string, unknown>, steps: readonly string[], at: string, memory: ReadonlyMap<string, RowMemory>): string | null {
+  const [step = '', ...rest] = steps
+  const [name = '', key] = step.split('#')
+  if (key === undefined) return `/${name}`
+  const list = `${at}/${name}`
+  const known = memory.get(list)
+  const rows = values[name]
+  if (!known || !Array.isArray(rows)) return null
+  const index = reconcileKeys(known.rows, known.keys, rows, () => -1).keys.indexOf(Number(key))
+  const below = index < 0 ? null : pointerOfSteps(boundaryCast<Record<string, unknown>>(rows[index], 'json'), rest, `${list}#${key}`, memory)
+  return below === null ? null : `/${name}/${index}${below}`
+}

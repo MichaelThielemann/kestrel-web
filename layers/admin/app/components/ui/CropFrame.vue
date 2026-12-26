@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useNumberReading, type NumberInputReading } from '../../composables/useNumberReading'
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from 'vue'
 import { useLiveAnnouncer } from '../../composables/useLiveAnnouncer'
 import { usePanZoom } from '../../composables/usePanZoom'
@@ -78,6 +79,12 @@ const sliderZoom = computed({ get: () => zoom.value, set: (value: number) => zoo
 type NumberField = 'x' | 'y' | 'zoom'
 const NUMBER_FIELDS: readonly { name: NumberField, step: number }[] = [{ name: 'x', step: 0.1 }, { name: 'y', step: 0.1 }, { name: 'zoom', step: 1 }]
 const typed = reactive(new Map<NumberField, number | null>())
+const readings = { x: useNumberReading(), y: useNumberReading(), zoom: useNumberReading() }
+
+function onReading(field: NumberField, reading: NumberInputReading): void {
+  readings[field].onReading(reading)
+  if (reading.problem !== null) typed.delete(field)
+}
 const live = (field: NumberField) => (field === 'zoom' ? zoomPercent.value : position.value[field])
 const shown = (field: NumberField) => (typed.has(field) ? typed.get(field) ?? null : live(field))
 
@@ -177,10 +184,10 @@ defineExpose({ focus: () => frame.value?.focus() })
       </div>
       <KestrelUiFieldset :label="t('cropFrame.fields')">
         <div class="ui-crop-frame__grid-fields">
-          <KestrelUiField v-for="field in NUMBER_FIELDS" :key="field.name" :label="t(`cropFrame.${field.name}`)">
-            <template #default="{ id }">
+          <KestrelUiField v-for="field in NUMBER_FIELDS" :key="field.name" :label="t(`cropFrame.${field.name}`)" :error="readings[field.name].error.value" :note="readings[field.name].note.value">
+            <template #default="f">
               <KestrelUiNumberInput
-                :id="id"
+                v-bind="f"
                 :model-value="shown(field.name)"
                 :min="field.name === 'zoom' ? 100 : 0"
                 :max="field.name === 'zoom' ? Math.floor(maxZoom * 100) : 100"
@@ -193,6 +200,7 @@ defineExpose({ focus: () => frame.value?.focus() })
                 @change="commitNumber(field.name)"
                 @blur="commitNumber(field.name)"
                 @keydown="onNumberKeydown(field.name, $event)"
+                @reading="onReading(field.name, $event)"
               />
             </template>
           </KestrelUiField>

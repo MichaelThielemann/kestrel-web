@@ -306,6 +306,30 @@ what the open panel shows, the selected block or the page's own fields; otherwis
 its content by code and has an undo of its own calls `preventDefault()` on the keys it handles; otherwise the record's
 undo can run as well.
 
+### The number field
+
+A number is typed in the notation of the admin language; the decimal sign is the comma in German and the point in
+English. The other of the two, a space (also a no-break or narrow space) and an apostrophe separate thousands where the
+groups fit: one to three digits that do not start with `0`, then groups of exactly three, with one kind of separator.
+Where a point or comma does not fit as a separator, it is the decimal sign.
+
+| typed | German | English |
+| --- | --- | --- |
+| `1234,5` | 1234.5 | 1234.5 |
+| `1.234` | 1234 | 1.234 |
+| `1,234` | 1.234 | 1234 |
+| `1.234,5` | 1234.5 | unreadable |
+| `1.5` or `1,5` | 1.5 | 1.5 |
+| `1 234 567`, `1'234'567` | 1234567 | 1234567 |
+| `-5`, `+5`, `−5`, `1e5` | -5, 5, -5, 100000 | the same |
+| `1.234.5`, `1.23.456`, `12e`, `5 px` | unreadable | unreadable |
+
+Spaces around the number are skipped, an empty field has no value. A number above 9007199254740991 in either
+direction, and one that would be stored with other digits, gets a message instead of being rounded. The field follows
+the value while it is typed; unreadable text stays in the field, also over undo and a restored draft, and the entry
+cannot be saved until it is corrected, emptied or discarded. Reading a text and judging the value are apart: `min`,
+`max`, `integer` and `decimals` apply to the number read.
+
 ### The date range field
 
 `dateRange` (from `dateRangeField`, or a collection field `{ type: "dateRange" }`) shows two fields, From and To. In the

@@ -326,7 +326,7 @@ describe('KestrelUiCropFrame', () => {
     const slider = wrapper.get<HTMLInputElement>('input[type="range"]').element
     expect(Number(slider.max)).toBeCloseTo(700 / 88, 6)
     expect(Number(slider.value)).toBeCloseTo(700 / 88, 6)
-    expect(wrapper.get<HTMLInputElement>('input[data-field="zoom"]').element.max).toBe('795')
+    expect(wrapper.get('input[data-field="zoom"]').attributes('aria-valuemax')).toBe('795')
     expect(wrapper.get<HTMLInputElement>('input[data-field="zoom"]').element.value).toBe('795')
     wrapper.unmount()
   })

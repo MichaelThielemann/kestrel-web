@@ -6,6 +6,8 @@ export interface KeptInput {
   key: string
   label: string
   message?: string
+  /** The path of the field, for input the notice of a refused save leads to. */
+  place?: string
   /** What the field needs to show the input again. */
   draft: unknown
   /** The input as text a person can read and copy. */
@@ -60,7 +62,8 @@ export function keptInputs(opts: { markInvalid: EditorFormContext['markInvalid']
       const token = Symbol('kept-input')
       kept.set(path, { ...input, token })
       noted.set(token, { label: input.label, text: () => input.text })
-      opts.markInvalid(input.key, token, true, input.label, input.message)
+      if (input.place === undefined) opts.markInvalid(input.key, token, true, input.label, input.message)
+      else opts.markInvalid(input.key, token, true, input.label, input.message, input.place)
     },
     take(path, stamp) {
       const entry = kept.get(path)

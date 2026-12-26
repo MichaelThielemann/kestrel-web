@@ -94,9 +94,7 @@ describe('usePreviewFrame', () => {
 
   it('leaves the fit when a height is typed, keeping the width the fit showed', async () => {
     const { wrapper, frame } = await mountFrame(2000)
-    const input = document.createElement('input')
-    input.value = '800'
-    frame.commitDim('h', input)
+    frame.commitDim('h', 800)
     expect(frame.fit.value).toBe(false)
     expect(frame.width.value).toBe(2000)
     expect(frame.height.value).toBe(800)
@@ -156,9 +154,7 @@ describe('usePreviewFrame', () => {
 
   it('reads a stored size that is no preset as the free mode', async () => {
     const { wrapper, frame } = await mountFrame(2000)
-    const input = document.createElement('input')
-    input.value = '1000'
-    frame.commitDim('w', input)
+    frame.commitDim('w', 1000)
     expect(frame.mode.value).toBe('free')
     wrapper.unmount()
   })

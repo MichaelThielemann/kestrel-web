@@ -13,6 +13,8 @@ export interface HeldDraft<D> {
   restore: (draft: D) => void
   /** Shows the model value again, dropping what the screen holds. */
   reset: () => void
+  /** Whether the notice of a refused save names the place of such a field and leads to it. */
+  listed?: boolean
 }
 
 /**
@@ -36,7 +38,9 @@ export function useHeldInput<D>(fieldKey: () => string | undefined, label: () =>
     if (!form) return
     const key = held ? (scope ?? fieldKey()) : reportedKey
     if (!key) return
-    if (message) form.markInvalid(key, token, held, label(), message())
+    const said = message?.()
+    if (draft?.listed && path !== null) form.markInvalid(key, token, held, label(), said, path)
+    else if (said) form.markInvalid(key, token, held, label(), said)
     else form.markInvalid(key, token, held, label())
     reportedKey = held ? key : null
     form.kept?.note(token, held && draft
@@ -45,7 +49,7 @@ export function useHeldInput<D>(fieldKey: () => string | undefined, label: () =>
   }
   onBeforeUnmount(() => {
     const held = draft && reportedKey !== null ? draft.read() : null
-    if (held && path !== null && reportedKey !== null) form?.kept?.keep(path, { key: reportedKey, label: label(), message: message?.(), stamp: stamp(), ...held })
+    if (held && path !== null && reportedKey !== null) form?.kept?.keep(path, { key: reportedKey, label: label(), message: message?.(), ...(draft?.listed ? { place: path } : {}), stamp: stamp(), ...held })
   })
   onUnmounted(() => report(false))
 

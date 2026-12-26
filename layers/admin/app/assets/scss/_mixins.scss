@@ -321,16 +321,6 @@
   }
 }
 
-@mixin no-spin {
-  appearance: textfield;
-
-  &::-webkit-inner-spin-button,
-  &::-webkit-outer-spin-button {
-    margin: 0;
-    appearance: none;
-  }
-}
-
 @mixin input-slim {
   min-block-size: var(--ui-control-h, var(--k-h-control-sm));
   padding: var(--k-space-2) var(--k-space-6);

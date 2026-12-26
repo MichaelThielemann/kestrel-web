@@ -99,8 +99,8 @@ export interface EditorFormContext {
   /** `fn` leads to the first field or block with an error; `moves` says whether calling it now would change what is shown. */
   registerRevealError: (fn: () => void, moves: () => boolean) => void
 
-  /** Reports that the field instance `token` holds input it cannot turn into a value (`invalid`), or no longer does; a save is refused while any instance of a key does. `label` names the field in the note of a block; `message` replaces the default text about unreadable input. */
-  markInvalid: (key: string, token: symbol, invalid: boolean, label?: string, message?: string) => void
+  /** Reports that the field instance `token` holds input it cannot turn into a value (`invalid`), or no longer does; a save is refused while any instance of a key does. `label` names the field in the note of a block; `message` replaces the default text about unreadable input; `place` is the path of a field the notice of a refused save leads to. */
+  markInvalid: (key: string, token: symbol, invalid: boolean, label?: string, message?: string, place?: string) => void
   /** The blocks holding more entries in a field than it allows, by id, with the text for each such field. */
   limitBlocks?: Ref<ReadonlyMap<string, readonly string[]>>
   /** The block the editor asked to show. */

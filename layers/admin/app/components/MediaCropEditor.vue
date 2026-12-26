@@ -135,6 +135,11 @@ watch(question, (next, previous) => {
 })
 
 async function onSave(): Promise<void> {
+  const unread = root.value?.querySelector<HTMLElement>('input[data-unreadable]')
+  if (unread) {
+    unread.focus()
+    return
+  }
   if (!dirty.value || busy.value || saving.value) return
   saving.value = true
   void keepFocus()

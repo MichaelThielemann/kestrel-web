@@ -101,7 +101,7 @@ onReplaced((change) => {
   disclosure.replaced(change)
 })
 const remember = () => memory?.set(path, { rows: rows.value, keys: keys.value, next: nextKey(), open: disclosure.openKeys() })
-watch([rows, keys], remember)
+watch([rows, keys], remember, { immediate: true })
 onBeforeUnmount(remember)
 const collapsible = computed(() => rows.value.length > 3)
 const headers = computed(() => rows.value.map((row) => ({ lead: rowHeading(subFields.value, row, lang.value), summary: rowSummary(subFields.value, row) })))
