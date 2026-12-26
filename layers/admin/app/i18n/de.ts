@@ -3889,6 +3889,10 @@ export const de: Record<CatalogKey, string> = {
   'replication.fix.replica-unused': 'Diese Generation wiederherstellen, nicht den neuesten Punkt.',
   'replication.replicaUnused.same0': 'Generation, Frist und diese Schritte notieren oder ausdrucken.',
 
+  'editor.unmarkedErrors_other': '{n} weitere Fehler sind im Formular nicht markiert.',
+  'editor.unmarkedErrors_one': '{n} weiterer Fehler ist im Formular nicht markiert.',
+  'editor.unmarkedErrorsAtLeast_other': 'Mindestens {n} weitere Fehler sind im Formular nicht markiert.',
+  'editor.unmarkedErrorsAtLeast_one': 'Mindestens {n} weiterer Fehler ist im Formular nicht markiert.',
   'editor.refusedPlace_other': 'Der Server lehnt {n} Stellen ab:',
   'editor.refusedPlace_one': 'Der Server lehnt {n} Stelle ab:',
   'editor.refusedPlace.rowGone': 'Das Formular hat diese Zeile nicht.',

@@ -3879,6 +3879,7 @@
   wrong there. A refused publish says "Not published." before them. The notice about content that breaks the rules of its field
   leaves out the places the refusal below it names or counts. The notices about limits and about files and entries that do not exist
   keep the same order, before a save and after it, and the count is that of the places listed.
+- Where the server found more errors in an entry than it lists, the notice says how many are not marked in the form.
 - The question before a page with unsaved changes is taken offline lists the places that stop the save as the notice does, each
   with its cause, and names the way out: in the order of the form, the row and the block included, and also a number that
   cannot be read. Any other reason for a refused save is said there in the words and the colour of the notice, such as a server

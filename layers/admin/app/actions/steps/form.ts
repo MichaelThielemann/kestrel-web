@@ -4,7 +4,7 @@ import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnkno
 import { withReferral } from '../../utils/server-error'
 import { hiddenFix, liesIn } from '../../utils/notice-place'
 import { checkedField, missingFieldText, missingFix, missingText, refusalLines, type RefusalLines } from '../../utils/refusal-lines'
-import { compactText, joinTexts, messageOf, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
+import { compactText, joinTexts, linesOf, messageOf, partsOf, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, otherLocaleProblems, schemaProblemTarget, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { isKeptReason, seesServerDetail } from '../../utils/reason-text'
@@ -23,6 +23,7 @@ import { countOf, gapGroups, inFormOrder, listedPlaces, placeLines, placeName, t
 import { placesElsewhere, answeredList, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { causeAndFix, pluralRule } from '../../utils/validation-text'
 import { needsOtherAddress } from '../../utils/taken-address'
+import { formatCount } from '../../utils/count-format'
 import { unreadText } from '../../utils/unread-text'
 import { humanizeFieldName } from '../../utils/humanize'
 import type { Corrections } from '#kestrel-core/app/types/api'
@@ -71,6 +72,13 @@ function beforeAdministrator(t: Translate, text: DisplayText, alone: boolean): D
   if (typeof text === 'string' || text.unworded) return text
   const { fix, ...rest } = text
   return alone || fix === undefined ? rest : { ...rest, fix: withReferral(t, fix) }
+}
+
+function withUnmarked(t: Translate, lang: string | undefined, details: ApiErrorDetails | undefined, text: DisplayText): DisplayText {
+  const n = (details?.problemsTotal ?? 0) - (details?.problems?.length ?? 0)
+  if (n <= 0) return text
+  const line = t(`editor.unmarkedErrors${details?.problemsTotalIsAtLeast ? 'AtLeast' : ''}_${pluralRule(lang, n)}`, { n: formatCount(n, lang ?? 'en') })
+  return { ...partsOf(text), lines: [...linesOf(text), line] }
 }
 
 function placesText(t: Translate, said: string, places: ListedPlaces, lead: string | undefined, fix?: string): DisplayText {
@@ -633,7 +641,7 @@ function showSaveFailure(
   }
   const refuse: Refuse = (build, causes, { keepsFix = false, left } = {}) => {
     const alone = wordless(t, causes)
-    const text = () => worded(build(), alone && !keepsFix)
+    const text = () => worded(withUnmarked(t, deps.lang?.(), details, build()), alone && !keepsFix)
     form.setFormError(text(), alone ? 'error' : 'warning')
     if (marksAny(form) || left?.()) form.followNotice?.(() => (marksAny(form) || left?.() ? text() : ''))
   }

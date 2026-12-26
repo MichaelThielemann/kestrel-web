@@ -3887,6 +3887,10 @@ export const en = {
   'replication.fix.replica-unused': 'Restore that generation, not the newest point.',
   'replication.replicaUnused.same0': 'Note down or print the generation, the date and these steps.',
 
+  'editor.unmarkedErrors_other': '{n} more errors are not marked in the form.',
+  'editor.unmarkedErrors_one': '{n} more error is not marked in the form.',
+  'editor.unmarkedErrorsAtLeast_other': 'At least {n} more errors are not marked in the form.',
+  'editor.unmarkedErrorsAtLeast_one': 'At least {n} more error is not marked in the form.',
   'editor.refusedPlace_other': 'The server refuses {n} places:',
   'editor.refusedPlace_one': 'The server refuses {n} place:',
   'editor.refusedPlace.rowGone': 'The form does not have this row.',

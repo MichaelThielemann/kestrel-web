@@ -102,6 +102,9 @@ export interface ApiErrorDetails {
   conflicts?: ApiPathConflict[]
   refs?: ApiRefProblem[]
   problems?: ApiSchemaProblem[]
+  /** How many problems the check found, where `problems` lists only the first of them; `problemsTotalIsAtLeast` where the check stopped counting. */
+  problemsTotal?: number
+  problemsTotalIsAtLeast?: boolean
   /** The properties a closed schema refused, beside `problems`: `path` is the object that carries the property. */
   unknownProperties?: Array<{ path: string, property: string }>
   referrers?: ReferenceTo[]

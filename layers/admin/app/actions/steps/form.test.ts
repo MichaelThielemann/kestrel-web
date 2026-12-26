@@ -1102,6 +1102,24 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
     expect(state.formError).toMatchObject({ fix: 'reason.details.editor' })
     expect(state.tone).toBe('error')
   })
+
+  describe('where the server found more problems than it lists', () => {
+    const listing = (more: ApiErrorDetails) => linesOf(runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, step: 'validate.check:redirects.rules', message: 'refused', details: { problems: [emptyFrom], ...more } }, fullAccessCapabilities, { collection: 'redirects', repeater: 'rules' }).formError)
+
+    it('says after the places how many are not marked in the form', () => {
+      expect(listing({ problemsTotal: 341 })).toEqual(['/rules/5/from: validation.required', 'editor.unmarkedErrors_other:{"n":"340"}'])
+      expect(listing({ problemsTotal: 2 })).toEqual(['/rules/5/from: validation.required', 'editor.unmarkedErrors_one:{"n":"1"}'])
+    })
+
+    it('says "at least" where the server stopped counting', () => {
+      expect(listing({ problemsTotal: 20_000, problemsTotalIsAtLeast: true })).toEqual(['/rules/5/from: validation.required', 'editor.unmarkedErrorsAtLeast_other:{"n":"19,999"}'])
+    })
+
+    it('says nothing where the answer lists them all', () => {
+      expect(listing({ problemsTotal: 1 })).toEqual(['/rules/5/from: validation.required'])
+      expect(listing({})).toEqual(['/rules/5/from: validation.required'])
+    })
+  })
 })
 
 describe('formMapErrors on a list in a block', () => {
