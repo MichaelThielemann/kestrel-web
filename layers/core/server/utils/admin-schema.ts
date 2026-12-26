@@ -113,7 +113,7 @@ export function acceptsMediaTextOrigin(pipelines: NonNullable<AdminSchemaSources
 }
 
 /** Whether static delivery goes on showing a moved page at its old address until the page is delivered at the new one: no booted pipeline writes redirects.json, or each reads which pages are delivered. */
-export function keepsPreviousAddress(pipelines: NonNullable<AdminSchemaSources["pipelines"]>): boolean {
+export function movedPagesKeepAddress(pipelines: NonNullable<AdminSchemaSources["pipelines"]>): boolean {
   const writes = pipelines.flatMap((pipeline) => pipeline.steps.filter((step) => step.spec === "redirects.export"));
   return writes.every((step) => step.description?.reads?.some((field) => field === "deliveredPaths" || field === "deliveredPaths?") ?? false);
 }
@@ -212,7 +212,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(mediaTrash ? { mediaTrash: true } : {}),
     ...(mediaBulk === undefined ? {} : { mediaBulk }),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
-    ...(pipelines !== undefined && keepsPreviousAddress(pipelines) ? { keepsPreviousAddress: true } : {}),
+    ...(pipelines !== undefined && movedPagesKeepAddress(pipelines) ? { keepsPreviousAddress: true } : {}),
     ...([...Object.keys(model.types), "redirects"].some((name) => triggers.some((trigger) => trigger.pipeline === presencePipelineNames(name).peek)) ? { presenceInLists: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),
     ...(search === true ? { search: true } : {}),
