@@ -322,7 +322,7 @@ export type MultiCollectionPipelineName<K extends string> =
   | TrashPipelineName<K>
   | BulkPipelineName<K>;
 
-export type SingleCollectionPipelineName<K extends string> = `get${Capitalized<K>}` | `set${Capitalized<K>}` | `${K}Dependents` | PresencePipelineName<K>;
+export type SingleCollectionPipelineName<K extends string> = `get${Capitalized<K>}` | `getAny${Capitalized<K>}` | `set${Capitalized<K>}` | `${K}Dependents` | PresencePipelineName<K>;
 
 type GenericCollectionKeys<C extends Record<string, CollectionModel>> = Exclude<keyof C & string, "pages" | "settings" | "redirects">;
 

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
 import { checkPreset } from "./index";
 import type { CollectionModel, PresetOptions } from "./index";
+import type { PresetStep } from "../module-registry";
 
 const STATUS = { type: "enum" as const, options: ["draft", "published"] };
 const collections = {
@@ -83,7 +84,7 @@ describe("the preset's reads of collections with json fields", () => {
 });
 
 describe("checkPreset", () => {
-  const LIST = ["authn.identifyUser", "authz.require:news.read", "content.list:news", "authz.fields:news?shape=list"];
+  const LIST: PresetStep[] = ["authn.identifyUser", "authz.require:news.read", "content.list:news", "authz.fields:news?shape=list"];
 
   it("warns about a public read an override leaves without the step, with the place it goes to", () => {
     const { warnings, problems } = check({ overrides: { listNews: LIST } });
@@ -102,7 +103,7 @@ describe("checkPreset", () => {
   });
 
   it("refuses an editor read with the step, since a save from it deletes what it left out", () => {
-    const steps = ["authn.requireUser", "authz.require:news.manage", "content.get:news", "content.dropUndeclared:news", "authz.fields:news?shape=item"];
+    const steps: PresetStep[] = ["authn.requireUser", "authz.require:news.manage", "content.get:news", "content.dropUndeclared:news", "authz.fields:news?shape=item"];
     expect(check({ overrides: { readAnyNews: steps } }).problems).toEqual([{
       code: "preset/undeclared-content-editor-read",
       pipeline: "readAnyNews",
