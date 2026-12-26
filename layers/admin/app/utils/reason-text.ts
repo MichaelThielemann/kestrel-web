@@ -17,7 +17,7 @@ export interface ReasonText {
   fix?: string
 }
 
-const AREAS: readonly ReasonArea[] = ['authn', 'delivery', 'media', 'transfer', 'authz', 'content', 'revisions', 'site', 'workflow', 'bulk', 'bulkEntry', 'bulkStop', 'replication', 'storage', 'server']
+const AREAS: readonly ReasonArea[] = ['authn', 'delivery', 'media', 'transfer', 'authz', 'content', 'revisions', 'site', 'workflow', 'bulk', 'bulkEntry', 'bulkStop', 'replication', 'storage', 'server', 'markup', 'svg']
 const DATABASE_STEPS = /^(?:content|revisions|persistence|authn|settings|audit|site|workflow)\./
 const DATABASE_CHECKED = new Set(['storage-io-failed', 'storage-damaged'])
 
@@ -44,11 +44,16 @@ export function wordedFailure(t: Translate, server: string | null, reason: strin
 /** Whether the account of the page reads the text the server gives a failure, which may name settings and keys. */
 export const seesServerDetail = (): boolean => manages
 
+/** Whether `reason` is why the server does not read a text in HTML to its end. */
+export const isMarkupReason = (reason: string): boolean => serverReasonKeys('markup', reason).cause !== 'reason.unrecognised'
+
 const isArea = (value: string): value is ReasonArea => (AREAS as readonly string[]).includes(value)
 
 function areaOf(reason: string, step: string): ReasonArea | null {
   if (reason.startsWith('storage-')) return 'storage'
   if (reason === 'body-budget') return 'server'
+  if (step.startsWith('sanitize.svg')) return 'svg'
+  if (isMarkupReason(reason)) return 'markup'
   const module = step.split(/[.:-]/)[0] ?? ''
   return isArea(module) ? module : null
 }

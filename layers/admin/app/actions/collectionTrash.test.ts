@@ -198,6 +198,17 @@ describe('restoreTrash', () => {
     expect(result.ok && result.result?.outcomes[0]?.lines).toEqual([expect.stringMatching(/^Gallery › gaps\.row:\{"n":2\} › Photo: trash\.refusal\.mediaType:/)])
   })
 
+  it('names the text that keeps an entry in the trash, and no way out, since the entry cannot be changed there', async () => {
+    const { deps } = fakeDeps([apiError(400, 'VALIDATION', 'validate/jsonschema: the HTML at /intro keeps the entry in the trash', { reason: 'markup-too-deep', field: 'intro', path: '/intro', depth: 513, limit: 512 })])
+    const fields = boundaryCast<Record<string, SerializedField>>({ intro: { type: 'richtext', label: 'Introduction' } }, 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
+
+    const outcome = result.ok ? result.result?.outcomes[0] : undefined
+    expect(outcome).toMatchObject({ refusal: 'other', lines: ['Introduction: reason.markup.markup-too-deep:{"reason":"markup-too-deep"}'], message: 'trash.refusal.other', named: true })
+    expect(outcome?.fix).toBeUndefined()
+  })
+
   it('keeps the sentence and whom to ask where nothing the server names has words', async () => {
     const { deps } = fakeDeps([apiError(400, 'VALIDATION', 'content/default: pages: invalid', { fields: [{ field: 'title', message: 'is reserved by the house style' }] })])
     const fields = boundaryCast<Record<string, SerializedField>>({ title: { type: 'text', label: 'Title' } }, 'json')

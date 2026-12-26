@@ -19,6 +19,7 @@ import { validationParts } from '../utils/validation-text'
 import { withoutNullBranch } from '../utils/schema-problems'
 import { seesServerDetail } from '../utils/reason-text'
 import { checkedField, missingText } from '../utils/refusal-lines'
+import { unreadText } from '../utils/unread-text'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import { localizedPathProblems } from './path-problems'
@@ -162,6 +163,7 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   }))
   const blocksField = Object.keys(fields).find((key) => fields[key]?.type === 'blocks') ?? BLOCKS_FIELD
   const checked = checkedField(err.step)
+  const unread = unreadText(t, details)
   let unsaid = false
   let linkRefused = false
   let otherRefused = false
@@ -186,13 +188,14 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
       otherRefused = true
       return mediaTypeText(t, accept, contentType, 'trash.refusal.mediaType')
     },
+    ...(unread === undefined ? {} : { unread }),
   }
   const worded = problems.texts.length > 0
   const rest = worded ? problems.rest : details?.fields ?? []
   const outside = rest.filter((entry) => !referring.has(entry.field))
   const others = details === undefined ? [] : restoreProblems({ ...details, refs: otherType ? refs : [], fields: outside }, names, wording)
   const found = withoutNullBranch(details?.problems ?? [])
-  const named = worded || refs.length > 0 || [...outside, ...found].some((entry) => schemaMessageProblem(entry.message) !== null)
+  const named = worded || unread !== undefined || refs.length > 0 || [...outside, ...found].some((entry) => schemaMessageProblem(entry.message) !== null)
   const lines = [...problems.texts, ...others, ...labels]
   const conflicts = details?.conflicts ?? []
   const onlyTaken = lines.length > 0 && lines.length === conflicts.length

@@ -13,6 +13,7 @@ import { gapGroups } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
 import { incompleteNotice } from '../utils/gap-notice'
 import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } from '../utils/revision-restore'
+import { unreadText } from '../utils/unread-text'
 import { unwordedEntries } from '../utils/unworded-entries'
 import { validationParts } from '../utils/validation-text'
 import { withoutNullBranch } from '../utils/schema-problems'
@@ -169,6 +170,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
           const paths = localizedPathProblems(deps, err.details)
           fix = paths.fix
           const checked = checkedField(err.step)
+          const unread = unreadText(t, err.details)
           let unsaid = false
           const wording: ProblemWording = {
             message: (text) => {
@@ -182,12 +184,13 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
             block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
             position: (segments, field) => ctx.input.placeName?.(`/${[field ?? [], segments].flat().join('/')}`) ?? positionPlace(t, deps.lang?.(), { field, label: ctx.input.fieldLabels[field ?? ''], block: field === BLOCKS_FIELD }, segments),
             mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType, 'revisions.restoreMediaType'),
+            ...(unread === undefined ? {} : { unread }),
           }
           const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels, wording)
           const lines = [...paths.texts, ...others]
           const brokenRules = (err.code === 'VALIDATION' || err.code === 'DANGLING_REF' || err.code === 'MEDIA_TYPE_NOT_ACCEPTED') && lines.length > 0
           refused = (conflict || brokenRules) && lines.length > 0
-          const named = paths.texts.length > 0 || (err.details?.refs?.length ?? 0) > 0 || [...paths.rest, ...withoutNullBranch(err.details?.problems ?? [])].some((entry) => schemaMessageProblem(entry.message) !== null)
+          const named = paths.texts.length > 0 || unread !== undefined || (err.details?.refs?.length ?? 0) > 0 || [...paths.rest, ...withoutNullBranch(err.details?.problems ?? [])].some((entry) => schemaMessageProblem(entry.message) !== null)
           if (lines.length > 0) message = { message: brokenRules && paths.texts.length === 0 ? t('revisions.restoreRulesRefused') : lead, lines }
           else if (conflict && err.details?.reason === 'claimed-concurrently') message = { message: withDetail(t, lead, t('revisions.pathClaimed')), fix: t('revisions.pathClaimed.fix') }
           else message = answeredMessage(t, err, lead)

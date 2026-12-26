@@ -1,4 +1,4 @@
-import { reasonText, seesServerDetail } from './reason-text'
+import { isMarkupReason, reasonText, seesServerDetail } from './reason-text'
 import type { Translate } from '../actions/types'
 import { compactText, partsOf, stackTexts, type DisplayText, type FailureParts } from './display-text'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
@@ -221,6 +221,9 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
     if (reason === 'not-a-reference') return { message: t('transfer.reason.not-a-reference'), lines: fieldEntries(refused).map(({ field }) => fieldLabel(field, labelOf)) }
     const language = code === 'VALIDATION' ? languageRefusal(t, { fields: fieldEntries(refused), ...(reason === undefined ? {} : { reason }) }) : undefined
     if (language !== undefined) return { message: withDetail(t, t('transfer.failure.VALIDATION'), language.message), fix: language.fix }
+    if (code === 'VALIDATION' && reason !== undefined && isMarkupReason(reason)) {
+      return { message: withDetail(t, t('transfer.failure.VALIDATION'), reasonText(t, { details: { reason } })?.message ?? ''), fix: t(`transfer.unreadFix.${reason}`) }
+    }
     const long = code === 'VALIDATION' ? lengthRefusal(refused, t, labelOf) : null
     if (long !== null) return long
     const fields = code === 'VALIDATION' ? refusedFields(refused, t, labelOf) : []

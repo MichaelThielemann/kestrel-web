@@ -353,7 +353,7 @@ function takenMessage(t: Translate, { details }: ApiError): string {
 function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string | FailureParts {
   const pixels = pixelDetails(e)
   if (pixels) return pixelRefusal(t, lang, pixels, pixels.maxPixels).message
-  if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
+  if (e.code === 'PAYLOAD_TOO_LARGE') return wordedRefusal(t, e) ?? tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e, file)
   if (isNameTaken(e)) return { message: takenMessage(t, e), fix: t('media.upload.exists.fix') }
   if (isServerBusy(e)) return { message: t('media.upload.busyFailed'), fix: t('upload.busy.fix') }

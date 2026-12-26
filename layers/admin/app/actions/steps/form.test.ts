@@ -860,6 +860,43 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(fixOf(runMapErrors(at('panels', [1, 'picture']), fullAccessCapabilities, { ...rows, blockPlaces: ['Hero'] }).formError)).toBe('editor.invalidFields.fix')
   })
 
+  describe('a text in HTML the server does not read', () => {
+    const CAUSE = 'reason.markup.markup-too-deep:{"reason":"markup-too-deep"}'
+    const FIX = 'reason.markup.markup-too-deep.fix'
+    const refused = (path: string, extra: Record<string, unknown> = {}): SaveFailure => ({
+      status: 400, code: 'VALIDATION', retryable: false, step: 'validate.sanitize:pages.x', message: 'validate/jsonschema: the HTML was not stored',
+      details: { reason: 'markup-too-deep', field: path.split('/')[1], path, ...extra },
+    })
+
+    it('is marked at its block, at its row or at its field, with the fix once', () => {
+      const block = runMapErrors(refused('/body/0/props/body'), fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'prose', props: { body: '' } }] })
+      expect([...(block.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field }) => field)])).toEqual([['b1', ['body']]])
+      expect(block.formError).toEqual({ message: 'editor.notSaved editor.invalidFields_one', lines: [`b1: ${CAUSE}`], places: [{ label: 'b1' }], fix: FIX })
+
+      const row = runMapErrors(refused('/panels/1/steps/2/note'), fullAccessCapabilities, { fieldKeys: ['title', 'panels'], fields: { title: plainField('text'), panels: plainField('repeater', { options: { fields: { steps: plainField('repeater', { options: { fields: { note: plainField('richtext') } } }) } } }) } })
+      expect(fixOf(row.formError)).toBe(FIX)
+
+      const field = runMapErrors(refused('/intro'), fullAccessCapabilities, { fieldKeys: ['title', 'intro'] })
+      expect(field.fieldErrors.intro).toContain(CAUSE)
+      expect(row.rowErrors).toMatchObject({ panels: { 1: { fields: { steps: { rows: { 2: { fields: { note: field.fieldErrors.intro } } } } } } } })
+      expect(field.formError).toEqual(refusedFields({ intro: CAUSE }, FIX))
+    })
+
+    it('is named with its language where it stands in another one, and marks nothing here', () => {
+      const options = { fieldKeys: ['title', 'intro'], fields: { title: plainField('text'), intro: plainField('richtext', { localized: true }) } }
+      const other = runMapErrors(refused('/intro', { locale: 'en' }), fullAccessCapabilities, options)
+      expect(other.fieldErrors).toEqual({})
+      expect(other.formError).toMatchObject({ lines: [`Intro (EN): ${CAUSE}`], places: [{ label: 'Intro (EN)', locale: 'en' }], fix: FIX })
+      expect(runMapErrors(refused('/intro', { locale: 'de' }), fullAccessCapabilities, options).fieldErrors.intro).toContain(CAUSE)
+    })
+
+    it('is listed where the form has no such place', () => {
+      const gone = runMapErrors(refused('/body/7/props/body'), fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'prose', props: { body: '' } }] })
+      expect(plainText(gone.formError)).toContain(CAUSE)
+      expect(gone.blockErrors?.size ?? 0).toBe(0)
+    })
+  })
+
   it('names the types a media field takes and the type of the file in the admin language', () => {
     const state = runMapErrorsIn(en, { status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] } })
     expect(state.fieldErrors.title).toBe(`${en['field.media.typeNotAccepted'].replace('{types}', 'images').replace('{type}', 'PDF')}\n${en['fix.label']}: ${en['field.media.typeNotAccepted.fix']}`)

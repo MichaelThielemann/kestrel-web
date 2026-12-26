@@ -114,6 +114,15 @@ const REASONS = {
     'storage-name-too-long': { cause: 'reason.storage.storage-name-too-long', fix: 'reason.storage.storage-name-too-long.fix' },
     'storage-unknown': { cause: 'reason.storage.storage-unknown' },
   },
+  markup: {
+    'markup-too-deep': { cause: 'reason.markup.markup-too-deep', fix: 'reason.markup.markup-too-deep.fix' },
+    'frames-too-complex': { cause: 'reason.markup.frames-too-complex', fix: 'reason.markup.frames-too-complex.fix' },
+  },
+  svg: {
+    'markup-too-deep': { cause: 'reason.svg.markup-too-deep', fix: 'reason.svg.markup-too-deep.fix' },
+    'style-too-complex': { cause: 'reason.svg.style-too-complex', fix: 'reason.svg.style-too-complex.fix' },
+    'copied-styles-too-large': { cause: 'reason.svg.copied-styles-too-large', fix: 'reason.svg.copied-styles-too-large.fix' },
+  },
   revisions: {
     stale: { cause: 'reason.revisions.stale' },
     tooLarge: { cause: 'reason.revisions.tooLarge', fix: 'reason.revisions.tooLarge.fix', adminFix: 'reason.revisions.tooLarge.adminFix' },

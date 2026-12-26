@@ -979,6 +979,12 @@
 
 ### Added
 
+- Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`). A refused
+  save marks the block, the row or the field, and names the language where the text stands in another one; the workflow says it at a
+  blocked, a planned and a missed step, and a refused restore of a version or from the trash and the report of an import name it as well.
+  For an SVG file the upload says at the file why it is refused (`markup-too-deep`, `style-too-complex`, `copied-styles-too-large`).
+  New texts: `reason.markup.*`, `reason.svg.*`, `workflow.blocked.*`, `workflow.scheduleFix.*`, `workflow.missedFix.*`,
+  `transfer.unreadFix.*`, `editorStatus.failure.text`, `editorStatus.failure.fixText` and `editorStatus.failure.fixFrames`.
 - `kestrel-renderer-nuxt`: a `RenderProblem` can have the kind `text`, for a text in HTML that is left out, with `field`, the JSON
   Pointer to it, and as `code` the reason a write with it is refused with. `renderFailureOf()` reads both back, in `blocks` or, for a
   text outside the blocks, in `texts`.

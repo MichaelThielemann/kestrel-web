@@ -4,7 +4,7 @@ import { en } from '../i18n/en'
 import { catalogEntry } from '../i18n/__fixtures__/catalog-translate'
 import { serverReasonKeys, type ReasonArea } from './server-reasons'
 
-const AREAS: ReasonArea[] = ['authn', 'authz', 'content', 'storage', 'revisions', 'site', 'workflow', 'bulk', 'bulkEntry', 'bulkStop']
+const AREAS: ReasonArea[] = ['authn', 'authz', 'content', 'storage', 'revisions', 'site', 'workflow', 'bulk', 'bulkEntry', 'bulkStop', 'markup', 'svg']
 
 const entries = (catalog: Readonly<Record<string, string>>): [string, string][] => Object.entries(catalog).filter(([key]) => key.startsWith('reason.'))
 

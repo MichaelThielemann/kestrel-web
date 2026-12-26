@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { bulkSteps, layoutTransitions, missedReason, stateLabel, transitionIcon, transitionLabel, transitionViews, type Block } from './workflow-transitions'
+import { bulkSteps, layoutTransitions, missedReason, scheduleBlock, stateLabel, transitionIcon, transitionLabel, transitionViews, type Block } from './workflow-transitions'
 
 const t = (key: string, params?: Record<string, unknown>): string => {
   const text = (en as Record<string, string>)[key] ?? key
@@ -70,6 +70,23 @@ describe('transitionViews', () => {
   it('names the language whose required fields are empty', () => {
     const views = transitionViews(collection, 'review', [{ transition: 'approve', to: 'published', blocked: { code: 'incomplete', details: { locale: 'de' } } }], t, 'en')
     expect(views[0]?.reason).toBe('Required fields in DE are still empty.')
+  })
+
+  it('names the language of a text that is not read, where the collection has languages', () => {
+    const reason = (code: string, details: Record<string, unknown>) => transitionViews(collection, 'review', [{ transition: 'approve', to: 'published', blocked: { code, details } }], t, 'en')[0]?.reason
+    expect(reason('markup-too-deep', { field: 'body', path: '/body/0/props/body', locale: 'de' })).toBe('A text in DE has more HTML elements inside each other than allowed.')
+    expect(reason('markup-too-deep', { field: 'body', path: '/body/0/props/body' })).toBe('A text has more HTML elements inside each other than allowed.')
+    expect(reason('frames-too-complex', { locale: 'de' })).toContain('iframe')
+  })
+
+  it('names the field of such a text and the fix for a step to be planned', () => {
+    const schema = { fields: { intro: { type: 'richtext', label: 'Introduction', required: false, unique: false } }, blocks: [] }
+    const block = { code: 'markup-too-deep', details: { field: 'intro', path: '/intro', locale: 'de' } }
+    expect(scheduleBlock(block, {}, schema, 'en', t, 'en')).toEqual({
+      cause: 'As things stand the step would not run. Introduction (DE): The text has more HTML elements inside each other than allowed.',
+      fix: 'Paste the text again without its formatting and save before the planned time.',
+    })
+    expect(scheduleBlock(block, {}, schema, 'en', t, 'de').cause).toContain('run. Introduction: The text')
   })
 
   it('treats a transition the status read does not list as not possible from the state', () => {
@@ -141,6 +158,14 @@ describe('bulkSteps', () => {
   it('leaves out a step the caller may not run', () => {
     const limited = { workflow, transitions: [{ ...transition('publish', ['draft'], 'published'), run: undefined }] }
     expect(bulkSteps(limited, t, 'en')).toEqual([])
+  })
+})
+
+describe('missedReason of a text that is not read', () => {
+  it.each(['markup-too-deep', 'frames-too-complex'])('has a cause and a fix for %s', (code) => {
+    const { cause, fix } = missedReason({ code, details: { field: 'body', path: '/body' } }, 'en', catalogTranslate('en'), 'en')
+    expect(cause).toBe((en as Record<string, string>)[`reason.markup.${code}`])
+    expect(fix).toBe((en as Record<string, string>)[`workflow.missedFix.${code}`])
   })
 })
 

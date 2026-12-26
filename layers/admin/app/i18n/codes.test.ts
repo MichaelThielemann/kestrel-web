@@ -58,11 +58,18 @@ const reasons = (area: ReasonArea): Wording => ({
 
 const RUN_REFUSAL = /^reason\.delivery\.paths-(building|failed|stopping)/
 
+const DRAWING_REASON = 'markup-too-deep'
+
 const wordings: Record<string, Wording> = {
   AUTHN_REASONS: reasons('authn'),
   AUTHZ_REASONS: reasons('authz'),
   CONTENT_REASONS: reasons('content'),
   STORAGE_REASONS: reasons('storage'),
+  MARKUP_REASONS: {
+    keysOf: (code) => [...reasons('markup').keysOf(code), ...(code === DRAWING_REASON ? reasons('svg').keysOf(code) : [])],
+    belongs: reasons('markup').belongs,
+  },
+  SVG_REASONS: { keysOf: reasons('svg').keysOf, belongs: (key) => reasons('svg').belongs(key) && !key.startsWith(`reason.svg.${DRAWING_REASON}`) },
   RESTART_REASONS: { keysOf: (code) => [serverReasonKeys('storage', code).cause], belongs: () => false },
   REVISIONS_REASONS: reasons('revisions'),
   DELIVERY_REASONS: {

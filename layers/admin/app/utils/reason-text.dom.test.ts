@@ -40,6 +40,15 @@ describe('reasonText', () => {
     expect(reasonText(t, source)?.message).toContain(en['reason.details.admin'])
   })
 
+  it('words a text that is not read by its reason, whatever step refused it, and a drawing as a drawing', () => {
+    const text = { message: en['reason.markup.markup-too-deep'], fix: en['reason.markup.markup-too-deep.fix'] }
+    for (const step of ['validate.sanitize:pages.body', 'validate.check:pages.body', 'content.complete:pages', 'workflow.step:pages', undefined]) {
+      expect(reasonText(t, { ...(step === undefined ? {} : { step }), details: { reason: 'markup-too-deep', field: 'body', path: '/body/0/props/body' } })).toEqual(text)
+    }
+    expect(reasonText(t, { step: 'sanitize.svg', details: { reason: 'markup-too-deep' } })).toEqual({ message: en['reason.svg.markup-too-deep'], fix: en['reason.svg.markup-too-deep.fix'] })
+    expect(reasonText(t, { step: 'sanitize.svg', details: { reason: 'style-too-complex' } })).toEqual({ message: en['reason.svg.style-too-complex'], fix: en['reason.svg.style-too-complex.fix'] })
+  })
+
   it('puts the referral of a reader into the fix, never into the cause', () => {
     expect(readerFailure(t, 'boom', 'storage-full', 'media.put')).toEqual({ cause: en['reason.storage.storage-full'], fix: en['reason.askAdministrator'], server: null })
     expect(readerFailure(t, 'boom', null)).toEqual({ cause: en['reason.unknownCause'], fix: en['reason.details.editor'], server: null })

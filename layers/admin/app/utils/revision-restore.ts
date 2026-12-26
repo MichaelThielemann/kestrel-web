@@ -6,6 +6,7 @@ import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { withoutNullBranch } from './schema-problems'
 import { segmentsOf } from './refusal-lines'
+import type { UnreadText } from './unread-text'
 import { diffRevision } from './revision-diff'
 import { visibilityChanges } from './revision-block-diff'
 import { asBlocks } from './revision-normalize'
@@ -65,6 +66,8 @@ export interface ProblemWording {
   position: (segments: readonly string[], field?: string) => string
   /** The text for a file of another type than the field accepts. */
   mediaType: (accept: readonly string[], contentType: string) => string
+  /** The text in HTML the server does not read, where that is why it refused. */
+  unread?: UnreadText
 }
 
 const BLOCK_PROP_PATH = /^\/?(\d+(?:\/slots\/[^/]+\/\d+)*)\/props\/([^/]+)/
@@ -105,6 +108,16 @@ function blockProblems(problems: readonly { path: string, message: string }[], l
   return lines
 }
 
+function placedLine(field: string, path: readonly (string | number)[], text: string, labels: Record<string, string>, wording: ProblemWording): string {
+  const propAt = path.lastIndexOf('props')
+  const prop = path[propAt + 1]
+  const [row, ...inRow] = propAt > 0 ? path.slice(propAt + 2) : path
+  if (typeof row === 'number' && inRow.length > 0) return `${wording.position(path.map(String), field)}: ${text}`
+  if (propAt <= 0 || typeof prop !== 'string') return `${labels[field] ?? humanizeFieldName(field)}: ${text}`
+  const place = wording.blockName(path.slice(0, propAt), prop)
+  return place.field ? wording.block(place.block, place.field, text) : `${place.block}: ${text}`
+}
+
 /** One line for each thing a refused restore names, in the admin's words: by field label or block name, never by its path. */
 export function restoreProblems(details: ApiErrorDetails | undefined, labels: Record<string, string>, wording: ProblemWording): string[] {
   const lines: string[] = []
@@ -120,20 +133,13 @@ export function restoreProblems(details: ApiErrorDetails | undefined, labels: Re
   lines.push(...blockProblems(withoutNullBranch(details?.problems ?? []), labels, wording, said))
   for (const ref of details?.refs ?? []) {
     if (ref.contentType !== undefined && ref.accept !== undefined) {
-      const text = wording.mediaType(ref.accept, ref.contentType)
-      const path = ref.path ?? []
-      const propAt = path.lastIndexOf('props')
-      const prop = path[propAt + 1]
-      const [row, ...inRow] = propAt > 0 ? path.slice(propAt + 2) : path
-      if (typeof row === 'number' && inRow.length > 0) lines.push(`${wording.position(path.map(String), ref.field)}: ${text}`)
-      else if (propAt > 0 && typeof prop === 'string') {
-        const place = wording.blockName(path.slice(0, propAt), prop)
-        lines.push(place.field ? wording.block(place.block, place.field, text) : `${place.block}: ${text}`)
-      } else lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${text}`)
+      lines.push(placedLine(ref.field, ref.path ?? [], wording.mediaType(ref.accept, ref.contentType), labels, wording))
       continue
     }
     lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${wording.missing(ref.to)}`)
   }
+  const { unread } = wording
+  if (unread !== undefined && unread.field !== '') lines.push(placedLine(unread.field, asLocation(unread.segments.join('/')), unread.cause, labels, wording))
   return [...new Set(lines)]
 }
 

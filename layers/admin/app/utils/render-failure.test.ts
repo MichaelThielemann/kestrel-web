@@ -8,7 +8,7 @@ import { failedBlockName, failedBlockTexts, offersRender, renderFailedText, rend
 const t = catalogTranslate('en')
 
 const DEFS: Record<string, SerializedBlock> = {
-  prose: { name: 'prose', label: 'Text', fields: {} },
+  prose: { name: 'prose', label: 'Text', fields: { body: { type: 'richtext', label: 'Body', required: false, unique: false } } },
   columns: { name: 'columns', label: 'Columns', fields: {}, slots: ['left'] },
 }
 
@@ -23,12 +23,14 @@ const threw = (id: string, position: string, type = 'prose'): RenderProblem => (
 const unreached = (id: string, position: string): RenderProblem => ({ ...threw(id, position), code: 'ECONNREFUSED', cause: 'source' })
 const UNKNOWN: RenderProblem = { kind: 'unknown', type: 'banner', id: 'x', position: '3' }
 const LAYOUT: RenderProblem = { kind: 'page', part: 'layout', type: '', code: 'TypeError' }
+const TEXT: RenderProblem = { kind: 'text', type: 'prose', id: 'b', position: '1', field: '/body', code: 'markup-too-deep' }
+const PAGE_TEXT: RenderProblem = { kind: 'text', type: '', field: '/intro', code: 'frames-too-complex' }
 const HEAD: RenderProblem = { ...LAYOUT, part: 'head' }
 const OUTSIDE: RenderProblem = { kind: 'page', type: '', code: 'TypeError' }
 const MEDIA: RenderProblem = { kind: 'request', type: 'media "m1"', code: 'HTTP 500' }
 
 interface Attempt extends Partial<FailureOptions> { retried?: boolean }
-const optionsOf = ({ retry = true, log = true, step = 'save' }: Attempt): FailureOptions => ({ retry, log, step })
+const optionsOf = ({ retry = true, log = true, step = 'save', textName }: Attempt): FailureOptions => ({ retry, log, step, ...(textName === undefined ? {} : { textName }) })
 const entryOf = (problems: RenderProblem[], retried: boolean) => ({ error: renderProblemsReason('/a', problems), staleError: null, stale: retried, staleFailed: false })
 const view = (problems: RenderProblem[], attempt: Attempt = {}) => renderFailureView(t, entryOf(problems, attempt.retried === true), optionsOf(attempt), nameOf)
 
@@ -163,6 +165,20 @@ describe('what the editor says about a page its render left parts out of', () =>
     expect(view([threw('b', '1'), HEAD], { log: false })?.where).toBe('An administrator can look up the causes.')
   })
 
+  it('names the text a block or the page shows without, why it is left out and what to change, and nothing to look up in the log', () => {
+    const textName = (pointer: string, type?: string) => `${type ?? 'page'} ${pointer}`
+    expect(view([TEXT], { textName })).toEqual({ rows: [{ key: 'block-0', id: 'b', name: '“Text” (position 2)', cause: 'prose /body: The text has more HTML elements inside each other than allowed.' }], fix: 'Paste the text again without its formatting, then save.' })
+    expect(view([PAGE_TEXT], { textName, step: 'publishCopy' })).toEqual({ rows: [{ key: 'text-0', name: 'page /intro', cause: 'The text has more iframe elements and pieces of text in them than allowed.' }], fix: 'Take the iframe elements out of the text, then save and publish the working copy.' })
+    expect(view([TEXT], { step: 'none' })?.fix).toBe('Inform an administrator.')
+    expect(view([TEXT])?.rows[0]?.cause).toMatch(/^Body: /)
+  })
+
+  it('names a text by its cause alone where the reason holds no place, and a limit without words as one', () => {
+    const { field: _field, ...elsewhere } = PAGE_TEXT
+    expect(view([elsewhere])?.rows).toEqual([{ key: 'text-0', name: 'Page', cause: 'The text has more iframe elements and pieces of text in them than allowed.' }])
+    expect(view([{ ...elsewhere, code: 'text-too-odd' }])?.rows[0]?.cause).toBe('A text is over a limit of the server and missing on the page.')
+  })
+
   it('counts the parts a reason does not name beside the rows, which keep the fix they share', () => {
     const failure = view(Array.from({ length: 12 }, () => threw('b', '1')))
     expect(failure?.rows).toHaveLength(10)
@@ -192,6 +208,11 @@ describe('whether the editor offers to render the page again', () => {
     expect(offersRender({ error: 'render timed out', staleError: null, stale: true, staleFailed: true }, true)).toBe(true)
   })
 
+  it('does not for a text over a limit, which only a change of the text repairs', () => {
+    expect(offersRender(entryOf([TEXT], false), true)).toBe(false)
+    expect(offersRender(entryOf([PAGE_TEXT, threw('b', '1')], false), true)).toBe(false)
+  })
+
   it('does not for an unknown type or the layout, nor while the page is rendered again by itself', () => {
     expect(offersRender(failed([threw('b', '1'), UNKNOWN]), true)).toBe(false)
     expect(offersRender(failed([LAYOUT]), true)).toBe(false)
@@ -213,6 +234,10 @@ describe('what the editor says at a block a render failed on', () => {
     expect(texts.get('b')).toEqual({ cause: 'Error in the block.', where: IN_LOG, fix: FIX.blockRender, render: true })
     expect([...failedBlockTexts(t, entryOf([threw('b', '1'), UNKNOWN], false), optionsOf({})).values()].some((text) => text.render)).toBe(false)
     expect(failedBlockTexts(t, entryOf([unreached('d', '2.left.1')], false), optionsOf({ retry: false })).get('d')).toEqual({ cause: 'Data source not reachable.', fix: FIX.hide })
+  })
+
+  it('names the text at its block, without a way to render again', () => {
+    expect(failedBlockTexts(t, entryOf([TEXT], false), optionsOf({})).get('b')).toEqual({ cause: 'Body: The text has more HTML elements inside each other than allowed.', fix: 'Paste the text again without its formatting, then save.' })
   })
 
   it('counts the failures no block can be marked for', () => {
@@ -254,6 +279,11 @@ describe('the message after a failed render', () => {
     expect(said([unreached('b', '1'), HEAD])).toBe('Rendering the page failed: 2 parts of the page with errors. The previous version stays online.')
     expect(said([threw('b', '1'), MEDIA])).toBe('Rendering the page failed: 2 parts of the page with errors. The previous version stays online.')
     expect(said(Array.from({ length: 25 }, () => threw('b', '1')))).toBe('Rendering the page failed: 25 parts of the page with errors. The previous version stays online.')
+  })
+
+  it('counts a text outside the blocks as a part of the page', () => {
+    const failed = { ...entryOf([PAGE_TEXT], false), state: 'error', path: '/a', keepsPrevious: true } as const
+    expect(renderFailedText(t, failed)).toContain('1 part of the page with an error')
   })
 
   it('names the effect alone where the reason says nothing an editor can use', () => {

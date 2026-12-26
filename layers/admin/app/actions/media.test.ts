@@ -604,6 +604,21 @@ describe('upload', () => {
     else expect(item.message).toMatchObject(expected)
   })
 
+  it.each([
+    [400, 'VALIDATION', 'markup-too-deep'],
+    [400, 'VALIDATION', 'style-too-complex'],
+    [413, 'PAYLOAD_TOO_LARGE', 'copied-styles-too-large'],
+  ])('names the cause and the fix of a drawing refused with %i %s for %s', async (status, code, reason) => {
+    const { deps } = fakeDeps()
+    const refused = new ApiError(status, 'sanitize/svg: the SVG file at /files/0 was not stored', code, false, 'r1', 'sanitize.svg', { reason, field: 'files', path: '/files/0' })
+    const { transport } = fakeTransport([refused])
+    const item = uploadItem({ file: new File(['<svg/>'], 'plan.svg', { type: 'image/svg+xml' }) })
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.message).toMatchObject({ message: `reason.svg.${reason}:${JSON.stringify({ reason })}`, fix: `reason.svg.${reason}.fix` })
+  })
+
   it('words the tile of an image whose metadata cannot be removed as an instruction to convert it', async () => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(415, 'media/default: scan.tiff is TIFF and its metadata cannot be removed, so it was not stored', { reason: 'metadata-format', format: 'image/tiff' })])

@@ -1,13 +1,14 @@
-import { MISSING_DATA_CODES, renderFailureOf, type FailedBlock, type FailedRequest, type MissingDataCode, type RenderFailure } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
+import { MISSING_DATA_CODES, renderFailureOf, type FailedBlock, type FailedRequest, type FailedText, type MissingDataCode, type RenderFailure } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
 import { blockDisplayName, findInTree, type BlockRow } from './block-tree'
 import type { DisplayText } from './display-text'
+import { placeName } from './gap-places'
 import { humanizeFieldName } from './humanize'
 import { leftAddress, type EditedDelivery } from './kept-address'
 import { middleCut } from './middle-cut'
-import { reasonText, type ReasonText } from './reason-text'
+import { isMarkupReason, reasonText, type ReasonText } from './reason-text'
 import { resolveLocalized } from './localized'
 import { slotLabel } from './slot-label'
 import type { WorkingCopyState } from './working-copy'
@@ -62,6 +63,8 @@ export interface FailureOptions {
   step: RepairStep
   /** The name of a collection as a person reads it; its technical name spelled out without. */
   collectionLabel?: (name: string) => string
+  /** The name of the field a JSON Pointer leads to, in the props of a block of `type` or in the page; the technical names spelled out without. */
+  textName?: (pointer: string, type?: string) => string
 }
 
 type FailedEntry = Pick<DeliveryEntry, 'error' | 'staleError' | 'stale' | 'staleFailed'> & Partial<Pick<DeliveryEntry, 'reason' | 'staleReason' | 'failedPath' | 'failedAsset'>>
@@ -131,7 +134,7 @@ export function offersRender(entry: FailedEntry, may: boolean): boolean {
   if (!may || isRetried(entry)) return false
   const failure = failureOf(entry)
   if (failure === undefined) return entry.staleFailed
-  return failure.outside !== 'layout' && !failure.blocks.some(({ kind }) => kind === 'unknown') && !failure.requests.some(isMissingData)
+  return failure.outside !== 'layout' && failure.texts === undefined && !failure.blocks.some(({ kind }) => kind === 'unknown' || kind === 'text') && !failure.requests.some(isMissingData)
 }
 
 function changeFix(t: Translate, key: string, step: RepairStep): string {
@@ -172,7 +175,23 @@ function blockSourceText(t: Translate, entry: FailedEntry, options: FailureOptio
   return { cause, fix: options.step === 'none' ? t('editorStatus.failure.fixSource') : changeFix(t, 'editorStatus.failure.fixBlockSource', options.step) }
 }
 
-function blockText(t: Translate, entry: FailedEntry, kind: FailedBlock['kind'], options: FailureOptions): FailureText {
+const namedText = (t: Translate, pointer: string, type: string | undefined, { textName }: FailureOptions): string =>
+  textName?.(pointer, type) ?? placeName(pointer, null, { fields: {}, blocks: [] }, 'en', t)
+
+const textCause = (t: Translate, code: string | undefined): string =>
+  (code !== undefined && isMarkupReason(code) ? reasonText(t, { details: { reason: code } })?.message : undefined) ?? t('editorStatus.failure.text')
+
+const textFix = (t: Translate, code: string | undefined, step: RepairStep): string =>
+  changeFix(t, code === 'frames-too-complex' ? 'editorStatus.failure.fixFrames' : 'editorStatus.failure.fixText', step)
+
+function pageTextRow(t: Translate, { field, code }: FailedText, options: FailureOptions): Omit<RenderFailureRow, 'key'> {
+  const name = field === undefined ? t('editorStatus.failure.page') : namedText(t, field, undefined, options)
+  return { name, cause: textCause(t, code), fix: textFix(t, code, options.step) }
+}
+
+function blockText(t: Translate, entry: FailedEntry, block: FailedBlock, options: FailureOptions): FailureText {
+  const { kind, type, field, code } = block
+  if (kind === 'text') return { cause: `${field === undefined ? '' : `${namedText(t, field, type, options)}: `}${textCause(t, code)}`, fix: textFix(t, code, options.step) }
   if (kind === 'source') return blockSourceText(t, entry, options)
   if (kind === 'unknown') return { cause: t('editorStatus.failure.unknown'), fix: changeFix(t, 'editorStatus.failure.fixHide', options.step) }
   const cause = t('editorStatus.failure.block')
@@ -201,7 +220,8 @@ export function renderFailureView(t: Translate, entry: FailedEntry, options: Fai
   if (failure === undefined) return undefined
   const source = sourceText(t, entry, options)
   const unnamedFix = offersRender(entry, options.retry) ? t('editorStatus.failure.fixError') : undefined
-  const parts: RenderFailureRow[] = failure.blocks.map((block, index) => ({ key: `block-${index}`, ...nameOf(block), ...blockText(t, entry, block.kind, options) }))
+  const parts: RenderFailureRow[] = failure.blocks.map((block, index) => ({ key: `block-${index}`, ...nameOf(block), ...blockText(t, entry, block, options) }))
+  parts.push(...(failure.texts ?? []).map((text, index) => ({ key: `text-${index}`, ...pageTextRow(t, text, options) })))
   if (failure.outside === 'layout') parts.push({ key: 'layout', cause: t('editorStatus.failure.layout'), fix: changeFix(t, 'editorStatus.failure.fixLayout', options.step) })
   if (failure.outside === 'head' || failure.outside === 'page') {
     const name = failure.outside === 'head' && options.log ? { name: t('editorStatus.failure.head') } : {}
@@ -228,10 +248,11 @@ export function failedBlockTexts(t: Translate, entry: FailedEntry | null, option
   const texts = new Map<string, FailedBlockText>()
   if (entry === null) return texts
   const render = offersRender(entry, options.retry)
-  for (const { id, kind } of failureOf(entry)?.blocks ?? []) {
+  for (const block of failureOf(entry)?.blocks ?? []) {
+    const { id, kind } = block
     if (id === undefined) continue
     const where = whereText(t, kind === 'error' ? 1 : 0, options)
-    texts.set(id, { ...blockText(t, entry, kind, options), ...(where === undefined ? {} : { where }), ...(render ? { render } : {}) })
+    texts.set(id, { ...blockText(t, entry, block, options), ...(where === undefined ? {} : { where }), ...(render ? { render } : {}) })
   }
   return texts
 }
@@ -242,11 +263,11 @@ export function unmarkedFailures(entry: FailedEntry | null): number {
 }
 
 function failureCause(t: Translate, failure: RenderFailure): string {
-  const { blocks, outside, requests, others } = failure
-  const elsewhere = new Set(requests.map(requestKey)).size + (outside === undefined ? 0 : 1)
-  if (others === 0 && errorOutside(failure) === undefined && !requests.some(isMissingData) && blocks.every(({ kind }) => kind === 'source')) return t('editorStatus.failed.source')
+  const { blocks, outside, texts = [], requests, others } = failure
+  const elsewhere = new Set(requests.map(requestKey)).size + texts.length + (outside === undefined ? 0 : 1)
+  if (others === 0 && texts.length === 0 && errorOutside(failure) === undefined && !requests.some(isMissingData) && blocks.every(({ kind }) => kind === 'source')) return t('editorStatus.failed.source')
   if (others === 0 && elsewhere === 0) return countedText(t, 'editorStatus.failed.blocks', blocks.length)
-  if (outside === 'layout' && others + blocks.length + requests.length === 0) return t('editorStatus.failed.layout')
+  if (outside === 'layout' && others + blocks.length + requests.length + texts.length === 0) return t('editorStatus.failed.layout')
   return countedText(t, 'editorStatus.failed.parts', blocks.length + elsewhere + others)
 }
 

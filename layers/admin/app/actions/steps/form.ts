@@ -23,6 +23,7 @@ import { countOf, gapGroups, listedPlaces, placeLines, placeName, type ListedPla
 import { placesElsewhere, answeredList, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { causeAndFix, pluralRule } from '../../utils/validation-text'
 import { needsOtherAddress } from '../../utils/taken-address'
+import { unreadText } from '../../utils/unread-text'
 import { humanizeFieldName } from '../../utils/humanize'
 import type { Corrections } from '#kestrel-core/app/types/api'
 import { correctionsNotice, givenIn } from '../../utils/corrections'
@@ -160,30 +161,29 @@ function countedList(form: EditFormPort, failure: SaveFailure): string | undefin
   return lists.length === 1 && !form.blocksField() ? lists[0] : undefined
 }
 
-function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change, unsaid: string[], refuse: Refuse): boolean {
-  const refs = (failure.details?.refs ?? []).filter((ref) => ref.contentType !== undefined && ref.accept !== undefined)
+interface RefusedPlace { field: string, path: string[], message: string }
+
+function markPlaces(t: Translate, lang: string | undefined, form: EditFormPort, refused: readonly RefusedPlace[], change: Change, unsaid: string[], refuse: Refuse): void {
   const blocksField = form.blocksField()
   const blockMarks: BlockErrors = new Map()
   const fieldErrors: Record<string, string> = {}
   const causes: string[] = []
   const rowMarks: Record<string, RowErrorMap> = {}
   const lost: LostPlace[] = []
-  for (const ref of refs) {
-    const message = mediaTypeFieldText(t, ref.accept ?? [], ref.contentType ?? '')
-    const path = (ref.path ?? []).map(String)
-    const inBlocks = blocksField !== undefined && ref.field === blocksField && path.length > 0
+  for (const { field, path, message } of refused) {
+    const inBlocks = blocksField !== undefined && field === blocksField && path.length > 0
     const block = inBlocks ? blockMark(t, lang, form, { pointer: `/${path.join('/')}`, message, worded: true }) : null
     if (block) {
       blockMarks.set(block.blockId, [...(blockMarks.get(block.blockId) ?? []), { field: block.field, message: block.message, path: block.path }])
       continue
     }
-    const place = isList(form, ref.field) && path.length > 0 ? placeIn(form, ref.field, path) : []
-    if (inBlocks || place === null || !form.fieldKeys().includes(ref.field)) {
-      lost.push({ field: ref.field, path, message, worded: true })
+    const place = isList(form, field) && path.length > 0 ? placeIn(form, field, path) : []
+    if (inBlocks || place === null || !form.fieldKeys().includes(field)) {
+      lost.push({ field, path, message, worded: true })
       continue
     }
-    if (place.length > 0) insert(rowMarks[ref.field] ??= {}, place, message)
-    else fieldErrors[ref.field] = besides(fieldErrors[ref.field], message)
+    if (place.length > 0) insert(rowMarks[field] ??= {}, place, message)
+    else fieldErrors[field] = besides(fieldErrors[field], message)
     causes.push(message)
   }
   for (const [field, text] of Object.entries(fieldErrors)) form.setFieldError(field, text)
@@ -193,7 +193,28 @@ function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditF
   const lead = refusedLead(t, form, change)
   if (lost.length) refuseLost(t, lang, form, lost, { causes, lead }, unsaid, refuse)
   else if (causes.length) form.setFormError(markedText(t, lang, form, lead), 'warning')
-  return refs.length > 0
+}
+
+function mapMediaTypeRefusal(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change, unsaid: string[], refuse: Refuse): boolean {
+  const refused = (failure.details?.refs ?? []).flatMap(({ field, path, accept, contentType }) =>
+    (contentType === undefined || accept === undefined ? [] : [{ field, path: (path ?? []).map(String), message: mediaTypeFieldText(t, accept, contentType) }]))
+  markPlaces(t, lang, form, refused, change, unsaid, refuse)
+  return refused.length > 0
+}
+
+function mapUnreadText(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change, unsaid: string[], refuse: Refuse): boolean {
+  const unread = unreadText(t, failure.details)
+  if (unread === undefined || unread.field === '') return false
+  const { field, segments: path, pointer, locale } = unread
+  const message = causeAndFix(t, unread.cause, unread.fix)
+  const schema = form.gapSchema?.() ?? { fields: {}, blocks: [] }
+  if (locale === undefined || locale === form.locales?.().locale || schema.fields[field]?.localized !== true) {
+    markPlaces(t, lang, form, [{ field, path, message }], change, unsaid, refuse)
+    return true
+  }
+  const elsewhere = [{ label: `${placeName(pointer, null, schema, lang ?? 'en', t)} (${locale.toUpperCase()})`, cause: message, ...(form.locales?.().locales.includes(locale) ? { locale } : {}) }]
+  refuse(markedText(t, lang, form, refusedLead(t, form, change), { elsewhere }), [message])
+  return true
 }
 
 function mapMissingReferences(t: Translate, lang: string | undefined, form: EditFormPort, failure: SaveFailure, change: Change, unsaid: string[], refuse: Refuse): boolean {
@@ -600,6 +621,8 @@ function showSaveFailure(
     setFormError(t('editor.tooLarge'), 'warning')
     return
   }
+
+  if (code === 'VALIDATION' && mapUnreadText(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
 
   if (code === 'VALIDATION' && details?.reason === 'incomplete') {
     mapIncomplete(t, deps.lang?.(), form, details, change)

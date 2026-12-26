@@ -2,10 +2,11 @@ import type { DisplayText } from './display-text'
 import type { IconName } from './icons'
 import type { AdminCollection, AdminTransition, Localized } from '#kestrel-admin/types/kestrel'
 import type { Translate } from '../actions/types'
-import { gapGroups, gapPlaces, type GapSchema } from './gap-places'
+import { gapGroups, gapPlaces, placeName, type GapSchema } from './gap-places'
 import { formatSpan } from './insights-format'
 import { resolveLocalized } from './localized'
-import { unknownCause } from './reason-text'
+import { isMarkupReason, unknownCause } from './reason-text'
+import { unreadText, type UnreadText } from './unread-text'
 import type { AdminWord } from './workflow-status'
 import { workflowWordKey } from './workflow-status'
 
@@ -126,8 +127,15 @@ const localeName = (details: Record<string, unknown> | undefined): string => (ty
 
 /** The sentence for why a transition is blocked, from the code `workflow@1` reports; an unknown code reads generically. */
 export function blockText(block: Block, t: (key: string, params?: Record<string, unknown>) => string): string {
-  if (block.code === 'incomplete') return t('workflow.blocked.incomplete', { locale: localeName(block.details) })
+  const locale = localeName(block.details)
+  if (block.code === 'incomplete') return t('workflow.blocked.incomplete', { locale })
+  if (isMarkupReason(block.code)) return locale === '' ? t(`workflow.blocked.${block.code}`) : t(`workflow.blocked.${block.code}.locale`, { locale })
   return t(BLOCK_CODES.includes(block.code) ? `workflow.blocked.${block.code}` : 'workflow.blocked.unknown')
+}
+
+function unreadBlock({ code, details }: Block, t: Translate): UnreadText | undefined {
+  const { path, locale } = details ?? {}
+  return unreadText(t, { reason: code, ...(typeof path === 'string' ? { path } : {}), ...(typeof locale === 'string' ? { locale } : {}) })
 }
 
 /** Why the planned step would not run on the stored entry as it is today, and what to do about it. */
@@ -135,6 +143,13 @@ export interface ScheduleReason { cause: string, fix?: string }
 
 /** Why a step to be planned is blocked today, with the places of empty required fields named from the stored entry. */
 export function scheduleBlock(block: Block, documents: Readonly<Record<string, Record<string, unknown>>>, schema: GapSchema, lang: string, t: Translate, shown: string): ScheduleReason {
+  const unread = unreadBlock(block, t)
+  if (unread !== undefined && unread.pointer !== '') {
+    const document = documents[unread.locale ?? ''] ?? documents[''] ?? null
+    const language = unread.locale === undefined || unread.locale === shown ? '' : ` (${unread.locale.toUpperCase()})`
+    const reason = `${placeName(unread.pointer, document, schema, lang, t)}${language}: ${unread.cause}`
+    return { cause: t('workflow.scheduleBlocked', { reason }), fix: t(`workflow.scheduleFix.${block.code}`) }
+  }
   const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps).map((group) => ({ ...group, document: documents[group.locale ?? ''] ?? documents[''] ?? null })) : []
   if (groups.length === 0) return { cause: t('workflow.scheduleBlocked', { reason: blockText(block, t) }) }
   const cause = t('workflow.scheduleGaps', { places: gapPlaces(groups, null, schema, lang, t, shown) })
@@ -153,6 +168,7 @@ function missedCause(block: Block, locale: string | undefined, t: Translate, lan
   const { code, details = {} } = block
   if (code === 'incomplete') return typeof details.total === 'number' ? t('workflow.missedCause.incompleteTotal', { total: details.total }) : t('workflow.missedCause.incomplete')
   if (code === 'late' && typeof details.latenessSeconds === 'number') return t('workflow.missedCause.late', { span: formatSpan(details.latenessSeconds, lang) })
+  if (isMarkupReason(code)) return unreadBlock(block, t)?.cause
   if (code === 'gone') return locale === undefined ? t('workflow.missedCause.gone') : t('workflow.missedCause.goneLocale', { locale: locale.toUpperCase() })
   return MISSED_CODES.includes(code) ? t(`workflow.missedCause.${code}`, { locale: localeName(details) }) : undefined
 }
