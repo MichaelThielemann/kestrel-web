@@ -469,7 +469,7 @@
     ]
   },
   "setSettings": {
-    "reason": "the playground configures navigation mounts, which the preset indexes and announces; the preset requires expectedUpdatedAt on the write",
+    "reason": "the playground configures navigation mounts, which the preset indexes and announces; the preset checks and indexes what the settings refer to and requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",

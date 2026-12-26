@@ -3568,7 +3568,8 @@ reference #/$defs/… from id pages.body`.
 
 Content may name a file or an entry that does not exist, for example one deleted before a field was declared. In a row, in a
 block and in a `json` field the id stays as it is and does not stop a save. A `ref` field of the entry itself is refused with
-`DANGLING_REF` by a write that carries it. The editor lists each such place above the form, on pages too, with a link that
+`DANGLING_REF` by a write that carries it; in a single collection and in the settings every write does, since it replaces the
+whole document. The editor lists each such place above the form, on pages too, with a link that
 leads there and marks it. A field that a condition hides is listed as well; its link leads to the field the condition
 depends on, in the same row or block. A file in the trash still exists here, an entry in the trash does
 not. The editor searches the 1,000 files trashed last; in a longer trash a file it does not find may be an older one, so it

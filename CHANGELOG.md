@@ -72,13 +72,15 @@
 - With the `references` feature a save of the settings or of a single collection of your own, and the import of a
   transfer file, check the `ref` fields as a save of an entry does: a value that is the id of no document is refused
   with `DANGLING_REF`, and a media file of a type the field does not accept with `MEDIA_TYPE_NOT_ACCEPTED`, also in a
-  list or a row, each naming the field. Before, any text was stored there. Such a save writes every field, so it is
+  list, a row or a `json` field shown as media, each naming the field. Before, any text was stored there. Such a save writes every field, so it is
   refused until each field whose target was deleted meanwhile names another one or is empty; a page is refused only when
-  the save sends the field. Fix: before the update, open System, "Broken references" (the pipeline `brokenReferences`),
+  the save sends the field. The document stays readable, and the editor lists the place above the form with a link that
+  leads there. Fix: before the update, open System, "Broken references" (the pipeline `brokenReferences`),
   which lists these fields, and correct them. An override of `setSettings` or `set<Name>` needs the new step
   `references.check:settings` or `references.check:<name>` where the content is written, or the start stops with
   `preset/override-drops-guard`. Fix: add the step the message names. Upgrade rule: `kestrel upgrade data` lists stored
-  values that are no id as `data/not-a-reference`, but not the id of a deleted target.
+  values that are no id as `data/not-a-reference`, files and entries that do not exist as `data/missing-reference` and
+  files of another type as `data/media-type`.
 - The preset refuses at start `fieldOverrides` settings of a collection field that never worked: `relation.many: true`
   on a `ref` to a collection (`preset/relation-many`, a collection field stores one id), and `type: "relation"` on a
   field that is no such `ref` (`preset/relation-without-reference`; `preset/relation-without-target` for a `ref` without
@@ -4615,7 +4617,7 @@
   names each missing one as `preset/override-drops-guard`, before you deploy (see Breaking).
 - Look at what `kestrel upgrade data` lists as `data/missing-reference`: fields, rows and blocks whose file or entry does not
   exist. Choose another one or remove the reference in the admin. Only a `ref` field of the entry itself stops a save, and
-  only one that carries it.
+  only one that carries it; every save of a single collection and of the settings does.
 - Allow more time for the first start on a large site, in the health check of the platform as well: it rebuilds the
   reference index, and neither `/api/ready` nor `/api/health` answers until then. A synthetic run with 80 references per
   entry took in the order of 3 s for 2,000 entries and 20 s for 10,000 on an idle desktop machine, and 17 s for 2,000 on a
