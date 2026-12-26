@@ -44,7 +44,34 @@ from `EXTRA_PORTS` in `e2e/support/env.ts` (`KESTREL_E2E_PORT` plus 1 to 4), and
 the rows of its list and the collection `inputs` (`playground/shared/inputs.ts`, served with `KESTREL_PLAYGROUND_INPUTS=1`)
 declare each of them, and `layers/admin/app/utils/input-kinds.dom.test.ts` fails when a field factory, a field type, an
 editing component or a value of an option such as `display` has no entry, or when one of the three places declares a
-field otherwise. `pnpm test:e2e:inputs` runs the specs in `e2e/specs/inputs/` against a server with that collection.
+field otherwise. It also fails when a component outside the field components gets a text control and
+`e2e/inputs/form-files.ts` does not name it.
+
+`pnpm test:e2e:inputs` enters texts into all of them as an editor does, by keys, by paste and with the controls of the
+field, and compares them with what the request to the server holds. The texts and the comparison come from
+`@michaelthielemann/kestrel-contracts/testing/inputFields`. The run has two parts, which CI runs side by side in the job
+`inputs`:
+
+```bash
+pnpm test:e2e:inputs specs/inputs/fields   # the fields in blocks, rows and collection entries
+pnpm test:e2e:inputs specs/inputs/forms    # the forms with a text of their own, such as an account name
+```
+
+A text that is changed counts as `changed`, and as `corrected` when the field says so in its note. What the browser
+already changed before the code of the admin gets it, such as the line breaks of a text pasted into a field with one
+line, is named as `changed on the way in by the browser`.
+
+The `fields` part also opens stored values and saves another field, which must leave them as they are, and types a text
+and deletes it again. Its last field is one that drops spaces without a word, and the run fails when it is not found.
+
+A run takes several minutes, so locally it is worth it when a field or a form of the admin changed. Each part writes
+`e2e/test-results/inputs-<part>.txt`, which has the same bytes for the same outcomes. Where a text does not reach the
+request as entered, `e2e/inputs/known-differences.ts` lists the fields, the texts, the outcome and the cause. The run
+fails when a difference is missing there, when a listed one has another outcome, and when a listed one is gone; the
+finding names the field and the text. The list says what happens today, not that it is right.
+
+A new kind of field needs an entry in `INPUT_FIELDS`, the same declaration in the three places, its way of entering in
+`e2e/inputs/entries.ts` or `e2e/inputs/choices.ts`, and stored values in `e2e/inputs/stored.ts`.
 
 ## Running against the events queue
 
@@ -82,7 +109,7 @@ podman and network access for the first image build; Playwright's flags pass thr
   stored sessions) and `visitor` (a request context without any session, for what the public sees).
 - `e2e/fixtures/layer/` — a Nuxt layer with blocks only specs need (`Lists.vue`, two repeaters in one
   panel; `Fields.vue`, one field of every type; `Inputs.vue`, one field of every kind the admin edits, in the block and
-  in the rows of its list).
+  in the rows of its list; `Trimmed.vue`, a field that drops spaces without a word, which the input specs must find).
   `e2e/serve.ts` builds the playground with it, except for the screenshot run.
 - `e2e/support/editor.ts` — `save(page)` clicks Save, waits for the answer to the write request it
   started, requires a 2xx and waits until the Save button is disabled again. `submitSave(page)` returns
@@ -99,6 +126,8 @@ podman and network access for the first image build; Playwright's flags pass thr
   static export. `e2e/support/axe.ts` holds the shared `violations()` helper and the `WCAG_22_AA` tags.
 - `e2e/specs/flows/` — specs that change content: sign-in and rights, pages and subpages, path
   conflicts and renames, collection mounts, media. The `flows` project runs after `fresh`.
+- `e2e/specs/inputs/` — what an editor enters against what the request holds (see "The input fields"), a project of its
+  own that `pnpm test:e2e` does not run.
 - `e2e/specs/visual/` — the screenshot comparisons, a project of their own that no other project
   depends on. Besides the page list, editor and media library they show the delete dialogs and the upload
   panel in every phase (waiting and sending, variants being generated, done, failed, variants failed, session

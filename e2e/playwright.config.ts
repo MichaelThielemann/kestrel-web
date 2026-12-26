@@ -29,7 +29,7 @@ export default defineConfig({
     { name: "fresh", testMatch: /fresh\/.*\.spec\.ts$/ },
     { name: "flows", testMatch: /flows\/.*\.spec\.ts$/, dependencies: ["fresh"] },
     { name: "populated", testMatch: /populated\/.*\.spec\.ts$/ },
-    { name: "inputs", testMatch: /specs\/inputs\/.*\.spec\.ts$/ },
+    { name: "inputs", testMatch: /specs\/inputs\/.*\.spec\.ts$/, use: { trace: "off", actionTimeout: 10_000 } },
     { name: "visual", testMatch: /visual\/.*\.spec\.ts$/ },
   ],
   webServer: {

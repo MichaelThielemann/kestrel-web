@@ -154,6 +154,15 @@ describe("the ci workflow", () => {
     expect(matrixJob).toMatch(/- run: pnpm test:e2e\n\s+- run: pnpm test:e2e:queue\n/);
   });
 
+  it("runs the input specs in a job of their own, one leg per part, so that each part has a spec file and every spec file a part", () => {
+    const inputs = job(ci, "inputs");
+    expect(inputs).toMatch(/strategy:\n\s+fail-fast: false\n\s+matrix:\n\s+part: \[fields, forms\]\n/);
+    expect(inputs).toMatch(/- run: pnpm test:e2e:inputs specs\/inputs\/\$\{\{ matrix\.part \}\}\n/);
+    const specs = readdirSync(join(ROOT, "e2e", "specs", "inputs"));
+    for (const part of ["fields", "forms"]) expect(specs, part).toContain(`${part}.spec.ts`);
+    expect(specs.filter((file) => !/^(?:fields|forms)/.test(file))).toEqual([]);
+  });
+
   it("builds the playground and then the packages in the verify job, so a type error in a package fails the pull request", () => {
     const verify = job(ci, "verify");
     expect(verify).toMatch(/- run: pnpm build\n\s+- run: pnpm build:packages\s*$/);

@@ -60,6 +60,7 @@ packages (`@michaelthielemann/kestrel*`) are installed from npm.
 | `pnpm typecheck` | `nuxt typecheck playground` |
 | `pnpm test` | vitest (`layers/**/*.test.ts`, `packages/**/*.test.ts`, `scripts/**/*.test.ts`) |
 | `pnpm test:e2e` | Playwright in Chromium against a production build of the playground (`e2e/`, see `docs/testing.md`) |
+| `pnpm test:e2e:inputs` | enters texts into every kind of field of the admin and compares them with the request (see `docs/testing.md`) |
 | `pnpm test:e2e:visual` | the suite's screenshot comparisons, inside the pinned Playwright container (podman) |
 | `pnpm lint` | `nuxt prepare playground && eslint .` |
 | `pnpm build:packages` | builds `packages/*` (the renderer's `dist/`) |

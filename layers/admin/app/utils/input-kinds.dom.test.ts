@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import type { ChoiceFieldOptions, DatetimeFieldOptions } from '#kestrel-core/app/utils/field-factories'
@@ -8,6 +8,7 @@ import { serializeCollection } from '#kestrel-core/collections-ui/serialize'
 import { ADMIN_FIELD_TYPES } from '#kestrel-core/field-type-names'
 import { customFieldTypes } from '#kestrel-core/field-types'
 import { extractBlockDef } from '#kestrel-core/modules/blocks/extract-block'
+import { FORM_FILES } from '../../../../e2e/inputs/form-files.ts'
 import { INPUT_FIELDS, TYPES_NO_SITE_DECLARES, type InputDeclaration, type InputFieldName, type InputPlace } from '../../../../e2e/inputs/kinds.ts'
 import { inputsType, inputsUi } from '../../../../playground/shared/inputs'
 import { contentTypes } from '../../../../playground/shared/model'
@@ -62,5 +63,16 @@ describe('the fields of the input tests', () => {
     const expected = Object.entries(declared).filter(([, field]) => field.missingIn?.[place] === undefined)
     expect(Object.keys(fields).sort()).toEqual(expected.map(([name]) => name).sort())
     for (const [name, { type, options = {}, relation = {} }] of expected) expect({ name, options: {}, relation: {}, ...fields[name] }).toMatchObject({ name, type, options, relation })
+  })
+})
+
+describe('the forms of the input tests', () => {
+  const ADMIN_APP = 'layers/admin/app'
+  const TEXT_CONTROL = /<(?:Kestrel)?(?:Ui)?(?:TextInput|Textarea|NumberInput|TimeInput|DatePicker|DateRangePicker|Combobox|Richtext)\b|<(?:input|textarea)\b/
+
+  it('hold every file of the admin with a text control that is no field component', () => {
+    const files = readdirSync(join(process.cwd(), ADMIN_APP), { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.vue') && !/^components\/(?:ui|field)\//.test(file))
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.filter((file) => TEXT_CONTROL.test(readFileSync(join(process.cwd(), ADMIN_APP, file), 'utf8'))).sort()).toEqual(Object.keys(FORM_FILES).sort())
   })
 })

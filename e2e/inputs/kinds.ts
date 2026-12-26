@@ -58,3 +58,6 @@ export type InputFieldName = keyof typeof INPUT_FIELDS;
 export const TYPES_NO_SITE_DECLARES: Readonly<Record<string, string>> = {
   mounts: "the settings show it for the collections that are mounted under a page",
 };
+
+/** The keys of a record with their own type. */
+export const keysOf = <Held extends object>(record: Held): Array<Extract<keyof Held, string>> => Object.keys(record).filter((key): key is Extract<keyof Held, string> => key in record);
