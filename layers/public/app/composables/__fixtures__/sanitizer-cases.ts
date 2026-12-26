@@ -22,6 +22,8 @@ export const sanitizerCases: SanitizerCase[] = [
   { title: "drops a protocol-relative image source", input: '<img src="//host.example/a.png" alt="a">', output: '<img alt="a">' },
   { title: "drops an image source with a scheme outside the list", input: '<img src="ftp://host.example/a.png" alt="a">', output: '<img alt="a">' },
   { title: "drops attributes the tag does not carry", input: '<p href="https://example.com" src="x" colspan="2" data-x="1" aria-label="y" style="color:red">x</p>', output: "<p>x</p>" },
+  { title: "keeps the number a list starts at and its kind of numbering", input: '<ol start="3" type="a"><li>x</li></ol>', output: '<ol start="3" type="a"><li>x</li></ol>' },
+  { title: "drops a list start and type that are no number and no kind of numbering", input: '<ol start="3.5" type="x" reversed><li value="5">x</li></ol>', output: "<ol><li>x</li></ol>" },
   { title: "keeps the attributes a table cell carries", input: '<table><tbody><tr><th scope="col" colspan="2">a</th><td rowspan="2">b</td></tr></tbody></table>', output: '<table><tbody><tr><th scope="col" colspan="2">a</th><td rowspan="2">b</td></tr></tbody></table>' },
   { title: "keeps the broken-link marker on a link", input: '<a href="/x" data-kestrel-broken="true">x</a>', output: '<a href="/x" data-kestrel-broken="true">x</a>' },
   { title: "trims the spaces around a link target and a class", input: '<a href="https://example.com " class=" c ">x</a>', output: '<a href="https://example.com" class="c">x</a>' },
