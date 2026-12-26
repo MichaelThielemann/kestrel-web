@@ -116,7 +116,7 @@ describe('BlockRenderer', () => {
   it('fades each picture of a hidden block once, also an art directed one and a drawing inside a drawing', async () => {
     const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [{ id: 'a', type: 'art', props: {}, hidden: true }], editable: true }, attachTo: document.body })
     const fading = selectorsSetting('opacity: 0.5')
-    const faded = [...wrapper.element.parentElement!.querySelectorAll('.block-marker *')].filter((element) => fading.some((selector) => element.matches(selector)))
+    const faded = [...document.body.querySelectorAll('.block-marker *')].filter((element) => fading.some((selector) => element.matches(selector)))
 
     expect(faded.map((element) => element.tagName.toLowerCase())).toEqual(['img', 'svg'])
     wrapper.unmount()
@@ -125,7 +125,7 @@ describe('BlockRenderer', () => {
   it('marks a hidden block inside a hidden one, selected or not', async () => {
     const tree = [{ id: 'o', type: 'shell', props: {}, hidden: true as const, slots: { default: [{ id: 'i', type: 'plain', props: {}, hidden: true as const }] } }]
     const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: tree, editable: true, hiddenLabel: 'Hidden', selectedId: null }, attachTo: document.body })
-    const chips = () => [...wrapper.element.parentElement!.querySelectorAll('.block-marker__hidden')]
+    const chips = () => [...document.body.querySelectorAll('.block-marker__hidden')]
     const shown = () => chips().filter((chip) => !selectorsSetting('display: none').some((selector) => chip.matches(selector)))
 
     expect(shown()).toHaveLength(2)
