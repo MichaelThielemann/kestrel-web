@@ -5,7 +5,7 @@ import type { MediaItem, MediaRect } from '#kestrel-admin/types/api'
 import { useCropRendering, type CropRenderingOutcome } from '../composables/useCropRendering'
 import { useMediaCropEditor } from '../composables/useMediaCropEditor'
 import { framingVersionUnknownText } from '../utils/media-meta'
-import { FOCUS_TILE, cropSource, initialTile, tileId } from '../utils/media-crop'
+import { FOCUS_TILE, cropSource, initialTile, ratiosFirst, tileId } from '../utils/media-crop'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -16,7 +16,7 @@ import { cropQuestion } from '../utils/questions'
 import { leavesContent } from '../utils/route-update'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 
-const props = withDefaults(defineProps<{ open: boolean, item: MediaItem | null, sizes?: readonly string[] }>(), { sizes: () => [] })
+const props = withDefaults(defineProps<{ open: boolean, item: MediaItem | null, sizes?: readonly string[], first?: readonly string[] }>(), { sizes: () => [], first: () => [] })
 const emit = defineEmits<{ 'update:open': [boolean], saved: [MediaItem] }>()
 const { t } = useT()
 const toast = useToast()
@@ -27,6 +27,7 @@ const root = ref<HTMLElement | null>(null)
 const editor = useMediaCropEditor(toRef(props, 'item'), toRef(props, 'open'))
 const { question, current, draft, dirty, busy, error, errorTone, usage, width, height, measureFailed, ratios, usages, sizes: cropSizes, misses } = editor
 
+const shownRatios = computed(() => ratiosFirst(ratios.value, props.first))
 const selected = ref(FOCUS_TILE)
 const status = ref('')
 const pending = ref(false)
@@ -190,7 +191,7 @@ async function onSave(): Promise<void> {
         :id-prefix="idPrefix"
         :src="src"
         :draft="draft"
-        :ratios="ratios"
+        :ratios="shownRatios"
         :usages="usages"
         :misses="misses"
         :width="width"

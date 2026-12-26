@@ -1667,7 +1667,7 @@ describe('MediaLibrary viewer without the images feature', () => {
     await vi.waitFor(() => expect(wrapper.find('[data-test="file-f1"]').exists()).toBe(true))
     await wrapper.get('[data-test="file-f1"]').trigger('dblclick')
 
-    await vi.waitFor(() => expect(document.body.querySelector('.media-viewer')?.textContent).toContain('1200 × 800'))
+    await vi.waitFor(() => expect(document.body.querySelector('.media-viewer')?.textContent).toContain('1200\u00a0×\u00a0800'))
     expect(errors).not.toHaveBeenCalled()
   })
 })

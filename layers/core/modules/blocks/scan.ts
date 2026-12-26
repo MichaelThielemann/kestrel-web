@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
 import { blockNameFromFile, extractBlockDef } from "./extract-block";
+import { fieldImageSizeSources } from "./field-sizes";
 import { IMAGE_SIZES_FILE, extractImageSizeDeclarations, mergeImageSizeLabels, mergeImageSizes } from "./image-sizes";
 import type { Localized, SerializedBlock } from "../../app/types/kestrel";
 import type { ImageSize } from "../../app/utils/define-image-sizes";
@@ -153,6 +154,7 @@ export function collectImageSizeCatalog(
     const blockPath = blockPaths[index];
     if (definition.imageSizes?.length && blockPath !== undefined) sources.push({ where: basename(blockPath), sizes: definition.imageSizes });
   });
+  sources.push(...fieldImageSizeSources(definitions, (index) => basename(blockPaths[index] ?? "")));
   for (const file of imageSizeFiles) {
     const declared = extractImageSizeDeclarations(read(file), file);
     if (declared.length) sources.push({ where: file, sizes: declared.map((entry) => entry.size) });

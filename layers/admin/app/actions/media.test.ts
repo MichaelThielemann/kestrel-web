@@ -679,7 +679,7 @@ describe('upload', () => {
 
     expect(item.status).toBe('skipped')
     expect(item.code).toBe('TOO_MANY_PIXELS')
-    expect(item.message).toMatchObject({ message: 'media.upload.tooManyPixels:{"width":"15.360","height":"8.640","pixels":"133","limit":"52"}', fix: 'media.upload.tooManyPixels.fix:{"edge":"9.600"}' })
+    expect(item.message).toMatchObject({ message: 'media.upload.tooManyPixels:{"size":"15.360\u00a0×\u00a08.640","pixels":"133","limit":"52"}', fix: 'media.upload.tooManyPixels.fix:{"edge":"9.600"}' })
     expect(item.shortMessage).toBe('media.upload.tooManyPixelsShort:{"pixels":"133","limit":"52"}')
   })
 

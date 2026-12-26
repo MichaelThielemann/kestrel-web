@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTooSmallId } from '../composables/useTooSmallId'
 import { nameParts } from '../utils/name-parts'
 import type { UploadItem } from '../composables/useMediaUpload'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
@@ -49,6 +50,7 @@ const { t } = useT()
 const { has: hasFeature } = useFeatures()
 const mods = (e: MouseEvent) => ({ toggle: e.ctrlKey || e.metaKey, range: e.shiftKey })
 const tabindexFor = (key: string) => rovingTabindex(key, props.rovingKey)
+const smallId = useTooSmallId()
 const hasCheckbox = (item: LibraryItem) => props.checkboxes === true && (props.isSelectable?.(item) ?? true)
 
 function onFolder(item: LibraryItem, path: string, e: MouseEvent) {
@@ -139,7 +141,7 @@ function uploadProcessing(upload: UploadItem): boolean {
         </span>
         <KestrelUiButton variant="bare" class="media-grid__tile media-grid__tile--file"
           :data-test="`file-${item.file.id}`" :aria-pressed="isSelected(item)"
-          :aria-disabled="blockedFile(item) || undefined"
+          :aria-disabled="blockedFile(item) || undefined" :aria-describedby="smallId(item.file)"
           :data-roving-key="itemKey(item)" :tabindex="tabindexFor(itemKey(item))"
           :data-file-id="item.file.id"
           :class="{ 'is-selected': isSelected(item), 'is-blocked': blockedFile(item) }"
@@ -149,7 +151,7 @@ function uploadProcessing(upload: UploadItem): boolean {
           @keydown.enter.prevent="onFileOpen(item)"
           @dragstart="(e: DragEvent) => emit('dragstart', item, e)"
           @dragend="emit('dragend')">
-          <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :refused="refusedFile(item) ? typeRefusedLabel : undefined" :pick="pick" :show-folder="showFolder" :search-term="searchTerm" :usage="usageOf ? usageOf(item.file.id) : undefined" :usage-pending="usagePending" />
+          <KestrelMediaGridFile :file="item.file" :fresh="variantOverride?.get(item.file.id)" :stalled="stalledIds?.has(item.file.id)" :gated="gatedFile(item)" :refused="refusedFile(item) ? typeRefusedLabel : undefined" :pick="pick" :show-folder="showFolder" :search-term="searchTerm" :usage="usageOf ? usageOf(item.file.id) : undefined" :usage-pending="usagePending" :small-id="smallId(item.file)" />
         </KestrelUiButton>
         <span v-if="tileMenu?.length" class="media-grid__menu">
           <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })"

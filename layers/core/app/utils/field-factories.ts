@@ -3,6 +3,7 @@ import { boundConflicts } from "../../bound-keywords";
 import { FieldOptionsError } from "../../field-options-error";
 import { boundaryCast } from "./cast";
 import type { MediaAccept } from "./media-accept";
+import type { ImageSizeDecl } from "./define-image-sizes";
 import type { Condition, DateRangeFieldDefOptions, LayoutNode, LinkType, LinkValue, Localized, RichtextFieldDefOptions, SerializedField } from "../types/kestrel";
 
 export const KESTREL_FIELD = Symbol.for("kestrel.field");
@@ -180,6 +181,14 @@ export interface MediaFieldOptions extends BaseFieldOptions {
    * cannot be saved until files are removed; `kestrel upgrade data` lists them.
    */
   max?: number;
+  /**
+   * The sizes the site shows this field's picture in, written as at a block or given by name: a size of
+   * `app/image-sizes.ts` or one another field or block declares. The admin points out a chosen picture that is
+   * smaller than the largest width and height among them; it refuses nothing.
+   */
+  imageSizes?: (Omit<ImageSizeDecl, "label"> | string)[];
+  /** `false` leaves out the hint about a picture that is too small, for a layout that never stretches one. */
+  sizeHint?: boolean;
 }
 export function mediaField(opts: MediaFieldOptions & { multiple: true }): FieldProp<string[] | null>;
 export function mediaField(opts?: Omit<MediaFieldOptions, "min" | "max"> & { multiple?: false }): FieldProp<string | null>;

@@ -13,6 +13,7 @@ import fieldTypes from "#kestrel/field-types";
 import collectionData from "#kestrel/consumer-data";
 import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, homeSlug, locales, prefixPrimary } from "~~/shared/model";
+import { collectionImageSizeProblems } from "../../collection-image-sizes";
 import { collectionLayoutProblems } from "../../collections-ui";
 import { shippedFieldBounds } from "../../field-bounds";
 import { collectionZoneFieldProblems } from "../../field-types";
@@ -143,6 +144,8 @@ export function getKestrel(): Promise<Kestrel> {
       if (layoutProblems.length > 0) throw new Error(layoutProblems.join("\n"));
       const zoneProblems = collectionZoneFieldProblems(contentTypes, fieldTypes, collectionsUi);
       if (zoneProblems.length > 0) throw new Error(zoneProblems.map((problem) => `${problem.code}: ${problem.message}`).join("\n"));
+      const sizeProblems = collectionImageSizeProblems(collectionsUi, new Set(imageSizes.map((size) => size.name)));
+      if (sizeProblems.length > 0) throw new Error(sizeProblems.join("\n"));
       layer = projectLayerMigrations();
       const input = { ...layerBootInput({ config, modules, pipelines, bundledSchemas, declaredBounds: shippedFieldBounds(contentTypes, collectionsUi), validateOutput: validateOutputSetting(import.meta.dev, process.env), layerMigrations: layer, logger, timeZone: timeZoneSetting(useRuntimeConfig().public.kestrelTimeZone), warnings: foundBeforeBoot() }), localStart: localStartRequested() };
       booted = true;

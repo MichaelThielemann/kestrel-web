@@ -255,6 +255,20 @@ describe('SystemImages retry of failed variants', () => {
     wrapper.unmount()
   })
 
+  it('writes the width and height of a size so that they do not break apart', async () => {
+    const sized: ImagesStatus = {
+      ...status,
+      sizes: [{ name: 'banner', width: 800, height: 200, fit: 'cover', source: 'registered', format: 'webp', quality: 80, updatedAt: 0, used: true, variants: { done: 4, pending: 0, error: 0, failed: 0 } }],
+    }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
+    unregisterAll.push(registerEndpoint('/api/admin/images/status', { method: 'GET', handler: () => sized }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemImages)
+    await vi.waitFor(() => expect(wrapper.get('tbody').text()).toContain('800\u00a0×\u00a0200'))
+    wrapper.unmount()
+  })
+
   it('names the warning icon of an orphaned size without placeholders, and keeps the counted hint above the table', async () => {
     const orphaned: ImagesStatus = {
       ...status,

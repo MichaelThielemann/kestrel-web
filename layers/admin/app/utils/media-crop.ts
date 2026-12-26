@@ -1,3 +1,4 @@
+import { formatDimensions } from './dimensions'
 import { originalSrc } from './media-src'
 import { centredCrop, cropForRatio, type PixelCrop } from '@michaelthielemann/kestrel-images-default/framing'
 import { refitFraming, type FramingRefit } from '@michaelthielemann/kestrel-images-default/refit'
@@ -67,7 +68,7 @@ export function dimensionsLabel(item: MediaItem): string | null {
   const framing: Partial<MediaItem['framing']> | undefined = item.framing
   const width = framing?.width ?? item.width
   const height = framing?.height ?? item.height
-  return width != null && height != null ? `${width} × ${height}` : null
+  return width != null && height != null ? formatDimensions(width, height) : null
 }
 
 /** Whether the item is an image whose oriented dimensions the server reported, or the browser can measure, and that the editor can show, so its focus and crops can be edited; never for an answer whose framing the caller's field grant cut to fewer members than the editor reads. */
@@ -219,6 +220,12 @@ export function initialTile(ratios: readonly { key: string, sizes: readonly stri
     if (ratio) return ratio.key
   }
   return FOCUS_TILE
+}
+
+/** The ratios with those that carry one of `sizes` in front, each group in its own order. */
+export function ratiosFirst<T extends { sizes: readonly string[] }>(ratios: readonly T[], sizes: readonly string[]): T[] {
+  const wanted = (ratio: T) => ratio.sizes.some((size) => sizes.includes(size))
+  return [...ratios.filter(wanted), ...ratios.filter((ratio) => !wanted(ratio))]
 }
 
 /** The id of a tile, safe in an element id: `focus`, or `ratio-16x7` for the ratio `16:7`. */

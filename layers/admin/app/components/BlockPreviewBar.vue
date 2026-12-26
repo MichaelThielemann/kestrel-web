@@ -5,6 +5,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { IconName } from '../utils/icons'
 import { useNumberReading } from '../composables/useNumberReading'
 import type { DisplayText } from '../utils/display-text'
+import { formatDimensions } from '../utils/dimensions'
 
 const props = defineProps<{
   mode: ViewportMode | null
@@ -109,7 +110,7 @@ function onMode(next: string | string[] | null | undefined): void {
     <div class="block-preview-bar__tools">
       <KestrelUiTooltip side="bottom">
         <KestrelUiButton type="button" variant="icon" size="sm" icon="move-horizontal" :aria-label="t('preview.fit')" :aria-pressed="fit" @click="emit('fit')" />
-        <template #content>{{ t('preview.fit') }} · {{ shownWidth }} × {{ t('preview.auto') }}</template>
+        <template #content>{{ t('preview.fit') }} · {{ formatDimensions(shownWidth, t('preview.auto')) }}</template>
       </KestrelUiTooltip>
       <KestrelUiSeparator size="sm" />
       <KestrelUiTooltip side="bottom">

@@ -123,7 +123,7 @@ describe("projectFiles", () => {
     }
     expect(ui).toContain('de: "Übergeordnete Seite"');
     for (const [path, labels] of [
-      ["app/blocks/Hero.vue", ["Heading", "Subheading", "Call to action"]],
+      ["app/blocks/Hero.vue", ["Heading", "Subheading", "Call to action", "Image"]],
       ["app/blocks/Prose.vue", ["Text"]],
       ["app/blocks/Search.vue", ["Search"]],
     ] as const) {

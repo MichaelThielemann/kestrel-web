@@ -9,6 +9,8 @@ import { assertReadMarks } from "../../unread-marks";
 import { fieldTypesEntry, loadFieldTypes } from "../consumer-entries/field-types-entry";
 import { registerKestrelAlias } from "../shared/alias";
 import { SIBLING_IMAGE_EXTENSIONS } from "./extract-block";
+import { assertCollectionImageSizes } from "./collection-sizes";
+import { nameFieldImageSizes } from "./field-sizes";
 import { offerableLayouts, renderLayoutRegistry } from "./layouts";
 import { applyBlockLock } from "./lock-apply";
 import { MIGRATIONS_DIR_DEFAULT } from "../migrations/scan";
@@ -80,12 +82,15 @@ export default defineNuxtModule<ModuleOptions>({
     assertNoRawHtml(roots, nuxt.options.rootDir, nuxt.options.dev || nuxt.options._prepare ? warnOnce : undefined);
     const scan = (): { paths: string[]; definitions: SerializedBlock[]; catalog: ImageSizeCatalog } => {
       const paths = collectBlockSfcs(roots);
-      const definitions = stampBlockFieldTypes(extractBlocks(paths, undefined, undefined, imagesDir, nuxt.options.rootDir, warnOnce), fieldTypes);
-      const catalog = collectImageSizeCatalog(paths, definitions, collectImageSizeFiles(roots));
+      const declared = stampBlockFieldTypes(extractBlocks(paths, undefined, undefined, imagesDir, nuxt.options.rootDir, warnOnce), fieldTypes);
+      const catalog = collectImageSizeCatalog(paths, declared, collectImageSizeFiles(roots));
+      const definitions = nameFieldImageSizes(declared, catalog);
       const nested = nestedBlockFiles(roots).map((file) => nestedBlockWarning(file, nuxt.options.rootDir));
       for (const warning of [...catalog.warnings, ...nested, ...rawHtmlProblems(roots, nuxt.options.rootDir)]) warnOnce(warning);
       return { paths, definitions, catalog };
     };
+
+    await assertCollectionImageSizes(nuxt.options.rootDir, nuxt.options.buildDir, nuxt.options.alias, () => scan().catalog.sizes, warnOnce);
 
     applyBlockLock({
       rootDir: nuxt.options.rootDir,

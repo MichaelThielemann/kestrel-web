@@ -2,9 +2,12 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { StatusLine } from '../utils/crop-advice'
 import type { DisplayText } from '../utils/display-text'
+import { fieldText } from '../utils/validation-text'
+import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(defineProps<{ lines?: readonly StatusLine[], error?: DisplayText, errorTone?: 'warning' | null }>(), { lines: () => [], error: '', errorTone: null })
 
+const { t } = useT()
 const ANNOUNCE_DELAY = 700
 const CLEAR_DELAY = 3000
 const spoken = ref('')
@@ -56,8 +59,8 @@ onUnmounted(() => {
       <KestrelUiMessageLines :text="error" />
     </KestrelUiAlert>
     <slot name="state" />
-    <KestrelUiNoteLine v-for="line in lines" :key="line.id" :tone="line.tone" class="media-crop-status__line" v-bind="line.attrs">
-      {{ line.text }}
+    <KestrelUiNoteLine v-for="line in lines" :key="line.id" as="div" :tone="line.tone" class="media-crop-status__line" v-bind="line.attrs">
+      <KestrelUiMessageLines :text="fieldText(t, line.text) ?? ''" />
     </KestrelUiNoteLine>
     <div v-if="$slots.action" class="media-crop-status__action"><slot name="action" /></div>
     <KestrelUiLiveStatus :message="spoken" />

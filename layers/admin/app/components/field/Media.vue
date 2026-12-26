@@ -9,8 +9,9 @@ import { commonFolder } from '#kestrel-admin/utils/library'
 import { isInsertable } from '#kestrel-admin/utils/media-insert'
 import { onMediaChanged, onMediaFramed, onMediaRemoved } from '#kestrel-admin/composables/useMediaChanges'
 import { lookUpMedia } from '#kestrel-admin/utils/media-lookup'
+import { useMediaSizeHint } from '#kestrel-admin/composables/useMediaSizeHint'
 import { useMediaSettle } from '#kestrel-admin/composables/useMediaSettle'
-import { blockImageSizesKey, canFrame } from '#kestrel-admin/utils/media-crop'
+import { canFrame } from '#kestrel-admin/utils/media-crop'
 import { apiErrorDisplay, withOwnFix } from '#kestrel-admin/utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { useMediaCapabilities } from '#kestrel-admin/composables/useMediaCapabilities'
@@ -47,8 +48,6 @@ const required = computed(() => !!props.field.required)
 const multiple = computed(() => !!options.value?.multiple)
 const accept = computed(() => options.value?.accept ?? 'any')
 const pickerOpen = ref(false)
-const blockSizes = inject(blockImageSizesKey, null)
-const openingSizes = computed(() => blockSizes?.value ?? [])
 
 const ids = computed<string[]>(() => {
   const v = model.value
@@ -102,6 +101,8 @@ onMediaChanged(({ restored }) => reresolve(restored))
 
 const resolved = computed(() => ids.value.map((id) => ({ id, item: meta.value[id] ?? null })))
 const viewOnly = useViewOnly()
+const { noteFor, ownSizes, cropSizes } = useMediaSizeHint(() => props.field, () => resolved.value.map((r) => r.item), (id) => { void refresh(id) })
+const sizeWarning = computed(() => (multiple.value ? undefined : noteFor(resolved.value[0]?.item ?? null)))
 const canLibrary = computed(() => capabilities.has('listMediaFolders'))
 const canUpload = computed(() => capabilities.has('uploadMedia'))
 const max = computed(() => entryLimits(props.field).max)
@@ -121,7 +122,7 @@ const limitWarning = computed(() => {
 const { typeWarning, missingWarning, marks, refusedWhole, problemOf } = useMediaFileProblems({
   files: resolved, absent, trashed, accept: () => accept.value, multiple: () => multiple.value, viewOnly: () => viewOnly.value, error: () => props.error,
 })
-const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? typeWarning.value ?? missingWarning.value ?? limitWarning.value ?? props.gap)
+const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? typeWarning.value ?? missingWarning.value ?? limitWarning.value ?? props.gap ?? sizeWarning.value)
 const addable = computed(() => multiple.value && !!ids.value.length && !viewOnly.value && canLibrary.value)
 const listed = computed(() => (loadFailure.value !== null ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
 
@@ -200,8 +201,8 @@ const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
 const warnings = computed(() => Object.fromEntries(listed.value.flatMap((entry) => {
-  const text = problemOf(entry)
-  return text === undefined ? [] : [[entry.id, text]]
+  const text = [problemOf(entry), noteFor(entry.item)].filter(Boolean).join('\n')
+  return text ? [[entry.id, text]] : []
 })))
 const itemOf = (id: string) => meta.value[id] ?? null
 function moveItem(from: number, to: number) {
@@ -325,7 +326,7 @@ async function onConfirm(picked: string[]) {
           @retry="intake.retry" @cancel="intake.cancel" @dismiss="intake.dismiss"
         />
       </div>
-      <KestrelMediaCropEditor v-if="cropItem" v-model:open="cropOpen" :item="cropItem" :sizes="openingSizes" @saved="onFramed" />
+      <KestrelMediaCropEditor v-if="cropItem" v-model:open="cropOpen" :item="cropItem" :sizes="cropSizes" :first="ownSizes" @saved="onFramed" />
       <KestrelMediaPicker v-model:open="pickerOpen" :multiple="multiple" :accept="accept" :initial-folder="initialFolder" :initial-selected="ids" @confirm="onConfirm" />
       <KestrelMediaUploadDialog
         :open="intake.dialogOpen.value" :uploads="intake.pending.value" :folder="initialFolder ?? ''" :max-bytes="intake.maxUploadBytes.value" :refusal="intake.refusal.value" :types="intake.types.value"

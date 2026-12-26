@@ -358,7 +358,7 @@ describe('MediaGrid file tile text', () => {
     const doc = file({ id: 'doc', filename: 'price.pdf', contentType: 'application/pdf', size: 409_600 })
     const wrapper = await mountSuspended(MediaGrid, { props: { items: [libraryItem(image), libraryItem(doc)], isSelected: () => false } })
 
-    expect(wrapper.get('[data-test="file-img"] .media-grid__meta').text()).toBe('2400 × 1600 · 1.2 MB')
+    expect(wrapper.get('[data-test="file-img"] .media-grid__meta').text()).toBe('2400\u00a0×\u00a01600 · 1.2 MB')
     expect(wrapper.get('[data-test="file-doc"] .media-grid__meta').text()).toBe('PDF · 400.0 KB')
   })
 

@@ -3,6 +3,7 @@ const props = defineProps({
   heading: textField({ required: true, label: { en: 'Heading', de: 'Überschrift' } }),
   subheading: textField({ multiline: true, label: { en: 'Subheading', de: 'Unterzeile' } }),
   cta: linkField({ label: { en: 'Call to action', de: 'Call to Action' } }),
+  image: mediaField({ accept: 'image', label: { en: 'Image', de: 'Bild' }, imageSizes: [{ name: 'hero', width: 1920, height: 840, fit: 'cover' }] }),
 })
 defineBlock({ label: 'Hero', slots: ['default'], icon: 'image' })
 
@@ -13,6 +14,7 @@ const ctaHref = useLinkHref(() => props.cta ?? null)
   <section class="block-hero">
     <h1 v-if="heading">{{ heading }}</h1>
     <p v-if="subheading" class="block-hero__subheading">{{ subheading }}</p>
+    <KestrelImage v-if="image" :media="image" size="hero" sizes="100vw" alt="" class="block-hero__image" />
     <slot />
     <a v-if="ctaHref" :href="ctaHref" class="block-hero__cta">{{ cta?.label || ctaHref }}</a>
   </section>
@@ -29,6 +31,11 @@ const ctaHref = useLinkHref(() => props.cta ?? null)
     font-size: var(--text-3xl, 2.25rem);
     font-weight: var(--weight-bold);
     line-height: 1.15;
+  }
+  &__image {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
   }
   &__subheading {
     max-width: 60ch;

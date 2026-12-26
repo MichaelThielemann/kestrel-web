@@ -12,7 +12,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useVariantChipText } from '#kestrel-admin/composables/useVariantChipText'
 
-const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; searchTerm?: string; usage?: number | null; usagePending?: boolean }>()
+const props = defineProps<{ file: MediaItem; fresh?: VariantWatchEntry; stalled?: boolean; gated?: boolean; refused?: string; pick?: boolean; showFolder?: boolean; searchTerm?: string; usage?: number | null; usagePending?: boolean; smallId?: string }>()
 const { t } = useT()
 const { formatSize } = useAdminFormat()
 
@@ -59,6 +59,7 @@ const hit = computed(() => (props.searchTerm ? textHit(props.file, props.searchT
   </KestrelUiTooltip>
   <span class="media-grid__meta">{{ meta }}</span>
   <KestrelMediaAltMissing v-if="altMissing" />
+  <KestrelMediaTooSmall :item="file" :note-id="smallId" />
   <span v-if="chipNote && !refused && !gated" class="media-grid__note" aria-hidden="true">{{ chipNote }}</span>
   <span v-if="hit" class="media-grid__hit" data-test="text-hit">{{ t(`media.search.hit.${hit}`) }}</span>
   <span v-if="showFolder" class="media-grid__folder"><KestrelUiClipped wrap :focusable="false" :text="folderLabel"><bdi>{{ folderLabel }}</bdi></KestrelUiClipped></span>

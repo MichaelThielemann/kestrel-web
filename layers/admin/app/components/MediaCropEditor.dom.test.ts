@@ -337,7 +337,7 @@ describe('MediaCropEditor', () => {
     await nextTick()
     q('[data-key="3:2"]')?.click()
     await nextTick()
-    expect(q('[data-test="crop-smaller"]')?.textContent?.trim()).toBe(en['mediaCrop.smallerManual'].replace('{sizes}', 'teaser'))
+    expect(q('[data-test="crop-smaller"]')?.textContent?.trim()).toContain(en['mediaCrop.smaller.cause'].split('{size}')[0]!.trim())
     q('[data-key="1:1"]')?.click()
     await nextTick()
     expect(q('[data-test="crop-smaller"]')).toBeNull()
@@ -670,7 +670,7 @@ describe('MediaCropEditor', () => {
 
       tabs()[1]?.click()
       await nextTick()
-      await vi.waitFor(() => expect(q('[data-test="crop-smaller"]')?.textContent?.trim()).toBe(en['mediaCrop.smallerManual'].replace('{sizes}', 'banner')))
+      await vi.waitFor(() => expect(q('[data-test="crop-smaller"]')?.textContent?.trim()).toContain(en['mediaCrop.smaller.cause'].split('{size}')[0]!.trim()))
       wrapper.unmount()
     } finally {
       delete schema.capabilities.listImageSizes

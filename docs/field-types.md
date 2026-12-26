@@ -499,12 +499,50 @@ counts as not matching. A dismiss button, a folder change or a filter change clo
 
 The admin and the server enforce `accept`: `presetModuleConfig()` hands the list to `kestrel-references-default`, which refuses an id of another type in a block prop, in a collection `ref` field, in a collection `json` field shown as media or in a row of a collection's repeater with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field. `"any"` and a single string other than `"image"` stay unchecked. `kestrel upgrade data` lists stored files of another type (`data/media-type`).
 
+#### Image sizes at the field, and the hint for a small picture
+
+A media field can name the sizes the site shows its picture in, in the form of `defineBlock({ imageSizes })`:
+
+```ts
+image: mediaField({ accept: "image", imageSizes: [{ name: "hero", width: 1920, height: 840, fit: "cover" }] }),
+logo: mediaField({ accept: "image", imageSizes: [{ name: "logo", width: 320 }] }),
+badge: mediaField({ accept: "image", imageSizes: ["logo"] }),
+```
+
+An entry is a size written out, or the name of a size of `app/image-sizes.ts` or of another block or field, so that a
+size is declared once. Fields in repeater rows take the option as well. A field of a collection names sizes only:
+`fieldOverrides: { photo: { options: { imageSizes: ["portrait"] } } }`. The build adds the sizes of the fields to the one
+list the server renders, and to the sizes of their block. It fails for one name declared with other numbers in two
+places, naming both, and for a name nothing declares. `shared/collections-ui.ts` is checked when the build or the
+dev server starts, and again when the server starts, which refuses to boot for a name nothing declares. A file the
+build cannot load is reported there with the cause.
+
+The admin points out a chosen picture that is smaller than the site shows it: at the field, at the row of a picture
+list, and in the library opened from the field, where the picture carries the mark "Too small", with the same sentence on it (at a tap on
+touch screens), and stays selectable.
+Nothing is refused, saving and publishing are not affected, and the hint counts in no list of problems.
+
+- Each size is judged on its own. A `cover` size needs its width and its height. A size without `cover` that declares a
+  height fits the picture into that box in its own ratio, so a picture is too small only when both sides fall short,
+  and the hint names the pixels it is shown at: 300 × 600 in a box of 800 × 800 needs 400 × 800. A size without a
+  height needs its width. Where several sizes ask for more, the hint names the largest width and height.
+- A size counts as the size it is shown in. One declared twice as large for sharp screens therefore asks for that
+  many pixels.
+- A stored crop is not considered: the hint compares the whole picture. The crop window says when a crop is too small.
+- A field without sizes of its own takes those of its block, when the block has exactly one field that takes pictures.
+  A block with several picture fields, and a collection field, need sizes at the field.
+- The picture is judged by the size it is shown in (`framing`, so a portrait photo counts as portrait). There is no
+  hint for an SVG, for a picture whose shown size is not known, or without the `images` feature.
+- The hint appears on content that exists already, as soon as the site runs a version with it. `sizeHint: false`
+  switches it off for a field whose layout never stretches a picture: kestrel does not enlarge pictures.
+
 A single image tile also carries a "Crop" icon button, and in the list of a `multiple` field the thumbnail is that
 button, when the item is an image the server reports
 oriented dimensions for (or one browsers display, whose dimensions the editor measures), that the editor
 can show, and the role may run `setMediaFraming`. It opens the same crop editor as the
 media viewer (see "Focus and crop" in [`consuming-kestrel-web.md`](consuming-kestrel-web.md)), nested
-over the record editor. In a block that declares image sizes, the editor starts on the ratio of the first of
+over the record editor. From a field that names image sizes, the ratios of those sizes stand first and the editor
+starts on the first of them. Else, in a block that declares image sizes, it starts on the ratio of the first of
 them, in the block's order, that has one; elsewhere it starts on the focus. The editor saves the focus and the
 crops on the media item through `PUT /api/media/:id/framing`, not in the field, so the record gains no unsaved
 change, the framing applies to every record that uses the image, and the button stays available on a read-only

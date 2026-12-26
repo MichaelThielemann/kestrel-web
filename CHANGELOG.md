@@ -1018,6 +1018,15 @@
   `readTransferExportReport` (`GET /admin/transfer/exports/:id/report`, `transfer.export`) answers the report of an export.
   The report and the file of an export somebody else created say so, with what to do instead. Any other refused download
   names its cause as well.
+- A media field names the sizes the site shows its picture in: `mediaField({ accept: "image", imageSizes: [...] })`,
+  also in repeater rows, and by name through `fieldOverrides.<field>.options.imageSizes` of a collection. The crop
+  editor opened from the field shows the ratios of those sizes first. The build fails for one size name with other
+  numbers in two places and for a name nothing declares.
+- The admin points out a picture that is too small for the sizes of its field, at the field and in the library opened
+  from it. It refuses nothing. It also appears on existing content, for a field with sizes of its own and for the
+  single picture field of a block with `imageSizes`; `sizeHint: false` switches it off for a field.
+- The crop window says in the same form when a crop is too small: the pixels it has, the pixels needed, the use and
+  what to do, instead of naming the size.
 - Admin: the address field counts its characters and refuses more than an address can have (255) before the save,
   with the bound and the step; a stored longer address is only warned about while the save does not send it (a live
   entry with a working copy sends it, so there it is an error). `error` and

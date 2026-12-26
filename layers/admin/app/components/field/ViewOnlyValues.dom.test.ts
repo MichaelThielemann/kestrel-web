@@ -169,7 +169,7 @@ describe('media for a reader who may not write', () => {
     const rows = wrapper.findAll('[role="group"][tabindex="0"]')
     expect(rows.map((row) => row.attributes('aria-label')?.startsWith('Gallery: '))).toEqual([true, true])
     expect(rows[1]!.attributes('aria-label')).toContain('two.jpg')
-    expect(rows[1]!.text()).toContain('20 × 10')
+    expect(rows[1]!.text()).toContain('20\u00a0×\u00a010')
     expect(wrapper.findAll('button')).toHaveLength(0)
   })
 

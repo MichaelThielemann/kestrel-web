@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTooSmallId } from '../composables/useTooSmallId'
 import { nameParts } from '../utils/name-parts'
 import { altTextMissing, folderOrigin, itemKey, typeLabel, rovingTabindex, type LibraryItem } from '../utils/library'
 import { isDisclosed, provenanceLabelKey, provenanceOrigin } from '../utils/provenance'
@@ -44,6 +45,7 @@ const emit = defineEmits<{ navigate: [string]; select: [LibraryItem, { toggle: b
 const ariaSort = (field: string): 'ascending' | 'descending' | 'none' => (props.sort === field ? 'ascending' : props.sort === `-${field}` ? 'descending' : 'none')
 const mods = (e: { ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) => ({ toggle: e.ctrlKey || e.metaKey, range: e.shiftKey })
 const tabindexFor = (key: string) => rovingTabindex(key, props.rovingKey)
+const smallId = useTooSmallId()
 const hasCheckbox = (item: LibraryItem) => props.checkboxes === true && (props.isSelectable?.(item) ?? true)
 const name = (item: LibraryItem) => (item.type === 'folder' ? item.folder.name : item.file.filename)
 const MENU_KEYS = new Set([' ', 'Enter', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
@@ -110,6 +112,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         :class="{ 'is-selected': isSelected(item), 'is-drop-target': item.type === 'folder' && item.folder.path === dropTargetPath, 'is-blocked': item.type === 'file' && blockedFile(item) }"
         :aria-disabled="(item.type === 'file' && blockedFile(item)) || undefined"
         :data-roving-key="itemKey(item)" :tabindex="tabindexFor(itemKey(item))"
+        :aria-describedby="item.type === 'file' ? smallId(item.file) : undefined"
         :data-drop-folder="item.type === 'folder' ? item.folder.path : undefined"
         :data-file-id="item.type === 'file' ? item.file.id : undefined"
         :data-test="item.type === 'folder' ? `row-folder-${item.folder.path}` : `row-file-${item.file.id}`"
@@ -139,6 +142,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" :pending="usagePending" />
             <span class="media-table__marks">
               <KestrelMediaAltMissing v-if="altTextMissing(item.file)" class="media-table__alt" />
+              <KestrelMediaTooSmall :item="item.file" :note-id="smallId(item.file)" />
               <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
               <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
               <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>

@@ -7,6 +7,7 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { blockDetails } from '../utils/block-details'
 import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useT } from '#kestrel-admin/composables/useT'
+import { formatDimensions } from '../utils/dimensions'
 
 const props = defineProps<{ type: SerializedBlock; lang: string }>()
 
@@ -20,7 +21,7 @@ const root = useTemplateRef<HTMLElement>('root')
 const more = useMoreBelow(root)
 
 function sizeLabel(size: { width: number; height?: number }): string {
-  return size.height !== undefined ? `${size.width}×${size.height}` : `${size.width}px`
+  return size.height !== undefined ? formatDimensions(size.width, size.height) : `${size.width}px`
 }
 </script>
 

@@ -1,11 +1,12 @@
 import { parse } from "@babel/parser";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
+import { IMAGE_SIZES_FILE } from "../../collection-image-sizes";
 import { evalObject, unwrap } from "./extract-block";
 import type { Localized } from "../../app/types/kestrel";
 import type { ImageSize } from "../../app/utils/define-image-sizes";
 import { textOf } from "../../text-of";
 
-export const IMAGE_SIZES_FILE = "app/image-sizes.ts";
+export { IMAGE_SIZES_FILE };
 
 export interface SizeSource {
   where: string;
@@ -38,7 +39,8 @@ interface AstNode {
   [key: string]: unknown;
 }
 
-const NAME_RE = /^[a-z][a-z0-9-]*$/;
+/** The form every image size name has. */
+export const NAME_RE = /^[a-z][a-z0-9-]*$/;
 const ALLOWED_KEYS = new Set(["name", "width", "height", "fit", "quality"]);
 const DEFAULT_FIT = "inside";
 const DEFAULT_QUALITY = 82;
@@ -169,7 +171,7 @@ export function mergeImageSizes(sources: readonly SizeSource[]): ImageSize[] {
         continue;
       }
       if (!sameSize(existing.size, size)) {
-        throw new Error(`image size "${size.name}" is declared differently in ${existing.where} and ${source.where}`);
+        throw new Error(`image size "${size.name}" is declared differently in ${existing.where} and ${source.where}. Give one of them another name, or declare it once and name it at the other place`);
       }
     }
   }

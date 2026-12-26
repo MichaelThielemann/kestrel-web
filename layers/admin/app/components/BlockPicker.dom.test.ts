@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import BlockPicker from './BlockPicker.vue'
+import BlockPickerDetails from './BlockPickerDetails.vue'
 
 const heroBlock: SerializedBlock = { name: 'hero', label: 'Hero', fields: {} }
 
@@ -44,6 +45,13 @@ describe('BlockPicker', () => {
     expect(popover?.getAttribute('role')).toBe('dialog')
     expect(scrollContainer?.contains(popover)).toBe(false)
 
+    wrapper.unmount()
+  })
+
+  it('writes the width and height of an image size in the details so that they do not break apart', async () => {
+    const sized: SerializedBlock = { ...heroBlock, imageSizes: [{ name: 'banner', width: 800, height: 200, fit: 'cover', format: 'webp', quality: 80 }] }
+    const wrapper = await mountSuspended(BlockPickerDetails, { props: { type: sized, lang: 'en' } })
+    expect(wrapper.text()).toContain('800\u00a0×\u00a0200')
     wrapper.unmount()
   })
 

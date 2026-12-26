@@ -8,6 +8,7 @@ import { KESTREL_FIELD } from "../../app/utils/field-factories";
 import { layoutGaps, quoteNames } from "../../field-layout";
 import { FieldOptionsError } from "../../field-options-error";
 import { normalizeImageSize } from "./image-sizes";
+import { normalizeFieldImageSizes } from "./field-sizes";
 import { richtextOptionsProblem } from "../../richtext-options";
 import { isLegacyMediaAccept, legacyMediaAcceptWarning, mediaAcceptProblem } from "../../app/utils/media-accept";
 import type { LayoutNode, SerializedBlock, SerializedField } from "../../app/types/kestrel";
@@ -249,6 +250,7 @@ export function extractBlockDef(
 
   checkRichtextOptions(fields, fileBase);
   checkMediaAccept(fields, fileBase, onWarning);
+  normalizeFieldImageSizes(fields, fileBase);
 
   const block: SerializedBlock = { name, fields };
   if (sourcePath !== undefined) block.source = sourcePath;

@@ -121,7 +121,7 @@ export type FieldDef =
   | (BaseFieldDef & { type: 'timeZone' })
   | (BaseFieldDef & { type: 'choice'; options: { choices: { label: Localized; value: string }[]; multiple?: boolean; min?: number; max?: number; sortable?: boolean; display?: 'select' | 'buttons' | 'checkboxes' } })
   | (BaseFieldDef & { type: 'link'; options?: { types?: LinkType[]; collections?: string[] } })
-  | (BaseFieldDef & { type: 'media'; options?: { multiple?: boolean; accept?: MediaAccept; min?: number; max?: number } })
+  | (BaseFieldDef & { type: 'media'; options?: { multiple?: boolean; accept?: MediaAccept; min?: number; max?: number; imageSizes?: string[]; sizeHint?: boolean } })
   | (BaseFieldDef & { type: 'relation'; relation: { collection: string; many?: boolean; labelField?: string }; options?: { min?: number; max?: number } })
   | (BaseFieldDef & { type: 'repeater'; options: { fields: Record<string, FieldDef>; fieldLayout?: LayoutNode[]; min?: number; max?: number } })
   | (BaseFieldDef & { type: 'json' })

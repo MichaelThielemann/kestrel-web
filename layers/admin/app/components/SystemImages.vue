@@ -14,6 +14,7 @@ import { reasonText } from '#kestrel-admin/utils/reason-text'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
+import { formatDimensions } from '../utils/dimensions'
 
 const { t, lang } = useT()
 const variantFiles = (n: number) => t(`images.variantFiles_${pluralRule(lang.value, n)}`, { n })
@@ -175,7 +176,7 @@ const syncing = computed(() => syncBusy.value || job.value?.state === 'running')
 const FIT_KEYS: Readonly<Record<string, string>> = { cover: 'images.fit.cover', contain: 'images.fit.contain', fill: 'images.fit.fill', inside: 'images.fit.inside', outside: 'images.fit.outside' }
 
 function dimensions(row: ImageSizeRow): string {
-  if (row.height) return `${row.width}×${row.height}`
+  if (row.height) return formatDimensions(row.width, row.height)
   const key = FIT_KEYS[row.fit]
   return `${row.width} (${key === undefined ? row.fit : t(key)})`
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { centredCrop, cropForRatio } from '@michaelthielemann/kestrel-images-default/framing'
 import type { MediaItem } from '../types/api'
-import { FOCUS_TILE, canFrame, coverSizesOf, dimensionsLabel, cropSource, displayCrop, initialTile, measuresOriginal, previewStyle, rebaseDraft, sameFraming, sizeUsages, smallerSizes, tileId, uniqueReferrers, planFraming, takeStored } from './media-crop'
+import { FOCUS_TILE, canFrame, coverSizesOf, dimensionsLabel, cropSource, displayCrop, initialTile, ratiosFirst, measuresOriginal, previewStyle, rebaseDraft, sameFraming, sizeUsages, smallerSizes, tileId, uniqueReferrers, planFraming, takeStored } from './media-crop'
 
 function item(over: Partial<MediaItem> = {}): MediaItem {
   return {
@@ -260,16 +260,16 @@ describe('rebaseDraft', () => {
 
 describe('dimensionsLabel', () => {
   it('names the oriented dimensions of the original, not the stored ones', () => {
-    expect(dimensionsLabel(item({ width: 1200, height: 1600, framing: { focus: null, crops: {}, width: 1600, height: 1200, ratios: [] } }))).toBe('1600 × 1200')
+    expect(dimensionsLabel(item({ width: 1200, height: 1600, framing: { focus: null, crops: {}, width: 1600, height: 1200, ratios: [] } }))).toBe('1600\u00a0×\u00a01200')
   })
 
   it('falls back to the stored dimensions while the oriented ones are not recorded', () => {
-    expect(dimensionsLabel(item({ width: 1200, height: 800, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] } }))).toBe('1200 × 800')
+    expect(dimensionsLabel(item({ width: 1200, height: 800, framing: { focus: null, crops: {}, width: null, height: null, ratios: [] } }))).toBe('1200\u00a0×\u00a0800')
   })
 
   it('reads the stored dimensions when a field grant leaves out the framing', () => {
     const cut = { ...item({ width: 640, height: 480 }), framing: undefined }
-    expect(dimensionsLabel(boundaryCast<MediaItem>(cut, 'json'))).toBe('640 × 480')
+    expect(dimensionsLabel(boundaryCast<MediaItem>(cut, 'json'))).toBe('640\u00a0×\u00a0480')
   })
 
   it('shows a dash for a file without dimensions', () => {
@@ -341,5 +341,17 @@ describe('planFraming', () => {
     const stored = { focus: rect(0.4), crops: {} }
     const merged = { focus: rect(0.1), crops: { '1:1': rect(0.2), '3:2': rect(0.3) } }
     expect(takeStored(merged, stored, ['focus', '1:1'])).toEqual({ focus: rect(0.4), crops: { '3:2': rect(0.3) } })
+  })
+})
+
+describe('ratiosFirst', () => {
+  const ratios = [{ key: '1:1', sizes: ['square'] }, { key: '16:7', sizes: ['hero'] }, { key: '4:3', sizes: ['card'] }]
+
+  it('puts the ratios of the field in front and keeps every other one', () => {
+    expect(ratiosFirst(ratios, ['card', 'hero']).map((ratio) => ratio.key)).toEqual(['16:7', '4:3', '1:1'])
+  })
+
+  it('keeps the order where the field names no size', () => {
+    expect(ratiosFirst(ratios, [])).toEqual(ratios)
   })
 })

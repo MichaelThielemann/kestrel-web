@@ -157,14 +157,21 @@ describe('MediaCropRatio', () => {
     wrapper.unmount()
   })
 
-  it('asks to zoom out when a manual crop is smaller than a size of its ratio', async () => {
-    const sizes = [{ name: 'banner', width: 1600, height: 700, fit: 'cover' }]
+  it('asks to zoom out when a manual crop is smaller than the site shows it and a larger one is enough', async () => {
+    const sizes = [{ name: 'banner', width: 1000, height: 437, fit: 'cover' }]
     const manual = await mountRatio({ sizes, draft: { focus: null, crops: { '16:7': { x: 0, y: 0, w: 0.5, h: 0.328125 } } } })
-    expect(manual.wrapper.get('[data-test="crop-smaller"]').text()).toBe(en['mediaCrop.smallerManual'].replace('{sizes}', 'banner'))
+    const line = manual.wrapper.get('[data-test="crop-smaller"]').text()
+    expect(line).toContain('It is 600\u00a0×\u00a0263 pixels, for “Banner” it is shown up to 1000\u00a0×\u00a0437 pixels.')
+    expect(line).toContain(`${en['fix.label']}: ${en['mediaCrop.smaller.fixZoom']}`)
+    expect(line).not.toContain('banner')
     manual.wrapper.unmount()
+  })
 
-    const automatic = await mountRatio({ sizes })
-    expect(automatic.wrapper.get('[data-test="crop-smaller"]').text()).toBe(en['mediaCrop.smaller'].replace('{sizes}', 'banner'))
+  it('asks for a larger picture when the largest crop of the ratio is still too small', async () => {
+    const automatic = await mountRatio({ sizes: [{ name: 'banner', width: 1600, height: 700, fit: 'cover' }] })
+    const line = automatic.wrapper.get('[data-test="crop-smaller"]').text()
+    expect(line).toContain('It is 1200\u00a0×\u00a0525 pixels')
+    expect(line).toContain('Choose a picture of at least 1600\u00a0×\u00a0700 pixels.')
     automatic.wrapper.unmount()
   })
 

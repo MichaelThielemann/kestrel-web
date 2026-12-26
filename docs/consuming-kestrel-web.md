@@ -3842,8 +3842,16 @@ the image as decorative. A text field stores `""` once the editor leaves it empt
 `alt?.trim() || null`: an empty field means "the library's alt text". An image is decorative wherever it is used once
 its alt text in the media library stays empty; for a per-use switch, see `KestrelImage` in `docs/architecture.md`.
 
-Every size a block needs is declared right there, in `defineBlock({ imageSizes: [...] })` — the same
-static-literal rule as `defineProps`/`defineBlock` itself (no imported constants, no computed values).
+A size belongs to the field whose picture it shows:
+
+```ts
+image: mediaField({ accept: "image", imageSizes: [{ name: "hero", width: 1920, height: 840, fit: "cover" }] }),
+```
+
+The admin then points out a chosen picture that is too small for it (see "Image sizes at the field" in
+[`field-types.md`](field-types.md)). `defineBlock({ imageSizes: [...] })` declares sizes for the block as a whole, as
+for a block that shows pictures of other entries. Both follow the same static-literal rule as
+`defineProps`/`defineBlock` itself (no imported constants, no computed values).
 For sizes needed outside a block's own template (a teaser list, a hero driven by other data), declare
 them in `app/image-sizes.ts` instead:
 

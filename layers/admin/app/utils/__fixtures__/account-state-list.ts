@@ -37,6 +37,8 @@ export const RESET = [
 
 /** Shared state that may outlive an account, each with the reason. */
 export const INDEPENDENT: Record<string, string> = {
+  'composables/usePictureJudge.ts:loading': 'counts the originals on their way',
+  'composables/usePictureJudge.ts:waiting': 'loads of originals in the queue, each gone once its picture is read',
   'composables/usePauseRetry.ts:waiting': 'holds the parts of the page that wait, each gone with its view',
   'composables/usePauseRetry.ts:timer': 'the one wait of those parts, ended with the last of them',
   'utils/reason-text.ts:manages': 'follows the schema, and is cleared with it',

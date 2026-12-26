@@ -1,3 +1,4 @@
+import { formatDimensions } from './dimensions'
 import type { FailureParts } from './display-text'
 import type { Translate } from '#kestrel-admin/actions/types'
 
@@ -102,7 +103,7 @@ export function pixelRefusal(t: Translate, lang: string | undefined, { width, he
   const limit = megapixels(maxPixels, lang, Math.floor)
   return {
     message: {
-      message: t('media.upload.tooManyPixels', { width: count(width, lang), height: count(height, lang), pixels, limit }),
+      message: t('media.upload.tooManyPixels', { size: formatDimensions(count(width, lang), count(height, lang)), pixels, limit }),
       fix: t('media.upload.tooManyPixels.fix', { edge: count(edge, lang) }),
     },
     short: t('media.upload.tooManyPixelsShort', { pixels, limit }),

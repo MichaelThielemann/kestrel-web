@@ -7,6 +7,7 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { blockRowErrors, cloneDefault, withPropDefaults } from '../utils/edit-form'
 import { besides } from '../utils/row-errors'
 import { blockImageSizesKey } from '../utils/media-crop'
+import { pictureFieldCount, singlePictureSizesKey } from '../utils/picture-size'
 import type { FieldSource } from '../utils/field-source'
 import { fieldScopeKey } from '../utils/editor-form-context'
 import { localizedSubFields } from '../utils/field-lang'
@@ -76,7 +77,9 @@ const fieldSource = computed<FieldSource | undefined>(() => {
   return { locale: source.locale, values, copy: (name) => emit('update', name, cloneDefault(values[name])) }
 })
 provide(fieldScopeKey, blockScopeKey(props.block.id))
-provide(blockImageSizesKey, computed(() => props.def?.imageSizes?.map((size) => size.name) ?? []))
+const blockSizeNames = computed(() => props.def?.imageSizes?.map((size) => size.name) ?? [])
+provide(blockImageSizesKey, blockSizeNames)
+provide(singlePictureSizesKey, computed(() => (pictureFieldCount(subFields.value) === 1 ? blockSizeNames.value : null)))
 
 const titleEl = ref<HTMLElement | null>(null)
 function onHiddenChange(hidden: boolean): void {

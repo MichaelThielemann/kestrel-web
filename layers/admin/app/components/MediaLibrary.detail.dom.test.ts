@@ -129,7 +129,7 @@ describe('the file detail column of the media library', () => {
     expect(wrapper.get('.media-detail__name').text()).toBe('a.jpg')
     expect(nameField(wrapper).element.value).toBe('a.jpg')
     expect(altField(wrapper).element.value).toBe('A red door')
-    expect(column(wrapper).text()).toContain('800 × 600')
+    expect(column(wrapper).text()).toContain('800\u00a0×\u00a0600')
     expect(column(wrapper).text()).not.toContain('Replace file')
   })
 

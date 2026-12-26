@@ -161,8 +161,8 @@ describe('MediaViewer dimensions', () => {
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: rotated, canSave: false, canDelete: false }, attachTo: document.body })
 
     const info = document.body.querySelector('.media-viewer__info')?.textContent ?? ''
-    expect(info).toContain('1600 × 1200')
-    expect(info).not.toContain('1200 × 1600')
+    expect(info).toContain('1600\u00a0×\u00a01200')
+    expect(info).not.toContain('1200\u00a0×\u00a01600')
     wrapper.unmount()
   })
 })

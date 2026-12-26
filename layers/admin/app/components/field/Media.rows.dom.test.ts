@@ -96,7 +96,7 @@ describe('field/Media chosen file', () => {
     apiHandler.items = [item('f1', 'hero.jpg')]
     const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: 'f1' } })
     await vi.waitFor(() => expect(wrapper.find('.field-media__filename').text()).toBe('hero.jpg'))
-    expect(wrapper.get('.field-media-row__meta').text()).toBe('2400 × 1600 · 1.2\u00A0MB')
+    expect(wrapper.get('.field-media-row__meta').text()).toBe('2400\u00a0×\u00a01600 · 1.2\u00A0MB')
     expect(wrapper.find('[data-test="media-dropzone"]').exists()).toBe(false)
     const labels = wrapper.findAll('.field-media-row__actions button').map((b) => b.attributes('aria-label'))
     expect(labels).toContain('Replace hero.jpg')

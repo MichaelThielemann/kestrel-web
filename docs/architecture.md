@@ -2696,6 +2696,12 @@ blocks are — statically, at build time — rather than configured by hand.
 Two ways to declare a size, both static object literals read by the block scanner (no composable, no
 runtime discovery):
 
+- **Field-owned**: `mediaField({ imageSizes: [...] })`, sizes written out or named. `field-sizes.ts` checks them,
+  `collectImageSizeCatalog` merges the written ones with all others, and `nameFieldImageSizes` leaves names on the
+  built field and adds the field's sizes to its block's `imageSizes`. `collection-sizes.ts` checks the names of
+  `fieldOverrides.<field>.options.imageSizes`. The admin's hint for a small picture reads them
+  (`utils/picture-size.ts`, `useMediaSizeHint`); the library opened from the field asks the same judge
+  (`pictureJudgeKey`).
 - **Block-owned**: `defineBlock({ imageSizes: [{ name, width, height?, fit?, quality? }] })` inside a
   block SFC (`layers/core/app/utils/define-block.ts`). `defineBlock` itself is a type-level identity
   function with no validation; the sizes are validated when the block scanner extracts them.
@@ -2936,10 +2942,11 @@ fill the side column from the slots `aside-start` (above the fields) and `aside-
 fields keep sharing the state of `usePanZoom` with the frame.
 
 The tile the editor opens on comes from `initialTile`: from the media viewer it is the focus; from a media field
-it is the ratio of the first size of the field's block, in the order the block declares its `imageSizes`, that
+it is the ratio of the first size of the field, or else of its block, in the declared order, that
 one of `framing.ratios` carries, so a block that declares a `16:9` size before a `3:4` one opens on `16:9`.
-`BlockFields.vue` provides those size names under `blockImageSizesKey`, `field/Media.vue` passes them to the
-editor as `sizes`, and a field outside a block passes none. A tile whose ratio disappears from a freshly loaded
+`BlockFields.vue` provides the block's size names under `blockImageSizesKey`, `field/Media.vue` passes the field's
+names, or else those, to the editor as `sizes`, and the field's own names as `first`, whose ratios `ratiosFirst`
+puts in front. A tile whose ratio disappears from a freshly loaded
 item falls back to the focus. The draft covers the focus and every crop, so switching tiles loses nothing,
 every preview follows the draft, and Save writes all of it in one `PUT`.
 
