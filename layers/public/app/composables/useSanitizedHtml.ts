@@ -9,6 +9,9 @@ import {
   normalizeHtmlAttributes,
 } from '@michaelthielemann/kestrel-contracts/helpers/html-allowlist'
 import { sanitizedHtmlKey } from '../sanitized-html-key'
+import { reportTextProblem } from '../utils/render-problems'
+import { BLOCK_CONTENT, fieldOfText, type TextSource } from '../utils/text-source'
+import { useSitePage } from './useSite'
 
 const RESERVED_IDS = new Set(['teleports', 'site-main'])
 
@@ -61,9 +64,14 @@ function trimAttributeValues(attribs: Record<string, string>): Record<string, st
   return Object.fromEntries(Object.entries(attribs).map(([name, value]) => [name, value.trim()]))
 }
 
+/**
+ * The cleaned `html`, read on the server. Rejects with the `MarkupRefused` of `kestrel-contracts/helpers/markup` for a
+ * text over the limits a write is held to, since reading one could keep the server busy.
+ */
 export async function sanitizeOnServer(html: string): Promise<string> {
-  const { default: sanitizeHtml } = await import('sanitize-html')
+  const [{ default: sanitizeHtml }, { cleaningGuard }] = await Promise.all([import('sanitize-html'), import('@michaelthielemann/kestrel-contracts/helpers/markup')])
   return sanitizeHtml(html, {
+    ...cleaningGuard(),
     allowedTags: ALLOWED_TAGS,
     allowedAttributes: Object.fromEntries(Object.entries(HTML_ALLOWED_ATTRIBUTES).map(([tag, names]) => [tag, [...names]])),
     allowedSchemes: [...HTML_ALLOWED_SCHEMES],
@@ -78,6 +86,25 @@ export async function sanitizeOnServer(html: string): Promise<string> {
       },
     },
   })
+}
+
+const isRefused = (html: string): Promise<boolean> => sanitizeOnServer(html).then(() => false, () => true)
+
+/**
+ * `sanitizeOnServer` for the page at `path`: a text over the limits is left out, so a visitor gets the page without it,
+ * and recorded as a problem of the render of `app` with the field of `source` it stands in, where one is found.
+ */
+export async function serverHtml(app: object, path: string, html: string, source: TextSource, log?: (...args: unknown[]) => void): Promise<string> {
+  try {
+    return await sanitizeOnServer(html)
+  } catch (error) {
+    const { MARKUP_FIXES, MarkupRefused } = await import('@michaelthielemann/kestrel-contracts/helpers/markup')
+    if (!(error instanceof MarkupRefused)) throw error
+    const { reason, message } = error
+    const field = await fieldOfText(html, source, isRefused)
+    reportTextProblem(app, { block: source.block?.place, ...(field === undefined ? {} : { field }) }, path, { reason, message, fix: MARKUP_FIXES[reason] }, log)
+    return ''
+  }
 }
 
 export function sanitizeInBrowser(html: string): Promise<string> {
@@ -109,8 +136,17 @@ export function cachedSanitizedHtml(key: string, nuxtApp: SanitizedHtmlCache, ct
   return probe.innerHTML === clean ? cached : clean
 }
 
+function serverReader(): (html: string) => Promise<string> {
+  const app = useNuxtApp()
+  const { path } = useRoute()
+  const block = inject(BLOCK_CONTENT, null)
+  const page = useSitePage()
+  return (html) => serverHtml(app, path, html, { block, document: page.value })
+}
+
 export function useSanitizedHtml(source: MaybeRefOrGetter<string>) {
-  return useAsyncData(() => sanitizedHtmlKey(toValue(source)), () => (import.meta.server ? sanitizeOnServer(toValue(source)) : sanitizeInBrowser(toValue(source))), {
+  const read = import.meta.server ? serverReader() : sanitizeInBrowser
+  return useAsyncData(() => sanitizedHtmlKey(toValue(source)), () => read(toValue(source)), {
     watch: [() => toValue(source)],
     default: () => '',
     getCachedData: (key, nuxtApp, ctx) => cachedSanitizedHtml(key, nuxtApp, ctx),

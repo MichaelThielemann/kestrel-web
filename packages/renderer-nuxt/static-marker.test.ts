@@ -55,6 +55,36 @@ describe("a render failure read back from its stored reason", () => {
     expect(renderProblemsReason("/a", [{ kind: "unknown", type: "old" }])).toBe('/a: Block "old" has no component in app/blocks/');
   });
 
+  it("names a text that is not read with its block, its field and the reason, and does not point to the log for more", () => {
+    const text = (problem: Partial<RenderProblem>): RenderProblem => ({ kind: "text", type: "prose", id: "b1", position: "2", code: "markup-too-deep", ...problem });
+    const problems = [
+      text({ field: "/body" }),
+      text({ field: '/a "quoted"\nname/0', code: "frames-too-complex" }),
+      text({ id: undefined, position: undefined, code: "HTTP 503" }),
+      { kind: "text", type: "", field: "/intro", code: "markup-too-deep" },
+      { kind: "text", type: "" },
+    ] satisfies RenderProblem[];
+    const reason = renderProblemsReason("/a", problems);
+    expect(reason.split("\n")).toEqual([
+      '/a: Block "prose" (position 2, id b1) has a text at "/body" that is not read: markup-too-deep',
+      'Block "prose" (position 2, id b1) has a text at "/a \\"quoted\\"\\nname/0" that is not read: frames-too-complex',
+      'Block "prose" has a text that is not read',
+      'Page has a text at "/intro" outside its blocks that is not read: markup-too-deep',
+      "Page has a text outside its blocks that is not read",
+    ]);
+    expect(renderFailureOf(reason)).toEqual({
+      blocks: [
+        { kind: "text", type: "prose", id: "b1", position: "2", field: "/body", code: "markup-too-deep" },
+        { kind: "text", type: "prose", id: "b1", position: "2", field: '/a "quoted"\nname/0', code: "frames-too-complex" },
+        { kind: "text", type: "prose" },
+      ],
+      texts: [{ field: "/intro", code: "markup-too-deep" }, {}],
+      requests: [],
+      others: 0,
+    });
+    expect(renderFailureOf(renderProblemsReason("/a", [text({}), block("3")]))?.blocks.map(({ kind, code }) => [kind, code])).toEqual([["text", "markup-too-deep"], ["error", undefined]]);
+  });
+
   it("names the layout and the head as the part that failed", () => {
     expect(renderProblemsReason("/a", [{ kind: "page", part: "layout", type: "", code: "TypeError" }, { kind: "page", part: "head", type: "", code: "HTTP 503", cause: "source" }]).split("\n")).toEqual([
       "/a: Page layout failed to render: TypeError",

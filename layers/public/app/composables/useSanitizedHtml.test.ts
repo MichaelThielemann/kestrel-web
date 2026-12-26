@@ -1,6 +1,10 @@
-import { describe, it, expect } from 'vitest'
-import { sanitizeOnServer } from './useSanitizedHtml'
+import { describe, it, expect, vi } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
+import { renderProblems } from '../utils/render-problems'
+import { sanitizeOnServer, serverHtml } from './useSanitizedHtml'
 import { sanitizerCases } from './__fixtures__/sanitizer-cases'
+
+vi.mock('./useSite', () => ({ useSitePage: () => ({ value: null }) }))
 
 describe('sanitizeOnServer', () => {
   it('removes script tags and their content', async () => {
@@ -30,6 +34,53 @@ describe('sanitizeOnServer', () => {
 
   it('keeps a letter-led anchor id', async () => {
     expect(await sanitizeOnServer('<h2 id="team-2026">Team</h2>')).toBe('<h2 id="team-2026">Team</h2>')
+  })
+})
+
+describe('a text over the limits of the server', () => {
+  const DEPTH_LIMIT = 512
+  const FRAME_LIMIT = 1000
+  const nested = (depth: number): string => `${'<b>'.repeat(depth)}deep${'</b>'.repeat(depth)}`
+  const DEEP = nested(DEPTH_LIMIT + 1)
+  const block = (props: Record<string, unknown>) => ({ place: { type: 'prose', id: 'b1', position: '2' }, props })
+
+  it('is read up to the limit and refused above it, before the rest of it is read', async () => {
+    expect(await sanitizeOnServer(nested(DEPTH_LIMIT))).toBe(nested(DEPTH_LIMIT))
+    await expect(sanitizeOnServer(DEEP)).rejects.toMatchObject({ reason: 'markup-too-deep' })
+    await expect(sanitizeOnServer('<iframe>x</iframe>'.repeat(FRAME_LIMIT))).rejects.toMatchObject({ reason: 'frames-too-complex' })
+    const before = process.cpuUsage()
+    await expect(sanitizeOnServer('<b>'.repeat(1 << 18))).rejects.toMatchObject({ reason: 'markup-too-deep' })
+    expect(process.cpuUsage(before).user / 1000).toBeLessThan(1000)
+  })
+
+  it('is left out of the page, and only it, with the field it stands in', async () => {
+    const app = {}
+    const log = vi.fn()
+    const props = { body: '<p>short</p>', rows: [{ text: DEEP }] }
+    expect(await serverHtml(app, '/about', '<p>short</p>', { block: block(props) }, log)).toBe('<p>short</p>')
+    expect(log).not.toHaveBeenCalled()
+
+    expect(await serverHtml(app, '/about', DEEP, { block: block(props) }, log)).toBe('')
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(renderProblems(app)).toMatchObject([{ kind: 'text', type: 'prose', id: 'b1', position: '2', field: '/rows/0/text', code: 'markup-too-deep', path: '/about' }])
+  })
+
+  it('is found in the props of its block also when the block changed it before it was rendered', async () => {
+    const app = {}
+    expect(await serverHtml(app, '/about', `<p>Intro</p>${DEEP}`, { block: block({ kicker: '<b>x</b>', 'a/b~c': DEEP }) }, vi.fn())).toBe('')
+    expect(renderProblems(app)).toMatchObject([{ field: '/a~1b~0c' }])
+  })
+
+  it('names no field where the text comes from elsewhere', async () => {
+    const app = {}
+    await serverHtml(app, '/about', DEEP, { block: block({ kicker: '<b>x</b>' }) }, vi.fn())
+    await serverHtml(app, '/about', DEEP, { document: { title: 'About', intro: DEEP, body: [] } }, vi.fn())
+    await serverHtml(app, '/about', `<p>Imprint</p>${DEEP}`, { document: { title: 'About', body: [{ props: { body: DEEP } }] } }, vi.fn())
+    expect(renderProblems(app).map(({ type, field }) => [type, field])).toEqual([['prose', undefined], ['', '/intro'], ['', undefined]])
+  })
+
+  it('stays an error for a failure of another kind', async () => {
+    await expect(serverHtml({}, '/about', boundaryCast<string>(Object.create(null), 'json'), {}, vi.fn())).rejects.toThrow()
   })
 })
 

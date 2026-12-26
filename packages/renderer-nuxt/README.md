@@ -73,7 +73,7 @@ fetched 16 at a time and stay in memory for the life of the process.
 `x-kestrel-render-problems` (`RENDER_PROBLEMS_HEADER` in `static-marker`) on a page whose server render left
 parts out: a block that threw while rendering, a stored block type without a component in `app/blocks/`, or data
 that failed to load (a media item, a collection's data file or the site settings answering with an error other than
-404, or a data file the site does not have). Its value is the number of such parts and nothing else; the server log names each one and the page path.
+404, or a data file the site does not have), or a text in HTML over the limits a write is held to. Its value is the number of such parts and nothing else; the server log names each one and the page path.
 
 The renderer answers such a page with `RENDER_FAILED`, so `delivery-static` keeps the previous export, records the
 error and repeats the render by its own rules. What failed reaches the renderer through the second argument of
@@ -81,10 +81,11 @@ error and repeats the render by its own rules. What failed reaches the renderer 
 when a part outside the blocks failed, whose `part` names the layout or the head where that is known. The message then has one line for each of the first ten problems, with the
 block type, its place and the `code` of the problem: a system code, `HTTP` with a status or the name of the error class
 (`renderProblemsReason()`). A `code` of another form is left out, and the error message has no field, because it can
-carry internal addresses: the app writes it to its own log. A problem with `cause: "source"` reads as a data source that did not answer. A target that ignores the argument is refused by the header alone, and the message names only
+carry internal addresses: the app writes it to its own log. A problem of kind `text` names the JSON Pointer to the text as `field`
+and, as `code`, the `details.reason` a write with it is refused with, such as `markup-too-deep`; only the text is missing on the page. A problem with `cause: "source"` reads as a data source that did not answer. A target that ignores the argument is refused by the header alone, and the message names only
 the number. `renderFailureOf()` in `static-marker` reads both back from a stored status, a failed request with what it
-asked for, its name and its code; those of `MISSING_DATA_CODES` say that the site does not have this data, which rendering
-again does not change. The example above passes the
+asked for, its name and its code, and a text with its field and its code, in `texts` for one outside the blocks; the codes in `MISSING_DATA_CODES` say that the site does not have this data, which rendering
+again does not change, as it changes nothing about a text. The example above passes the
 function as `onProblem` in the `localFetch` context, which stays in the process. kestrel-web's layer reads it under that
 key from `event.node.req.__unenv__`; an app without the layer does the same.
 

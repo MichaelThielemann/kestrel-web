@@ -3242,6 +3242,15 @@ help:
 | `ERR_DATA_COLLECTION` | `delivery-static` publishes no data files of the collection |
 | `ERR_DATA_LOCALE` | the option `locale` of `useCollectionData()` names a language the site does not have |
 
+A text in HTML with more than 512 elements inside each other, or with more than 1,000 `<iframe>` elements and pieces of text
+directly in them, is left out alone: `useSanitizedHtml()` and `<KestrelRichtext>` render nothing in its place on the server,
+and the block around it and the page stay. The server refuses such a text at a save, so only an entry stored before that
+limit existed can hold one; cleaning 1 MiB of `<b>` inside each other would keep the server busy for half a minute at each
+render. The server log names the page, the block, the field, the cause (`markup-too-deep`, `frames-too-complex`) and the
+fix, the header counts the text, and rendering the page again does not help: the text has to be changed. `kestrel upgrade data` lists every stored
+text like it as `data/deep-html`. The limits hold for the server alone. A page the browser renders itself, after a click on a link of
+the site or in a preview, shows the text.
+
 A hook of the head that fails
 (`entries:*`, `tags:*` or `ssr:*` of `injectHead().hooks`) is logged and counted too, and the export refuses the page. The
 head does not wait for its hooks, so one that fails after the page is sent is only logged. An error a block handles itself,
@@ -3254,7 +3263,7 @@ such as the `error` of a `useFetch()` it shows a text for, is no failure (see "L
 - The render is repeated like any other failed one (see "Re-rendering in the background" in `docs/deployment.md`), so a block whose
   data source was down recovers by itself while attempts are left. After the last attempt a change of the page, a new
   build, **Render page again** in the editor or **Retry failed re-renders** under System → Delivery starts over.
-- The editor status lists the failed blocks by their label and their place in the form, with the cause and the fix, and
+- The editor status lists the failed blocks and texts by their label and their place in the form, with the cause and the fix, and
   says whether the previous version stays online and whether the render is tried again. A click on a block shows it in
   the structure, where each failed block is marked; of failures beyond the first ten both give the number. After the
   last attempt a user who may write the collection and read its publish status finds **Render page again** there and at each marked block, for this

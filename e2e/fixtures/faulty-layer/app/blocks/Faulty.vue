@@ -3,7 +3,7 @@ const props = defineProps({
   fault: choiceField({
     default: "none",
     label: { en: "Fault", de: "Fehler" },
-    choices: ["none", "setup", "template", "prefetch", "loader", "child", "asyncChild", "handled", "source", "head", "headHook", "feed", "feedPassedOn"].map((value) => ({ value, label: value })),
+    choices: ["none", "setup", "template", "prefetch", "loader", "child", "asyncChild", "handled", "source", "head", "headHook", "feed", "feedPassedOn", "richtext"].map((value) => ({ value, label: value })),
   }),
   text: textField({ default: "", label: { en: "Text", de: "Text" } }),
 });
@@ -22,7 +22,8 @@ const { error } = props.fault === "handled" ? useFetch("/api/none-such") : { err
 
 <template>
   <section class="block-faulty">
-    <p>{{ props.text }}</p>
+    <KestrelRichtext v-if="props.fault === 'richtext'" :html="props.text" />
+    <p v-else>{{ props.text }}</p>
     <p v-if="props.fault === 'template'">{{ broken.deep!.text }}</p>
     <p v-if="error">handled</p>
     <Loader v-if="props.fault === 'loader'" />

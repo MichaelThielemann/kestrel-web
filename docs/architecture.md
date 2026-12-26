@@ -3380,7 +3380,10 @@ route answers from the database, so it means wrong wiring or an unknown language
 `MISSING_DATA_CODES` of `renderer-nuxt`'s `static-marker`. Any other failure sets the composable's `error` and leaves `data` as before (`null`, or
 the empty settings). During the server render it also records a render problem for the page, which the response
 header `x-kestrel-render-problems` counts like a block that was left out; a page rendered on request still answers `200`
-without the image, the share image or the site texts, and the export refuses it. The settings are shared by the layout, the page and the preview, so one failed read is recorded once per render.
+without the image, the share image or the site texts, and the export refuses it. `useSanitizedHtml()` cleans on the server with
+`cleaningGuard()` of `kestrel-contracts/helpers/markup`, the limits a write is held to. For a text over them it renders `''` and records a problem of
+kind `text` with the block, the field and the reason: `BlockBoundary` provides the block's place and props (`BLOCK_CONTENT`), and
+`fieldOfText()` in `utils/text-source.ts` finds the field that holds the text, since a block hands over the text alone. The settings are shared by the layout, the page and the preview, so one failed read is recorded once per render.
 
 #The document title and `<html lang>` are set by the pages themselves (`[...slug].vue`, `_preview/[key].vue`):
 `title` = SEO title or page title, `titleTemplate` appends the site title from `settings.title`. A consumer
@@ -3607,7 +3610,7 @@ Kestrel module `renderer/nuxt` fulfilling `renderer@2`: `render({ path })` calls
 hydrate on a static host. The core layer's
 Nitro plugin registers `localFetch`, `baseURL` and the build-assets manifest via `setNuxtRenderer()`
 before `boot()`, so `delivery-static` renders inside the same process when a page is published.
-A page whose render left out a block or data is refused with `RENDER_FAILED`: the public layer's
+A page whose render left out a block, data or a text is refused with `RENDER_FAILED`: the public layer's
 `render-problems.server.ts` plugin hands each problem to the reporter in the request context, and the renderer writes
 them into the message (`renderProblemsReason()`), which the admin reads back with `renderFailureOf()`.
 A problem carries a `code` (`errorCode()` in `layers/core/app/utils/source-error.ts`) and never the error message, which

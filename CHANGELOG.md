@@ -979,6 +979,9 @@
 
 ### Added
 
+- `kestrel-renderer-nuxt`: a `RenderProblem` can have the kind `text`, for a text in HTML that is left out, with `field`, the JSON
+  Pointer to it, and as `code` the reason a write with it is refused with. `renderFailureOf()` reads both back, in `blocks` or, for a
+  text outside the blocks, in `texts`.
 - `defineBlock({ offered: false })` keeps a block type but no longer offers it in the admin: the "Add block" dialog leaves it out, also in
   its search, its favorites and the recently used, while the blocks of it that pages hold stay editable and are delivered.
   The editor says so at such a block (`blocks.notOfferedNote`). The server accepts the type as before. See section 5 of `docs/consuming-kestrel-web.md`.
@@ -3474,6 +3477,12 @@
 
 ### Security
 
+- A stored text with many HTML elements inside each other no longer keeps the server busy at each render of its page. In 1.0.0
+  to 3.0.1 cleaning 256 KiB of `<b>` inside each other took 1.5 seconds on the server, 1 MiB about 33 seconds, and anybody who may write
+  such a text could store one. `useSanitizedHtml()` holds what it reads on the server to the limits of a write: 512 elements inside each other, and 1,000
+  `<iframe>` elements and pieces of text directly in them. A text over them is left out, the rest of its block and of the page stays, and
+  the static export keeps the previous file. The server log and the editor name the block, the field, the cause and the fix;
+  `kestrel upgrade data` lists such texts before the upgrade. See "When a block cannot render" in `docs/consuming-kestrel-web.md`.
 - A link address with many spaces inside no longer keeps the server busy: in 3.0.0 and 3.0.1 `safeLinkUrl()` took 4 seconds for
   64 KiB of them.
 - The server sanitizes the rich text and restricts the links in the rows of a collection's repeater, a `json` field the

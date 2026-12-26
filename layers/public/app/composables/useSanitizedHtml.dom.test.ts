@@ -81,6 +81,10 @@ describe('cachedSanitizedHtml', () => {
     expect(cachedSanitizedHtml('k', app(output), { cause: 'initial' })).toBe(output)
   })
 
+  it('keeps a text the server left out empty while hydrating, so the browser does not read it either', () => {
+    expect(cachedSanitizedHtml('k', app(''), { cause: 'initial' })).toBe('')
+  })
+
   it('passes a missing value through', () => {
     expect(cachedSanitizedHtml('k', app(undefined), { cause: 'initial' })).toBeUndefined()
   })

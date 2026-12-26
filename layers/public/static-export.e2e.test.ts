@@ -556,6 +556,33 @@ describe.skipIf(!ENABLED)("a static export of the playground", () => {
         expect(await inState(id, "live")).toMatchObject({ error: null });
       }, 180_000);
 
+      it("leaves a text over the limits of the server out for a visitor, keeps the file and names its block and field", async () => {
+        const path = "/fault-richtext";
+        const text = (html: string) => ({ ...faulty("f", "richtext"), props: { fault: "richtext", text: html } });
+        const id = await create(path.slice(1), [prose("a", "<p>BEFORE</p>"), text("<b>SHORT</b>")]);
+        await until("the first export", () => html(path).includes("<b>SHORT</b>"));
+        await settled(admin(), mode);
+
+        await change(id, { body: [prose("a", "<p>AFTER</p>"), text(`${"<b>".repeat(600)}DEEP${"</b>".repeat(600)}`), prose("z", "<p>LAST</p>")] });
+        const reason = `${path}: Block "faulty" (position 2, id f) has a text at "/text" that is not read: markup-too-deep`;
+        const status = await inState(id, "error");
+        expect(String(status.error)).toMatch(new RegExp(`${reason.replace(/[()]/g, "\\$&")}$`));
+        expect(html(path)).toContain("BEFORE");
+        expect(serverLog()).toContain(`kestrel: the text at "/text" of block "faulty" (position 2, id f) on ${path} has more than 512 elements inside each other, so the page leaves it out (markup-too-deep; fix: `);
+
+        const visitor = await fetch(`${base}${path}`);
+        const shown = await visitor.text();
+        expect(visitor.status).toBe(200);
+        expect(visitor.headers.get("x-kestrel-render-problems")).toBe("1");
+        const main = /<main[\s\S]*<\/main>/.exec(shown)?.[0] ?? "";
+        expect(main).toMatch(/AFTER[\s\S]*block-faulty[\s\S]*LAST/);
+        expect(main).not.toContain("DEEP");
+        expect(main).not.toMatch(/too-deep|512|error/i);
+
+        await change(id, { status: "draft" });
+        await settled(admin(), mode);
+      }, 180_000);
+
       it("writes no file and no search entry for a first publish that fails", async () => {
         const id = await create("fault-first", [prose("a", "<p>FIRST</p>"), faulty("f", "setup")]);
         expect(await inState(id, "error")).toMatchObject({ path: null, publishedAt: null });

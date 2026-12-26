@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, inject, onErrorCaptured, onMounted, ref, watch } from 'vue'
+import { computed, getCurrentInstance, inject, onErrorCaptured, onMounted, provide, ref, watch } from 'vue'
 import { BLOCK_ERROR_MARK, blockFailure, markedBlockName, type BlockErrorMark, type BlockFailure } from '../utils/block-error-mark'
 import BlockGuard, { isLeftOut } from '../utils/block-guard'
 import { reportBlockError } from '../utils/render-problems'
+import { BLOCK_CONTENT } from '../utils/text-source'
 
 const props = defineProps<{
   nodeProps: Record<string, unknown> | undefined
@@ -22,12 +23,15 @@ const cause = computed(() => (failure.value === null ? undefined : mark.value?.c
 const server = import.meta.server ? { app: useNuxtApp(), path: useRoute().path } : undefined
 const leftOut = ref(import.meta.client && isLeftOut(getCurrentInstance()?.vnode.el))
 
+const place = { type: props.type, position: props.position, ...(props.nodeId === undefined ? {} : { id: props.nodeId }) }
+if (import.meta.server) provide(BLOCK_CONTENT, { place, props: props.nodeProps })
+
 const isFailed = (): boolean => failure.value !== null
 
 function fail(err: unknown): void {
   if (!isFailed()) {
     if (server === undefined) console.error(`kestrel: block ${JSON.stringify(props.type)} (position ${props.position}) failed to render:`, err)
-    else reportBlockError(server.app, { type: props.type, position: props.position, ...(props.nodeId === undefined ? {} : { id: props.nodeId }) }, server.path, err)
+    else reportBlockError(server.app, place, server.path, err)
   }
   failure.value = blockFailure(err, import.meta.dev)
 }

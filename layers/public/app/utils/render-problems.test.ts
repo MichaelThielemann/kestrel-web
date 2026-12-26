@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { RENDER_PROBLEMS_HEADER } from '@michaelthielemann/kestrel-renderer-nuxt/static-marker'
-import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportHeadError, reportLargeList, reportRequestProblem, reportUnknownBlocks, requestFailure, setRenderProblemsHeader, watchHeadHooks } from './render-problems'
+import { blockPosition, forwardRenderProblems, renderProblems, renderProblemsHeaderValue, reportBlockError, reportHeadError, reportLargeList, reportRequestProblem, reportTextProblem, reportUnknownBlocks, requestFailure, setRenderProblemsHeader, watchHeadHooks } from './render-problems'
 
 describe('render problems of a server render', () => {
   it('logs one line with the type, the place and the page path for a block that threw, with the error itself', () => {
@@ -61,6 +61,31 @@ describe('the problems of a render that somebody asked for', () => {
     reportBlockError({}, { type: 'teaser', position: '1' }, '/b', new Error('other'), vi.fn())
 
     expect(report.mock.calls).toEqual([[{ kind: 'error', type: 'hero', id: 'b1', position: '1', code: 'Error' }]])
+  })
+})
+
+describe('a text in HTML that the server does not read to its end', () => {
+  const REFUSAL = { reason: 'markup-too-deep', message: 'has more than 512 elements inside each other', fix: 'paste the text without its formatting' }
+
+  it('is logged with the page, the block, the field, the cause and the fix, and counts toward the header', () => {
+    const app = {}
+    const log = vi.fn()
+    reportTextProblem(app, { block: { type: 'prose', id: 'b1', position: '2' }, field: '/body' }, '/about', REFUSAL, log)
+
+    expect(log.mock.calls).toEqual([['kestrel: the text at "/body" of block "prose" (position 2, id b1) on /about has more than 512 elements inside each other, so the page leaves it out (markup-too-deep; fix: paste the text without its formatting; `kestrel upgrade data` lists every stored text like it as data/deep-html)']])
+    expect(renderProblems(app)).toEqual([{ kind: 'text', type: 'prose', id: 'b1', position: '2', field: '/body', code: 'markup-too-deep', path: '/about', message: String(log.mock.calls[0]?.[0]).split(' on /about ')[1] }])
+    expect(renderProblemsHeaderValue(renderProblems(app))).toBe('1')
+  })
+
+  it('is logged without a block for one outside the blocks, and without a field where none is known', () => {
+    const app = {}
+    const log = vi.fn()
+    reportTextProblem(app, { field: '/intro' }, '/about', REFUSAL, log)
+    reportTextProblem(app, { block: { type: 'team', position: '1' } }, '/about', REFUSAL, log)
+
+    expect(log.mock.calls[0]?.[0]).toContain('kestrel: the text at "/intro" outside the blocks on /about has more than')
+    expect(log.mock.calls[1]?.[0]).toContain('kestrel: a text of block "team" (position 1) on /about has more than')
+    expect(renderProblems(app)).toMatchObject([{ kind: 'text', type: '', field: '/intro' }, { kind: 'text', type: 'team' }])
   })
 })
 
