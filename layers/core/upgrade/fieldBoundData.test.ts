@@ -134,6 +134,26 @@ describe("stored collection values checked against their declared bounds", () =>
     }
   });
 
+  it("reports a value of a multiple choice that is not among its choices, with and without a bound", async () => {
+    const root = project();
+    const db = await seeded(root, [
+      { id: "p1", title__de: "gone", tags: ["mild", "gone"] },
+      { id: "p2", title__de: "text", tags: "mild" },
+      { id: "p3", title__de: "fits", tags: ["hot", "mild"] },
+      { id: "p4", title__de: "empty", tags: [] },
+    ]);
+    try {
+      for (const bounds of [{}, { min: 2, max: 2 }]) {
+        const picks = { pages: { fieldOverrides: { tags: { type: "choice", options: { multiple: true, choices: [{ value: "mild" }, { value: "hot" }], ...bounds } } } } };
+        const findings = await fieldBoundFindings(db, root, model, picks);
+        expect(findings.map((finding) => finding.message)).toEqual(['2 stored value(s) in "pages.tags" are outside what the field declares (must be equal to one of the allowed values; must be array): p1, p2']);
+        expect(findings[0]?.suggestion).toMatch(/^correct the value of each document in the admin or in a migration before the update/);
+      }
+    } finally {
+      db.close();
+    }
+  });
+
   it("reports the rows a save refuses, per row field at any depth: a bound, a value of another type and a member no field declares", async () => {
     const root = project();
     mkdirSync(join(root, "shared"), { recursive: true });

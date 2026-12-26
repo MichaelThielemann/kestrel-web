@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef, watch } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiFieldset from '../ui/Fieldset.vue'
 import UiSelect from '../ui/Select.vue'
@@ -67,10 +67,23 @@ const limitWarning = computed(() => {
   if (limit.value.over) return t('field.choice.over_limit', { n: multi.value.length, max: max.value })
   return limit.value.full ? t(`field.choice.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
-const pickable = computed(() => cfg.value.choices.map((c) => ({ ...c, disabled: atLimit.value && !multi.value.includes(c.value) })))
+const unavailable = computed(() => multi.value.filter((value) => !cfg.value.choices.some((c) => c.value === value)))
+const pickable = computed(() => [
+  ...cfg.value.choices.map((c) => ({ ...c, disabled: atLimit.value && !multi.value.includes(c.value) })),
+  ...unavailable.value.map((value) => ({ label: value, value, badge: t('field.choice.unavailable') })),
+])
+const options = useTemplateRef<HTMLElement>('options')
+let picked = false
+function pick(chosen: string | string[] | null | undefined) {
+  picked = true
+  model.value = chosen
+}
+watch(unavailable, (now, before) => {
+  if (picked && now.length < before.length) [...options.value?.querySelectorAll<HTMLElement>('input:enabled, button:enabled') ?? []].at(-1)?.focus()
+  picked = false
+}, { flush: 'post' })
 const labelOf = (value: string) => cfg.value.choices.find((c) => c.value === value)?.label ?? value
 const sortItems = computed(() => multi.value.map((value) => ({ key: value, label: labelOf(value) })))
-const unavailable = computed(() => multi.value.filter((value) => !cfg.value.choices.some((c) => c.value === value)))
 const refusesValue = computed(() => [t('validation.invalidSelection'), t('validation.allowedValue')].some((text) => props.error?.includes(text)) && unavailable.value.length > 0)
 const refusedWhole = computed(() => !!props.error && !refusesValue.value)
 const marks = computed(() => Object.fromEntries(unavailable.value.map((value) => [value, refusesValue.value ? 'error' as const : 'warning' as const])))
@@ -135,27 +148,32 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
   </UiFieldset>
   <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="!!limitWarning" :error="error" :warning="limitWarning ?? gap" :required="required">
     <template #default="f">
-      <UiButtonGroup
-        v-if="cfg.buttons"
-        v-model="model"
-        :options="pickable"
-        :multiple="cfg.multiple"
-        :block="!cfg.multiple"
-        :disabled="disabled"
-        v-bind="limit.full ? { ...f, class: undefined } : f"
-      />
-      <UiCheckboxGroup
-        v-else
-        v-model="multi"
-        :options="pickable"
-        :disabled="disabled"
-        v-bind="limit.full ? { ...f, class: undefined } : f"
-      />
+      <div ref="options" class="field-choice-options">
+        <UiButtonGroup
+          v-if="cfg.buttons"
+          :model-value="model"
+          :options="pickable"
+          :multiple="cfg.multiple"
+          :block="!cfg.multiple"
+          :disabled="disabled"
+          v-bind="limit.full ? { ...f, class: undefined } : f"
+          @update:model-value="pick"
+        />
+        <UiCheckboxGroup
+          v-else
+          :model-value="multi"
+          :options="pickable"
+          :disabled="disabled"
+          v-bind="limit.full ? { ...f, class: undefined } : f"
+          @update:model-value="pick"
+        />
+      </div>
     </template>
   </UiFieldset>
 </template>
 
 <style lang="scss" scoped>
+.field-choice-options { display: contents; }
 .field-choice-sort {
   display: flex;
   flex-direction: column;

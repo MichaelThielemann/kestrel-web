@@ -1,0 +1,164 @@
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { silentLogger } from "@michaelthielemann/kestrel";
+import { boundaryCast } from "@michaelthielemann/kestrel/cast";
+import { tempDir } from "../../../test-setup/temp-dir.ts";
+import type { SerializedField } from "../app/types/kestrel";
+import { blockSchema } from "../block-schema";
+import { ADMIN_PASSWORD, bootPlaygroundPreset, type BootedPreset, type BootOptions } from "./__fixtures__/boot-preset";
+import { versionIn } from "./__fixtures__/versioned";
+
+type Json = Record<string, unknown>;
+type Headers = Record<string, string>;
+
+const valueOf = <T>(result: unknown): T => boundaryCast<T>(result, "host");
+const moods = (values: readonly string[], bounds: Json = {}): SerializedField => ({ type: "choice", required: false, unique: false, options: { multiple: true, choices: values.map((value) => ({ value })), ...bounds } });
+
+const FIELDS: BootOptions["pageFields"] = { moods: { type: "json" }, few: { type: "json" }, tones: { type: "json", localized: true }, rows: { type: "json" } };
+const overrides = (values: readonly string[]): BootOptions["pageOverrides"] => ({
+  moods: { type: "choice", options: moods(values).options },
+  few: { type: "choice", options: moods(values, { min: 2, max: 2 }).options },
+  tones: { type: "choice", options: moods(values).options },
+  rows: { type: "repeater", options: { fields: { moods: moods(values), few: moods(values, { min: 2, max: 2 }) } } },
+});
+
+let appRoot = "";
+let booted: BootedPreset | undefined;
+let headers: Headers = {};
+let slugs = 0;
+
+const site = (): BootedPreset => {
+  if (booted === undefined) throw new Error("no server runs");
+  return booted;
+};
+
+async function start(values: readonly string[]): Promise<void> {
+  await booted?.kestrel.stop();
+  const schemaFile = join(appRoot, "pages.body.json");
+  writeFileSync(schemaFile, JSON.stringify(blockSchema([{ name: "mood", fields: { moods: moods(values), few: moods(values, { min: 2, max: 2 }) } }])));
+  vi.stubEnv("KESTREL_APP_ROOT", appRoot);
+  vi.stubEnv("KESTREL_BLOCK_SCHEMA", schemaFile);
+  booted = await bootPlaygroundPreset(appRoot, { roles: { admin: ["*"] }, anonymous: ["media.read"] }, { pageFields: FIELDS, pageOverrides: overrides(values), logger: silentLogger });
+  headers = await booted.login("admin", ADMIN_PASSWORD);
+}
+
+async function stop(): Promise<void> {
+  await booted?.kestrel.stop();
+  booted = undefined;
+  vi.unstubAllEnvs();
+  rmSync(appRoot, { recursive: true, force: true });
+}
+
+const create = (extra: Json) => {
+  slugs += 1;
+  return site().call("createPage", "POST /pages", { headers, body: { locale: "de", slug: `seite-${slugs}`, title: "Seite", status: "draft", body: [], ...extra } });
+};
+const read = (id: string, locale = "de") => site().call("readAnyPage", "GET /admin/pages/:id", { headers, params: { id }, query: { locale } });
+const update = async (id: string, body: Json, locale = "de") => site().call("updatePage", "PATCH /pages/:id", { headers, params: { id }, query: { locale, expectedUpdatedAt: versionIn(await read(id)) }, body: { locale, ...body } });
+
+const PLACES: Readonly<Record<string, (field: string, value: unknown) => Json>> = {
+  collection: (field, value) => ({ [field]: value }),
+  block: (field, value) => ({ body: [{ type: "mood", props: { [field]: value } }] }),
+  row: (field, value) => ({ rows: [{ [field]: value }] }),
+};
+
+describe.each(Object.keys(PLACES))("a choice with several values in a %s", (place) => {
+  const write = (field: string, value: unknown) => create(PLACES[place]?.(field, value) ?? {});
+
+  beforeAll(async () => {
+    appRoot = tempDir("kestrel-web-choice-values-");
+    await start(["mild", "hot"]);
+  });
+  afterAll(stop);
+
+  it.each([["mild"], [3], [true], [{}], [["gone"]], [["mild", "gone"]], [[3]], [[null]], [[["mild"]]], [[{ value: "mild" }]]])("is refused with %j, which is no list of its choices", async (value) => {
+    for (const field of ["moods", "few"]) {
+      const refused = await write(field, value);
+      expect(refused, field).toMatchObject({ status: 400, code: "VALIDATION" });
+      expect(String(refused.error), field).toContain(place === "collection" ? `pages.${field}` : field);
+    }
+  });
+
+  it.each([[null], [[]], [["mild", "hot"]], [["hot", "mild"]], [["mild", "mild"]]])("takes %j", async (value) => {
+    for (const field of ["moods", "few"]) {
+      const taken = await write(field, value);
+      expect(taken.status, taken.error).toBe(200);
+      expect((await read(valueOf<{ id: string }>(taken.result).id)).result).toMatchObject(PLACES[place]?.(field, value) ?? {});
+    }
+  });
+});
+
+describe("a value stored before its choice was removed", () => {
+  const STORED = { moods: ["mild", "gone"], few: ["gone", "gone"] };
+  const kept: Record<string, string> = {};
+
+  const keep = async (name: string, extra: Json = STORED): Promise<string> => {
+    const created = await create(extra);
+    expect(created.status, created.error).toBe(200);
+    const { id } = valueOf<{ id: string }>(created.result);
+    kept[name] = id;
+    return id;
+  };
+  const idOf = (name: string): string => kept[name] ?? "";
+  const remove = async (id: string): Promise<void> => {
+    const removed = await site().call("deletePage", "DELETE /pages/:id", { headers, params: { id }, query: { expectedUpdatedAt: versionIn(await read(id)) } });
+    expect(removed.status, removed.error).toBeLessThan(300);
+  };
+  const inTrash = async (id: string, kind = "document"): Promise<string> => {
+    const { items } = valueOf<{ items: { id: string; documentId: string; kind: string }[] }>((await site().call("listPagesTrash", "GET /admin/pages/trash", { headers, query: { limit: "100" } })).result);
+    return items.find((item) => item.documentId === id && item.kind === kind)?.id ?? "";
+  };
+
+  beforeAll(async () => {
+    appRoot = tempDir("kestrel-web-choice-values-removed-");
+    await start(["mild", "hot", "gone"]);
+    await keep("open");
+    await remove(await keep("single"));
+    await remove(await keep("selection"));
+    const translated = await keep("translation", {});
+    const made = await update(translated, { slug: "page", title: "Page", status: "draft", body: [], tones: ["gone"] }, "en");
+    expect(made.status, made.error).toBe(200);
+    const dropped = await site().call("deletePageTranslation", "DELETE /pages/:id/translations/:locale", { headers, params: { id: translated, locale: "en" }, query: { locale: "en", expectedUpdatedAt: versionIn(await read(translated)) } });
+    expect(dropped.status, dropped.error).toBeLessThan(300);
+    const versions = await keep("version");
+    expect((await update(versions, { moods: ["mild"], few: [] })).status).toBe(200);
+    await start(["mild", "hot"]);
+  }, 60_000);
+  afterAll(stop);
+
+  it("stays with a save of another field, and is refused, naming the field, by a save that carries it", async () => {
+    const id = idOf("open");
+    expect((await update(id, { title: "Neu" })).status).toBe(200);
+    expect((await read(id)).result).toMatchObject({ title: "Neu", ...STORED });
+    const refused = await update(id, { moods: STORED.moods });
+    expect(refused).toMatchObject({ status: 400, code: "VALIDATION" });
+    expect(refused.error).toContain("pages.moods");
+  });
+
+  it("comes back from the trash as it was stored: one entry, a selection and a translation", async () => {
+    const single = await site().call("restorePageFromTrash", "POST /admin/pages/trash/:entry/restore", { headers, params: { entry: await inTrash(idOf("single")) }, body: {} });
+    expect(single.status, single.error).toBe(200);
+    expect((await read(idOf("single"))).result).toMatchObject(STORED);
+
+    const started = await site().call("startBulkPageRestore", "POST /admin/pages/bulk/restore", { headers, body: { requestKey: "back", selection: { kind: "entries", entries: [{ id: await inTrash(idOf("selection")) }] } } });
+    expect(started.status, started.error).toBe(200);
+    const job = valueOf<{ id: string }>(started.result).id;
+    await vi.waitFor(async () => expect((await site().call("readBulkJob", "GET /admin/bulk-jobs/:id", { headers, params: { id: job } })).result).toMatchObject({ state: "finished", done: 1, failed: 0 }), { timeout: 20_000 });
+    expect((await read(idOf("selection"))).result).toMatchObject(STORED);
+
+    const id = idOf("translation");
+    const translation = await site().call("restorePageTranslationFromTrash", "POST /admin/pages/trash/:entry/restore-translation", { headers, params: { entry: await inTrash(id, "translation") }, query: { expectedUpdatedAt: versionIn(await read(id)) }, body: {} });
+    expect(translation.status, translation.error).toBe(200);
+    expect((await read(id, "en")).result).toMatchObject({ tones: ["gone"] });
+  }, 40_000);
+
+  it("is refused by the restore of a version, naming the field", async () => {
+    const id = idOf("version");
+    const listed = await site().call("pageRevisions", "GET /admin/pages/:id/revisions", { headers, params: { id }, query: { locale: "de" } });
+    const first = valueOf<{ items: { id: string }[] }>(listed.result).items.at(-1)?.id ?? "";
+    const refused = await site().call("restorePageRevision", "POST /admin/pages/:id/revisions/:revisionId/restore", { headers, params: { id, revisionId: first }, query: { locale: "de", expectedUpdatedAt: versionIn(await read(id)) } });
+    expect(refused).toMatchObject({ status: 400, code: "VALIDATION" });
+    expect(refused.error).toMatch(/pages\.(moods|few)/);
+  });
+});

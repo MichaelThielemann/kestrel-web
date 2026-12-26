@@ -415,7 +415,9 @@ clock.
 
 `choice` (from `choiceField`, or a collection's `enum`) stores one value or, with `multiple`, a list of values from
 `choices`. A single choice is a select; a multiple choice shows checkboxes, or a button group with
-`display: "buttons"`. Both store the values in the order they were ticked.
+`display: "buttons"`. Both store the values in the order they were ticked. The server takes only values from `choices`, in
+a block, a row and a collection field. A stored value of a multiple choice that is no longer one of them is shown as a
+chosen option marked "No longer available"; the field is refused until it is taken out.
 
 `sortable: true` together with `multiple: true` lets the editor put the chosen values in order:
 
@@ -427,7 +429,7 @@ The field then lists the chosen values as numbered rows with a select below that
 A row moves by its up and down arrows, by dragging its grip, or from the keyboard: Space on the grip lifts it, the
 arrow keys move it, Space drops it and Escape puts it back; a screen reader hears each move. The stored value stays
 an array of values, in the order of the rows, and the block schema is the same as without `sortable`. A stored value
-that is no longer one of the `choices` keeps its row under its raw value, so it can be removed. A read-only field
+that is no longer one of the `choices` keeps its row under its raw value. A read-only field
 shows the values in their stored order. `sortable` takes the place of `display`: the types refuse it without
 `multiple: true` or together with `display`, and so does `choiceField` at run time, which fails the block build with
 the reason.

@@ -44,6 +44,14 @@ describe('validationText', () => {
     expect(validationParts(t, 'Ungültiges Format.')).toEqual({ cause: 'Ungültiges Format.' })
   })
 
+  it('says how to correct a value that is not one of the options', () => {
+    const t = catalogTranslate('de')
+    expect(validationParts(t, validationText(t, 'de', { key: 'validation.invalidSelection' }))).toEqual({
+      cause: 'Ein gewählter Wert gehört nicht zur Auswahl.',
+      fix: 'Jeden Wert mit „Nicht mehr verfügbar“ entfernen oder eine der Optionen wählen.',
+    })
+  })
+
   it('needs no params for a problem without any', () => {
     expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.required' })).toBe('Dieses Feld ist erforderlich.')
   })

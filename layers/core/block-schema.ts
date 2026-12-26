@@ -65,6 +65,13 @@ export function fieldBounds({ type, options, relation }: SerializedField): Schem
   return list ? itemsBounds(options) : {};
 }
 
+/** What a choice field with `options` holds, whether it is a block prop, a row field or a collection field: one of its `choices` or, with `multiple`, a list of them with its bounds. Without `choices` no value is one. */
+export function choiceSchema(options: SerializedField["options"]): Schema {
+  const choices = boundaryCast<{ value: string }[] | undefined>(options?.choices, "json") ?? [];
+  const value: Schema = { type: "string", ...(choices.length === 0 ? { not: {} } : { enum: choices.map((choice) => choice.value) }) };
+  return options?.multiple ? { type: "array", items: value, ...itemsBounds(options) } : value;
+}
+
 function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string, place: FieldsPlace): Schema {
   switch (field.type) {
     case "richtext":
@@ -92,11 +99,8 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
       return orNull({ ...dateRangeSchema(false, dateRangeMode(field.options)), ...(field.required ? { [FILLED]: ["from", "to"] } : {}) });
     case "boolean":
       return orNull({ type: "boolean" });
-    case "choice": {
-      const choices = boundaryCast<{ value: string }[] | undefined>(field.options?.choices, "json") ?? [];
-      const values = { type: "string", enum: choices.map((c) => c.value) };
-      return orNull(field.options?.multiple ? { type: "array", items: values, ...fieldBounds(field) } : values);
-    }
+    case "choice":
+      return orNull(choiceSchema(field.options));
     case "link":
       return orNull(linkValueSchema());
     case "repeater":

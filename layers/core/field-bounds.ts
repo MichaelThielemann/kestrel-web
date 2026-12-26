@@ -1,7 +1,7 @@
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
-import { fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, serializedFields } from "./block-schema";
+import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, serializedFields } from "./block-schema";
 import { declaredPart, holdsProtected, marksHtml, marksReferences, orNull, shownSchema } from "./declared-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { adminTypeForStorage, fieldTypeSchemas, STORAGE_FIELD_TYPES, type FieldTypeDefinition, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
@@ -91,7 +91,7 @@ function boundsOf(shown: Shown, fieldTypes: FieldTypes, where: string): Schema |
   if (stored !== "json") return undefined;
   if (type === "media" && multiple) return mediaListSchema(options);
   if (type === "repeater") return repeaterSchema(options, fieldTypes, where);
-  if (type === "choice" && multiple) return withNull("array", itemsBounds(options));
+  if (type === "choice" && multiple) return { ...choiceSchema(options), type: ["array", "null"] };
   return undefined;
 }
 
@@ -102,6 +102,14 @@ function overriddenSchema(raw: unknown, override: Record<string, unknown> | unde
   if (name === undefined || definition === undefined || typeof type !== "string" || type === name) return undefined;
   const shown = type === "link" ? orNull(linkValueSchema()) : boundsOf({ stored: definition.storage, type, options: override?.options }, fieldTypes, where);
   return shown !== undefined && holdsProtected(shown) ? shownSchema(name, definition, shown, where) : undefined;
+}
+
+/** The `json` fields of `collection` that `collectionsUi` shows as a choice with `multiple`: their schema lists the choices of today, which a value stored earlier may not be among. */
+export function choiceListFields(collection: string, { fields }: Pick<FieldTypesModel, "fields">, collectionsUi?: Record<string, unknown>): string[] {
+  return Object.entries(fields).filter(([name, raw]) => {
+    const shown = shownAs(raw, overrideOf(collectionsUi, collection, name));
+    return shown?.stored === "json" && shown.type === "choice" && isObject(shown.options) && shown.options.multiple === true;
+  }).map(([name]) => name);
 }
 
 function mediaListSchema(options: unknown): Schema {
@@ -166,7 +174,8 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
  * `max` and the decimal places of a number field, and `min` and `max` of a list a `json` field is shown as (a repeater,
  * a media field or a choice with `multiple`). A number field takes whole numbers only, unless it declares
  * `integer: false` or `decimals`. The lower bound of a text or a list spares an empty one. A media field with
- * `multiple` also states the id of each file as a reference to the media target with its `accept`. A row of a repeater
+ * `multiple` also states the id of each file as a reference to the media target with its `accept`, a choice with
+ * `multiple` that each value is one of its `choices`. A row of a repeater
  * is judged like a row in a block, at any depth: the values of its fields, their bounds, references and required
  * fields, and no member but the fields. A text or `json` field shown as `richtext` or as a type in `fieldTypes` that
  * holds HTML states that value, with the positions the server sanitizes (`format: "html"`). For a field whose schema the

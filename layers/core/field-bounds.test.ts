@@ -6,7 +6,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { tempDir } from "../../test-setup/temp-dir.ts";
 import { blockSchema, linkValueSchema } from "./block-schema";
 import { orNull } from "./declared-schema";
-import { fieldBoundSchemas, referenceAccept, referenceFields, shippedFieldBounds } from "./field-bounds";
+import { choiceListFields, fieldBoundSchemas, referenceAccept, referenceFields, shippedFieldBounds } from "./field-bounds";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { FieldTypes } from "./field-types";
 import { fieldBoundSchemaMismatches } from "./pipelines/field-bound-schemas";
@@ -36,6 +36,8 @@ const types = {
 };
 
 const noRows = { type: "object", properties: {}, additionalProperties: false };
+const choices = [{ value: "a" }, { value: "b" }];
+const oneOfThem = { type: "string", enum: ["a", "b"] };
 const unbounded = { type: ["integer", "null"] };
 
 const ui = {
@@ -45,7 +47,7 @@ const ui = {
       score: { options: { min: 1, max: 10 } },
       tags: { type: "repeater", options: { min: 1, max: 4, fields: {} } },
       gallery: { type: "media", options: { multiple: true, max: 6 } },
-      picks: { type: "choice", options: { multiple: true, max: 2, choices: [] } },
+      picks: { type: "choice", options: { multiple: true, max: 2, choices } },
       cover: { options: { accept: ["video/*", "Image/PNG"] } },
       banner: { options: { accept: "any" } },
       clip: { options: { accept: "video" } },
@@ -60,7 +62,7 @@ describe("fieldBoundSchemas", () => {
       "pages.score": { type: ["integer", "null"], minimum: 1, maximum: 10 },
       "pages.tags": { type: ["array", "null"], maxItems: 4, items: noRows },
       "pages.gallery": { type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" }, maxItems: 6 },
-      "pages.picks": { type: ["array", "null"], maxItems: 2 },
+      "pages.picks": { type: ["array", "null"], items: oneOfThem, maxItems: 2 },
     });
   });
 
@@ -72,12 +74,22 @@ describe("fieldBoundSchemas", () => {
   });
 
   it("states the fewest entries of each list and the shortest text for a value that is not empty, and none that every such value meets", () => {
-    const least = (min: number) => ({ pages: { fieldOverrides: { title: { options: { minLength: min } }, tags: { type: "repeater", options: { min, fields: {} } }, gallery: { type: "media", options: { multiple: true, min } }, picks: { type: "choice", options: { multiple: true, min, choices: [] } } } } });
+    const least = (min: number) => ({ pages: { fieldOverrides: { title: { options: { minLength: min } }, tags: { type: "repeater", options: { min, fields: {} } }, gallery: { type: "media", options: { multiple: true, min } }, picks: { type: "choice", options: { multiple: true, min, choices } } } } });
     const fewest = { if: { minItems: 1 }, then: { minItems: 3 } };
     expect(fieldBoundSchemas(types, least(3))).toMatchObject({ "pages.title": { if: { minLength: 1 }, then: { minLength: 3 } }, "pages.tags": fewest, "pages.gallery": fewest, "pages.picks": fewest });
     const one = fieldBoundSchemas(types, least(1));
-    expect(Object.keys(one).sort()).toEqual(["pages.gallery", "pages.score", "pages.tags"]);
+    expect(Object.keys(one).sort()).toEqual(["pages.gallery", "pages.picks", "pages.score", "pages.tags"]);
     for (const schema of Object.values(one)) expect(schema).not.toHaveProperty("if");
+  });
+
+  it("states the choices of a choice with several values also where it declares no bound, and lets none in where it has no choice", async () => {
+    const picks = (options: Record<string, unknown>) => fieldBoundSchemas(types, { pages: { fieldOverrides: { picks: { type: "choice", options: { multiple: true, ...options } } } } })["pages.picks"];
+    expect(picks({ choices })).toEqual({ type: ["array", "null"], items: oneOfThem });
+    for (const options of [{}, { choices: [] }]) {
+      const validator = await createValidator({ schemas: { "pages.picks": picks(options) ?? {} }, maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
+      expect([null, [], ["a"], "a"].map((value) => validator.check("pages.picks", value).ok), JSON.stringify(options)).toEqual([true, true, false, false]);
+      validator.close();
+    }
   });
 
   it("takes whole numbers only in a number field that declares neither integer: false nor decimals", () => {
@@ -95,8 +107,14 @@ describe("fieldBoundSchemas", () => {
     expect(fieldBoundSchemas(types, odd)).toEqual({ "pages.score": unbounded, "pages.tags": { type: ["array", "null"], items: noRows }, "pages.gallery": { type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" } } });
   });
 
+  it("finds the json fields that are shown as a choice with several values", () => {
+    const fieldOverrides = { picks: { type: "choice", options: { multiple: true, choices } }, tags: { type: "choice", options: { choices } }, title: { type: "choice", options: { multiple: true, choices } }, gallery: { type: "media", options: { multiple: true } } };
+    expect(choiceListFields("pages", types.pages, { pages: { fieldOverrides } })).toEqual(["picks"]);
+    expect(choiceListFields("pages", types.pages)).toEqual([]);
+  });
+
   it("states a list bound only for a multiple media or choice field", () => {
-    const single = { pages: { fieldOverrides: { gallery: { type: "media", options: { max: 6 } }, picks: { type: "choice", options: { max: 2, choices: [] } } } } };
+    const single = { pages: { fieldOverrides: { gallery: { type: "media", options: { max: 6 } }, picks: { type: "choice", options: { max: 2, choices } } } } };
     expect(fieldBoundSchemas(types, single)).toEqual({ "pages.score": unbounded });
   });
 
@@ -290,7 +308,7 @@ describe("fieldBoundSchemas", () => {
   });
 
   it("refuses a value below, above or between what each field takes, and spares the empty one", async () => {
-    const lists = { pages: { fieldOverrides: { title: { options: { minLength: 2, maxLength: 4 } }, score: { options: { decimals: 1, min: 1 } }, tags: { type: "repeater", options: { min: 2, fields: { note: { type: "text", options: { minLength: 2 } }, size: { type: "number" } } } }, gallery: { type: "media", options: { multiple: true, min: 2 } }, picks: { type: "choice", options: { multiple: true, min: 2, choices: [] } } } } };
+    const lists = { pages: { fieldOverrides: { title: { options: { minLength: 2, maxLength: 4 } }, score: { options: { decimals: 1, min: 1 } }, tags: { type: "repeater", options: { min: 2, fields: { note: { type: "text", options: { minLength: 2 } }, size: { type: "number" } } } }, gallery: { type: "media", options: { multiple: true, min: 2 } }, picks: { type: "choice", options: { multiple: true, min: 2, choices } } } } };
     const validator = await createValidator({ schemas: fieldBoundSchemas(types, lists), maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
     const problems = (key: string, value: unknown): string[] => {
       const result = validator.check(key, value);

@@ -1825,9 +1825,12 @@ a path, a unique value or a missing reference that conflicts answers `409` and k
 pass a value outside a bound, such as `maxLength`, `max` of a list or a bound in the schema of a field type of your own,
 and one that breaks a rule of `x-kestrel-rules` in such a schema (`noEmptyContent`, `email`, `url`, a pattern rule):
 they run as `validate.check:<c>.<field>?origin=trash`, also when a job restores a selection or undoes a bulk delete.
-Structure, allowed values, the address of a link, references and accepted file types are judged as in a save. The HTML is
-sanitized by `validate.sanitize` and `validate.sanitizeHtml` with `?origin=trash`, which leaves the addresses of its
-links as they were stored; an override of a restore pipeline needs the argument too. The restores take the
+A value a choice no longer offers passes too, in a collection field, a block or a row, and the answer names each such value
+in `_unoffered`, from which the admin names the fields. In a schema of your own, `x-kestrel-choice: true` beside an `enum` says
+the same (see [field types](field-types.md#the-choice-field)). Structure, every other `enum`, the address of a link,
+references and accepted file types are judged as in a save. The HTML is sanitized by `validate.sanitize` and
+`validate.sanitizeHtml` with `?origin=trash`, which leaves the addresses of its links as they were stored; an override of a
+restore pipeline needs the argument too. The restores take the
 checks the preset composes into `create<Name>` and `update<Name>`; a check you add to these with `patches` or `overrides`
 does not run in a restore. Where an entry has to pass it to come back, patch `restore<Name>FromTrash` and
 `restore<Name>TranslationFromTrash` too; a step you add there runs exactly as you write it. The restored
@@ -3489,6 +3492,7 @@ Who checks which bound:
 | `min`, `max`, whole numbers | `numberField`, a number field of a collection | the server, and the admin |
 | `decimals` | `numberField`, a number field of a collection | the server |
 | `min`, `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, `relationField({ many: true })`, a collection `json` field the admin shows as a repeater, as several files or as a multiple choice | the server; the admin checks `min` of a repeater and `max` of all but a relation before the request |
+| `choices` | `choiceField`, a collection `json` field the admin shows as a multiple choice | the server, and the admin |
 | `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field with `multiple` (every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
 | `required`, non-blank | any | the admin, and the server when content goes live (see "Required fields of live content") |
 
@@ -3504,12 +3508,14 @@ Block fields carry their bounds in the generated page-body schema (`maxLength`, 
 `presetSchemas({ features, collections, collectionsUi, fieldTypes })` builds under `<collection>.<field>`, which the
 preset's write pipelines and the restore of a version check with `validate.check:<collection>.<field>`; an import runs
 the same check. A restore from the trash runs it as `validate.check:<collection>.<field>?origin=trash`, without
-the bounds and the rules of `x-kestrel-rules`.
+the bounds and the rules of `x-kestrel-rules`, and not at all for a collection field shown as a multiple choice, whose
+`choices` may have changed since.
 `referenceAccept({ collections, collectionsUi })` (from `#kestrel/pipelines`) gives the `accept` map of
 `kestrel-references-default`, which refuses a file of another type with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field.
 `presetModuleConfig()` sets both; a hand-written module list passes the same `collectionsUi` to `presetSchemas()` and sets
 `accept: referenceAccept({ collections, collectionsUi })` on the references entry. `definePreset()` reports a validator
-without a derived schema as `preset/field-bounds-schema` (every number field and every field shown as a repeater has one),
+without a derived schema as `preset/field-bounds-schema` (every number field and every field shown as a repeater or as a
+multiple choice has one),
 and warns under the same code about one that gives the field another schema, inline or as the path of a file. Not compared are
 the file of a page body (`schemas/<name>.body.json`) and the schemas of `settings.navigation` and `redirects.rules`, which get
 the bounds when the server runs. It reports a references entry with other media types than

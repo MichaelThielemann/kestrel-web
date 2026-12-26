@@ -1,11 +1,14 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { h, provide, ref } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import { viewOnlyKey } from '../../composables/useViewOnly'
 import { chooseOption, selectOptionLabels } from '../../utils/__fixtures__/select'
+import { validationText } from '../../utils/validation-text'
 import FieldChoice from './Choice.vue'
 
 const choices = [{ label: 'Red', value: 'red' }, { label: 'Green', value: 'green' }, { label: 'Blue', value: 'blue' }]
@@ -100,6 +103,30 @@ describe('field/Choice sortable', () => {
     expect(wrapper.find('li[data-key="red"] .ui-sort-row__warning').exists()).toBe(false)
     await wrapper.get('li[data-key="fax"] [data-sort="remove"]').trigger('click')
     expect(updates.at(-1)).toEqual(['red'])
+    wrapper.unmount()
+  })
+
+  it.each([['checkboxes', undefined, '.ui-checkbox-group'], ['buttons', 'buttons', '.ui-btngroup']])('shows a stored value that is no longer a choice as a chosen one among the %s, gone once it is taken out, with the focus on the option before', async (_name, display, group) => {
+    const { wrapper, updates } = await mountChoice({ multiple: true, display }, ['red', 'fax'])
+    const options = () => wrapper.findAll(`${group} button, ${group} input`)
+    expect(options()).toHaveLength(4)
+    expect(wrapper.get(group).text()).toMatch(new RegExp(`Blue\\s*fax\\s*${en['field.choice.unavailable']}$`))
+    const gone = options().at(-1)
+    if (gone?.element instanceof HTMLElement) gone.element.focus()
+    await gone?.trigger('click')
+    expect(updates.at(-1)).toEqual(['red'])
+    await wrapper.setProps({ modelValue: ['red'] })
+    await flushPromises()
+    expect(options()).toHaveLength(3)
+    expect(document.activeElement).toBe(options().at(-1)?.element)
+    wrapper.unmount()
+  })
+
+  it.each([[{ multiple: true }], [{ multiple: true, display: 'buttons' }], [{ multiple: true, sortable: true }], [{}]])('names cause and fix of a value that is not one of the options, on a line each (%j)', async (options) => {
+    const { wrapper } = await mountChoice(options, null, { error: validationText((key) => interpolate(en[boundaryCast<keyof typeof en>(key, 'json')]), 'en', { key: 'validation.invalidSelection' }) })
+    const error = wrapper.get('.ui-field__error, .ui-fieldset__error')
+    expect(error.get('.ui-message-lines__message').text()).toBe(en['validation.invalidSelection'])
+    expect(error.text()).toContain(`${en['fix.label']}: ${en['validation.invalidSelection.fix']}`)
     wrapper.unmount()
   })
 

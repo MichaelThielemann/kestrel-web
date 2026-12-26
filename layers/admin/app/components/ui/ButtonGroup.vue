@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Primitive, ToggleGroupRoot, ToggleGroupItem } from 'reka-ui'
+import UiBadge from './Badge.vue'
 import UiIcon from './Icon.vue'
 import UiTooltip from './Tooltip.vue'
 import type { IconName } from '../../utils/icons'
@@ -8,7 +9,7 @@ import { boundaryCast } from '#kestrel/cast'
 
 const props = withDefaults(
   defineProps<{
-    options: { label: string; value: string; icon?: IconName; count?: number; disabled?: boolean }[]
+    options: { label: string; value: string; icon?: IconName; count?: number; badge?: string; disabled?: boolean }[]
     multiple?: boolean
     disabled?: boolean
     checkmark?: boolean
@@ -54,6 +55,7 @@ function onUpdate(v: unknown) {
         <span v-if="iconOnly" class="ui-btngroup__vh">{{ o.label }}</span>
         {{ iconOnly ? '' : o.label }}
         <span v-if="o.count !== undefined" class="ui-btngroup__count">{{ o.count }}</span>
+        <UiBadge v-if="o.badge" variant="warning">{{ o.badge }}</UiBadge>
       </ToggleGroupItem>
       <template v-if="iconOnly" #content>{{ o.label }}</template>
     </component>

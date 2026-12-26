@@ -1384,7 +1384,7 @@ Kit inventory:
   presses a button of the bar once. The tooltips of a two-line bar open below it, above it where a note stands there. The bar mounts with the
   selection, so a screen reader would not hear a count inside it; announce the count through a status
   region that stays mounted (`LiveStatus.vue`, or the list's own).
-- `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen;
+- `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen; `badge` puts a warning badge behind an option's label;
   with `multiple` every chosen option carries the check. `iconOnly` shows each option's icon alone, keeps the label
   as its accessible name and shows it in a `Tooltip`.
 - `Checkbox.vue` / `CheckboxGroup.vue` — native checkbox with indeterminate support; a group bound to `string[]`; an option may

@@ -29,6 +29,7 @@ const PLURAL_KEYS: Partial<Record<ValidationKey, { one: string, other: string }>
 }
 
 const FIX_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
+  'validation.invalidSelection': 'validation.invalidSelection.fix',
   'validation.linkAddress': 'validation.linkAddress.fix',
   'validation.invalidJson': 'validation.invalidJson.fix',
 }
