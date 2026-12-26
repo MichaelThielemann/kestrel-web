@@ -197,8 +197,9 @@
   catch the error inside the hook. The ways out for a block are to fix it, to hide or remove it on the page, to let it
   handle its own error in `setup` or through the `error` of `useFetch()` (`errorComponent`, `<NuxtErrorBoundary>` and
   `onErrorCaptured()` do not help, see "When a block cannot render" in `docs/consuming-kestrel-web.md`), and for a
-  retired block type to keep a component or to remove the stored blocks by a migration. A page rendered on request still
-  answers `200` without the part. Upgrade rule: none, by hand.
+  block type the site gives up to keep its component with `defineBlock({ offered: false })` or to remove the stored blocks
+  by a migration. `offered` only takes the type out of the "Add block" dialog of the admin; the server keeps accepting it.
+  A page rendered on request still answers `200` without the part. Upgrade rule: none, by hand.
 - In a production build a page learns only the status of an error and its standard text. The `error` of
   `useFetch()` and `useAsyncData()` has no `data`, no `cause`, no `message` and no `statusMessage` of its own, during
   the server render and after hydration, and an error a page render ends in reaches the error page (`error.vue`), the
@@ -912,6 +913,9 @@
 
 ### Added
 
+- `defineBlock({ offered: false })` keeps a block type but no longer offers it in the admin: the "Add block" dialog leaves it out, also in
+  its search, its favorites and the recently used, while the blocks of it that pages hold stay editable and are delivered.
+  The editor says so at such a block (`blocks.notOfferedNote`). The server accepts the type as before. See section 5 of `docs/consuming-kestrel-web.md`.
 - Admin: the address field counts its characters and refuses more than an address can have (255) before the save,
   with the bound and the step; a stored longer address is only warned about while the save does not send it (a live
   entry with a working copy sends it, so there it is an error). `error` and

@@ -256,4 +256,6 @@ export interface SerializedBlock {
   source?: string
   fields: Record<string, SerializedField>
   fieldLayout?: LayoutNode[]
+  /** `false` when the "Add block" picker does not offer the type; every other type has no such key. */
+  offered?: false
 }

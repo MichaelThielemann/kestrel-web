@@ -2631,6 +2631,11 @@ defineBlock({ label: "Hero", slots: ["default"], icon: "image" });
   supplies the chip text, falling back to the raw tag key; it is not
   cross-validated against the tag set in the registry. The search box also matches a block's localized
   `description` (`filterBlockTypes`, same accent-insensitive comparison as `label`/name).
+- **Types not on offer**: `defineBlock({ offered: false })` sets `SerializedBlock.offered`, a literal boolean checked like
+  `tags`; `true` leaves the key out. Only the picker reads it: `BlockPicker.vue` builds its list, tag chips, favorites
+  and recently used from `offeredBlockTypes()` (`layers/admin/app/utils/block-picker-filter.ts`), and still gets every
+  type, to name the blocks on the page its search finds by alias. `BlockFields.vue` shows a note at a block of such a
+  type. `blockSchema()`, the renderer, the image sizes, duplicating and pasting treat it like any other type.
 - **Field layout**: `defineBlock({ fieldLayout: [...] })` is optional and takes the same `LayoutNode[]`
   grammar as a collection's top-level `fieldLayout` and a repeater's `options.fieldLayout`
   (`layers/core/app/types/kestrel.ts`) — rows (`{ kind: "row", fields, tracks }`) optionally grouped

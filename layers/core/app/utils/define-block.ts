@@ -12,6 +12,8 @@ export interface BlockMeta {
   imageSizes?: Omit<ImageSizeDecl, "label">[];
   tags?: string[];
   fieldLayout?: LayoutNode[];
+  /** `false` takes the type out of the "Add block" picker; the blocks of it that content holds stay editable and are delivered, and the server keeps accepting the type. */
+  offered?: boolean;
 }
 
 export function defineBlock<T extends BlockMeta>(meta: T): T {

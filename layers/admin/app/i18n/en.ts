@@ -1743,6 +1743,7 @@ export const en = {
   'blocks.hiddenWithParent': 'hidden with its parent block',
   'blocks.showOnSite': 'Visible on website',
   'blocks.hiddenNote': 'Hidden does not mean confidential: the block stays in the saved content, in earlier versions and in exports, and media it uses stay reachable at their address.',
+  'blocks.notOfferedNote': 'This block is no longer offered when you add one. Existing ones are kept.',
   'blocks.showOnlyNote': 'Blocks cannot be hidden here. Once shown, this block cannot be hidden again.',
   'blocks.hiddenAnnounce': '"{name}" hidden: visitors do not see the block.',
   'blocks.shownAnnounce': '"{name}" shown: visitors see the block again.',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { collectBlockTags, filterAliasedBlocks, filterBlockTypes, normalizeForSearch } from './block-picker-filter'
+import { collectBlockTags, filterAliasedBlocks, filterBlockTypes, normalizeForSearch, offeredBlockTypes } from './block-picker-filter'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { AliasedBlockEntry } from './block-tree'
 
@@ -13,6 +13,12 @@ const types = [hero, uberHero, columns, untagged]
 describe('normalizeForSearch', () => {
   it('lowercases, trims and strips diacritics', () => {
     expect(normalizeForSearch('  Über UNS  ')).toBe('uber uns')
+  })
+})
+
+describe('offeredBlockTypes', () => {
+  it('leaves out a type with offered: false and keeps the order of the others', () => {
+    expect(offeredBlockTypes([hero, { ...columns, offered: false }, untagged])).toEqual([hero, untagged])
   })
 })
 

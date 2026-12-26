@@ -115,6 +115,7 @@ function onHiddenChange(hidden: boolean): void {
     <div class="block-fields__body">
       <slot name="notice" />
       <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
+      <p v-if="def?.offered === false && !viewOnly" class="block-fields__note">{{ t('blocks.notOfferedNote') }}</p>
       <p v-if="showVisibility" :id="visibilityNoteId" class="block-fields__note" :class="{ 'block-fields__note--described': hideable }">{{ visibilityNote }}</p>
       <KestrelUiField v-if="viewOnly && (hideable || block.hidden === true)" :label="t('blocks.showOnSite')">
         <template #default="f">

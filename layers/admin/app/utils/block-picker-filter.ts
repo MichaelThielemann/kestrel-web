@@ -10,6 +10,11 @@ export function normalizeForSearch(value: string): string {
   return foldAccents(value).toLowerCase().trim()
 }
 
+/** The types an editor may add: every type but those with `offered: false`. */
+export function offeredBlockTypes(types: SerializedBlock[]): SerializedBlock[] {
+  return types.filter((type) => type.offered !== false)
+}
+
 export interface BlockPickerFilterInput {
   types: SerializedBlock[]
   query: string

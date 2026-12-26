@@ -6,7 +6,7 @@ import { useBlockPickerView } from '../composables/useBlockPickerView'
 import { useBlockPickerTags } from '../composables/useBlockPickerTags'
 import { useBlockPickerFavorites } from '../composables/useBlockPickerFavorites'
 import { useBlockPickerRecent } from '../composables/useBlockPickerRecent'
-import { collectBlockTags, filterAliasedBlocks, filterBlockTypes } from '../utils/block-picker-filter'
+import { collectBlockTags, filterAliasedBlocks, filterBlockTypes, offeredBlockTypes } from '../utils/block-picker-filter'
 import type { AliasedBlockEntry } from '../utils/block-tree'
 import { groupBlockTypes, type BlockPickerGroupKind } from '../utils/block-picker-groups'
 import { blockTagLabel } from '../utils/collections'
@@ -50,7 +50,8 @@ const pickerIconSize = computed(() => PICKER_ICON_SIZES[pickerView.value])
 const search = ref('')
 const resultsId = useId()
 
-const availableTags = computed(() => collectBlockTags(props.types))
+const offered = computed(() => offeredBlockTypes(props.types))
+const availableTags = computed(() => collectBlockTags(offered.value))
 const selectedTags = computed(() => storedTags.value.filter((tag) => availableTags.value.includes(tag)))
 
 const tagOptions = computed(() => availableTags.value.map((tag) => ({ label: blockTagLabel(tag, props.lang), value: tag })))
@@ -59,7 +60,7 @@ const tagsModel = computed<string | string[] | null>({
   set: (v) => setTags(Array.isArray(v) ? v : []),
 })
 
-const filteredTypes = computed(() => filterBlockTypes({ types: props.types, query: search.value, tags: selectedTags.value, lang: props.lang }))
+const filteredTypes = computed(() => filterBlockTypes({ types: offered.value, query: search.value, tags: selectedTags.value, lang: props.lang }))
 const aliasMatches = computed(() => filterAliasedBlocks(props.aliasedBlocks ?? [], search.value))
 const typeLabelByName = computed<Record<string, string>>(() =>
   Object.fromEntries(props.types.map((type) => [type.name, resolveLocalized(type.label, props.lang) ?? type.name])),

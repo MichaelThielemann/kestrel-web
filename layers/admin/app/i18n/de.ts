@@ -1745,6 +1745,7 @@ export const de: Record<CatalogKey, string> = {
   'blocks.hiddenWithParent': 'ausgeblendet mit übergeordnetem Block',
   'blocks.showOnSite': 'Auf Website sichtbar',
   'blocks.hiddenNote': 'Ausgeblendet heißt nicht vertraulich: Der Block bleibt im gespeicherten Inhalt, in früheren Versionen und in Exporten, und seine Medien bleiben über ihre Adresse erreichbar.',
+  'blocks.notOfferedNote': 'Dieser Block steht beim Hinzufügen nicht mehr zur Auswahl. Vorhandene bleiben erhalten.',
   'blocks.showOnlyNote': 'Hier lassen sich Blöcke nicht ausblenden. Einmal eingeblendet, lässt sich dieser Block nicht wieder ausblenden.',
   'blocks.hiddenAnnounce': '„{name}“ ausgeblendet: Besucher sehen den Block nicht.',
   'blocks.shownAnnounce': '„{name}“ eingeblendet: Besucher sehen den Block wieder.',

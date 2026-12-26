@@ -248,6 +248,16 @@ defineBlock({ label: 'Hero', slots: ['default'], icon: 'image' })`),
     expect(block).not.toHaveProperty("tags");
   });
 
+  it("extracts offered: false and leaves the key out otherwise", () => {
+    expect(extractBlockDef(sfc("defineBlock({ label: 'Hero', offered: false })"), "Hero.vue").offered).toBe(false);
+    expect(extractBlockDef(sfc("defineBlock({ label: 'Hero', offered: true })"), "Hero.vue")).not.toHaveProperty("offered");
+    expect(extractBlockDef(sfc("defineBlock({ label: 'Hero' })"), "Hero.vue")).not.toHaveProperty("offered");
+  });
+
+  it("rejects an offered that is no boolean naming the file", () => {
+    expect(() => extractBlockDef(sfc("defineBlock({ offered: 'false' })"), "Hero.vue")).toThrow(/^Hero\.vue: defineBlock's "offered" must be true or false$/);
+  });
+
   it("rejects a non-array tags declaration naming the file", () => {
     expect(() => extractBlockDef(sfc("defineBlock({ tags: 'hero' })"), "Hero.vue")).toThrow(/Hero\.vue: defineBlock's "tags" must be a literal array of strings/);
   });

@@ -38,6 +38,18 @@ describe('BlockFields', () => {
     expect(rows[1]!.findAll('.ui-field-cell')).toHaveLength(1)
   })
 
+  it('says of a block whose type is no longer offered that it is not, to whom may edit', async () => {
+    const def: SerializedBlock = { name: 'hero', label: 'Hero', fields, offered: false }
+    const note = (wrapper: { findAll: (selector: string) => { text: () => string }[] }) => wrapper.findAll('.block-fields__note').map((node) => node.text())
+
+    const wrapper = await mountSuspended(BlockFields, { props: { block, def, locale: 'en' } })
+    expect(note(wrapper)).toEqual([en['blocks.notOfferedNote']])
+    expect(wrapper.findAll('input')).toHaveLength(3)
+
+    expect(note(await mountSuspended(BlockFields, { props: { block, def: { ...def, offered: undefined }, locale: 'en' } }))).toEqual([])
+    expect(note(await mountSuspended(BlockFields, { props: { block, def, locale: 'en' }, global: { provide: { [viewOnlyKey]: ref(true) } } }))).toEqual([])
+  })
+
   it('names a server problem inside a field without rows at the field itself, once', async () => {
     const def: SerializedBlock = { name: 'hero', label: 'Hero', fields: { period: { type: 'dateRange', required: true, unique: false } } }
     const errors = [{ field: 'period', path: ['from'], message: 'This field is required.' }, { field: 'period', path: ['to'], message: 'This field is required.' }]

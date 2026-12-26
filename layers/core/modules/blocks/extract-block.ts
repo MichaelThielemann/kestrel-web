@@ -288,6 +288,8 @@ export function extractBlockDef(
   if (meta.fieldLayout !== undefined) {
     block.fieldLayout = normalizeFieldLayout(meta.fieldLayout, new Set(Object.keys(fields)), fileBase);
   }
+  if (meta.offered !== undefined && typeof meta.offered !== "boolean") throw new Error(`${fileBase}: defineBlock's "offered" must be true or false`);
+  if (meta.offered === false) block.offered = false;
   const gaps = layoutGaps(fields, block.fieldLayout);
   if (gaps.length) {
     const message = gaps.map((gap) => layoutGapMessage(fileBase, gap.repeater, gap.fields)).join("\n");

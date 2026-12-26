@@ -3082,6 +3082,20 @@ empty map otherwise (creating or deleting the file needs a dev restart, like the
 entries). A tag without an entry falls back to showing its raw key, so the file is only worth adding once
 your tag vocabulary needs a friendlier label than its own name.
 
+To phase a block out, keep its file and set `offered: false`:
+
+```ts
+defineBlock({ label: "Pull quote", offered: false });
+```
+
+The "Add block" dialog then leaves it out: the list, the search, the tag chips, the favorites and the recently used.
+Everything else stays. The blocks of the type that pages hold are still edited, checked, saved, restored and
+delivered, and an editor can move, duplicate, copy and paste them, so a page that uses one can still be rebuilt. The
+editor says at such a block that it is no longer offered. This is about what the admin offers, not a rule: the server
+accepts a new block of the type through the API or an import like any other. Renaming or deleting the file is another step: it takes the
+type away from the content that uses it, see `renameBlock` in `docs/migrations.md`. Anything but `true` or `false`
+fails the build.
+
 A block can lay out its own fields the same way a collection or repeater does, with an optional
 `fieldLayout` key on `defineBlock` — the same `LayoutNode[]` grammar (rows with `tracks`, optionally
 grouped, checked recursively; see **3.5 Collections in the admin** above):
@@ -3254,8 +3268,8 @@ To get a page out again:
 - fix the block;
 - hide the block on the page, or remove it there;
 - let the block handle the error itself and show a fallback, above all where it asks another service during the render;
-- for a retired block type, keep a component in `app/blocks/`, or remove the stored blocks by a migration
-  (`docs/migrations.md`).
+- for a block type you want to give up, keep the component in `app/blocks/` with `offered: false` (section 5), or remove
+  the stored blocks by a migration (`docs/migrations.md`).
 
 **Letting a block handle its own error.** On the server a component renders once and is not rendered again when a part
 inside it fails, so a fallback has to be decided before the template runs:
