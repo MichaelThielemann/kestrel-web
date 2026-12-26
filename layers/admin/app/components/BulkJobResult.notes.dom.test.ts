@@ -15,6 +15,7 @@ type Gaps = NonNullable<BulkJobDetail['incomplete']>['items'][number]['_incomple
 const gaps = (...locales: string[]): Gaps => ({ gaps: (locales.length > 0 ? locales : ['en']).map((locale) => ({ locale, paths: ['/title'], total: 1 })), total: 1 })
 let incomplete: { id: string, documentId: string, _incomplete: Gaps }[] = []
 let unoffered: { id: string, documentId: string, _unoffered: Gaps }[] = []
+let undeclared: NonNullable<BulkJobDetail['undeclared']>['items'] = []
 let failures: BulkJobFailure[] = []
 let corrected: { id: string, documentId?: string, _corrected: { corrections: object[], total: number } }[] = []
 const removed = (path: string) => ({ corrections: [{ path, changes: ['control-characters'], removed: ['U+0000'], locale: 'de' }], total: 1 })
@@ -27,6 +28,7 @@ function served(over: Record<string, unknown> = {}, verbs: Record<string, unknow
 beforeEach(() => {
   incomplete = []
   unoffered = []
+  undeclared = []
   failures = []
   corrected = []
   served()
@@ -36,7 +38,7 @@ beforeEach(() => {
     if (!path.startsWith('/admin/bulk-jobs/')) return Promise.resolve({ id, title: `Entry ${id}` })
     const { limit = 50, offset = 0 } = options?.query ?? {}
     const page = <T>(items: readonly T[]) => ({ items: items.slice(offset, offset + limit), total: items.length })
-    return Promise.resolve({ ...whole, failed: failures.length, failures: page(failures), left: page([]), corrected: page(corrected), ...(incomplete.length > 0 ? { incomplete: page(incomplete) } : {}), ...(unoffered.length > 0 ? { unoffered: page(unoffered) } : {}) })
+    return Promise.resolve({ ...whole, failed: failures.length, failures: page(failures), left: page([]), corrected: page(corrected), ...(incomplete.length > 0 ? { incomplete: page(incomplete) } : {}), ...(unoffered.length > 0 ? { unoffered: page(unoffered) } : {}), ...(undeclared.length > 0 ? { undeclared: page(undeclared) } : {}) })
   })
 })
 
@@ -63,6 +65,13 @@ describe('what the result of a job says about restored entries that need a look'
     expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['24 entries in “Pages” restored'])
     expect(wrapper.text().match(/restored/g)).toHaveLength(2)
     expect(wrapper.text()).not.toMatch(/\/title|t-a/)
+  })
+
+  it('says how many hold something without a field, and that files used only there can be deleted', async () => {
+    undeclared = [{ id: 't-a', documentId: 'a', _undeclared: { places: [{ locale: 'de', path: '/body/0/props/old', kind: 'member', name: 'old' }, { locale: 'de', path: '/body/1', kind: 'type', name: 'banner' }], total: 2 } }]
+    const wrapper = await show()
+    await vi.waitFor(() => expect(notices(wrapper)[0]?.text).toContain('Entry a'))
+    expect(notices(wrapper)[0]).toEqual({ text: `${en['trash.problems.undeclaredEntry']}Pages · Entry a Languages: DEFix: ${en['trash.undeclared.fix']}`, links: ['/admin/pages/a?locale=de'] })
   })
 
   it('counts an entry with gaps in two languages once', async () => {

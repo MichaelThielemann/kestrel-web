@@ -9,22 +9,22 @@ import type { RecordRef } from './referrer-label'
 /** What there is to say about restored entries: a warning, or with the tone `info` something nobody has to act on; `refs` are the entries it is about. */
 export interface RestoredNotice extends FailureParts { tone?: 'warning' | 'info', refs?: RecordRef[] }
 
-/** How many entries of a restore came back with empty required fields, how many with values their choices do not offer, and how many with a choice the site no longer has replaced by another one, which is missing where there is none. */
-export interface RestoreNotes { incomplete: number, unoffered: number, replaced?: number }
+/** How many entries of a restore came back with empty required fields, how many with values their choices do not offer, how many with something there is no field for any more, and how many with a choice the site no longer has replaced by another one; the last two are missing where there is none. */
+export interface RestoreNotes { incomplete: number, unoffered: number, undeclared?: number, replaced?: number }
 
 /** Whether there is one of any. */
-export const needsLook = ({ incomplete, unoffered, replaced = 0 }: RestoreNotes): boolean => incomplete + unoffered + replaced > 0
+export const needsLook = ({ incomplete, unoffered, undeclared = 0, replaced = 0 }: RestoreNotes): boolean => incomplete + unoffered + undeclared + replaced > 0
 
 /** The document of such an entry, in the languages with such a place; none in a collection without languages. `choices` are those that were replaced. */
 export interface NotedEntry { documentId: string, locales: readonly string[], choices?: readonly ReplacedChoice[] }
 
-type Noted = Pick<BulkJobDetail, 'incomplete' | 'unoffered' | 'replaced'>
+type Noted = Pick<BulkJobDetail, 'incomplete' | 'unoffered' | 'undeclared' | 'replaced'>
 
 /** The notes in the order they are told in. */
-export const NOTES = ['incomplete', 'unoffered', 'replaced'] as const satisfies readonly (keyof RestoreNotes)[]
+export const NOTES = ['incomplete', 'unoffered', 'undeclared', 'replaced'] as const satisfies readonly (keyof RestoreNotes)[]
 
 /** The counts in the answer of a job. */
-export const restoreNotes = ({ incomplete, unoffered, replaced }: Noted): RestoreNotes => ({ incomplete: incomplete?.total ?? 0, unoffered: unoffered?.total ?? 0, ...(replaced === undefined ? {} : { replaced: replaced.total }) })
+export const restoreNotes = ({ incomplete, unoffered, undeclared, replaced }: Noted): RestoreNotes => ({ incomplete: incomplete?.total ?? 0, unoffered: unoffered?.total ?? 0, ...(undeclared === undefined ? {} : { undeclared: undeclared.total }), ...(replaced === undefined ? {} : { replaced: replaced.total }) })
 
 /** The languages `places` are in, each once. */
 export const localesIn = (places: readonly { locale?: string }[]): string[] => [...new Set(places.flatMap(({ locale }) => (locale === undefined ? [] : [locale])))]
@@ -32,9 +32,10 @@ export const localesIn = (places: readonly { locale?: string }[]): string[] => [
 const entryOf = (documentId: string, { gaps }: { gaps: readonly { locale?: string }[] }): NotedEntry => ({ documentId, locales: localesIn(gaps) })
 
 /** The entries on one page of the answer of a job. */
-export const notedEntries = ({ incomplete, unoffered, replaced }: Noted): Record<keyof RestoreNotes, NotedEntry[]> => ({
+export const notedEntries = ({ incomplete, unoffered, undeclared, replaced }: Noted): Record<keyof RestoreNotes, NotedEntry[]> => ({
   incomplete: (incomplete?.items ?? []).map((item) => entryOf(item.documentId, item._incomplete)),
   unoffered: (unoffered?.items ?? []).map((item) => entryOf(item.documentId, item._unoffered)),
+  undeclared: (undeclared?.items ?? []).map((item) => ({ documentId: item.documentId, locales: localesIn(item._undeclared.places) })),
   replaced: (replaced?.items ?? []).map((item) => ({ documentId: item.documentId, locales: localesIn(item._replaced), choices: item._replaced })),
 })
 
@@ -47,5 +48,6 @@ export function emptyIsDraft({ workflow, translatable, fields }: Pick<AdminColle
 export function noteText(t: Translate, note: keyof RestoreNotes, n: number, asDrafts: boolean): string {
   if (note === 'replaced') return countMessage(t, 'trash.problems.replacedEntry', n)
   if (note === 'unoffered') return countMessage(t, 'trash.problems.unofferedEntry', n)
+  if (note === 'undeclared') return countMessage(t, 'trash.problems.undeclaredEntry', n)
   return countMessage(t, asDrafts ? 'trash.problems.emptyDraft' : 'trash.problems.empty', n)
 }

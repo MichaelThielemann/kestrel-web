@@ -71,19 +71,21 @@ export interface TrashDialogState {
   gaps: RestoredNotice | null
   /** For `problems`: which restored entries hold values their choices do not offer. */
   unoffered: RestoredNotice | null
+  /** For `problems`: which restored entries hold something there is no field for any more. */
+  undeclared: RestoredNotice | null
   /** For `problems`: which choices of the restored entries came back as another one. */
   replaced: RestoredNotice | null
-  /** For `restore` as a job, which cannot tell beforehand: entries with empty required fields come back as drafts. */
-  emptyNote: boolean
   /** For `restore`: how to keep what the rows come back without, said once for several of them. */
   fix?: string
+  /** For `restore` as a job, which cannot tell beforehand: entries with empty required fields come back as drafts. */
+  emptyNote: boolean
   /** For `restore`: why the job was not created. */
   startFailure: StartFailure | null
   finished: boolean
 }
 
 function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, unoffered: null, replaced: null, emptyNote: false, startFailure: null, finished: false, ...init }
+  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, unoffered: null, undeclared: null, replaced: null, emptyNote: false, startFailure: null, finished: false, ...init }
 }
 
 /** The trash of one collection: a page of rows, a selection, restoring at once, many rows as a job of the server, and deleting for good after a dialog. A restore that a row's path, unique value or references refuse is reported in a dialog; the rest still come back. `onSettled` runs once an action is over and its dialog closed, so the view can put focus back. */
@@ -250,11 +252,11 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const back = restoredCount(outcomes)
     const problems = trashProblems(t, outcomes, nameOf)
     if (problems.length) {
-      dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: notices.offline(outcomes, true), gaps: notices.gaps(outcomes, true), unoffered: notices.unoffered(outcomes, true), replaced: notices.replaced(outcomes, true), finished: true })
+      dialog.value = dialogState('problems', { problems, attempted: outcomes.length, restored: back, offline: notices.offline(outcomes, true), gaps: notices.gaps(outcomes, true), unoffered: notices.unoffered(outcomes, true), undeclared: notices.undeclared(outcomes, true), replaced: notices.replaced(outcomes, true), finished: true })
       return
     }
     const notice = notices.gaps(outcomes, false) ?? notices.offline(outcomes, false)
-    const changed = [notices.unoffered(outcomes, false), notices.replaced(outcomes, false)].filter((found) => found !== null)
+    const changed = [notices.unoffered(outcomes, false), notices.undeclared(outcomes, false), notices.replaced(outcomes, false)].filter((found) => found !== null)
     if (notice || changed.length) {
       const back = notice ?? { message: liveCount(outcomes) > 0 ? liveText(outcomes) : `${restoredText(outcomes)}.` }
       toasts.warning(joinTexts([back, ...changed]), 0)

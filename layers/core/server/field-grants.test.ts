@@ -10,7 +10,7 @@ import { fieldAccessOf } from "./utils/field-access";
 type Values = Record<string, unknown>;
 type Input = Parameters<BootedPreset["call"]>[2];
 
-const ENTRY = ["id", "createdAt", "updatedAt", "_translations", "_locales", "_corrected", "_incomplete", "_unoffered", "_events", "restore"];
+const ENTRY = ["id", "createdAt", "updatedAt", "_translations", "_locales", "_corrected", "_incomplete", "_unoffered", "_undeclared", "_replaced", "_events", "restore"];
 const FIELDS = {
   pages: [...ENTRY, "_paths", "_workingCopy", "_appliedCopy", "redirect", "route", "slug", "title", "body", "status"],
   blog: [...ENTRY, "_paths", "_appliedCopy", "slug", "title", "status"],

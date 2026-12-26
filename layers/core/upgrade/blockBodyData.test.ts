@@ -151,6 +151,34 @@ defineBlock({ label: 'Hours' })
     }
   });
 
+  it("finds what no field declares as the server does, on the block itself and inside a value, and still checks everything beside it", async () => {
+    const root = project({});
+    const body = [{ ...hero({ cta: { type: "external", url: "/a", icon: "plus" }, accent: "red" }), width: "wide" }, { type: "banner", props: {} }, hero({ accent: "blue" })];
+    const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: body }] });
+    try {
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
+      expect(findings.map((f) => f.id).toSorted()).toEqual(["unexpected-part:hero.cta.icon", "unexpected-part:hero.width", "unknown-type:banner", expect.stringContaining("mismatch:hero/props/accent") as unknown].map((id) => (typeof id === "string" ? `data/block-body:pages.body:${id}` : id)).toSorted());
+      const icon = findings.find((f) => f.id.endsWith("cta.icon"));
+      expect(icon?.message).toContain('keep the value "cta.icon" in blocks of type "hero" in "pages.body", which the block no longer declares: p1 (de)');
+      expect(icon?.suggestion).toContain("asks before a save removes it");
+    } finally {
+      db.close();
+    }
+  });
+
+  it("checks a body nested as deep as one can be stored, and deeper, without giving up on the others", async () => {
+    const root = project({});
+    const nested = (levels: number): unknown[] => Array.from({ length: levels }).reduce<unknown[]>((inner) => [hero({ old: "x" }, { default: inner })], []);
+    const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: nested(170) }, { id: "p2", slug__de: "b", body__de: nested(400) }, { id: "p3", slug__de: "c", body__de: [hero({ old: "x" })] }] });
+    try {
+      const messages = (await blockBodyFindings(db, root, model, collectionsUi)).map((f) => f.message);
+      expect(messages).toContainEqual(expect.stringContaining('keep the prop "old" on blocks of type "hero" in "pages.body", which the block no longer declares: p1 (de), p3 (de)'));
+      expect(messages).toContainEqual(expect.stringMatching(/nesting.*p2 \(de\)/));
+    } finally {
+      db.close();
+    }
+  });
+
   it("reports a datetime prop that holds a string or an object instead of milliseconds", async () => {
     const root = project({
       "app/blocks/Event.vue": `<script setup lang="ts">

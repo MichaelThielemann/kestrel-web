@@ -1,7 +1,11 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { createJiti } from "jiti";
+import { pointerTo } from "@michaelthielemann/kestrel-contracts/helpers/corrections";
+import { nestsTooDeep } from "@michaelthielemann/kestrel-contracts/helpers/json-depth";
+import { schemaWalk } from "@michaelthielemann/kestrel-contracts/helpers/schema-walk";
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
+import type { Validation } from "@michaelthielemann/kestrel-contracts/validate";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
@@ -10,13 +14,14 @@ import { blockSchema } from "../block-schema";
 import { bodySchemaSourceOf, storesJson } from "../body-schema";
 import { timeOfDayProps } from "../block-time-props";
 import { blockTimeMigrationId } from "../layer-migrations";
+import { matchesPattern } from "../schema-pattern";
 import { stampBlockFieldTypes, type FieldTypes } from "../field-types";
 import type { SerializedBlock } from "../app/types/kestrel";
 import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { nuxtLayerRoots } from "./layerRoots";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
 import { kestrelAliases } from "./aliases";
-import { bodyColumnsOf, checkStoredBodies, type BodyViolation } from "./blockBodies";
+import { bodyColumnsOf, checkStoredBodies, keysOf, type BodyCheck, type BodyViolation } from "./blockBodies";
 import { docsAnchor } from "./ruleHelpers";
 import { modelTypes } from "./storedColumns";
 
@@ -113,9 +118,9 @@ function groupFinding(key: string, first: BodyViolation, where: readonly string[
       field,
     );
   }
-  if (first.kind === "unexpected-row-prop" || first.kind === "unexpected-slot") {
+  if (first.kind === "unexpected-row-prop" || first.kind === "unexpected-slot" || first.kind === "unexpected-part") {
     const name = JSON.stringify(first.prop ?? "");
-    const what = first.kind === "unexpected-slot" ? `the slot ${name} on` : `the field ${name} in rows of`;
+    const what = { "unexpected-slot": `the slot ${name} on`, "unexpected-row-prop": `the field ${name} in rows of`, "unexpected-part": `the value ${name} in` }[first.kind];
     return finding(
       key,
       `${documents} keep ${what} blocks of type ${type} in "${field}", which the block no longer declares: ${listed(where)}`,
@@ -183,6 +188,16 @@ export function ownBodySchemas(root: string, types: ReturnType<typeof modelTypes
   });
 }
 
+function blockCheck(schema: Record<string, unknown>, check: (body: unknown) => Validation): (body: unknown) => BodyCheck {
+  const walk = schemaWalk(schema, matchesPattern);
+  return (body) => {
+    if (nestsTooDeep(body)) return check(body);
+    const { rest, places, placeOf } = walk.declaredRest(body);
+    const judged = check(rest);
+    return { ok: judged.ok && places.length === 0, problems: judged.problems.map((problem) => ({ ...problem, path: pointerTo(...placeOf(keysOf(rest, problem.path))) })), undeclared: places };
+  };
+}
+
 /**
  * The `data/block-body` warnings for a project's stored content: the body of `pages`, and of every mounted collection
  * and every single one edited with `editor: "blocks"` without its own `schemas/<name>.body.json`, in every locale,
@@ -196,9 +211,11 @@ export async function blockBodyFindings(db: Persistence, root: string, model: un
   let timeProps: Set<string>;
   const types = modelTypes(model);
   let schemas: Record<string, string | Record<string, unknown>>;
+  let blocks: Record<string, unknown>;
   const withOwn = ownBodySchemas(root, types, collectionsUi).map(({ collection }) => collection);
   try {
     const schema = await projectBlockSchema(root);
+    blocks = schema;
     timeProps = timeOfDayProps(schema);
     schemas = Object.fromEntries(Object.entries(bodySchemas(root, types, collectionsUi, schema)).filter(([key, source]) => typeof source !== "string" || types[collectionOf(key)]?.kind === "single"));
     validator = await createValidator({ schemas: { ...schemas, [ADDRESSES]: withBlockMarks({}, schema) }, ...LIMITS }, root, silentLogger);
@@ -206,8 +223,13 @@ export async function blockBodyFindings(db: Persistence, root: string, model: un
     return [notChecked(reasonOf(err))];
   }
   try {
-    const violationsIn = async (collections: readonly string[], targetOf: (collection: string) => string): Promise<BodyViolation[]> =>
-      (await checkStoredBodies(db, collections.flatMap((collection) => bodyColumnsOf(model, collection)), (collection, body) => validator.check(targetOf(collection), body), { ensure: true })).violations;
+    const violationsIn = async (collections: readonly string[], targetOf: (collection: string) => string): Promise<BodyViolation[]> => {
+      const checks = new Map(collections.map((collection) => {
+        const check = (body: unknown): Validation => validator.check(targetOf(collection), body);
+        return [collection, typeof schemas[targetOf(collection)] === "object" ? blockCheck(blocks, check) : check];
+      }));
+      return (await checkStoredBodies(db, collections.flatMap((collection) => bodyColumnsOf(model, collection)), (collection, body) => checks.get(collection)?.(body) ?? { ok: true, problems: [] }, { ensure: true })).violations;
+    };
     const violations = await violationsIn(Object.keys(schemas).map(collectionOf), (collection) => `${collection}.body`);
     return [...blockBodyViolationFindings(violations, timeProps, new Set(withOwn)), ...blockBodyViolationFindings(await violationsIn(withOwn, () => ADDRESSES), timeProps)];
   } catch (err) {

@@ -1,4 +1,6 @@
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
+import { pointerTo } from "@michaelthielemann/kestrel-contracts/helpers/corrections";
+import type { UndeclaredPlace } from "@michaelthielemann/kestrel-contracts/helpers/schema-walk";
 import type { Validation } from "@michaelthielemann/kestrel-contracts/validate";
 import { bodySchemaSourceOf } from "../body-schema";
 
@@ -13,8 +15,8 @@ export interface BodyColumn {
   locale: string | null;
 }
 
-/** What a stored body breaks: a node of a type no block declares, a prop or a slot its block no longer declares, a prop a row of the block no longer declares, or any other mismatch with the block schema. */
-export type BodyViolationKind = "unknown-type" | "unexpected-prop" | "unexpected-row-prop" | "unexpected-slot" | "other";
+/** What a stored body breaks: a node of a type no block declares, a prop or a slot its block no longer declares, a prop a row of the block no longer declares, another part of the block or of a value in it that is no longer declared, or any other mismatch with the block schema. */
+export type BodyViolationKind = "unknown-type" | "unexpected-prop" | "unexpected-row-prop" | "unexpected-slot" | "unexpected-part" | "other";
 
 /** One mismatch between a stored body and the block schema. */
 export interface BodyViolation {
@@ -24,7 +26,7 @@ export interface BodyViolation {
   kind: BodyViolationKind;
   /** The type of the node the mismatch sits in, `undefined` when the mismatch is outside any node. */
   type?: string;
-  /** The name of the prop or slot no longer declared; one of a row reads `lines.old`, with the props that hold the rows. */
+  /** The name of the prop, slot or part no longer declared; one of a row reads `lines.old` and one of a value `cta.icon`, with the props that hold it. */
   prop?: string;
   /** The JSON pointer of the mismatch inside its node (`/props/cta/url`), or inside the body when it is outside any node. */
   at: string;
@@ -104,6 +106,16 @@ function nodeAt(body: unknown, pointer: string): { type?: string; at: string } {
   return { ...(type === undefined ? {} : { type }), at: rest.length === 0 ? "/" : `/${rest.join("/")}` };
 }
 
+/** The keys of the JSON `pointer` into `value`, the positions in a list as numbers. */
+export function keysOf(value: unknown, pointer: string): (string | number)[] {
+  let current: unknown = value;
+  return segments(pointer).map((part) => {
+    const key = Array.isArray(current) ? Number(part) : part;
+    current = Array.isArray(current) ? current[Number(part)] : isRecord(current) ? current[part] : undefined;
+    return key;
+  });
+}
+
 function valueAt(body: unknown, pointer: string): unknown {
   let current: unknown = body;
   for (const part of segments(pointer)) {
@@ -114,35 +126,44 @@ function valueAt(body: unknown, pointer: string): unknown {
   return current;
 }
 
-const UNKNOWN_TYPE = /^unknown type /;
-const UNEXPECTED_PROPERTY = /^unexpected property "(.*)"$/;
-
-const ROW = /^\/props((?:\/[^/]+\/\d+)+)$/;
+const ROW = /^\/props(?:\/[^/]+\/\d+)+$/;
 
 const NULL_BRANCH = "must be null";
 
-function violationsOf(body: unknown, validation: Validation, where: { collection: string; locale: string | null; id: string }): BodyViolation[] {
+type Where = Pick<BodyViolation, "collection" | "locale" | "id">;
+
+const namesIn = (at: string): string[] => segments(at).filter((part, index) => !/^\d+$/.test(part) && !(index === 0 && part === "props"));
+
+function undeclaredViolation(body: unknown, { path, kind, name }: UndeclaredPlace, where: Where): BodyViolation {
+  const { type, at } = nodeAt(body, pointerTo(...path));
+  if (type === undefined) return { ...where, kind: "other", at, message: `undeclared ${kind} ${JSON.stringify(name)}` };
+  if (kind === "type" && at === "/") return { ...where, type, kind: "unknown-type", at: "/type", message: `unknown type ${JSON.stringify(name)}` };
+  if (kind === "type") return { ...where, type, kind: "unexpected-part", prop: namesIn(at).join("."), at, message: `unknown type ${JSON.stringify(name)}` };
+  const holder = nodeAt(body, pointerTo(...path.slice(0, -1))).at;
+  const found = { ...where, type, at: holder, message: `unexpected property ${JSON.stringify(name)}` };
+  if (holder === "/props") return { ...found, kind: "unexpected-prop", prop: name };
+  if (holder === "/slots") return { ...found, kind: "unexpected-slot", prop: name };
+  return { ...found, kind: ROW.test(holder) ? "unexpected-row-prop" : "unexpected-part", prop: [...namesIn(holder), name].join(".") };
+}
+
+function violationsOf(body: unknown, validation: Validation, where: Where): BodyViolation[] {
   const problems = validation.problems.filter((problem) => problem.message !== NULL_BRANCH || !validation.problems.some((other) => other !== problem && other.path === problem.path));
   return problems.map((problem) => {
     const { type, at } = nodeAt(body, problem.path);
-    const node = type === undefined ? {} : { type };
-    if (UNKNOWN_TYPE.test(problem.message) && at === "/type") return { ...where, ...node, kind: "unknown-type", at, message: problem.message };
-    const prop = UNEXPECTED_PROPERTY.exec(problem.message)?.[1];
-    if (prop !== undefined && at === "/props" && type !== undefined) return { ...where, ...node, kind: "unexpected-prop", prop, at, message: problem.message };
-    if (prop !== undefined && at === "/slots" && type !== undefined) return { ...where, ...node, kind: "unexpected-slot", prop, at, message: problem.message };
-    const row = prop === undefined || type === undefined ? undefined : ROW.exec(at)?.[1];
-    if (row !== undefined) return { ...where, ...node, kind: "unexpected-row-prop", prop: [...segments(row).filter((_, index) => index % 2 === 0), prop].join("."), at, message: problem.message };
     const stored = valueAt(body, problem.path);
-    return { ...where, ...node, kind: "other", at, message: problem.message, ...(typeof stored === "number" && Number.isFinite(stored) ? { stored } : {}) };
+    return { ...where, ...(type === undefined ? {} : { type }), kind: "other", at, message: problem.message, ...(typeof stored === "number" && Number.isFinite(stored) ? { stored } : {}) };
   });
 }
+
+/** What `check` answers about a body: what its schema refuses, and beside it the parts its schema does not declare, where those are read apart. */
+export type BodyCheck = Validation & { undeclared?: readonly UndeclaredPlace[] };
 
 /**
  * Validates every stored body in `columns` with `check` (given the collection and the body) and answers the violations, page by page in id order. A
  * `null` or missing body is not checked. With `ensure`, each column is declared with `ensureCollection` first, as a
  * check against a copy of the database does; a collection or page that cannot be read is skipped.
  */
-export async function checkStoredBodies(db: Persistence, columns: readonly BodyColumn[], check: (collection: string, body: unknown) => Validation, options: { ensure: boolean }): Promise<StoredBodyCheck> {
+export async function checkStoredBodies(db: Persistence, columns: readonly BodyColumn[], check: (collection: string, body: unknown) => BodyCheck, options: { ensure: boolean }): Promise<StoredBodyCheck> {
   const violations: BodyViolation[] = [];
   const documents = new Set<string>();
   for (const column of columns) {
@@ -159,7 +180,8 @@ export async function checkStoredBodies(db: Persistence, columns: readonly BodyC
         const validation = check(column.collection, body);
         if (validation.ok) continue;
         documents.add(`${column.collection}\u0000${row.id}`);
-        violations.push(...violationsOf(body, validation, { collection: column.collection, locale: column.locale, id: row.id }));
+        const where = { collection: column.collection, locale: column.locale, id: row.id };
+        violations.push(...(validation.undeclared ?? []).map((place) => undeclaredViolation(body, place, where)), ...violationsOf(body, validation, where));
       }
       if (page.value.items.length < PAGE) break;
     }

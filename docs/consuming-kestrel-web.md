@@ -1414,7 +1414,7 @@ roles: {
     team: ["id", "name", "role", "photo", "status", "_locales", "_translations"],
   },
   fields: {
-    assistant: { team: ["updatedAt", "_corrected", "_incomplete", "_unoffered", "_events", "restore"] },
+    assistant: { team: ["updatedAt", "_corrected", "_incomplete", "_unoffered", "_undeclared", "_replaced", "_events", "restore"] },
   },
 },
 ```
@@ -1438,6 +1438,7 @@ roles: {
 | `_paths` | no address in lists and in the search (collections with public addresses) |
 | `_corrected` | the editor does not say what the server changed in a saved value |
 | `_incomplete`, `_unoffered` | the message about an entry from the trash does not name the empty fields and the values the site no longer offers |
+| `_undeclared`, `_replaced` | the message about a restored entry does not name what has no field any more and which choice was replaced |
 | `restore` | restoring a version does not say what stayed as it is (with `revisions`) |
 | `_workingCopy`, `_appliedCopy` | no mark in lists, and no word that a working copy was applied whole (with working copies) |
 | `_events` | a save does not say that the delivery failed or is still waiting |
@@ -3093,7 +3094,9 @@ covers the values it named and this one save: where something else is stored by 
 again. Where the save takes something out of texts too, that is a question of its own, asked before. A save that does not
 send the value neither touches it nor asks: that is a save of other fields, unless every save sends the whole entry, as it
 does in a single collection and on a published page with working copies. The comparison of versions does not count such
-values as a difference, and a restored version keeps its own.
+values as a difference, and a restored version keeps its own. After a restore, from the versions or from the trash, the
+admin names what came back without a field. It is still stored and goes with the next save that sends it, after the
+question above; a file used only there does not count as used, so it can be deleted.
 
 A block whose type is gone keeps its content and is left out of the public page. While it is there, the structure
 marks it, and a save that sends the blocks stops before anything is written, says which block has to go and leads to

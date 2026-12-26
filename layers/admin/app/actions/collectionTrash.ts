@@ -10,7 +10,7 @@ import { BLOCKS_FIELD } from '../utils/block-fields'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { documentRef, trashName, trashStatus } from '../utils/collection-trash'
-import { noteGroups, unofferedGroups } from '../utils/answered-gaps'
+import { noteGroups, undeclaredGroups, unofferedGroups } from '../utils/answered-gaps'
 import { gapGroups, placeName, type GapDocument, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
 import type { RecordRef } from '../utils/referrer-label'
@@ -82,6 +82,8 @@ export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'lines'>
   gaps?: GapGroup[]
   /** The fields the answers name because they hold values their choices do not offer, one group per language like `gaps`. */
   unoffered?: GapGroup[]
+  /** What came back although there is no field for it any more, one group per language like `gaps`. */
+  undeclared?: GapGroup[]
   /** The choices that came back as another one, because the site no longer has what the entry held. */
   replaced?: ReplacedChoice[]
 }
@@ -319,6 +321,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()
   const unoffered = new Map<string, GapGroup>()
+  const undeclared = new Map<string, GapGroup>()
   const replaced: ReplacedChoice[] = []
   const name = trashName(item, deps.t('common.untitled'), names.fields)
   let hidden = false
@@ -330,6 +333,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     answers.push({ answer, name: locale === null ? name : `${name} (${locale.toUpperCase()})` })
     noteGroups(gaps, gapGroups(answer._incomplete?.gaps), answer, locale)
     noteGroups(unoffered, unofferedGroups(answer), answer, locale)
+    noteGroups(undeclared, undeclaredGroups(answer), answer, locale)
     replaced.push(...replacedChoices(answer))
   }
   note(back, item.locale)
@@ -343,6 +347,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       updatedAt = answer.updatedAt
       followed = gaps.delete(sibling.locale) || followed
       unoffered.delete(sibling.locale)
+      undeclared.delete(sibling.locale)
       note(answer, sibling.locale)
       outcome.locales.push(sibling.locale)
     } catch (e) {
@@ -353,6 +358,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   }
   if (gaps.size > 0) outcome.gaps = [...gaps.values()]
   if (unoffered.size > 0) outcome.unoffered = [...unoffered.values()]
+  if (undeclared.size > 0) outcome.undeclared = [...undeclared.values()]
   if (replaced.length > 0) outcome.replaced = replaced
   if (outcome.offline) {
     const emptied: TrashDraftCause[] = [...(gaps.size > 0 ? ['fields' as const] : []), ...(hidden ? ['hiddenFields' as const] : []), ...(followed ? ['translations' as const] : [])]

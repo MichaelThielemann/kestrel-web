@@ -12,7 +12,7 @@ import type { RecordRef } from '../utils/referrer-label'
 import { replacedLines } from '../utils/replaced-choices'
 import { localesIn, NOTES, noteText, emptyIsDraft, type NotedEntry, type RestoredNotice } from '../utils/restore-notes'
 
-/** What the result of a job says about the entries it wrote: which restored ones came back with empty required fields, with values their choices do not offer or with a choice replaced by another one, then what it corrected. */
+/** What the result of a job says about the entries it wrote: which restored ones came back with empty required fields, with values their choices do not offer, with something there is no field for or with a choice replaced by another one, then what it corrected. */
 export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | undefined, result: () => JobResult | null): ComputedRef<RestoredNotice[]> {
   const { t, lang } = useT()
   const { schema } = useSchema()
@@ -30,7 +30,7 @@ export function useRestoreNotices(job: () => BulkJob, origin: () => JobOrigin | 
     const { workflow, transitions } = found ?? {}
     const asDrafts = found !== undefined && emptyIsDraft(found)
     const publishes = workflow !== undefined && trashComesBack(transitions, workflow) !== 'draft'
-    const fixes = { incomplete: publishes ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix', unoffered: 'trash.unoffered.fix', replaced: 'trash.replaced.fix' } as const
+    const fixes = { incomplete: publishes ? 'trash.restoredGaps.publishFix' : 'reason.content.incomplete.fix', unoffered: 'trash.unoffered.fix', undeclared: 'trash.undeclared.fix', replaced: 'trash.replaced.fix' } as const
     return NOTES.flatMap((note) => {
       const entries = result()?.noted[note] ?? []
       const choices = entries.flatMap((entry) => entry.choices ?? [])

@@ -2,7 +2,7 @@ import type { Locator } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
-import { exportedPage } from "../../support/site-export.ts";
+import { exportedPage, siteFile } from "../../support/site-export.ts";
 import { storeBlocks } from "../../support/stored-values.ts";
 
 test.use({ storageState: ADMIN_STATE });
@@ -12,11 +12,14 @@ const STORED = [
   { ...HERO, props: { ...HERO.props, kicker: "Alter Vorspann", hidden: "Alter Schalter" }, slots: { default: [{ id: "g2", type: "banner", props: { text: "Innen geschlossen" } }] } },
   { id: "g1", type: "banner", props: { text: "Heute geschlossen" } },
 ];
+const STORED_TEXTS = /Alter Vorspann|Alter Schalter|Innen geschlossen|Heute geschlossen/;
 const TRACES = /kicker|Alter Vorspann|Alter Schalter|banner|geschlossen/;
 
 const attributes = (hero: Locator): Promise<string[]> => hero.evaluate((root) => root.getAttributeNames().filter((name) => !name.startsWith("data-v-")));
 
-test("a page holds nothing its blocks no longer declare, served and exported, and the preview shows the same blocks", async ({ page, adminApi }) => {
+const INDEX_FILES = ["_search/de.json", "llms-full.txt"];
+
+test("a page stored before its blocks lost fields holds nothing of them, served, exported, in the search and in llms-full.txt, and the preview shows the same blocks", async ({ page, adminApi }) => {
   const slug = "nicht-mehr-deklariert";
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug, title: "Hafen", status: "published", body: [HERO] }));
   try {
@@ -28,6 +31,11 @@ test("a page holds nothing its blocks no longer declare, served and exported, an
     for (const html of [exportedPage(`/${slug}`), (await served?.text()) ?? ""]) {
       expect(html).toContain("Willkommen am Hafen");
       expect(html).not.toMatch(TRACES);
+    }
+    for (const name of INDEX_FILES) {
+      await expect.poll(() => siteFile(name), { message: name, timeout: 30_000 }).toContain("Hafen am Morgen");
+      expect(siteFile(name), name).toContain("Willkommen am Hafen");
+      expect(siteFile(name), name).not.toMatch(STORED_TEXTS);
     }
     const shown = page.locator(".block-hero");
     await expect(shown).toBeVisible();

@@ -51,7 +51,7 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
   async function read(current: BulkJob, mine: number, background: boolean): Promise<JobResult & { job: BulkJob } | null> {
     const failures: BulkJobFailure[] = []
     const left: string[] = []
-    const noted: Record<keyof RestoreNotes, NotedEntry[]> = { incomplete: [], unoffered: [], replaced: [] }
+    const noted: Record<keyof RestoreNotes, NotedEntry[]> = { incomplete: [], unoffered: [], undeclared: [], replaced: [] }
     const corrected: JobResult['corrected'][number][] = []
     let unloaded = 0
     for (let offset = 0; ; offset += PAGE) {
@@ -70,10 +70,11 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
         const found = notedEntries(page)
         noted.incomplete.push(...found.incomplete)
         noted.unoffered.push(...found.unoffered)
+        noted.undeclared.push(...found.undeclared)
         noted.replaced.push(...found.replaced)
       }
-      const { incomplete, unoffered, replaced = 0 } = restoreNotes(page)
-      if ((unloaded === 0 || end >= wanted) && (!ended || end >= Math.max(incomplete, unoffered, replaced, fixed.total))) return { failures, left, corrected, noted, unloaded, job: page }
+      const { incomplete, unoffered, undeclared = 0, replaced = 0 } = restoreNotes(page)
+      if ((unloaded === 0 || end >= wanted) && (!ended || end >= Math.max(incomplete, unoffered, undeclared, replaced, fixed.total))) return { failures, left, corrected, noted, unloaded, job: page }
     }
   }
 

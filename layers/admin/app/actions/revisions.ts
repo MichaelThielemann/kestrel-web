@@ -9,6 +9,7 @@ import { correctedIn } from './steps/corrected'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload } from './steps/route'
+import { undeclaredGroups } from '../utils/answered-gaps'
 import { gapGroups } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
 import { incompleteNotice } from '../utils/gap-notice'
@@ -220,8 +221,12 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
     dataReload<RestoreRevisionInput, RevisionRestoreResponse>(),
     toastSuccess<RestoreRevisionInput, RevisionRestoreResponse>((ctx) => {
       const dropped = ctx.result?.restore?.dropped ?? []
-      if (dropped.length === 0) return { key: 'revisions.restored' }
-      return { key: 'revisions.restoredWithoutFields', params: { fields: fieldNames(dropped, ctx.input.fieldLabels).join(', ') } }
+      const kept = ctx.result ? undeclaredGroups(ctx.result) : []
+      const places = kept.length === 0 ? '' : ctx.input.gapPlaces?.(kept) ?? ''
+      return {
+        ...(dropped.length === 0 ? { key: 'revisions.restored' } : { key: 'revisions.restoredWithoutFields', params: { fields: fieldNames(dropped, ctx.input.fieldLabels).join(', ') } }),
+        ...(places === '' ? {} : { listed: { lead: ctx.input.deps.t('trash.undeclared', { places }), lines: [], fix: ctx.input.deps.t('trash.undeclared.fix') }, tone: 'warning' }),
+      }
     }, ({ input: { deps, placeName, fieldLabels }, result }) => correctedIn(deps, [{ answer: result }], ({ path }) => ({ label: placeName?.(path) ?? fieldLabels[path.split('/')[1] ?? ''] ?? humanizeFieldName(path.split('/')[1] ?? path) }))),
   ],
   always: [opsBusy<RestoreRevisionInput, RevisionRestoreResponse>(false)],

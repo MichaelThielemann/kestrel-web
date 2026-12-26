@@ -19,7 +19,7 @@ const open = computed(() => props.state !== null)
 const mode = computed(() => props.state?.mode ?? 'purge')
 const none = computed(() => props.state?.mode === 'problems' && props.state.restored === 0)
 const outcome = computed(() => props.state?.outcome ?? null)
-const notices = computed(() => [props.state?.gaps, props.state?.offline, props.state?.unoffered, props.state?.replaced].filter((notice) => notice != null))
+const notices = computed(() => [props.state?.gaps, props.state?.offline, props.state?.unoffered, props.state?.undeclared, props.state?.replaced].filter((notice) => notice != null))
 const stayFix = computed(() => {
   const problems = props.state?.problems ?? []
   return problems.every((problem) => problem.server === true && problem.named !== true) ? 'trash.problems.stayServer.fix' : undefined

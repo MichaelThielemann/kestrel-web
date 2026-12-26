@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
-import { undeclaredLossIn, type DeclaredModel } from "./undeclared";
+import { JSON_DEPTH_LIMIT, nestsTooDeep } from "@michaelthielemann/kestrel-contracts/helpers/json-depth";
+import { undeclaredIn, undeclaredLossIn, withoutParts, type DeclaredModel } from "./undeclared";
 
 const text: SerializedField = { type: "text", required: false, unique: false, localized: false };
 const card: SerializedBlock = { name: "card", label: "Card", fields: { text }, slots: ["main"] };
@@ -28,5 +29,22 @@ describe("undeclaredLossIn", () => {
   it("counts a block that comes out of a hidden one whose type is gone as visible", () => {
     const stored = { body: [{ id: "g", type: "banner", hidden: true, slots: { main: [cardOf("a")] } }] };
     expect(undeclaredLossIn(stored, { body: [cardOf("a")] }, model)).toMatchObject({ total: 1, unhidden: 1 });
+  });
+});
+
+const LEVELS_PER_BLOCK = 3;
+
+describe("blocks nested as deep as a body may be stored", () => {
+  const levels = Math.floor((JSON_DEPTH_LIMIT - 1) / LEVELS_PER_BLOCK);
+  const nested = (props: Record<string, unknown>): unknown[] => Array.from({ length: levels }).reduce<unknown[]>((inner, _, at) => [cardOf(String(at), props, { slots: { main: inner } })], []);
+
+  it("are read to the innermost one, counted and taken out", () => {
+    const body = nested({ old: 1 });
+    expect(nestsTooDeep(body)).toBe(false);
+    expect(nestsTooDeep([cardOf("x", {}, { slots: { main: body } })])).toBe(true);
+    const places = undeclaredIn("body", body, model);
+    expect(places).toHaveLength(levels);
+    expect(withoutParts(body, places.map(({ path }) => path))).toEqual(nested({}));
+    expect(undeclaredLossIn({ body }, { body: nested({}) }, model)).toMatchObject({ total: levels });
   });
 });

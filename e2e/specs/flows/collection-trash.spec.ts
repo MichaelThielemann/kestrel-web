@@ -81,11 +81,11 @@ test("restoring a page whose address is taken again names the reason, keeps the 
   }
 });
 
-test("a page with a field the site no longer has comes back without it after a question that names it", async ({ page, adminApi }) => {
+test("a page with a field the site no longer has comes back without it after a question that names it, and what its blocks hold without a field is named afterwards", async ({ page, adminApi }) => {
   const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "alte-felder", title: "Alte Felder", status: "draft", body }));
   try {
     expect((await adminApi.raw("DELETE", `/pages/${id}`)).status).toBeLessThan(300);
-    storeTrashed(id, { alterVorspann: "Früher war hier ein Vorspann." });
+    storeTrashed(id, { alterVorspann: "Früher war hier ein Vorspann.", body: [{ id: "p1", type: "prose", props: { body: "<p>Text</p>", titelbild: "m1" } }] });
 
     await openTrash(page);
     await page.getByRole("button", { name: "Alte Felder wiederherstellen", exact: true }).click();
@@ -99,7 +99,8 @@ test("a page with a field the site no longer has comes back without it after a q
     await page.getByRole("button", { name: "Alte Felder wiederherstellen", exact: true }).click();
     await question.getByRole("button", { name: "Unvollständig wiederherstellen" }).click();
     await expect(page.getByRole("row", { name: /Alte Felder/ })).toHaveCount(0);
-    expect(await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).toMatchObject({ title: "Alte Felder", status: "draft" });
+    await expect(page.getByText(/Kein Feld mehr gibt es für: .*Titelbild\. Diese Angaben sind noch gespeichert und entfallen beim nächsten Speichern\. Dateien, die nur darin vorkommen, sind nicht mehr vor dem Löschen geschützt\./).first()).toBeVisible();
+    expect(await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).toMatchObject({ title: "Alte Felder", status: "draft", body: [{ props: { titelbild: "m1" } }] });
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

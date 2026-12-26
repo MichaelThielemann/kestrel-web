@@ -392,6 +392,18 @@ describe('CollectionTrash', () => {
     ]]))
   })
 
+  it('names what came back without a field and that files used only there can be deleted', async () => {
+    const _undeclared = { locale: 'en', places: [{ path: '/body/0/props/picture', kind: 'member', name: 'picture' }], total: 1 }
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10, body: [{ id: 'b', type: 'card', props: { picture: 'm1' } }], _undeclared }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
+      'warning', `${en['trash.restored']}. There is no field any more for: Card (position 1) › Picture. These values are still stored and go with the next save. Files used only there are no longer protected from being deleted.`, en['trash.undeclared.fix'],
+    ]]))
+  })
+
   it('names empty required fields and values no longer offered, each with its fix', async () => {
     items = ['Home', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
     const gaps = { gaps: [{ paths: ['/status'], total: 1 }], total: 1 }

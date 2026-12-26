@@ -138,32 +138,38 @@ export function toastFailure(deps: ToastDeps, message: DisplayText, trace: Failu
   toastOutcome(deps, withDisplayNote(withFix(failureDisplay(deps.t, message, trace), fix), note), trace)
 }
 
+type DoneTone = 'success' | 'info' | 'warning'
+
 /**
  * Toasts `done` and what was `corrected` in the process as one toast, or either of them alone; `null` stands for nothing
  * to say. A correction stays until it is dismissed, since nothing else says it, and so does `done` where it names
- * something line by line.
+ * something line by line or says what to do. A port without `warning` shows one as `info`.
  */
-export function toastDone({ t, toast }: { t: Translate, toast: Pick<ToastPort, 'success' | 'info'> }, done: DisplayText | null, corrected: DisplayText | null, tone: 'success' | 'info' = 'success'): unknown {
+export function toastDone({ t, toast }: { t: Translate, toast: Pick<ToastPort, 'success' | 'info' | 'warning'> }, done: DisplayText | null, corrected: DisplayText | null, tone: DoneTone = 'success'): unknown {
+  const say = (...said: Parameters<ToastPort['info']>): unknown => (tone === 'warning' && toast.warning ? toast.warning(...said) : toast[tone === 'success' ? 'success' : 'info'](...said))
   const named = done === null ? [] : linesOf(done)
-  if (corrected === null) return done === null ? undefined : named.length > 0 ? toast[tone](done, FAILURE_TOAST_MS) : toast[tone](done)
+  const fix = done === null ? undefined : fixOf(done)
+  if (corrected === null) return done === null ? undefined : named.length > 0 || fix !== undefined ? say(done, FAILURE_TOAST_MS) : say(done)
   const { places: _places, ...said } = partsOf(corrected)
   if (done === null) return toast.info(compactText(said), FAILURE_TOAST_MS)
   const lead = t('corrections.alongLead')
-  if (named.length > 0) return toast[tone]({ ...said, message: messageOf(done), lines: [...named, lead, ...linesOf(said)] }, FAILURE_TOAST_MS)
-  return toast[tone]({ ...said, message: withNote(messageOf(done), lead) }, FAILURE_TOAST_MS)
+  const fixes = [fix, fixOf(said)].filter((part) => part !== undefined)
+  const both = { ...said, ...(fixes.length > 0 ? { fix: fixes.join(' ') } : {}) }
+  if (named.length > 0) return say({ ...both, message: messageOf(done), lines: [...named, lead, ...linesOf(said)] }, FAILURE_TOAST_MS)
+  return say({ ...both, message: withNote(messageOf(done), lead) }, FAILURE_TOAST_MS)
 }
 
 /**
  * Toasts the message `pick` names, followed by what is `listed` with a line for each, together with what `corrected`
  * answers, see `toastDone`.
  */
-export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, listed?: { lead: string, lines: readonly string[] }, tone?: 'info' } | null, corrected?: (ctx: ActionContext<I, R>) => DisplayText | null): ActionStep<I, R> {
+export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, listed?: { lead: string, lines: readonly string[], fix?: string }, tone?: Exclude<DoneTone, 'success'> } | null, corrected?: (ctx: ActionContext<I, R>) => DisplayText | null): ActionStep<I, R> {
   return defineUiStep<I, R>('toast.success', (ctx) => {
     const message = pick(ctx)
     const { deps } = ctx.input
     const said = message && deps.t(message.key, message.params)
     const listed = message?.listed
-    toastDone(deps, said !== null && listed ? { message: withNote(said, listed.lead), lines: listed.lines } : said, corrected?.(ctx) ?? null, message?.tone)
+    toastDone(deps, said !== null && listed ? compactText({ message: withNote(said, listed.lead), lines: [...listed.lines], ...(listed.fix === undefined ? {} : { fix: listed.fix }) }) : said, corrected?.(ctx) ?? null, message?.tone)
   })
 }
 

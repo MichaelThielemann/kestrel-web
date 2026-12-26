@@ -68,15 +68,16 @@ export function useTrashNotices(collection: Ref<string>, opts: { fields?: Ref<Re
     return { message: [t(GAPS_OF_MANY[state], { n: back, offline: drafts, places: namesOf(found) }), others].filter(Boolean).join(' '), fix, refs }
   }
 
-  function unoffered(outcomes: TrashRestoreOutcome[], inDialog: boolean): RestoredNotice | null {
-    const found = outcomes.filter((outcome) => outcome.unoffered)
+  const kept = (note: 'unoffered' | 'undeclared') => (outcomes: TrashRestoreOutcome[], inDialog: boolean): RestoredNotice | null => {
+    const found = outcomes.flatMap((outcome) => (outcome[note] ? [{ outcome, groups: outcome[note] }] : []))
     const [first] = found
-    if (!first?.unoffered) return null
-    const fix = t('trash.unoffered.fix')
-    const refs = inDialog ? found.flatMap((outcome) => refsOf(outcome, outcome.unoffered)) : []
-    if (inDialog && found.length === 1) return { message: t('trash.problems.unoffered', { name: cut(nameOf(first.id)), places: placesOf(first, first.unoffered) }), fix, refs }
-    if (refs.length > 0) return { message: countMessage(t, 'trash.problems.unofferedEntry', found.length), fix, refs }
-    return { message: t('trash.unoffered', { places: restoredCount(outcomes) === 1 ? placesOf(first, first.unoffered) : namesOf(found) }), fix }
+    if (first === undefined) return null
+    const fix = t(`trash.${note}.fix`)
+    const refs = inDialog ? found.flatMap(({ outcome, groups }) => refsOf(outcome, groups)) : []
+    const places = placesOf(first.outcome, first.groups)
+    if (inDialog && found.length === 1) return { message: t(`trash.problems.${note}`, { name: cut(nameOf(first.outcome.id)), places }), fix, refs }
+    if (refs.length > 0) return { message: noteText(t, note, found.length, false), fix, refs }
+    return { message: t(`trash.${note}`, { places: restoredCount(outcomes) === 1 ? places : namesOf(found.map(({ outcome }) => outcome)) }), fix }
   }
 
   function replaced(outcomes: TrashRestoreOutcome[], inDialog: boolean): RestoredNotice | null {
@@ -107,5 +108,5 @@ export function useTrashNotices(collection: Ref<string>, opts: { fields?: Ref<Re
     return outcomes.some((outcome) => outcome.restored && outcome.kind === 'translation') ? t('trash.restoredOfflineTranslation') : t('trash.restoredOffline')
   }
 
-  return { gaps, unoffered, replaced, offline }
+  return { gaps, unoffered: kept('unoffered'), undeclared: kept('undeclared'), replaced, offline }
 }

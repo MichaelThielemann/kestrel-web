@@ -114,6 +114,17 @@ describe('restoreRevision', () => {
     expect(toast.success).toHaveBeenCalledWith('revisions.restoredWithoutFields:{"fields":"Teaser, Byline"}')
   })
 
+  it('says in the same toast what came back without a field and what that means for files', async () => {
+    const _undeclared = { places: [{ path: '/body/0/props/picture', kind: 'member', name: 'picture' }], total: 1 }
+    const { deps } = fakeDeps([{ id: 'p1', _undeclared, _corrected: { corrections: [{ path: '/title', written: 'A', changes: ['edge-white-space'] }], total: 1 } }])
+    const warning = vi.fn()
+    deps.toast.warning = warning
+    const gapPlaces = vi.fn(() => 'Card (position 1) › Picture')
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, gapPlaces, ops: fakeOps().ops, refresh: vi.fn() })
+    expect(gapPlaces).toHaveBeenCalledExactlyOnceWith([{ paths: ['/body/0/props/picture'], total: 1 }])
+    expect(warning).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ message: expect.stringMatching(/^revisions\.restored.*trash\.undeclared:\{"places":"Card \(position 1\) › Picture"\}.*corrections\.alongLead/) as unknown, fix: 'trash.undeclared.fix' }), expect.any(Number))
+  })
+
   it('says what the restore corrected in the same toast', async () => {
     const { deps, toast } = fakeDeps([{ id: 'p1', _corrected: { corrections: [{ path: '/title', written: 'A', changes: ['edge-white-space'] }], total: 1 } }])
     await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops: fakeOps().ops, refresh: vi.fn() })

@@ -100,6 +100,14 @@ describe('straysBeyond', () => {
     const rowsOf = (...old: string[]) => held({ id: 'a', type: 'hero', props: { lines: old.map((value) => ({ old: value })) } })
     expect(straysBeyond(rowsOf('x', 'x', 'y'), rowsOf('x'))).toHaveLength(2)
   })
+
+  it('reads blocks nested as deep as a body may be stored', () => {
+    const nested = (props: Record<string, unknown>) => Array.from({ length: 170 }).reduce<unknown[]>((inner, _, at) => [{ id: String(at), type: 'hero', props, slots: { default: inner } }], [])
+    const { values, strays } = taken({ body: nested({ stale: 1 }) })
+    expect(values).toEqual({ body: nested({}) })
+    expect(strays).toHaveLength(170)
+    expect(straysBeyond(strays, held(...nested({ stale: 1 })))).toEqual([])
+  })
 })
 
 describe('heldStrays', () => {

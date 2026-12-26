@@ -1147,6 +1147,13 @@
   `ask.removal.unread*`, `ask.removal.field`, `stray.hidden`, `stray.empty`, `stray.unknown`, `stray.missing.*` and
   `editor.conflictStrays`. The messages about an import, a bulk action and the delivery call such parts values there is no field
   for, too, instead of content without a place on the site.
+- Admin: after a restore from the trash, a job of restores or the restore of a version, the admin names what came back without a
+  field and says that it is still stored and goes with the next save, and that files used only there are no longer protected from
+  being deleted. New texts: `trash.undeclared*` and
+  `trash.problems.undeclared*`.
+- `kestrel upgrade data` finds what the blocks no longer declare by the rule the server refuses a write with. A member a block or a
+  link does not know, and a type that is gone inside a value, have a finding of their own (`unexpected-part`) that says to move or
+  drop it, instead of one that asks to correct the value.
 - Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`,
   `formatting-too-complex`). A refused save marks the block, the row or the field, and names the language where the text stands in
   another one; the workflow says it at a blocked, a planned and a missed step, and a refused restore of a version or from the

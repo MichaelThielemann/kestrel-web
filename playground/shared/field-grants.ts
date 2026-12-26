@@ -1,4 +1,4 @@
-const TOLD = ["_corrected", "_incomplete", "_unoffered", "_events", "restore"];
+const TOLD = ["_corrected", "_incomplete", "_unoffered", "_undeclared", "_replaced", "_events", "restore"];
 const ANSWERED = ["updatedAt", ...TOLD];
 
 /**
