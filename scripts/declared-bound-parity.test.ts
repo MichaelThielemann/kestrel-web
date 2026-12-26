@@ -73,6 +73,19 @@ describe("a field of a declared type that the admin shows as a built-in one", ()
     validator.close();
   });
 
+  it.each<[string, Record<string, unknown>]>([
+    ["by itself", { type: ["array", "null"], prefixItems: [{ type: "object" }], unevaluatedItems: false }],
+    ["with a reference", { type: ["array", "null"], prefixItems: [{ $ref: "#/$defs/row" }], unevaluatedItems: false, $defs: { row: { type: "object" } } }],
+  ])("keeps a list closed that the schema of its type closes %s", async (_name, schema) => {
+    const options = { max: 5, fields: { label: cells.label } };
+    const schemas = collectionFieldSchemas({ notes: { kind: "multi", fields: { cell: { type: "closed" } } } }, { notes: { fieldOverrides: { cell: { type: "repeater", options } } } }, { closed: { storage: "json", schema } });
+    const validator = await createValidator({ schemas, maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
+    expect(validator.check("notes.cell", [{ label: "a" }]).ok).toBe(true);
+    expect(validator.check("notes.cell", [{ label: "a" }, { label: "b" }]).ok).toBe(false);
+    expect(validator.check("notes.cell", [{ label: "abcd" }]).ok).toBe(false);
+    validator.close();
+  });
+
   it("bounds the cells of the rows of a list on the server", async () => {
     const options = { fields: cells };
     const schemas = collectionFieldSchemas({ notes: { kind: "multi", fields: { cell: { type: "list" } } } }, { notes: { fieldOverrides: { cell: { type: "repeater", options } } } }, fieldTypes);

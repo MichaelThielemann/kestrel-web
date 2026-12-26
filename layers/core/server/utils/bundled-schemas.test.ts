@@ -76,6 +76,14 @@ describe("applyBundledSchemas", () => {
 });
 
 describe("withDeclaredBounds", () => {
+  it("keeps a list closed that the schema of a file closes", () => {
+    const own = { type: "array", prefixItems: [{ type: "object" }], unevaluatedItems: false, $defs: { row: { type: "object" } } };
+    const bounds = { "settings.navigation": { maxItems: 5 } };
+    const { $defs, ...closed } = own;
+
+    expect(schemasIn(withDeclaredBounds([entryWith(own)], bounds)[0])).toEqual({ "settings.navigation": { $defs, allOf: [closed, bounds["settings.navigation"]] }, "pages.body": "/build/pages.body.json" });
+  });
+
   const bounds = { "settings.navigation": { type: ["array", "null"], maxItems: 3 } };
   const entryWith = (schema: unknown) => ({ use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "settings.navigation": schema, "pages.body": "/build/pages.body.json" } } });
   const schemasIn = (entry: { config?: unknown } | undefined) => boundaryCast<{ schemas: Record<string, unknown> }>(entry?.config, "json").schemas;

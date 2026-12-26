@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { withBoundsOn } from "../../bound-keywords";
 import { blockSchemaPath } from "../../pipelines/hidden-blocks";
 
 export interface SchemaBundle {
@@ -74,8 +75,7 @@ function boundedSchemas(schemas: Record<string, unknown>, bounds: Readonly<Recor
   const bounded = Object.entries(bounds).flatMap(([key, stated]): [string, unknown][] => {
     const own = schemaAt(schemas[key]);
     if (!isRecord(own)) return [];
-    const parts: unknown[] = Array.isArray(own.allOf) ? own.allOf : [];
-    return [[key, { ...own, allOf: [...parts, stated] }]];
+    return [[key, withBoundsOn(own, stated)]];
   });
   return { ...schemas, ...Object.fromEntries(bounded) };
 }

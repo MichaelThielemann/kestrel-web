@@ -98,3 +98,19 @@ export function boundConflicts(type: string, options: unknown, path = ""): (Boun
   );
   return [...(own === undefined ? [] : [{ ...own, path }]), ...nested];
 }
+
+const CLOSING_KEYWORDS = ["unevaluatedItems", "unevaluatedProperties"];
+
+/**
+ * `own` with `bounds` as a further condition of its values. A schema with `unevaluatedItems` or `unevaluatedProperties`
+ * at its root stands whole in an `allOf` member of its own, beside which its definitions stay at the root, so that
+ * what `bounds` evaluate does not count for it.
+ */
+export function withBoundsOn(own: Schema, bounds: unknown): Schema {
+  if (CLOSING_KEYWORDS.some((keyword) => Object.hasOwn(own, keyword))) {
+    const { $defs, definitions, ...closed } = own;
+    return { ...($defs === undefined ? {} : { $defs }), ...(definitions === undefined ? {} : { definitions }), allOf: [closed, bounds] };
+  }
+  const parts: unknown[] = Array.isArray(own.allOf) ? own.allOf : [];
+  return { ...own, allOf: [...parts, bounds] };
+}

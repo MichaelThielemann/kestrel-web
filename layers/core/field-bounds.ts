@@ -5,7 +5,7 @@ import { hasBodySchema } from "./body-schema";
 import { BODY_FIELD } from "./collections-ui/serialize";
 import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, requiredKeywords, serializedFields } from "./block-schema";
 import { declaredPart, declaredSchema, holdsProtected, HTML_TEXT, marksHtml, marksReferences, orNull, shownSchema, declaredFieldSchema } from "./declared-schema";
-import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
+import { itemsBounds, numberBounds, textBounds, withBoundsOn } from "./bound-keywords";
 import { adminTypeForStorage, fieldTypeSchemas, STORAGE_FIELD_TYPES, type FieldTypeDefinition, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
 type Schema = Record<string, unknown>;
@@ -141,9 +141,7 @@ function overriddenSchema(raw: unknown, override: Record<string, unknown> | unde
   }
   const bounds = statedBounds(as);
   if (bounds === undefined) return undefined;
-  const own = declaredFieldSchema(definition);
-  const parts: unknown[] = Array.isArray(own.allOf) ? own.allOf : [];
-  return { ...own, allOf: [...parts, bounds] };
+  return withBoundsOn(declaredFieldSchema(definition), bounds);
 }
 
 function mediaSchema(options: unknown): Schema {
