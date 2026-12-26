@@ -4432,6 +4432,7 @@ export const en = {
   'transfer.note.textKept': '{field}: “{written}” is already here and was kept. “{value}” from the file was not taken over.',
   'transfer.note.textKept.fix': 'To use a text from the file, enter it in the media library.',
   'transfer.note.framingKept.fix': 'To use those of the file, set them in the media library.',
+  'transfer.note.corrected': 'Values of this entry were adjusted during the import.',
   'transfer.note.other': 'A value of the file was not taken over.',
   'transfer.note.incomplete': 'Imported as “{written}” instead of “{value}”, so offline. Required fields are empty.',
   'transfer.note.stateNotKept': 'Imported as “{written}” instead of “{value}”: your account may not set that state, so the entry is offline until someone publishes it.',

@@ -4434,6 +4434,7 @@ export const de: Record<CatalogKey, string> = {
   'transfer.note.textKept': '{field}: Hier steht schon „{written}“, dieser Text blieb erhalten. „{value}“ aus der Datei wurde nicht übernommen.',
   'transfer.note.textKept.fix': 'Soll ein Text aus der Datei gelten, ihn in der Mediathek eintragen.',
   'transfer.note.framingKept.fix': 'Sollen die aus der Datei gelten, sie in der Mediathek einstellen.',
+  'transfer.note.corrected': 'Beim Import wurden Werte dieses Eintrags angepasst.',
   'transfer.note.other': 'Ein Wert der Datei wurde nicht übernommen.',
   'transfer.note.incomplete': 'Als „{written}“ statt „{value}“ importiert, daher offline. Pflichtfelder sind leer.',
   'transfer.note.stateNotKept': 'Als „{written}“ statt „{value}“ importiert: Ihr Konto darf diesen Status nicht setzen, daher ist der Eintrag offline, bis jemand ihn veröffentlicht.',

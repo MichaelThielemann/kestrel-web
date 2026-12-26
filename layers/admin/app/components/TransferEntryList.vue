@@ -69,8 +69,11 @@ function hiddenBlocks(item: TransferReportItem): string | null {
   return t(n === 1 ? 'transfer.entry.hiddenBlocks_one' : 'transfer.entry.hiddenBlocks_other', { n })
 }
 
+const isCorrected = (note: TransferNote) => note.reason === 'corrected' || note.reason === 'corrected-more'
+
 function shownNotes(item: TransferReportItem): readonly TransferNote[] {
-  return incomplete(item) === null ? item.notes : item.notes.filter((note) => note.reason !== 'incomplete')
+  const firstCorrected = item.notes.find(isCorrected)
+  return item.notes.filter((note) => (isCorrected(note) ? note === firstCorrected : note.reason !== 'incomplete' || incomplete(item) === null))
 }
 
 const MEDIA_TEXTS: Record<string, string> = { alt: 'mediaViewer.alt', title: 'mediaViewer.titleLabel', description: 'mediaViewer.descriptionLabel' }
@@ -79,6 +82,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
   const mediaText = MEDIA_TEXTS[note.field ?? '']
   if (note.reason === 'text-kept' && mediaText !== undefined) return t('transfer.note.textKept', { field: t(mediaText), value: note.value ?? '', written: note.written ?? '' })
   if (note.reason === 'framing-kept') return t('transfer.reason.framing-kept')
+  if (isCorrected(note)) return t('transfer.note.corrected')
   if (note.reason !== 'state-not-kept' && note.reason !== 'incomplete') return t('transfer.note.other')
   const name = (value: string | undefined) => (value === undefined ? t('transfer.entry.unknownState') : statusName(item, value))
   return t(note.reason === 'incomplete' ? 'transfer.note.incomplete' : 'transfer.note.stateNotKept', { value: name(note.value), written: name(note.written) })

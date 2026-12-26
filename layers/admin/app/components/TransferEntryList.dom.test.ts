@@ -80,6 +80,14 @@ describe('TransferEntryList', () => {
     wrapper.unmount()
   })
 
+  it('says once that values of an entry were adjusted, however many there were', async () => {
+    const corrected = (path: string) => ({ document: 'c', reason: 'corrected', path, changes: ['edge-white-space'] })
+    const imported = item({ outcome: 'created', notes: [corrected('/title'), corrected('/slug'), { document: 'c', reason: 'corrected-more', total: 9 }] })
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [imported], total: 1, areaOf } })
+    expect(wrapper.findAll('.transfer-entries__reason').map((line) => line.text())).toEqual([en['transfer.note.corrected']])
+    wrapper.unmount()
+  })
+
   it('says that an entry whose hidden blocks could not be counted was not replaced', async () => {
     const skipped = item({ reason: 'hidden-blocks', problems: { hiddenBlocks: [{ field: 'body', count: null }] } })
     const wrapper = await mountSuspended(TransferEntryList, { props: { items: [skipped], total: 1, areaOf } })
