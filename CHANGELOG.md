@@ -3525,6 +3525,8 @@
   of the site that leaves `props` open and write access to the API; the schema the preset derives refuses unknown
   values. A value left over from a removed field reached the element as well. Affected: every version up to and
   including 3.0.1.
+- Dependency range: `sanitize-html` ^2.19.0 (was ^2.18.1), which fixes a published advisory on `<noscript>` inside an element that
+  cleaning takes out.
 - The server sanitizes the rich text and restricts the links in the rows of a collection's repeater, a `json` field the
   admin shows as `repeater`, as it does in a block: in a collection, a single collection and the settings, and in a row of
   a row. Before, it stored both as they were sent, so an account with the right to write such a collection could store
