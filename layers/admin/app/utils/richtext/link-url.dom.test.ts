@@ -21,7 +21,13 @@ describe('notLinkedAgain', () => {
   const plan = { text: 'Plan', address: 'ftp://example.test/plan' }
 
   it('leaves out a link whose words have an address again that can be saved', () => {
-    expect(notLinkedAgain([plan, plan], '<p><a href="https://example.test/plan"><strong>Plan</strong></a></p>')).toEqual([plan])
-    expect(notLinkedAgain([plan], '<p><a href="ftp://example.test/plan">Plan</a> <a href="https://example.test">Prices</a></p>')).toEqual([plan])
+    expect(notLinkedAgain([plan, plan], '', '<p><a href="https://example.test/plan"><strong>Plan</strong></a></p>')).toEqual([plan])
+    expect(notLinkedAgain([plan], '', '<p><a href="ftp://example.test/plan">Plan</a> <a href="https://example.test">Prices</a></p>')).toEqual([plan])
+  })
+
+  it('counts a link with the same words only when the text before had none', () => {
+    const good = '<a href="https://example.test">Plan</a>'
+    expect(notLinkedAgain([plan], good, good)).toEqual([plan])
+    expect(notLinkedAgain([plan], good, good + good)).toEqual([])
   })
 })

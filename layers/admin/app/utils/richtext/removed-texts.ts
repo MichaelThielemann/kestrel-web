@@ -107,7 +107,7 @@ export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[
     const lost = stored.has(key) ? stored.get(key) : detectRichtextLoss(editorOf(field), before)
     stored.set(key, lost ?? null)
     if (!lost || !removesAnything(lost)) return null
-    const removed = stillLost(beyond(lost, detectRichtextLoss(editorOf(field), after) ?? NO_LOSS), after)
+    const removed = stillLost(beyond(lost, detectRichtextLoss(editorOf(field), after) ?? NO_LOSS), before, after)
     return removed && removesAnything(removed) ? removed : null
   }
 

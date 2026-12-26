@@ -88,13 +88,12 @@ export interface Removal {
 export function removalQuestion(t: Translate, removals: readonly Removal[], before: 'versions' | 'lost' | 'copy' | null, publishing = false): Question {
   return {
     title: t('ask.removal.title'),
-    text: t('ask.removal.cause'),
+    text: [t('ask.removal.cause'), ...(before === null ? [] : [t(`ask.removal.${before}`)])].join(' '),
     warning: [
       t(publishing ? 'ask.removal.leadLive' : 'ask.removal.lead'),
       removals.map(({ place, items }) => ({ name: place, text: t('ask.removal.items', { items }) })),
       ...new Set(removals.flatMap(({ effect }) => effect ?? [])),
       ...(removals.every(({ keepsWords }) => keepsWords) ? [t('ask.removal.words')] : []),
-      ...(before === null ? [] : [t(`ask.removal.${before}`)]),
     ],
     confirm: t(publishing ? 'ask.removal.confirmLive' : 'ask.removal.confirm'),
     keep: t('ask.changes.keep'),

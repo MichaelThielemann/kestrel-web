@@ -59,7 +59,9 @@ function anchorEffect(t: Translate, loss: RichtextLoss): string {
 }
 
 function goneText(t: Translate, loss: RichtextLoss, stored: boolean): string {
-  return `${t(`richtext.loss.gone.${stored ? 'stored' : 'edited'}`, { items: removedItems(t, loss) })}${anchorEffect(t, loss)}`
+  const only = loss.anchors > 0 && loss.pictures.length + loss.tables + loss.links.length === 0
+  const cause = only ? ` ${t(`richtext.loss.cause_${loss.anchors + loss.formats.length === 1 ? 'one' : 'other'}`)}` : ''
+  return `${t(`richtext.loss.gone.${stored ? 'stored' : 'edited'}`, { items: removedItems(t, loss) })}${cause}${anchorEffect(t, loss)}`
 }
 
 function fixFor(t: Translate, loss: RichtextLoss, stored: boolean): string | undefined {
@@ -96,7 +98,7 @@ export function storedNote(t: Translate, loss: RichtextLoss, state: StoredTextSt
   const wordsStay = state === 'reworded' ? [] : [t('richtext.loss.wordsStay')]
   const onlyFormats = loss.formats.length > 0 && loss.pictures.length + loss.tables + loss.anchors + loss.links.length === 0
   const texts = [
-    ...(onlyFormats ? [[t(`richtext.loss.formats.${stored ? 'stored' : 'edited'}`, { formats: formats(t, loss) }), ...wordsStay].join(' ')] : []),
+    ...(onlyFormats ? [[t(`richtext.loss.formats.${stored ? 'stored' : 'edited'}`, { formats: formats(t, loss) }), t('richtext.loss.cause.formats'), ...wordsStay].join(' ')] : []),
     ...(removesAnything(loss) && !onlyFormats ? [goneText(t, loss, stored)] : []),
     ...(loss.tables && state !== 'reworded' ? [counted(t, 'rows', loss.tables)] : []),
     ...(loss.links.length ? [[counted(t, 'link.cause', loss.links.length), ...(loss.tables ? [] : wordsStay)].join(' ')] : []),

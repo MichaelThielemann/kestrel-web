@@ -31,6 +31,15 @@ describe('removedTexts', () => {
     expect(read(before, { bio: '<p><a href="https://example.test/plan">Plan</a> here</p>' })).toEqual([])
   })
 
+  it('does not take another link with the same words, stored with a good address, for the new address of a refused one', () => {
+    const good = '<a href="https://example.test/prices">More</a>'
+    const before = { bio: `<p>${good} <a href="ftp://example.test/plan">More</a></p>` }
+    const lost = [{ loss: { links: [{ text: 'More', address: 'ftp://example.test/plan' }] } }]
+    expect(read(before, { bio: `<p>${good} More x</p>` })).toMatchObject(lost)
+    expect(read(before, { bio: '<p><a href="https://example.test/list">More</a> More</p>' })).toMatchObject(lost)
+    expect(read(before, { bio: `<p>${good} <a href="https://example.test/plan">More</a></p>` })).toEqual([])
+  })
+
   it('finds a text that was emptied', () => {
     expect(compare({ bio: PICTURE }, { bio: null })).toHaveLength(1)
   })

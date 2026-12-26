@@ -22,12 +22,17 @@ export function droppedLinks(html: string): TextLink[] {
   return linksOf(html).filter(({ address }) => !isAllowedLinkHref(address))
 }
 
-/** The links of `dropped` whose words have no address in `html` that the sanitizer keeps. */
-export function notLinkedAgain(dropped: readonly TextLink[], html: string): TextLink[] {
-  const linked = dropped.length > 0 ? linksOf(html).filter(({ address }) => isAllowedLinkHref(address)).map(({ text }) => text) : []
-  return dropped.filter(({ text }) => {
+const keptLinks = (html: string): string[] => linksOf(html).filter(({ address }) => isAllowedLinkHref(address)).map(({ text }) => text)
+
+/** The links of `dropped` whose words got no address the sanitizer keeps on the way from the text `before` to `after`; a link with the same words that `before` has already is not theirs. */
+export function notLinkedAgain(dropped: readonly TextLink[], before: string, after: string): TextLink[] {
+  if (dropped.length === 0) return []
+  const linked = keptLinks(after)
+  const taken = (text: string): boolean => {
     const at = linked.indexOf(text)
     if (at >= 0) linked.splice(at, 1)
-    return at < 0
-  })
+    return at >= 0
+  }
+  keptLinks(before).forEach(taken)
+  return dropped.filter(({ text }) => !taken(text))
 }

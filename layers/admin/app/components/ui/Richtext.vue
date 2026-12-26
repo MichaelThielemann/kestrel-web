@@ -106,8 +106,9 @@ const editor = useEditor({
     syncWords(editor)
     shown = unchanged && opened ? opened.html : valueHtml(editor)
     if (lost) {
-      loss.value = unchanged ? lost : stillLost(lost, shown)
-      reworded.value = !keepsWords(replaces?.before ?? opened?.html ?? '', shown)
+      const before = replaces?.before ?? opened?.html ?? ''
+      loss.value = unchanged ? lost : stillLost(lost, before, shown)
+      reworded.value = !keepsWords(before, shown)
     }
     model.value = shown
   },

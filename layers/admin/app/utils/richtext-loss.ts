@@ -43,8 +43,8 @@ export function detectRichtextLoss(schema: Schema, html: string | null | undefin
   return loss.alignment || removesAnything(loss) ? loss : null
 }
 
-/** What stays lost of `loss` once the text reads `html`: a link whose words were given an address the sanitizer keeps is not. */
-export function stillLost(loss: RichtextLoss, html: string): RichtextLoss | null {
-  const left = { ...loss, links: notLinkedAgain(loss.links, html) }
+/** What stays lost of the `loss` of the text `before` once it reads `after`: a link whose words were given an address the sanitizer keeps is not. */
+export function stillLost(loss: RichtextLoss, before: string, after: string): RichtextLoss | null {
+  const left = { ...loss, links: notLinkedAgain(loss.links, before, after) }
   return left.alignment || removesAnything(left) ? left : null
 }
