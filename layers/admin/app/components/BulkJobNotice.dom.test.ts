@@ -41,7 +41,7 @@ function answer(path: string, options: unknown): unknown {
   if (name === 'readBulkJob') {
     if (found === undefined) throw new ApiError(404, 'no such job', 'NOT_FOUND')
     const { offset } = boundaryCast<{ query: { offset: number } }>(options, 'host').query
-    const detail: BulkJobDetail = { ...found, failures: { items: server.failures.slice(offset, offset + 50), total: server.failures.length }, left: { items: server.left.slice(offset, offset + 50), total: server.left.length } }
+    const detail: BulkJobDetail = { ...found, failures: { items: server.failures.slice(offset, offset + 50), total: server.failures.length }, left: { items: server.left.slice(offset, offset + 50), total: server.left.length }, corrected: { items: [], total: 0 } }
     return detail
   }
   if (name === 'cancelBulkJob' && found) return { ...found, state: 'cancelling' }

@@ -488,7 +488,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, and one page of the entries without an outcome; limit and offset hold for both. Only the user who started the job reaches it; for everyone else it does not exist */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, one page of the entries without an outcome, and one page of the entries from the trash of which a text was stored in another form than the trash held it; limit and offset hold for each. Only the user who started the job reaches it; for everyone else it does not exist */
         get: operations["readBulkJob"];
         put?: never;
         post?: never;
@@ -1582,7 +1582,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Recompute every routed document's paths from content@1 outside any group (adds `rebuild` to the result) → Write the planned paths inside one atomic group; saves committed since the plan are recomputed there → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission system.manage → Recompute every routed document's paths from content@1 outside any group (adds `rebuild` to the result); more than 1,000 changed paths are stored at once, in small groups, while saves of routed entries are refused → Write the planned paths that are not stored yet inside one atomic group; saves committed since the plan are recomputed there → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run */
         post: operations["rebuildPaths"];
         delete?: never;
         options?: never;
@@ -2675,7 +2675,7 @@ export interface paths {
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → List media, newest first; anonymous callers may only fetch by ids; with texts, q also matches the alt text, title and description → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listMedia"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Upload one or more files (multipart field `file`, repeatable). A single file returns the item; multiple files return per-file results. Idempotent: same folder, same filename and same bytes return the item that is already there, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.uploaded – runs for an upload that stored nothing → Queue event "media.uploaded" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Upload one or more files (multipart field `file`, repeatable). A single file returns the item; multiple files return per-file results. A file name is put in the form its address takes and is never refused for its length: what that form has over 200 characters is cut off in front of the extension, and `_corrected` says so. Idempotent: same folder, same filename and same bytes return the item that is already there, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.uploaded – runs for an upload that stored nothing → Queue event "media.uploaded" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["uploadMedia"];
         delete?: never;
         options?: never;
@@ -4988,6 +4988,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         author: {
                             id: string | null;
                             name: string | null;
@@ -5120,8 +5135,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -5229,7 +5244,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5269,6 +5284,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -5358,7 +5388,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5398,6 +5428,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -5487,7 +5532,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5723,6 +5768,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -5812,7 +5872,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -5852,6 +5912,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -5941,7 +6016,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -6424,8 +6499,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -6474,7 +6549,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6582,8 +6657,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -6632,7 +6707,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6740,8 +6815,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -6790,7 +6865,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6898,8 +6973,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -6948,7 +7023,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7056,8 +7131,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -7106,7 +7181,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7214,8 +7289,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -7264,7 +7339,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7589,8 +7664,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -7704,7 +7779,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable; the revision could not be written; the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the store is unavailable; the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -7762,8 +7837,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -7877,7 +7952,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -8208,6 +8283,28 @@ export interface operations {
                         };
                         /** @description The collection of the entries, media for media */
                         collection: string;
+                        /** @description The entries from the trash of which a text was stored in another form than the trash held it */
+                        corrected: {
+                            items: {
+                                /** @description The texts stored in another form than the trash held them, in the document and its translations together */
+                                _corrected: {
+                                    /** @description The first 50 of them, in the order they came back */
+                                    corrections: {
+                                        changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                        /** @description The language the text was brought back in; absent in a collection without languages */
+                                        locale?: string;
+                                        /** @description JSON Pointer into the fields the trash held; the document holds the text */
+                                        path: string;
+                                        /** @description the control characters that were removed, such as U+0007, each once */
+                                        removed?: string[];
+                                    }[];
+                                    /** @description how many there are, also those the list leaves out */
+                                    total: number;
+                                };
+                                id: string;
+                            }[];
+                            total: number;
+                        };
                         done: number;
                         /** @description When an ended job is removed */
                         expiresAt?: number;
@@ -11376,8 +11473,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -11426,7 +11523,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11537,8 +11634,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -11587,7 +11684,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12759,6 +12856,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         author: {
                             id: string | null;
                             name: string | null;
@@ -12889,8 +13001,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -12996,7 +13108,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13036,6 +13148,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -13125,7 +13252,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13165,6 +13292,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -13254,7 +13396,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13490,6 +13632,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -13579,7 +13736,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -13619,6 +13776,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -13708,7 +13880,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -14191,8 +14363,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -14241,7 +14413,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14349,8 +14521,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -14399,7 +14571,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14507,8 +14679,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -14557,7 +14729,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14665,8 +14837,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -14715,7 +14887,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14823,8 +14995,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -14873,7 +15045,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14981,8 +15153,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -15031,7 +15203,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15354,8 +15526,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -15467,7 +15639,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable; the revision could not be written; the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the store is unavailable; the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -15523,8 +15695,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -15636,7 +15808,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -15974,7 +16146,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the store is unavailable */
+            /** @description the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`), or more than 500 entries were saved since the plan (`rebuild-outdated`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16979,7 +17151,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`) */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17168,7 +17340,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17298,7 +17470,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17408,7 +17580,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`) */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17514,7 +17686,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`) */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17624,7 +17796,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17754,7 +17926,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -20796,6 +20968,7 @@ export interface operations {
                             entry: number;
                             failure: {
                                 code: string;
+                                /** @description What the failing step names per field; for an entry an export failed at, a list of field, message and, for a value that is too long, limit */
                                 fields?: unknown;
                                 message?: string;
                                 reason?: string;
@@ -20804,10 +20977,17 @@ export interface operations {
                             label: string | null;
                             locale: string | null;
                             notes: {
+                                changes?: string[];
+                                counts?: {
+                                    [key: string]: number;
+                                };
                                 document: string;
                                 field?: string;
                                 locale?: string;
+                                path?: string;
                                 reason: string;
+                                removed?: string[];
+                                total?: number;
                                 value?: string;
                                 written?: string;
                             }[];
@@ -23203,8 +23383,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -23298,7 +23478,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -23492,7 +23672,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted; the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -23549,8 +23729,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -23653,7 +23833,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -23941,7 +24121,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; the store is unavailable */
+            /** @description the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -24991,8 +25171,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -25072,8 +25252,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -25165,8 +25345,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -25233,8 +25413,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -25311,7 +25491,7 @@ export interface operations {
                     });
                 };
             };
-            /** @description invalid svg; no file, invalid folder/provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
+            /** @description invalid svg; no file, invalid folder/provenance, a new folder of more than 1024 characters or an AI tool or model of more than 200 (`details.reason` `too-long`, with `field` and `limit`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -25556,7 +25736,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -25586,6 +25766,7 @@ export interface operations {
                 "application/json": {
                     alt?: string | null;
                     description?: string | null;
+                    /** @description the new name; of a path only the last part counts, which may have 255 characters */
                     filename?: string;
                     folder?: string;
                     locale?: string;
@@ -25643,8 +25824,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -25722,7 +25903,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a text without expectedUpdatedAt; invalid name, folder, expectedUpdatedAt, text (texts are plain text, max 2000 chars) or text origin (kind ai or mixed, tool and model of 1 to 200 characters, only for a text sent in the same change) */
+            /** @description a text without expectedUpdatedAt; invalid name, folder, expectedUpdatedAt, text (texts are plain text, max 2000 chars) or text origin (kind ai or mixed, tool and model of 1 to 200 characters, only for a text sent in the same change), or a new folder of more than 1024 characters, a file name of more than 255 or an AI tool or model of more than 200 (`details.reason` `too-long`, with `field` and `limit`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -25973,6 +26154,21 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         _events: {
                             pipelines: {
                                 attempts: number;
@@ -26044,6 +26240,21 @@ export interface operations {
                         updatedAt: number;
                         width: number | null;
                     } | {
+                        /** @description the values stored in another form than they were sent; absent when there are none */
+                        _corrected?: {
+                            /** @description the first 50 of them, in the order of the body */
+                            corrections: {
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
+                                path: string;
+                                /** @description the control characters that were removed, such as U+0007, each once */
+                                removed?: string[];
+                                /** @description the stored value; absent when it is longer than 1024 characters */
+                                written?: string;
+                            }[];
+                            /** @description how many there are, also those the list leaves out */
+                            total: number;
+                        };
                         alt: string | null;
                         contentType: string;
                         createdAt: number;
@@ -26099,7 +26310,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description invalid svg; not exactly one file, an invalid provenance, or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`); missing id */
+            /** @description invalid svg; not exactly one file, an invalid provenance, an AI tool or model of more than 200 characters (`details.reason` `too-long`, with `field` and `limit`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`); missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -26478,8 +26689,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -26494,7 +26705,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing or invalid path */
+            /** @description missing or invalid path, or a new folder of more than 1024 characters (`details.reason` `too-long`, with `field` and `limit`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -26646,7 +26857,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -26688,8 +26899,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -26704,7 +26915,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing or invalid path */
+            /** @description missing or invalid path, or a new folder of more than 1024 characters (`details.reason` `too-long`, with `field` and `limit`), also for a folder inside it */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27117,7 +27328,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -27230,7 +27441,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -27462,7 +27673,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -27721,8 +27932,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -27814,7 +28025,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28008,7 +28219,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`); the event could not be persisted; the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28063,8 +28274,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -28165,7 +28376,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28451,7 +28662,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; the store is unavailable */
+            /** @description the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28571,8 +28782,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -29138,8 +29349,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -29227,7 +29438,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -29636,8 +29847,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -29668,7 +29879,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the value is not an array of known role names; invalid input */
+            /** @description the value is not an array of known role names; invalid input, or a name of more than 200 characters or a role of more than 200 (`details.reason` `too-long`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -29952,8 +30163,8 @@ export interface operations {
                         _corrected?: {
                             /** @description the first 50 of them, in the order of the body */
                             corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form")[];
-                                /** @description JSON Pointer into the sent body */
+                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
+                                /** @description JSON Pointer into the sent body; `/files/<n>/filename` for the name of the uploaded file at place n, from 0 */
                                 path: string;
                                 /** @description the control characters that were removed, such as U+0007, each once */
                                 removed?: string[];
@@ -29984,7 +30195,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description the value is not an array of known role names; neither username nor roles given, or an empty one */
+            /** @description the value is not an array of known role names; neither username nor roles given, an empty one, or a name of more than 200 characters or a role of more than 200 (`details.reason` `too-long`) */
             400: {
                 headers: {
                     [name: string]: unknown;

@@ -185,7 +185,7 @@ interface ExpectedMediaFolderRenameResponse {
   moved: number
   _corrected?: {
     total: number
-    corrections: { path: string; changes: ('edge-white-space' | 'control-characters' | 'unicode-form' | 'address-form')[]; written?: string; removed?: string[] }[]
+    corrections: { path: string; changes: ('edge-white-space' | 'control-characters' | 'unicode-form' | 'address-form' | 'shortened')[]; written?: string; removed?: string[] }[]
   }
 }
 
