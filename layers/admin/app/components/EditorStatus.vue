@@ -50,7 +50,7 @@ onUnmounted(() => {
   clock = null
 })
 
-const { live, lamp, icon, unwordedIcon, online, failed } = useDeliveryLamp(() => props)
+const { live, lamp, icon, unwordedIcon, online, loading, failed } = useDeliveryLamp(() => props)
 
 const published = computed(() => props.workflow !== undefined && props.status === props.workflow.live)
 const pill = computed<{ word: string; detail: string } | null>(() => {
@@ -61,6 +61,8 @@ const pill = computed<{ word: string; detail: string } | null>(() => {
   if (published.value) return { word: t('editorStatus.word.published'), detail: t('editorStatus.detail.published') }
   return props.stateWord === undefined ? null : { word: props.stateWord, detail: t('editorStatus.detail.state') }
 })
+
+const publishedShows = computed(() => published.value && (live.value === null || loading.value || online.value))
 
 const pillBrief = computed(() => props.briefWithCopy === true && props.copy === true && published.value)
 
@@ -111,7 +113,7 @@ function onClosed(event: Event): void {
 
     <span v-if="pill || !neverSaved || lamp || online" class="editor-status-lead">
       <KestrelUiTooltip v-if="pill" side="bottom" :disabled="!pillBrief">
-        <KestrelUiBadge class="editor-status-pill" :wordless="pillBrief" :variant="published ? 'success' : 'muted'">{{ pill.word }}</KestrelUiBadge>
+        <KestrelUiBadge class="editor-status-pill" :wordless="pillBrief" :variant="publishedShows ? 'success' : 'muted'">{{ pill.word }}</KestrelUiBadge>
         <template #content>{{ pill.word }}</template>
       </KestrelUiTooltip>
 

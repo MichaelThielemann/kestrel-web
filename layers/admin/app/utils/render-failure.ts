@@ -5,6 +5,7 @@ import type { Translate } from '../actions/types'
 import { blockDisplayName, findInTree, type BlockRow } from './block-tree'
 import type { DisplayText } from './display-text'
 import { humanizeFieldName } from './humanize'
+import { middleCut } from './middle-cut'
 import { reasonText, type ReasonText } from './reason-text'
 import { resolveLocalized } from './localized'
 import { slotLabel } from './slot-label'
@@ -99,7 +100,7 @@ const failureOf = (entry: FailedEntry): RenderFailure | undefined => renderFailu
 export function recordedCause(t: Translate, entry: FailedEntry): ReasonText | null {
   if (failureOf(entry) !== undefined) return null
   const reason = entry.staleError === null ? entry.reason : entry.staleReason
-  return reason ? reasonText(t, { step: 'delivery.output', details: { reason, path: entry.failedPath }, target: failureTarget(entry) }) : null
+  return reason ? reasonText(t, { step: 'delivery.output', details: { reason, path: entry.failedPath && middleCut(entry.failedPath) }, target: failureTarget(entry) }) : null
 }
 
 /** The cause the editor reads for each code of data the website does not deliver. */
@@ -249,14 +250,14 @@ function failureCause(t: Translate, failure: RenderFailure): string {
 }
 
 /** What visitors see of a page whose render failed. */
-export function visitorsNote(t: Translate, entry: Pick<DeliveryEntry, 'publishedAt' | 'path' | 'failedPath'>): string {
-  if (!entry.publishedAt) return t('editorStatus.live.notOnlineYet')
-  if (entry.path && entry.failedPath && entry.path !== entry.failedPath) return t('editorStatus.live.keepsPreviousAt', { path: entry.path })
+export function visitorsNote(t: Translate, entry: Pick<DeliveryEntry, 'path' | 'failedPath'>): string {
+  if (!entry.path) return t('editorStatus.live.notOnlineYet')
+  if (entry.failedPath && entry.path !== entry.failedPath) return t('editorStatus.live.keepsPreviousAt', { path: middleCut(entry.path) })
   return t('editorStatus.live.keepsPrevious')
 }
 
 /** The message after a failed render: the cause, as far as an editor can use it, and what visitors see. */
-export function renderFailedText(t: Translate, entry: FailedEntry & Pick<DeliveryEntry, 'publishedAt' | 'state' | 'path'>): string {
+export function renderFailedText(t: Translate, entry: FailedEntry & Pick<DeliveryEntry, 'state' | 'path'>): string {
   const failure = failureOf(entry)
   const cause = recordedCause(t, entry)?.message
   const unworded = cause === undefined ? t('editorStatus.live.error') : `${t('editorStatus.live.error')} ${cause}`

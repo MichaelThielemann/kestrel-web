@@ -3316,7 +3316,7 @@
 - A save refused because a file or an entry does not exist any more is an expected refusal, as every other one: the notice
   lists the fields with a link to each and says the same as the field, with one way out. While it stands, the notice about
   missing files and entries leaves these places to it.
-- A page whose address is too long for the storage says so in the delivery status, the message after publishing and the system view, instead of an unknown cause: with the address that failed, the address that stays online where that is another one, and a button to the address field. A file of the page with a too long name is named as such, not as the address.
+- A page whose address is too long for the storage says so in the delivery status, the message after publishing and the system view, instead of the server's raw error text: with the address that failed, the address that stays online where that is another one, and a button to the address field. A file of the page with a too long name is named as such, not as the address.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait

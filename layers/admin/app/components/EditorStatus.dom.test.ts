@@ -343,7 +343,7 @@ describe('EditorStatus delivery line and dependent re-renders', () => {
     const kept = await mountSuspended(EditorStatus, { props: { ...props, delivery: [entry({ state: 'error', error: 'x' })] } })
     expect(kept.find('a.editor-status-open').exists()).toBe(true)
     kept.unmount()
-    const none = await mountSuspended(EditorStatus, { props: { ...props, delivery: [entry({ state: 'error', error: 'x', publishedAt: null })] } })
+    const none = await mountSuspended(EditorStatus, { props: { ...props, delivery: [entry({ state: 'error', error: 'x', path: null, publishedAt: null })] } })
     expect(none.find('a.editor-status-open').exists()).toBe(false)
     none.unmount()
   })
@@ -440,7 +440,7 @@ describe('EditorStatus while the queue still owes the delivery', () => {
     })
 
     it('says a page refused on its first publish is not online yet', async () => {
-      const { text } = await popoverOf(entry({ state: 'error', error: HERO_THREW, publishedAt: null }))
+      const { text } = await popoverOf(entry({ state: 'error', error: HERO_THREW, path: null, publishedAt: null }))
       expect(text).toContain(en['editorStatus.live.notOnlineYet'])
     })
 
@@ -705,7 +705,7 @@ describe('EditorStatus after a save whose page did not get online', () => {
   }
 
   it.each([
-    ['is refused', entry({ state: 'error', error: 'x', publishedAt: null }), 'published'],
+    ['is refused', entry({ state: 'error', error: 'x', path: null, publishedAt: null }), 'published'],
     ['is tried again', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }), 'published'],
     ['is given up', entry({ stale: true, staleFailed: true, staleError: 'x' }), 'published'],
     ['cannot be taken offline', entry({ stale: true, staleSince: 11, staleError: 'x' }), 'draft'],
@@ -730,7 +730,7 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
 
   it.each([
     ['a re-render that gave up', entry({ stale: true, staleFailed: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
-    ['a first render that failed', entry({ state: 'error', error: 'x', publishedAt: null }), 'editorStatus.live.notOnlineYet'],
+    ['a first render that failed', entry({ state: 'error', error: 'x', path: null, publishedAt: null }), 'editorStatus.live.notOnlineYet'],
     ['a render that is tried again', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
   ] as const)('says what visitors see after %s', async (_case, delivered, key) => {
     expect((await open(delivered)).text).toContain(en[key])
@@ -807,5 +807,25 @@ describe('EditorStatus for an address the storage cannot hold', () => {
     await opened()
 
     expect(button()).toBeUndefined()
+  })
+})
+
+describe('EditorStatus pill of a published page', () => {
+  const workflow = { field: 'status', live: 'published', draft: 'draft' }
+  const delivered = (over: Partial<DeliveryEntry>) => [boundaryCast<DeliveryEntry>({ type: 'pages', docId: 'p', locale: 'de', state: 'error', path: null, error: 'x', publishedAt: 1, stale: false, staleFailed: false, staleError: null, ...over }, 'json')]
+
+  async function variant(props: Record<string, unknown>): Promise<string | undefined> {
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, workflow, status: 'published', locale: 'de', ...props } })
+    onTestFinished(() => wrapper.unmount())
+    return wrapper.get('.editor-status-pill').attributes('data-variant')
+  }
+
+  it('is not green while nothing of the page is online', async () => {
+    expect(await variant({ deliveryEnabled: true, delivery: delivered({}) })).toBe('muted')
+  })
+
+  it('stays green while an earlier version is online, and without a delivery status', async () => {
+    expect(await variant({ deliveryEnabled: true, delivery: delivered({ path: '/alt' }) })).toBe('success')
+    expect(await variant({})).toBe('success')
   })
 })

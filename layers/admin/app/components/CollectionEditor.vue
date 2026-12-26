@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { addressFieldOf } from '../utils/address-field'
 import { saveButtonState, saveButtonWords } from '../utils/save-button-state'
 import { refusalExits } from '../utils/refusal-exits'
 import { apiErrorCode, apiErrorStatus } from '#kestrel-core/app/utils/api-error'
@@ -175,7 +176,7 @@ defineExpose({
   fieldKeys,
   blocksField: f.blocksField,
   showBlock: f.showBlock,
-  addressField: computed(() => Object.keys(f.fields.value).find((key) => f.fields.value[key]?.type === 'slug')),
+  addressField: computed(() => addressFieldOf(f.fields.value, f.values, canWrite.value)),
   showPlace: (pointer: string) => leadTo(pointer),
   followRetry: f.followRetry,
   runningUploads: f.uploads.running,

@@ -8,6 +8,7 @@ export function isRetrying(entry: DeliveryEntry): boolean {
 
 /** Whether the output has files visitors can reach. */
 export function isOnline(entry: DeliveryEntry): boolean {
-  if (entry.publishedAt === null || entry.state === 'draft') return false
-  return entry.state !== 'withheld' || entry.withheld?.filesKept === true
+  if (entry.state === 'draft') return false
+  if (entry.state === 'withheld') return entry.withheld?.filesKept === true
+  return entry.state === 'live' || !!entry.path
 }

@@ -147,7 +147,7 @@ describe('what the editor says about a page its render left parts out of', () =>
     expect(view([missing(route)], { retried: true })?.fix).toBe('Look up the cause in the server log and repair it in the code of the website.')
     expect(offersRender(entryOf([missing(route)], false), true)).toBe(false)
     expect(offersRender(entryOf([{ ...missing(route), code: 'HTTP 503' }], false), true)).toBe(true)
-    expect(renderFailedText(t, { ...entryOf([missing(route)], false), publishedAt: 1, state: 'error' })).toBe('Rendering the page failed: 1 part of the page with an error. The previous version stays online.')
+    expect(renderFailedText(t, { ...entryOf([missing(route)], false), path: '/a', state: 'error' })).toBe('Rendering the page failed: 1 part of the page with an error. The previous version stays online.')
   })
 
   it('names no layout for the head or another part outside the blocks, and offers to render again', () => {
@@ -243,7 +243,7 @@ describe('the step that puts a repaired page online', () => {
 })
 
 describe('the message after a failed render', () => {
-  const said = (problems: RenderProblem[], publishedAt: number | null = 1) => renderFailedText(t, { ...entryOf(problems, true), state: 'error', publishedAt })
+  const said = (problems: RenderProblem[], publishedAt: number | null = 1) => renderFailedText(t, { ...entryOf(problems, true), state: 'error', path: publishedAt === null ? null : '/a' })
 
   it('names the cause and what visitors see', () => {
     expect(said(Array.from({ length: 6 }, () => threw('b', '1')))).toBe('Rendering the page failed: 6 blocks with errors. The previous version stays online.')
@@ -257,6 +257,6 @@ describe('the message after a failed render', () => {
   })
 
   it('names the effect alone where the reason says nothing an editor can use', () => {
-    expect(renderFailedText(t, { error: 'render timed out', staleError: null, stale: true, staleFailed: true, state: 'error', publishedAt: 1 })).toBe('Rendering the page failed. The previous version stays online.')
+    expect(renderFailedText(t, { error: 'render timed out', staleError: null, stale: true, staleFailed: true, state: 'error', path: '/a' })).toBe('Rendering the page failed. The previous version stays online.')
   })
 })

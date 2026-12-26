@@ -51,7 +51,7 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
   function withdrawalFailed(delivered: DeliveryEntry): boolean {
     const { workflow, status, savedAt } = source()
     if (workflow === undefined || status === undefined || status === workflow.live) return false
-    if (delivered.state === 'draft' || delivered.state === 'withheld' || !delivered.publishedAt) return false
+    if (delivered.state === 'draft' || delivered.state === 'withheld' || !delivered.path) return false
     return delivered.stale && delivered.staleError !== null && (savedAt ?? null) !== null && (delivered.staleSince ?? 0) >= (savedAt ?? 0)
   }
 
@@ -112,5 +112,5 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
   const unwordedIcon = computed<IconName | undefined>(() => (lamp.value === null ? undefined : icon.value ?? UNWORDED_ICONS[lamp.value.tone]))
   const failed = computed(() => live.value?.tone === 'red' || entry.value?.staleFailed === true)
 
-  return { live, lamp, icon, unwordedIcon, online, failed }
+  return { live, lamp, icon, unwordedIcon, online, loading, failed }
 }

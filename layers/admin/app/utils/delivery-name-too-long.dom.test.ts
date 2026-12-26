@@ -5,6 +5,7 @@ import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { deliveryNotes, type FailedOutput } from './delivery-failures'
 import { deliveredOnline, givenUpLamp, retryingLamp, type RenderRights } from './delivery-lamp'
+import { isOnline } from './delivery-retry'
 import { holdSystemManager, reasonText } from './reason-text'
 import { renderFailedMessage, renderFailedText } from './render-failure'
 
@@ -25,10 +26,10 @@ describe('a name too long for the storage', () => {
     expect(reasonText(t, { step: 'media.upload', details: { reason: 'storage-name-too-long' } })).toEqual({ message: 'Ein Name oder eine Adresse ist länger, als der Speicher zulässt.', fix: 'Name oder Adresse kürzen.' })
   })
 
-  it('names the address, says that the whole address counts and leads to its field', () => {
+  it('names the address and leads to its field', () => {
     const lamp = givenUpLamp(t, entry(), {}, rights)
 
-    expect(lamp.cause).toBe(`Die Adresse ${LONG} ist länger, als der Speicher zulässt. Es zählt die ganze Adresse, auch der Teil übergeordneter Seiten.`)
+    expect(lamp.cause).toBe(`Die Adresse ${LONG} ist länger, als der Speicher zulässt.`)
     expect(lamp.fix).toBe('Adresse dieser oder einer übergeordneten Seite kürzen.')
     expect(lamp.address).toBe(true)
     expect(lamp.note).toBe(de['editorStatus.live.notOnlineYet'])
@@ -40,8 +41,28 @@ describe('a name too long for the storage', () => {
     expect(renderFailedMessage(t, entry({ reason: 'render-threw', failedPath: undefined }))).toBe(renderFailedText(t, entry({ reason: 'render-threw', failedPath: undefined })))
   })
 
-  it('does not count as online while nothing was delivered', () => {
-    expect(deliveredOnline(entry())).toBe(false)
+  it.each([null, 1])('does not count as online without a delivered address, last delivery at %s', (publishedAt) => {
+    const failed = entry({ publishedAt })
+
+    expect(deliveredOnline(failed)).toBe(false)
+    expect(isOnline(failed)).toBe(false)
+    expect(givenUpLamp(t, failed, {}, rights).note).toBe(de['editorStatus.live.notOnlineYet'])
+    expect(renderFailedText(t, failed)).not.toContain('bisherige Fassung')
+  })
+
+  it('counts as online while a file is served, whatever failed', () => {
+    const kept = entry({ path: '/alt', publishedAt: 1 })
+
+    expect(deliveredOnline(kept)).toBe(true)
+    expect(isOnline(kept)).toBe(true)
+  })
+
+  it('cuts the middle of a long address out of the message, which keeps both ends', () => {
+    const long = `/ueber-uns/${'sehr-lange-adresse-'.repeat(14)}ende`
+    const { cause } = givenUpLamp(t, entry({ failedPath: long }), {}, rights)
+
+    expect(cause).toMatch(/Die Adresse \/ueber-uns\/sehr[^ ]*…[^ ]*adresse-ende ist länger/)
+    expect(cause).not.toContain(long)
   })
 
   it('says which address stays online and which one failed', () => {
@@ -73,7 +94,7 @@ describe('a name too long for the storage', () => {
 
     expect(others).toEqual([])
     expect(note?.cause).toBe(de['reason.longName.address'])
-    expect(note?.rows.map((row) => [row.path, row.note])).toEqual([['/lang/a', undefined], ['/lang/b', 'Online bleibt /alt']])
+    expect(note?.rows.map((row) => [row.path, row.note])).toEqual([['/lang/a', undefined], ['/lang/b', '/alt bleibt online']])
   })
 
   it('keeps a failing file of a page apart from a failing address', () => {
@@ -83,6 +104,6 @@ describe('a name too long for the storage', () => {
   })
 
   it('has English texts in the same shape', () => {
-    expect(givenUpLamp(fill(en), entry(), {}, rights).cause).toBe(`The address ${LONG} is longer than the storage allows. The whole address counts, including the part of parent pages.`)
+    expect(givenUpLamp(fill(en), entry(), {}, rights).cause).toBe(`The address ${LONG} is longer than the storage allows.`)
   })
 })

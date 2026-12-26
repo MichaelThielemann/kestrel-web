@@ -39,7 +39,7 @@ type KnownFailure = Pick<DeliveryLamp, 'failure' | 'reference'>
 
 /** Whether visitors reach the page, which they also do while a later publish of it failed. */
 export function deliveredOnline(entry: DeliveryEntry | null | undefined): boolean {
-  return entry?.state === 'live' || (entry?.state === 'error' && !!entry.publishedAt)
+  return entry?.state === 'live' || (entry?.state === 'error' && !!entry.path)
 }
 
 /** What is known about a failed render: the parts it failed on, or the error id of any other failure. */
