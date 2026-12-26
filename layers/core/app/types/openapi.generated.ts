@@ -405,7 +405,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted blog of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, and leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted blog of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreBlogFromTrash"];
         delete?: never;
         options?: never;
@@ -422,7 +422,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored blog; neither an empty required field nor completeWhen refuses it → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, and leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored blog; neither an empty required field nor completeWhen refuses it → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreBlogTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -488,7 +488,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, one page of the entries without an outcome, and one page of the entries of which a value was stored in another form than the action gave it or the trash held it; limit and offset hold for each. Only the user who started the job reaches it; for everyone else it does not exist */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, one page of the entries without an outcome, one page of the entries of which a value was stored in another form than the action gave it or the trash held it, and, for a restore, one page each of the entries with an empty required text and of those with a value that is no longer offered; limit and offset hold for each. Only the user who started the job reaches it; for everyone else it does not exist */
         get: operations["readBulkJob"];
         put?: never;
         post?: never;
@@ -556,7 +556,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The outputs of blog that need a look: the newest failed renders and file deletions with their address, error and attempts left, and the redirected and gone ones, each with the number of all. It names entries, so guard it with the permission of the type */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The outputs of blog that need a look: the newest failed renders and file deletions with their address, error and attempts left, the redirected and gone ones, and the pages llms-full.txt lists without their text, each with the number of all. It names entries, so guard it with the permission of the type */
         get: operations["blogTypeStatus"];
         put?: never;
         post?: never;
@@ -573,7 +573,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The outputs of pages that need a look: the newest failed renders and file deletions with their address, error and attempts left, and the redirected and gone ones, each with the number of all. It names entries, so guard it with the permission of the type */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The outputs of pages that need a look: the newest failed renders and file deletions with their address, error and attempts left, the redirected and gone ones, and the pages llms-full.txt lists without their text, each with the number of all. It names entries, so guard it with the permission of the type */
         get: operations["pageTypeStatus"];
         put?: never;
         post?: never;
@@ -590,7 +590,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.manage → The outputs of redirects that need a look: the newest failed renders and file deletions with their address, error and attempts left, and the redirected and gone ones, each with the number of all. It names entries, so guard it with the permission of the type */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.manage → The outputs of redirects that need a look: the newest failed renders and file deletions with their address, error and attempts left, the redirected and gone ones, and the pages llms-full.txt lists without their text, each with the number of all. It names entries, so guard it with the permission of the type */
         get: operations["redirectsTypeStatus"];
         put?: never;
         post?: never;
@@ -607,7 +607,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.manage → The outputs of settings that need a look: the newest failed renders and file deletions with their address, error and attempts left, and the redirected and gone ones, each with the number of all. It names entries, so guard it with the permission of the type */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.manage → The outputs of settings that need a look: the newest failed renders and file deletions with their address, error and attempts left, the redirected and gone ones, and the pages llms-full.txt lists without their text, each with the number of all. It names entries, so guard it with the permission of the type */
         get: operations["settingsTypeStatus"];
         put?: never;
         post?: never;
@@ -1497,7 +1497,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted pages of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, and leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted pages of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restorePageFromTrash"];
         delete?: never;
         options?: never;
@@ -1514,7 +1514,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored pages; neither an empty required field nor completeWhen refuses it → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, and leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored pages; neither an empty required field nor completeWhen refuses it → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restorePageTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -5234,7 +5234,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5316,7 +5316,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    comment?: string;
+                    comment?: string | null;
                 };
             };
         };
@@ -5472,7 +5472,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    comment?: string;
+                    comment?: string | null;
                 };
             };
         };
@@ -5824,7 +5824,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    comment?: string;
+                    comment?: string | null;
                 };
             };
         };
@@ -5980,7 +5980,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    comment?: string;
+                    comment?: string | null;
                 };
             };
         };
@@ -7912,7 +7912,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale; missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -8108,7 +8108,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing entry; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -8574,6 +8574,26 @@ export interface operations {
                             total: number;
                         };
                         id: string;
+                        /** @description The restored entries that have empty required places; missing while there is none */
+                        incomplete?: {
+                            items: {
+                                /** @description At most 50 paths in all, in the order they came back; every total counts all */
+                                _incomplete: {
+                                    gaps: {
+                                        /** @description Absent in a collection without languages */
+                                        locale?: string;
+                                        /** @description JSON Pointers into the document */
+                                        paths: string[];
+                                        total: number;
+                                    }[];
+                                    total: number;
+                                };
+                                /** @description The document to lead to */
+                                documentId: string;
+                                id: string;
+                            }[];
+                            total: number;
+                        };
                         /** @description The ids of the entries without an outcome */
                         left: {
                             items: string[];
@@ -8602,6 +8622,26 @@ export interface operations {
                             message: string;
                         };
                         total: number;
+                        /** @description The restored entries that hold a value its choice does not offer, which the next save of the field refuses; missing while there is none */
+                        unoffered?: {
+                            items: {
+                                /** @description At most 50 paths in all, in the order they came back; every total counts all */
+                                _unoffered: {
+                                    gaps: {
+                                        /** @description Absent in a collection without languages */
+                                        locale?: string;
+                                        /** @description JSON Pointers into the document */
+                                        paths: string[];
+                                        total: number;
+                                    }[];
+                                    total: number;
+                                };
+                                /** @description The document to lead to */
+                                documentId: string;
+                                id: string;
+                            }[];
+                            total: number;
+                        };
                     };
                 };
             };
@@ -9068,6 +9108,16 @@ export interface operations {
                             })[];
                             redirected: number;
                         };
+                        /** @description the pages llms-full.txt lists without their text, because their elements nest too deep to be converted to Markdown */
+                        withoutText: {
+                            outputs: {
+                                docId: string;
+                                locale: string;
+                                path: string;
+                                type: string;
+                            }[];
+                            total: number;
+                        };
                     };
                 };
             };
@@ -9178,6 +9228,16 @@ export interface operations {
                                 type: string;
                             })[];
                             redirected: number;
+                        };
+                        /** @description the pages llms-full.txt lists without their text, because their elements nest too deep to be converted to Markdown */
+                        withoutText: {
+                            outputs: {
+                                docId: string;
+                                locale: string;
+                                path: string;
+                                type: string;
+                            }[];
+                            total: number;
                         };
                     };
                 };
@@ -9290,6 +9350,16 @@ export interface operations {
                             })[];
                             redirected: number;
                         };
+                        /** @description the pages llms-full.txt lists without their text, because their elements nest too deep to be converted to Markdown */
+                        withoutText: {
+                            outputs: {
+                                docId: string;
+                                locale: string;
+                                path: string;
+                                type: string;
+                            }[];
+                            total: number;
+                        };
                     };
                 };
             };
@@ -9400,6 +9470,16 @@ export interface operations {
                                 type: string;
                             })[];
                             redirected: number;
+                        };
+                        /** @description the pages llms-full.txt lists without their text, because their elements nest too deep to be converted to Markdown */
+                        withoutText: {
+                            outputs: {
+                                docId: string;
+                                locale: string;
+                                path: string;
+                                type: string;
+                            }[];
+                            total: number;
                         };
                     };
                 };
@@ -13340,7 +13420,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13422,7 +13502,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    comment?: string;
+                    comment?: string | null;
                 };
             };
         };
@@ -13578,7 +13658,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    comment?: string;
+                    comment?: string | null;
                 };
             };
         };
@@ -13930,7 +14010,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    comment?: string;
+                    comment?: string | null;
                 };
             };
         };
@@ -14086,7 +14166,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    comment?: string;
+                    comment?: string | null;
                 };
             };
         };
@@ -16014,7 +16094,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale; missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -16206,7 +16286,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing entry; schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17023,6 +17103,8 @@ export interface operations {
                                  */
                                 reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
                                 skipped: boolean;
+                                /** @description how many pages the file lists without their text, because their elements nest too deep to be converted to Markdown; absent when there is none */
+                                withoutText?: number;
                             } | null;
                             search: {
                                 at: number;
@@ -24019,7 +24101,7 @@ export interface operations {
                     starts?: (number | string) | null;
                     /** @enum {string} */
                     status: "draft" | "finished" | "published";
-                    title: string;
+                    title: string | null;
                     zone?: string | null;
                 };
             };
@@ -24098,7 +24180,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -24456,7 +24538,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -26216,7 +26298,7 @@ export interface operations {
                     });
                 };
             };
-            /** @description invalid svg; no file, invalid folder/provenance, a new folder of more than 1024 characters or an AI tool or model of more than 200 (`details.reason` `too-long`, with `field` and `limit`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
+            /** @description invalid svg, or one whose style holds too many rules or whose elements nest too deep (`details.reason` `style-too-complex`, `markup-too-deep`); no file, invalid folder/provenance, a new folder of more than 1024 characters or an AI tool or model of more than 200 (`details.reason` `too-long`, with `field` and `limit`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -26252,7 +26334,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description svg too large; file exceeds maxBytes (per-file for a multi-file request) */
+            /** @description svg too large, or its styles once they are copied to the elements (`details.reason` `copied-styles-too-large`); file exceeds maxBytes (per-file for a multi-file request) */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -27071,7 +27153,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description invalid svg; not exactly one file, an invalid provenance, an AI tool or model of more than 200 characters (`details.reason` `too-long`, with `field` and `limit`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`); missing id */
+            /** @description invalid svg, or one whose style holds too many rules or whose elements nest too deep (`details.reason` `style-too-complex`, `markup-too-deep`); not exactly one file, an invalid provenance, an AI tool or model of more than 200 characters (`details.reason` `too-long`, with `field` and `limit`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`); missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27116,7 +27198,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description svg too large; file exceeds maxBytes */
+            /** @description svg too large, or its styles once they are copied to the elements (`details.reason` `copied-styles-too-large`); file exceeds maxBytes */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -28701,7 +28783,7 @@ export interface operations {
                     slug: string;
                     /** @enum {string} */
                     status: "draft" | "finished" | "published";
-                    title: string;
+                    title: string | null;
                 };
             };
         };
@@ -28777,7 +28859,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -29131,7 +29213,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -29654,7 +29736,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); Row N: <reason>; details carries { row, field, reason, path?, fields }, fields naming the list field and the JSON Pointer to the value refused; a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed, missing expectedUpdatedAt */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); Row N: <reason>; details carries { row, field, reason, path?, fields }, fields naming the list field and the JSON Pointer to the value refused; a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -30152,7 +30234,7 @@ export interface operations {
                     locale?: "de" | "en";
                     mounts: unknown;
                     navigation?: unknown | null;
-                    title: string;
+                    title: string | null;
                     titlePosition?: ("suffix" | "prefix") | null;
                     titleSeparator?: string | null;
                 };
@@ -30226,7 +30308,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), or an unknown locale; validation failed, missing expectedUpdatedAt; an invalid assignment, or a change moving more than maxCascade paths */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; an invalid assignment, or a change moving more than maxCascade paths */
             400: {
                 headers: {
                     [name: string]: unknown;

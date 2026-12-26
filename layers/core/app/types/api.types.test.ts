@@ -147,7 +147,7 @@ interface ExpectedStaleStatus {
   abandoned: number
   exports: {
     indexes: ExpectedExportOutcome | null
-    llmsFull: ExpectedExportOutcome | null
+    llmsFull: (ExpectedExportOutcome & { withoutText?: number }) | null
     search: ExpectedExportOutcome | null
     data: ExpectedExportOutcome | null
   }
@@ -161,6 +161,10 @@ interface ExpectedStaleStatus {
   } | null
   removals: number
   failures: { total: number; retrying: number; withoutType: number }
+  withoutText: {
+    total: number
+    outputs: { type: string; docId: string; locale: string; path: string }[]
+  }
   withheld: {
     redirected: number
     gone: number
