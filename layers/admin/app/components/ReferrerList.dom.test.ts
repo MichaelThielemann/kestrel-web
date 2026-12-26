@@ -2,6 +2,7 @@ import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
+import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import ReferrerList from './ReferrerList.vue'
@@ -66,6 +67,28 @@ describe('ReferrerList', () => {
 
     await vi.waitFor(() => expect(wrapper.find('a').exists()).toBe(false))
     expect(wrapper.get('.ui-reference-list__chip').text()).toBe('News')
+  })
+
+  it('keeps the entries it names in place while it reads the names of the rest', async () => {
+    const titled = readable.collections.map((entry) => ({ ...entry, fields: { title: { type: 'text', required: true, unique: false } } }))
+    registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...readable, collections: titled }) })
+    await useSchema().load()
+    const ids = Array.from({ length: 24 }, (_, i) => `m${String(i + 1).padStart(2, '0')}`)
+    const endpoints = ids.map((id, i) => registerEndpoint(`/api/admin/news/${id}`, { method: 'GET', handler: () => (i < 20 ? { id, title: `Entry ${id}` } : new Promise(() => {})) }))
+    const wrapper = await mountSuspended(ReferrerList, { props: { limit: 5, refs: ids.map((id) => ({ type: 'news', fields: [], id })) } })
+    onTestFinished(() => {
+      wrapper.unmount()
+      for (const unregister of endpoints) unregister()
+    })
+    const first = () => wrapper.findAll('a').slice(0, 5).map((link) => link.text())
+    await vi.waitFor(() => expect(first().every((text) => text.includes('Entry'))).toBe(true))
+    const before = first()
+
+    const details = wrapper.get('details')
+    boundaryCast<HTMLDetailsElement>(details.element, 'host').open = true
+    await details.trigger('toggle')
+    await vi.waitFor(() => expect(wrapper.findAll('a')).toHaveLength(24))
+    expect(first()).toEqual(before)
   })
 
   it('names an entry of a collection the account may not read without a link', async () => {

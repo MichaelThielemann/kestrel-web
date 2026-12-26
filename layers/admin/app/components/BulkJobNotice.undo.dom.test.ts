@@ -157,6 +157,7 @@ describe('undoing a job that moved entries to the trash', () => {
     jobs = [deleted({ state: 'cancelled', done: 20, open: 4 }), restoring]
     useBulkJobs().note(jobs[0] ?? deleted(), { names: {}, live: 0 })
     await page()
+    await vi.waitFor(() => expect(button(en['bulkJob.showAll'])).toBeDefined())
     button(en['bulkJob.showAll'])?.click()
     const row = () => document.querySelector('.bulk-jobs__row')
     await vi.waitFor(() => expect(row()?.textContent).toContain(en['bulkJob.undoDelete']))

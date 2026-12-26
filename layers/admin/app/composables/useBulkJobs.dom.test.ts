@@ -88,6 +88,53 @@ describe('the entries of an ended job the server did not run', () => {
   })
 })
 
+describe('a restore that ended with every entry done', () => {
+  const restored = job({ id: 'j3', action: 'restore', state: 'finished', done: 25, open: 0, expiresAt: 9 })
+  const reads = () => api.mock.calls.filter(([route]) => route.path === 'readBulkJob/j3').length
+  const lists = (found: unknown) => { api.mockImplementation((route) => (route.path === 'listBulkJobs' ? Promise.resolve({ items: [job(), restored], total: 2 }) : Promise.resolve().then(() => found))) }
+
+  it('is listed with how many entries need a look, which is read once', async () => {
+    lists({ ...restored, incomplete: { items: [], total: 3 } })
+    for (let n = 0; n < 2; n += 1) {
+      const listed = await jobs.read()
+      jobs.apply(listed)
+      expect(listed.map((entry) => entry.notes)).toEqual([undefined, { incomplete: 3, unoffered: 0 }])
+    }
+    expect(reads()).toBe(1)
+    expect(api).toHaveBeenCalledWith({ method: 'POST', path: 'readBulkJob/j3' }, { query: { limit: 1 }, background: true })
+  })
+
+  it('is listed with them as well where some entries were refused or left', async () => {
+    const partly = [{ failed: 1, done: 24, open: 0 }, { state: 'cancelled', done: 10, open: 15 }]
+    for (const over of partly) {
+      clearBulkJobs()
+      const ended = { ...restored, ...over }
+      api.mockImplementation((route) => Promise.resolve(route.path === 'listBulkJobs' ? { items: [ended], total: 1 } : { ...ended, failures: { items: [], total: 0 }, incomplete: { items: [], total: 2 } }))
+      expect((await jobs.read()).map((entry) => entry.notes)).toEqual([{ incomplete: 2, unoffered: 0 }])
+    }
+  })
+
+  it('is listed as not known where that cannot be read, and is asked for again', async () => {
+    lists(Promise.reject(new ApiError(503, 'busy', 'TRANSIENT', true)))
+    jobs.apply(await jobs.read())
+    expect(jobs.jobs.value.map((entry) => entry.notes)).toEqual([undefined, null])
+    lists({ ...restored, unoffered: { items: [], total: 1 } })
+    jobs.apply(await jobs.read())
+    expect(jobs.jobs.value.map((entry) => entry.notes)).toEqual([undefined, { incomplete: 0, unoffered: 1 }])
+  })
+
+  it('stays on the server until its result was opened, and goes then', async () => {
+    const noted = { ...restored, notes: { incomplete: 1, unoffered: 0 } }
+    jobs.apply([noted])
+    await jobs.close(noted)
+    expect(api).not.toHaveBeenCalled()
+    jobs.markSeen(noted)
+    api.mockResolvedValue(restored)
+    await jobs.close(noted)
+    expect(api.mock.calls.map(([route]) => route.path)).toEqual(['readBulkJob/j3', 'removeBulkJob/j3'])
+  })
+})
+
 describe('closing the notice of a job', () => {
   it('hides a running one until its state changes', async () => {
     jobs.apply([job()])

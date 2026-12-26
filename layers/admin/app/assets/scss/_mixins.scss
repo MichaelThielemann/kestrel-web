@@ -7,6 +7,21 @@
   }
 }
 
+@mixin result-heading {
+  margin: 0 0 var(--k-space-6);
+  font-size: var(--k-text-sm);
+  line-height: var(--k-leading-sm);
+  font-weight: var(--k-weight-medium);
+  color: var(--k-text-secondary);
+}
+
+@mixin result-list {
+  position: relative;
+  max-block-size: min(40vh, 20rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 @mixin sort-list-narrow {
   @container sort-list (max-width: 20rem) {
     @content;

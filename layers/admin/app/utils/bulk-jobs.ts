@@ -1,4 +1,4 @@
-import type { ApiErrorDetails, BulkJob, BulkJobFailure } from '#kestrel-admin/types/api'
+import type { ApiErrorDetails, BulkJob, BulkJobDetail, BulkJobFailure } from '#kestrel-admin/types/api'
 import type { AdminCollection, Capability } from '#kestrel-admin/types/kestrel'
 import { transitionBulkAction } from '#kestrel-core/app/utils/bulk-action'
 import { boundaryCast } from '#kestrel/cast'
@@ -11,6 +11,7 @@ import { fixOf, isUnworded, withFix, withMessage, type DisplayText, type Failure
 import type { NoticeTone } from './notice-icon'
 import { reasonText, seesServerDetail } from './reason-text'
 import { collectionTypeLabel } from './referrer-label'
+import { emptyIsDraft, needsLook, NOTES, noteText, restoreNotes, type RestoreNotes } from './restore-notes'
 import { serverReasonKeys } from './server-reasons'
 import type { AdminWord } from './workflow-status'
 import { transitionLabel } from './workflow-transitions'
@@ -43,8 +44,17 @@ export function isUnderWay(job: BulkJob): boolean {
   return !['finished', 'cancelled', 'stopped'].includes(job.state) && job.expiresAt === undefined
 }
 
-/** Whether an ended job has failed entries or entries it did not reach, which the person has to see. */
-export const hasOutcomeToShow = (job: BulkJob): boolean => !isUnderWay(job) && (job.failed > 0 || job.open > 0)
+/** A job as the page holds it. `notes` is there for an ended restore that brought entries back, and `null` where it could not be read. */
+export type HeldJob = BulkJob & { notes?: RestoreNotes | null }
+
+/** Whether the job is an ended restore that brought entries back. Only the job itself, and not the list of jobs, says how many of them need a look. */
+export const hasRestored = (job: BulkJob): boolean => job.action === 'restore' && !worksOnFiles(job) && !isUnderWay(job) && job.done > 0
+
+/** The job in the answer to reading it alone. */
+export const heldJob = (detail: BulkJobDetail): HeldJob => (hasRestored(detail) ? { ...detail, notes: restoreNotes(detail) } : detail)
+
+/** Whether an ended job has failed entries, entries it did not reach or restored ones that need a look, which the person has to see. */
+export const hasOutcomeToShow = (job: HeldJob): boolean => !isUnderWay(job) && (job.failed > 0 || job.open > 0 || (job.notes ? needsLook(job.notes) : false))
 
 /** The content language the job was started in, where its action takes one: a status in the body, a workflow step in the query. */
 export function jobLocale({ body, query }: Pick<BulkJob, 'body' | 'query'>): string | undefined {
@@ -61,7 +71,7 @@ export function verbOf(job: Pick<BulkJob, 'action' | 'collection' | 'body'>, col
     if (transition !== undefined) return { kind: 'step', label: transitionLabel(collection, transition.name, t, lang) }
     if (action === 'publish' || action === 'unpublish') return { kind: action }
     const name = collectionTypeLabel(collection, collection.name, lang)
-    if (action === 'restore') return { kind: 'restore', to: name }
+    if (action === 'restore') return { kind: 'restore', to: name, ...(emptyIsDraft(collection) ? { emptyAsDraft: true } : {}) }
     if (action === 'delete') return collection.capabilities.trash === undefined ? { kind: 'delete' } : { kind: 'trash', from: name }
   }
   return { kind: 'step', label: t('bulkJob.action') }
@@ -89,12 +99,12 @@ export function jobTitle(t: Translate, job: BulkJob, verb: BulkVerb, notRun = 0)
   return failed > 0 ? outcomeTitle(t, verb, { failed, total: job.total }) : notRunTitle(t, verb, notRun)
 }
 
-/** What there is to say about a job that did not finish, below its `jobTitle`: how far it is or got, why, and what to do. */
-export function jobStateText(t: Translate, job: BulkJob, notRun = 0): { tone: NoticeTone, text: FailureParts } {
+/** What there is to say about a job that did not finish, below its `jobTitle`: how far it is or got, then `noted`, why it ended, and what to do. */
+export function jobStateText(t: Translate, job: BulkJob, notRun = 0, noted: readonly string[] = []): { tone: NoticeTone, text: FailureParts } {
   const phase = phaseOf(job)
   if (phase === 'rests' && job.rests !== undefined) return { tone: 'warning', text: causeText(t, 'bulk', job.rests) }
   if (phase === 'running' || phase === 'cancelling') return { tone: 'info', text: { message: t(`bulkJob.${phase}`, { settled: job.done + job.failed, total: job.total }) } }
-  const counts = `${partlyDone(t, { done: job.done, failed: job.failed - notRun, open: job.open + notRun })}.`
+  const counts = [`${partlyDone(t, { done: job.done, failed: job.failed - notRun, open: job.open + notRun })}.`, ...noted].join(' ')
   if (phase !== 'stopped' || job.stop === undefined) return { tone: phase === 'ended' ? 'info' : 'warning', text: { message: counts } }
   const cause = causeText(t, 'bulkStop', job.stop)
   return { tone: 'warning', text: { ...cause, message: `${counts} ${cause.message}` } }
@@ -109,13 +119,15 @@ function finishedText(t: Translate, job: BulkJob, verb: BulkVerb, notRun: number
 }
 
 /** The line a job shows on every page of the admin: how far it is, or how it ended and what to do. */
-export function bulkJobText(t: Translate, job: BulkJob, verb: BulkVerb, notRun = 0): { tone: NoticeTone, text: FailureParts } {
+export function bulkJobText(t: Translate, job: HeldJob, verb: BulkVerb, notRun = 0): { tone: NoticeTone, text: FailureParts } {
+  const asDrafts = verb.kind === 'restore' && verb.emptyAsDraft === true
+  const noted = NOTES.flatMap((note) => (job.notes?.[note] ? [noteText(t, note, job.notes[note], asDrafts)] : []))
   if (job.state === 'finished') {
-    if (job.failed === 0) return { tone: 'success', text: { message: `${doneText(t, verb, job.done)}.` } }
-    return { tone: 'warning', text: { message: `${finishedText(t, job, verb, notRun)}.` } }
+    const whole = job.failed === 0
+    return { tone: whole && noted.length === 0 ? 'success' : 'warning', text: { message: [`${whole ? doneText(t, verb, job.done) : finishedText(t, job, verb, notRun)}.`, ...noted].join(' ') } }
   }
   const phase = phaseOf(job)
-  const { tone, text } = jobStateText(t, job, notRun)
+  const { tone, text } = jobStateText(t, job, notRun, noted)
   const title = () => jobTitle(t, job, verb, notRun)
   const lead = phase === 'rests' ? `${title()}.` : `${phase === 'running' || phase === 'ended' ? actionLabel(t, verb) : title()}:`
   return { tone, text: { ...text, message: `${lead} ${text.message}` } }
@@ -126,7 +138,7 @@ export const troubleText = (t: Translate, trouble: JobTrouble, count: number): F
   ({ message: t(`bulkJob.${trouble}_${count === 1 ? 'one' : 'other'}`), fix: t(trouble === 'failing' && seesServerDetail() ? 'bulkJob.failing.adminFix' : `bulkJob.${trouble}.fix`) })
 
 /** The line for several jobs at once. */
-export function severalText(t: Translate, jobs: readonly BulkJob[]): { tone: NoticeTone, text: FailureParts } {
+export function severalText(t: Translate, jobs: readonly HeldJob[]): { tone: NoticeTone, text: FailureParts } {
   const running = jobs.filter(isUnderWay).length
   const tone = jobs.some((job) => hasOutcomeToShow(job) || job.failed > 0 || job.rests !== undefined) ? 'warning' : 'info'
   if (running === 0) return { tone, text: { message: t(tone === 'info' ? 'bulkJob.severalDone' : 'bulkJob.severalEnded', { n: jobs.length }) } }

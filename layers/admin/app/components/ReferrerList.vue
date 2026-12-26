@@ -39,8 +39,9 @@ function hrefOf(r: RecordRef): string {
   return referrerHref(r, collections.value, locale === undefined ? '' : `?locale=${encodeURIComponent(locale)}`)
 }
 const items = computed(() => labelled.value
-  .map((r) => ({ key: referrerKey(r), label: nameOf(r), ...(isLoading(r) || canOpen(r) ? { to: hrefOf(r) } : {}), detail: referrerLocalesLabel(r), detailLabel: t('refs.locales'), ...(r.type === 'settings' ? { icon: 'settings' } : {}) }))
-  .sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) || a.key.localeCompare(b.key)))
+  .map((r) => ({ loading: isLoading(r), key: referrerKey(r), label: nameOf(r), ...(isLoading(r) || canOpen(r) ? { to: hrefOf(r) } : {}), detail: referrerLocalesLabel(r), detailLabel: t('refs.locales'), ...(r.type === 'settings' ? { icon: 'settings' } : {}) }))
+  .sort((a, b) => Number(a.loading) - Number(b.loading) || a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) || a.key.localeCompare(b.key))
+  .map(({ loading: _loading, ...item }) => item))
 </script>
 
 <template>

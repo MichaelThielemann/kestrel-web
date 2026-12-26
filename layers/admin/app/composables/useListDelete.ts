@@ -12,6 +12,7 @@ import { doneText, type BulkVerb } from '../utils/bulk-outcome'
 import { publicBefore } from '../utils/bulk-undo'
 import type { BatchDeleteReport } from '../utils/collection-ops'
 import type { SelectionFacts } from '../utils/selection-facts'
+import { copyProbe } from '../utils/copy-probe'
 import { liveProbe } from '../utils/live-probe'
 import { readVersions, type RecordVersions } from '../utils/record-versions'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -83,7 +84,7 @@ export function useListDelete(opts: ListDeleteOptions) {
         deps, collection: opts.name.value, ids: deleteIds.value, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
         live, locales: schema.value?.locales.all, shown: locale,
         shownState: opts.listed.stateOf, entries: opts.listed.total?.(),
-        copies: { locales: def?.translatable === true ? schema.value?.locales.all ?? [undefined] : [undefined], listed: (id) => opts.listed.copyOf?.(id) },
+        copies: copyProbe(schema.value, opts.name.value, (id) => opts.listed.copyOf?.(id)),
       })
       if (r !== undefined) toastUnexpected(deps, r)
       const report = r?.ok === true ? (r.result ?? null) : null
@@ -109,7 +110,7 @@ export function useListDelete(opts: ListDeleteOptions) {
       deps: { ...deps, api: askingAs(deps.api, background) }, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
       live: liveProbe(schema.value, opts.name.value), locales: schema.value?.locales.all, shown: listedIn,
       shownState: opts.listed.stateOf, entries: opts.listed.total?.(),
-      copies: { locales: def?.translatable === true ? schema.value?.locales.all ?? [undefined] : [undefined], listed: (id) => opts.listed.copyOf?.(id) },
+      copies: copyProbe(schema.value, opts.name.value, (id) => opts.listed.copyOf?.(id)),
     })
     toastUnexpected(deps, r)
     if (r.ok && r.result && deleteOpen.value && ids === deleteIds.value) show(r.result, deleteFacts.value?.chosen ?? ids.length)

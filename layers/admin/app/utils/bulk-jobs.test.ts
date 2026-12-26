@@ -8,6 +8,7 @@ import { failureDisplay, outcomeWords } from './api-failure'
 import { bulkJobText, failedItem, hasOutcomeToShow, isUnderWay, jobRequestFailure, jobStateText, jobTitle, runsAsJob, severalText, troubleText, verbOf } from './bulk-jobs'
 import { actionLabel } from './bulk-outcome'
 import { fixOf } from './display-text'
+import type { RestoreNotes } from './restore-notes'
 
 const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
 const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 25, done: 10, failed: 0, open: 15, retryable: 0, state: 'running', ...over })
@@ -76,6 +77,31 @@ describe('the state of a job', () => {
     expect(hasOutcomeToShow(job({ state: 'stopped' }))).toBe(true)
     expect(hasOutcomeToShow(job({ failed: 1 }))).toBe(false)
   })
+
+  it('has something to look at where every entry came back but some need a look, not where that is not known', () => {
+    const restored = job({ action: 'restore', state: 'finished', total: 25, done: 25, open: 0, expiresAt: 5 })
+    expect(hasOutcomeToShow({ ...restored, notes: { incomplete: 0, unoffered: 0 } })).toBe(false)
+    expect(hasOutcomeToShow({ ...restored, notes: { incomplete: 1, unoffered: 0 } })).toBe(true)
+    expect(hasOutcomeToShow({ ...restored, notes: { incomplete: 0, unoffered: 2 } })).toBe(true)
+    expect(hasOutcomeToShow({ ...restored, notes: null })).toBe(false)
+  })
+
+  it('says of a restore how many entries need a look, and nothing of that where it is not known', () => {
+    const restored = job({ action: 'restore', state: 'finished', total: 25, done: 25, open: 0, expiresAt: 5 })
+    const said = (notes: RestoreNotes | null) => bulkJobText(t, { ...restored, notes }, { kind: 'restore', to: 'Seiten', emptyAsDraft: true })
+    expect(said({ incomplete: 3, unoffered: 1 })).toEqual({ tone: 'warning', text: { message: '25 Einträge in „Seiten“ wiederhergestellt. 3 Einträge kamen als Entwürfe zurück: Pflichtfelder sind leer. 1 wiederhergestellter Eintrag enthält nicht mehr verfügbare Werte.' } })
+    expect(said({ incomplete: 0, unoffered: 2 }).text.message).toBe('25 Einträge in „Seiten“ wiederhergestellt. 2 wiederhergestellte Einträge enthalten nicht mehr verfügbare Werte.')
+    expect(said({ incomplete: 0, unoffered: 0 })).toEqual({ tone: 'success', text: { message: '25 Einträge in „Seiten“ wiederhergestellt.' } })
+    expect(said(null)).toEqual({ tone: 'success', text: { message: '25 Einträge in „Seiten“ wiederhergestellt.' } })
+  })
+
+  it('says it also where some were refused or the restore ended early', () => {
+    const notes = { incomplete: 1, unoffered: 0 }
+    const said = (over: Partial<BulkJob>) => bulkJobText(t, { ...job({ action: 'restore', total: 25, expiresAt: 5, ...over }), notes }, { kind: 'restore', to: 'Seiten' }).text.message
+    expect(said({ state: 'finished', done: 24, failed: 1, open: 0 })).toBe('24 Einträge in „Seiten“ wiederhergestellt, 1 mit Fehlern. In 1 Eintrag sind Pflichtfelder leer.')
+    expect(said({ state: 'cancelled', done: 10, open: 15 })).toBe('Wiederherstellen abgebrochen: 10 erledigt, 15 nicht ausgeführt. In 1 Eintrag sind Pflichtfelder leer.')
+    expect(said({ state: 'stopped', done: 10, open: 15, stop: { code: 'right-withdrawn', message: '', fix: '' } })).toBe(`Wiederherstellen angehalten: 10 erledigt, 15 nicht ausgeführt. In 1 Eintrag sind Pflichtfelder leer. ${de['reason.bulkStop.right-withdrawn']}`)
+  })
 })
 
 describe('the action of a job', () => {
@@ -87,6 +113,11 @@ describe('the action of a job', () => {
     expect(verbOf(job({ action: 'delete' }), pages, t, 'de')).toEqual({ kind: 'delete' })
     expect(verbOf(job({ action: 'delete' }), { ...pages, capabilities: { trash: { method: 'GET', path: '/x' } } }, t, 'de')).toEqual({ kind: 'trash', from: 'Pages' })
     expect(verbOf(job({ action: 'restore' }), pages, t, 'de')).toEqual({ kind: 'restore', to: 'Pages' })
+    const withState = { ...pages, translatable: true, workflow: { field: 'status', live: 'published', draft: 'draft' } }
+    const restores = (collection: AdminCollection) => verbOf(job({ action: 'restore' }), collection, t, 'de')
+    expect(restores({ ...withState, fields: { status: { type: 'enum', required: true, unique: false, localized: true } } })).toEqual({ kind: 'restore', to: 'Pages', emptyAsDraft: true })
+    expect(restores({ ...withState, translatable: false })).toEqual({ kind: 'restore', to: 'Pages', emptyAsDraft: true })
+    expect(restores(withState)).toEqual({ kind: 'restore', to: 'Pages' })
     expect(verbOf(job({ action: 'transition-publish' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Veröffentlichen' })
     expect(verbOf(job({ action: 'transition-sendBack' }), withSteps, t, 'de')).toEqual({ kind: 'step', label: 'Zurückgeben' })
   })

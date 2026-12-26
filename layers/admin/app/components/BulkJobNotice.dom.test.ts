@@ -154,7 +154,7 @@ describe('the notice of a job', () => {
       ['success', ['Title: Control character removed: null character.']],
     ])
     expect(messageOf(useToast().items[0]!.message)).toBe('2 entries in “Pages” restored. Adjusted in the process:')
-    expect(jobPaths(api.mock.calls)).toEqual(['readBulkJob/j1', 'removeBulkJob/j1'])
+    expect(jobPaths(api.mock.calls)).toEqual(['readBulkJob/j1', 'readBulkJob/j1', 'removeBulkJob/j1'])
   })
 
   it('cancels on request and keeps the focus on the button while the entry under way ends', async () => {

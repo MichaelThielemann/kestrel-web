@@ -38,9 +38,9 @@ function readQueue(): ReadQueue {
   }
 }
 
-/** Lets all lists of referrers below the calling component share the six reads at a time that each has on its own otherwise. */
+/** Lets all lists of referrers below the calling component share the six reads at a time that each has on its own otherwise, together with those a component above it lets share them. */
 export function shareReferrerReads(): void {
-  provide(SHARED, readQueue())
+  provide(SHARED, inject(SHARED, undefined) ?? readQueue())
 }
 
 /**

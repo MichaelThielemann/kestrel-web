@@ -2475,7 +2475,7 @@
   the bell, the menu of an entry 30 px instead of 32 px, and the title stands on the line of the buttons. The classes
   `history-details__live` and `presence-notice__close` are gone.
 - A restore from the trash that brings back entries with empty required fields says so in a warning that stays until it is
-  closed: the entries or the empty places, whether they are offline now, and what to do. When the restore also reports
+  closed: the entries or the empty places, whether they came back as drafts, and what to do. When the restore also reports
   refused entries, the warning is part of that dialog.
 - The dialog that plans a status step says at once why the step would not run today and keeps a typed date while it
   reads the places.
@@ -3669,12 +3669,23 @@
   and in the result of a job. A translation that stayed in the trash over a taken address says so in the same words and links
   to the entry in the language of the address. Restored entries with empty required fields or with values that are no longer
   available are linked in the same place when another entry was refused.
+- A job that restores entries says how many came back with empty required fields, and that these are drafts now where the languages
+  do not share the status, and how many with values that are no longer available. The line of the job says it, also beside refused
+  entries, and stays until it is closed; before, a restore that brought every entry back ended in a message that all was restored.
+  The result links each of them, below the entries that did not come back, and what the restore corrected in the same form. A long
+  list scrolls by itself, so what to do about it stays in view. The dialog of a restore from the trash uses the same words and the
+  same order; it also links the entries that came back as drafts for want of the right to publish, and then asks nobody to publish.
+- The question before a delete on the page of an entry says that the entry has a working copy, as the one in the list does: it comes
+  back when the entry is restored, or is deleted too where there is no trash. In an entry with several languages this stands beside
+  the button it belongs to, also for a copy of a language that is not shown.
+- The question before a delete names the entry where several were chosen and only one of them can go.
 - The question before a delete that is refused says how many entries refer to the entry and how many subpages it has, and lists
   them before what to do about them. A screen reader announces the sentence with the number, not the whole list. A delete
   the server refuses after the question lists them in the same place.
 - An entry that uses a record is a link only where the account may open it: one that the server refuses or no longer has, and one
   of a collection the account may not read, is named without a link. This holds for every list of uses, also of a file, and in
-  each of them, in the question as in the result, "+N more" opens the rest as links.
+  each of them, in the question as in the result, "+N more" opens the rest as links; the entries named so far stay in front
+  while the names of the rest are read.
 - A place that a condition hides, in any field, is named with the fields that hide it, and its link and a refused save lead to
   the one of them that is on screen. Before, only a file or an entry was; for any other field the focus went nowhere. Where none
   can be reached, both go on to the next place listed. The field a refused save leads to instead is highlighted until the focus

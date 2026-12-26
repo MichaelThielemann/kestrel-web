@@ -53,6 +53,32 @@ describe('CollectionDeleteDialog with a trash', () => {
   it('counts only the entries that move when others refer to the rest', async () => {
     const dialog = await open('pages', { count: 3, blocked: [{ id: 'a', links: [], children: [], mounts: [], other: false, others: [] }] })
     expect(dialog?.querySelector('.ui-dialog__title')?.textContent).toBe('Delete 2 entries?')
+    expect(dialog?.querySelector('.ui-dialog__body p')?.textContent).toBe(en['list.trashSummaryPlural'])
+  })
+
+  it('speaks of one entry where only one of several moves', async () => {
+    const dialog = await open('pages', { count: 2, blocked: [{ id: 'a', links: [], children: [], mounts: [], other: false, others: [] }] })
+    expect(dialog?.querySelector('.ui-dialog__title')?.textContent).toBe(en['list.deleteTitleOne'])
+    expect(dialog?.querySelector('.ui-dialog__body p')?.textContent).toBe(en['list.trashSummary'])
+  })
+})
+
+describe('the title over the delete question where one of several entries goes', () => {
+  const stays = [{ id: 'a', links: [], children: [], mounts: [], other: false, others: [] }]
+  const title = async (over: Partial<BatchDeleteReport>, nameOf?: (id: string) => string | undefined) => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, collection: 'pages', report: report({ count: 2, blocked: stays, order: ['b', 'a'], ...over }), nameOf }, attachTo: document.body })
+    const shown = document.querySelector('.ui-dialog__title')?.textContent
+    wrapper.unmount()
+    return shown
+  }
+
+  it('names it', async () => {
+    expect(await title({}, (id) => ({ a: 'Home', b: 'About' })[id])).toBe('Delete “About”?')
+  })
+
+  it('counts it where its name is not known, or not whether it can go', async () => {
+    expect(await title({})).toBe(en['list.deleteTitleOne'])
+    expect(await title({ undecided: true }, () => 'About')).toBe('Delete at most 1 entry?')
   })
 })
 

@@ -416,8 +416,10 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.problems.unoffered', { name: 'About', places: 'Status' })))
-    expect(dialog()?.textContent).toContain(en['trash.problems.restored'])
-    expect(dialog()?.textContent).toContain(en['trash.unoffered.fix'])
+    const said = dialog()?.textContent ?? ''
+    expect(dialog()?.querySelector('h3')?.textContent).toBe(en['trash.restored'])
+    expect(said.indexOf(en['trash.problems.stayNamed'])).toBeLessThan(said.indexOf(en['trash.restored']))
+    expect(said).toContain(en['trash.unoffered.fix'])
     expect(useToast().items).toEqual([])
   })
 
@@ -450,7 +452,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect([...dialog()?.querySelectorAll('a') ?? []].map((link) => link.textContent?.trim())).toEqual([expect.stringContaining('Pages · About'), expect.stringContaining('Pages · Contact')]))
-    expect(dialog()?.textContent).toContain(text('trash.problems.unofferedPlural', { n: 2 }))
+    expect(dialog()?.textContent).toContain(text('trash.problems.unofferedEntryPlural', { n: 2 }))
   })
 
   it('names several entries with values no longer offered in the sentence where the person may not open them', async () => {
@@ -545,7 +547,7 @@ describe('CollectionTrash', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b))
   })
 
-  it('counts several entries with empty required fields, says why the others are offline before that and lists each with its link', async () => {
+  it('counts several entries with empty required fields, lists each with its link and says apart why the others are drafts', async () => {
     refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
     items = ['Home', 'About', 'Contact', 'News'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'published' } }))
     for (const [id, title] of [['e2', 'About'], ['e3', 'Contact'], ['e4', 'News']] as const) {
@@ -558,8 +560,35 @@ describe('CollectionTrash', () => {
     await vi.waitFor(() => expect(dialog()).not.toBeNull())
     dialogButton(text('trash.restoreAsDraftEntries', { n: 4 }))?.click()
 
-    await vi.waitFor(() => expect([...dialog()?.querySelectorAll('a') ?? []].map((link) => link.textContent?.trim())).toEqual([expect.stringContaining('Pages · About'), expect.stringContaining('Pages · Contact')]))
-    expect(dialog()?.textContent).toContain(`${text('trash.problems.gapsPlural.offline', { n: 3 })} ${en['trash.draft.permission']} ${text('trash.problems.emptyPlural', { n: 2 })}`)
+    await vi.waitFor(() => expect([...dialog()?.querySelectorAll('a') ?? []].map((link) => link.textContent?.trim())).toEqual([expect.stringContaining('Pages · About'), expect.stringContaining('Pages · Contact'), expect.stringContaining('Pages · News')]))
+    expect(dialog()?.textContent).toContain(text('trash.problems.emptyDraftPlural', { n: 2 }))
+    expect(dialog()?.textContent).toContain(`${en['trash.problems.offline']} ${en['trash.draft.permission']}`)
+    expect(dialog()?.textContent).toContain(en['trash.draft.askFix'])
+    expect([...dialog()?.querySelectorAll('h3') ?? []].map((heading) => heading.textContent)).toEqual([text('trash.restoredPlural', { n: 3 })])
+  })
+
+  it.each([['a link', verbs.readAny], ['its name where the person may not open it', undefined]] as const)('asks nobody to publish who may not, and leads to a draft without another cause by %s', async (_by, readAny) => {
+    const open = schema.collections
+    onTestFinished(() => { schema.collections = open })
+    schema.collections = [boundaryCast<AdminSchema['collections'][number]>({ name: 'pages', fields: { title: { type: 'text' } }, capabilities: { ...verbs, readAny } }, 'json')]
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    items = ['Home', 'About', 'News'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'published' } }))
+    for (const [id, title] of [['e2', 'About'], ['e3', 'News']] as const) {
+      post(`/admin/pages/trash/${id}/restore`, () => ({ id: `d-${id}`, updatedAt: 10, status: 'draft', ...(id === 'e3' ? {} : { _incomplete: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }) }))
+      unregisterAll.push(registerEndpoint(`/api/admin/pages/d-${id}`, { method: 'GET', handler: () => ({ id: `d-${id}`, title, updatedAt: 10 }) }))
+    }
+    const wrapper = await mountTrash('unknown')
+    for (const name of ['Home', 'About', 'News']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()).not.toBeNull())
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(`${en['trash.problems.offline']} ${en['trash.draft.permission']}`))
+    const lines = [...dialog()?.querySelectorAll('.restore-notice') ?? []]
+    expect(lines[0]?.textContent).toContain(en['reason.content.incomplete.fix'])
+    expect(lines[0]?.textContent).not.toContain(en['trash.restoredGaps.publishFix'])
+    if (readAny) await vi.waitFor(() => expect(lines[1]?.querySelector('a')?.getAttribute('href')).toBe('/admin/pages/d-e3?locale=en'))
+    else expect(lines[1]?.textContent).toContain('“News”')
+    expect(lines[1]?.textContent).toContain(en['trash.draft.askFix'])
   })
 
   it.each([[403, 'FORBIDDEN'], [404, 'NOT_FOUND']])('leaves the link to the holder of an address out when it cannot be read (%i)', async (status, code) => {

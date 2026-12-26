@@ -10,7 +10,6 @@ import { shareReferrerReads } from '#kestrel-admin/composables/useReferrerLabels
 import { useT } from '#kestrel-admin/composables/useT'
 
 const PREVIEW = 8
-const ENTRIES_SHOWN = 5
 const props = defineProps<{ state: TrashDialogState | null, busy: boolean }>()
 const emit = defineEmits<{ confirm: [], cancel: [] }>()
 
@@ -20,7 +19,7 @@ const open = computed(() => props.state !== null)
 const mode = computed(() => props.state?.mode ?? 'purge')
 const none = computed(() => props.state?.mode === 'problems' && props.state.restored === 0)
 const outcome = computed(() => props.state?.outcome ?? null)
-const notices = computed(() => [props.state?.gaps ?? props.state?.offline, props.state?.unoffered].filter((notice) => notice != null))
+const notices = computed(() => [props.state?.gaps, props.state?.offline, props.state?.unoffered].filter((notice) => notice != null))
 const stayFix = computed(() => {
   const problems = props.state?.problems ?? []
   return problems.every((problem) => problem.server === true && problem.named !== true) ? 'trash.problems.stayServer.fix' : undefined
@@ -73,14 +72,10 @@ const confirmLabel = computed(() => {
   <KestrelUiDialog :open="open" :title="title" :locked="busy && !state?.stoppable" @update:open="(v) => { if (!v) emit('cancel') }">
     <div v-if="state" class="ui-dialog__stack collection-trash-dialog__stack">
       <template v-if="state.mode === 'problems'">
-        <KestrelUiNoteLine v-if="state.restored > 0 && !state.gaps" tone="success">{{ countMessage(t, 'trash.problems.restored', state.restored) }}</KestrelUiNoteLine>
-        <KestrelUiNoteLine v-for="(notice, i) in notices" :key="i" tone="warning" as="div">
-          <KestrelUiMessageLines :text="notice">
-            <template v-if="notice.refs?.length" #facts><KestrelReferrerList :refs="notice.refs" :limit="ENTRIES_SHOWN" /></template>
-          </KestrelUiMessageLines>
-        </KestrelUiNoteLine>
         <KestrelCollectionTrashRows :rows="problemRows" />
         <KestrelUiFailureLines :cause="t('trash.problems.stayNamed')" :fix="stayFix ? t(stayFix) : undefined" />
+        <KestrelRestoredEntries v-if="notices.length" :heading="countMessage(t, 'trash.restored', state.restored)" :notices="notices" />
+        <KestrelUiNoteLine v-else-if="state.restored > 0" tone="success">{{ countMessage(t, 'trash.problems.restored', state.restored) }}</KestrelUiNoteLine>
       </template>
       <template v-else-if="state.mode === 'restore'">
         <KestrelUiAlert variant="warning">

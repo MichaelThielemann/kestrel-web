@@ -426,7 +426,7 @@ change such a value by itself.
 The schema carries `x-kestrel-choice: true` beside the `enum` of the values. With it an entry comes back from the trash with a
 value that is no option any more, in a collection field, a block or a row; the answer names the value in `_unoffered`, and
 the admin then names the fields. A value of another form, such as a single text where `multiple` asks for a list, is refused
-there as in a save. A bulk job that restores entries does not name such values. In the schema of [your own field type](#declaring-a-type) the keyword beside an `enum` does the same.
+there as in a save. The result of a bulk job that restores entries leads to each entry with such a value. In the schema of [your own field type](#declaring-a-type) the keyword beside an `enum` does the same.
 
 `sortable: true` together with `multiple: true` lets the editor put the chosen values in order:
 

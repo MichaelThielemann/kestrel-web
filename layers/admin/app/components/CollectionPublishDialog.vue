@@ -159,15 +159,14 @@ async function close(): Promise<void> {
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .collection-publish__lead {
   margin: 0 0 var(--k-space-6);
   color: var(--k-text-secondary);
 }
 
 .collection-publish__list {
-  position: relative;
-  max-block-size: min(40vh, 20rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  @include mixins.result-list;
 }
 </style>

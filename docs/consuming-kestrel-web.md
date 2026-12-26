@@ -2137,7 +2137,10 @@ under a selection or an open dialog. A job without failures ends in a toast and 
 one and a stopped one keep the line with a button to the result, which names each entry, the cause and the fix, and runs again
 what can go through. `/admin/<c>?job=<id>` opens that result over the list (`/admin/media?job=<id>` for files). A file of which
 nobody knows whether it was moved or deleted stands under "Outcome unknown". A restored entry whose translations stayed in the trash
-lists each with its language, cause and fix.
+lists each with its language, cause and fix. The line of a restore also says how many entries came back with empty required fields
+or with values their choice no longer offers, and stays for them where every entry came back; the result leads to each of them,
+below the entries that did not come back. What the restore corrected stands there too, with links to the entries until the page
+that started the job is loaded again.
 
 **Undo.** A job that moved entries to the trash keeps its line, also after the page was loaded again, with "Undo" for those who
 may restore in the collection; beside a job that was cancelled or stopped it reads "Undo the delete". It restores what that job
@@ -2146,7 +2149,7 @@ the job, and the entries are then restored one selection at a time in the trash.
 entries that were published would be public again. A delete of up to 20 entries has no undo.
 
 **Closing the line.** It hides the job until it ends or runs again or the page is loaded again. The job itself
-stays until `retentionDays` have passed. It goes at once where nothing failed, or every failed entry was listed in the opened result, and none can
+stays until `retentionDays` have passed. It goes at once where there is nothing to look at, or the opened result listed every failed entry and every restored one that needs a look, and none can
 be tried again or was left; where some are, "Remove job" in the result deletes it, and the entries stay as they are.
 
 **Choosing every entry of a list.** Once a row is chosen, the selection bar offers "Select all 480". The admin then reads the
@@ -2171,7 +2174,8 @@ Before a job starts, the dialog counts what is about to happen: the entries that
 stay as they are, those that go off the public site with their languages, those that cannot be deleted, and those with a working
 copy. The state and the working copies of the entries to publish or withdraw are those the list was read with. For a delete the
 references, the public languages and the working copies of every language are read when the dialog opens; a delete without a
-trash warns of the working copies that go with the entries. What could not be checked is counted as possibly affected. Of the entries on the
+trash warns of the working copies that go with the entries. The page of an entry says the same of its own working copy, and in an
+entry with several languages beside the button that deletes it. What could not be checked is counted as possibly affected. Of the entries on the
 page the dialog also counts how many other people have open, from the presence marks of the list; it does not ask about the rest
 and names nobody. A single entry is published, withdrawn or taken through a step at once only while the page shows it; otherwise
 the dialog names it first.

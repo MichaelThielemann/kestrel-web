@@ -98,6 +98,8 @@ const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknow
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .delete-reasons {
   p { margin: 0; }
 }
@@ -105,10 +107,7 @@ const warnings = computed(() => ([['broken', 'list.deleteBrokenLinks'], ['unknow
 .delete-reasons__entries { margin-block-start: var(--k-space-8); }
 
 .delete-reasons__entries--many {
-  position: relative;
-  max-block-size: min(40vh, 20rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  @include mixins.result-list;
 }
 
 .delete-reasons .delete-reasons__more {

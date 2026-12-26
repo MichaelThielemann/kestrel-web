@@ -1,6 +1,7 @@
 import { defineAction, type ActionDefinition, type ActionStep } from '#kestrel-core/app/utils/actions'
 import type { OutcomeWords } from '../utils/api-failure'
 import { defineUiStep } from './define'
+import type { CopyProbe } from '../utils/copy-probe'
 import type { LiveProbe } from '../utils/live-probe'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import type { PageTreeNode } from '#kestrel-admin/types/api'
@@ -32,12 +33,6 @@ export interface PreviewDeleteInput extends WithDeps {
   entries?: number | undefined
   /** Which working copies to count, for a view that says what happens to them. */
   copies?: CopyProbe | undefined
-}
-
-/** The languages an entry can have a working copy in, and what the view already shows of it in the one it lists. */
-export interface CopyProbe {
-  locales: readonly (string | undefined)[]
-  listed: (id: string) => boolean | undefined
 }
 
 type Visibility = { here: boolean, locales: readonly string[] } | 'unknown' | null
@@ -119,15 +114,19 @@ function countCopies(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
     if (copies === undefined || report === undefined || report.sessionExpired === true || !deps.capabilities.hasVerb(collection, 'listWorkingCopies')) return
     const staying = new Set(report.blocked.map((entry) => entry.id))
     const going = ctx.input.ids.filter((id) => !staying.has(id))
-    const having = new Set<string>()
     const read = await Promise.all(copies.locales.map(async (locale) => {
+      const here = locale === undefined || locale === shown
       const answer = await readEntries(deps, { collection, verb: 'listWorkingCopies', sort: 'id', locale }).catch(() => null)
-      for (const row of answer?.rows ?? []) having.add(String(row.id))
-      if (answer === null && (locale === undefined || locale === shown)) for (const id of going) if (copies.listed(id) === true) having.add(id)
-      return answer !== null
+      const having = answer?.rows.map((row) => String(row.id)) ?? (here ? ctx.input.ids.filter((id) => copies.listed(id) === true) : [])
+      return { here, known: answer !== null, having: new Set(having) }
     }))
-    const found = going.filter((id) => having.has(id)).length
-    ctx.result = { ...report, copies: found, copiesUnknown: read.every(Boolean) ? 0 : going.length - found }
+    const found = going.filter((id) => read.some(({ having }) => having.has(id))).length
+    ctx.result = {
+      ...report,
+      copies: found,
+      copiesUnknown: read.every(({ known }) => known) ? 0 : going.length - found,
+      shownCopy: ctx.input.ids.some((id) => read.some(({ here, having }) => here && having.has(id))),
+    }
   })
 }
 

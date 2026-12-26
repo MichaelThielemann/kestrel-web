@@ -6,7 +6,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { ResultRow, WaitingRow } from '../utils/bulk-result'
 import { isUnworded, messageOf } from '../utils/display-text'
 
-const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: readonly WaitingRow[], unloaded?: number, restores?: boolean }>(), { left: () => [], unloaded: 0, restores: false })
+const props = withDefaults(defineProps<{ rows: readonly ResultRow[], left?: readonly WaitingRow[], unloaded?: number, restores?: boolean, headed?: boolean }>(), { left: () => [], unloaded: 0, restores: false, headed: false })
 
 const { t } = useT()
 const USED_ON_LIMIT = 3
@@ -30,7 +30,7 @@ const groups = computed(() => {
     { key: 'unknown', heading: t('bulkJob.heading.unknown'), rows: settled.filter((row) => row.unknown === true) },
     { key: 'written', heading: t(props.restores ? 'bulkJob.heading.restored' : 'bulkJob.heading.written'), rows: settled.filter((row) => row.written === true) },
   ].filter((group) => group.rows.length > 0)
-  return found.map((group) => ({ ...group, heading: group.key !== 'retry' || found.length > 1 || props.left.length > 0 || notRun.value.length > 0 ? group.heading : undefined }))
+  return found.map((group) => ({ ...group, heading: group.key !== 'retry' || props.headed || found.length > 1 || props.left.length > 0 || notRun.value.length > 0 ? group.heading : undefined }))
 })
 const waiting = computed(() => props.left.map(itemOf))
 
@@ -59,7 +59,7 @@ const unseen = computed(() => below.value + props.unloaded)
         </KestrelUiRowList>
       </section>
       <section v-if="notRun.length" class="bulk-result__group" data-test="bulk-not-run">
-        <h3 v-if="groups.length || left.length" class="bulk-result__heading">{{ t('bulkJob.heading.left') }}</h3>
+        <h3 v-if="headed || groups.length || left.length" class="bulk-result__heading">{{ t('bulkJob.heading.left') }}</h3>
         <KestrelUiNoteLine v-for="reason in reasons" :key="messageOf(reason)" tone="warning" size="sm" as="div" class="bulk-result__why"><KestrelUiMessageLines :text="reason" /></KestrelUiNoteLine>
         <KestrelUiRowList>
           <li v-for="entry in skippedRows" :key="entry.key" class="bulk-result__row"><slot name="entry" :id="entry.key"><KestrelUiReferenceList :items="[entry]" /></slot></li>
@@ -78,11 +78,10 @@ const unseen = computed(() => below.value + props.unloaded)
 </template>
 
 <style lang="scss" scoped>
+@use '../assets/scss/mixins';
+
 .bulk-result {
-  position: relative;
-  max-block-size: min(40vh, 20rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  @include mixins.result-list;
 }
 
 .bulk-result__group + .bulk-result__group {
@@ -90,11 +89,7 @@ const unseen = computed(() => below.value + props.unloaded)
 }
 
 .bulk-result__heading {
-  margin: 0 0 var(--k-space-6);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-  font-weight: var(--k-weight-medium);
-  color: var(--k-text-secondary);
+  @include mixins.result-heading;
 }
 
 .bulk-result__row {

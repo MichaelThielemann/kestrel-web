@@ -6,9 +6,11 @@ import type { EditorExpose } from '#kestrel-admin/utils/editor-expose'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { deleteRecord, deleteTranslation, previewDeleteRecord } from '#kestrel-admin/actions/editor'
 import { isOnline } from '../utils/delivery-retry'
+import { copyProbe } from '../utils/copy-probe'
 import { liveProbe } from '../utils/live-probe'
+import type { SelectionFacts } from '../utils/selection-facts'
 import { useSchema } from './useSchema'
-import type { NavigatePort } from '#kestrel-admin/actions/types'
+import type { NavigatePort, WithDeps } from '#kestrel-admin/actions/types'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -43,6 +45,10 @@ export function useRecordDelete(input: RecordDeleteInput) {
   const deleteSessionExpired = ref(false)
   const deleteOpen = ref(false)
   const deleteReport = ref<BatchDeleteReport | null>(null)
+  const deleteFacts = computed<SelectionFacts | null>(() => {
+    const report = deleteReport.value
+    return report === null ? null : { chosen: 1, elsewhere: 0, copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: false }
+  })
   const ops = {
     setBusy: (on: boolean) => { deleting.value = on },
     busy: () => deleting.value,
@@ -50,20 +56,22 @@ export function useRecordDelete(input: RecordDeleteInput) {
     setSessionExpired: (on: boolean) => { deleteSessionExpired.value = on },
   }
 
+  const preview = (asking: WithDeps['deps']) => runAction(previewDeleteRecord, {
+    deps: asking, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
+    translationLocale: input.others().length > 0 ? input.locale() : undefined,
+    live: liveProbe(schema.value, input.collection), locales: schema.value?.locales.all, shown: input.locale(),
+    shownState: () => input.editor()?.savedStatus || undefined,
+    copies: copyProbe(schema.value, input.collection, () => input.editor()?.workingCopy.pending),
+  })
+
   async function onDelete() {
     if (deleting.value) return
     deleteError.value = null
     deleteConflicts.value = []
     deleteSessionExpired.value = false
-    const live = liveProbe(schema.value, input.collection)
     deleting.value = true
     try {
-      const r = await runAction(previewDeleteRecord, {
-        deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
-        translationLocale: input.others().length > 0 ? input.locale() : undefined,
-        live, locales: schema.value?.locales.all, shown: input.locale(),
-        shownState: () => input.editor()?.savedStatus || undefined,
-      })
+      const r = await preview(deps)
       toastUnexpected(deps, r)
       deleteReport.value = r.ok ? (r.result ?? null) : null
       deleteOpen.value = true
@@ -74,12 +82,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
 
   async function recheckDelete(background?: boolean) {
     if (!deleteOpen.value || !deleteReport.value?.pause || deleting.value) return
-    const r = await runAction(previewDeleteRecord, {
-      deps: { ...deps, api: askingAs(deps.api, background) }, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
-      translationLocale: input.others().length > 0 ? input.locale() : undefined,
-      live: liveProbe(schema.value, input.collection), locales: schema.value?.locales.all, shown: input.locale(),
-      shownState: () => input.editor()?.savedStatus || undefined,
-    })
+    const r = await preview({ ...deps, api: askingAs(deps.api, background) })
     toastUnexpected(deps, r)
     if (r.ok && r.result && deleteOpen.value) deleteReport.value = r.result
   }
@@ -134,5 +137,5 @@ export function useRecordDelete(input: RecordDeleteInput) {
     if (r.ok) deleteOpen.value = false
   }
 
-  return { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, onDelete, recheckDelete, confirmDelete, confirmDeleteTranslation }
+  return { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, deleteFacts, onDelete, recheckDelete, confirmDelete, confirmDeleteTranslation }
 }

@@ -167,8 +167,9 @@ it('names what the restore corrected, with the entry, the field and the language
     return { ...boundaryCast<object>(answer, 'json'), corrected: { items: [{ id: 'harbour', _corrected }], total: 1 } }
   })
   const wrapper = await show({ names: { harbour: 'Harbour' }, documents: {} })
-  const notice = wrapper.get('[data-test="bulk-corrected"]')
-  expect(notice.classes()).toContain('ui-alert--info')
+  const notice = wrapper.get('.restore-notice')
+  expect(notice.classes()).toEqual(expect.arrayContaining(['ui-note-line--info', 'ui-note-line--sm']))
+  expect(headings(wrapper)).toEqual([en['list.publishRefusedHeading'], '20 entries in “Pages” restored'])
   expect(notice.text()).toContain(en['corrections.restoreLead'])
   expect(notice.text()).toContain('Harbour › Title (DE): Control character removed: null character.')
 })

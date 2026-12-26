@@ -66,6 +66,62 @@ describe('CollectionDeleteDialog', () => {
     expect(only?.textContent).toContain(en['list.offlineTranslation'].replace('{locale}', 'DE'))
   })
 
+  describe('of an entry with a working copy', () => {
+    const facts = { chosen: 1, elsewhere: 0, copies: 1, copiesUnknown: 0, inTab: false }
+    const withTrash = () => {
+      site.trash = true
+      onTestFinished(() => { site.trash = false })
+    }
+    const said = (key: 'list.copies.trashTranslation' | 'list.copiesLostTranslation') => en[key].replace('{locale}', 'DE')
+    const choices = () => [...document.body.querySelectorAll('.collection-delete__choice')]
+
+    it('says what happens to it', async () => {
+      expect(await render({ report: reportOf({ copies: 1 }), facts })).toContain(en['list.copiesLost_single'])
+      withTrash()
+      expect(await render({ collection: 'pages', report: reportOf({ copies: 1 }), facts })).toContain(en['list.copies.trash_single'])
+    })
+
+    it('warns of the loss beside the button it belongs to where the entry has several languages', async () => {
+      await render({ report: reportOf({ copies: 1, shownCopy: true }), facts, translation })
+      const [only, all] = choices()
+      expect(only?.querySelector('.ui-alert--warning')?.textContent).toBe(said('list.copiesLostTranslation'))
+      expect(all?.querySelector('.ui-alert--warning')?.textContent).toBe(en['list.copiesLost_single'])
+      expect(document.body.querySelectorAll('.ui-alert--warning')).toHaveLength(2)
+    })
+
+    it('says beside each button what comes back from the trash', async () => {
+      withTrash()
+      await render({ collection: 'pages', report: reportOf({ copies: 1, shownCopy: true }), facts, translation })
+      const [only, all] = choices()
+      expect(only?.textContent).toContain(said('list.copies.trashTranslation'))
+      expect(all?.textContent).toContain(en['list.copies.trash_single'])
+      expect(document.body.textContent?.split(en['list.copies.trash_single'])).toHaveLength(2)
+    })
+
+    it('leaves the button of the translation without a word where only another language has one', async () => {
+      withTrash()
+      await render({ collection: 'pages', report: reportOf({ copies: 1, shownCopy: false }), facts, translation })
+      const [only, all] = choices()
+      expect(only?.textContent).toBe(en['list.deleteTranslationOnly'].replace('{locale}', 'DE'))
+      expect(all?.textContent).toContain(en['list.copies.trash_single'])
+    })
+
+    it('says it of the translation alone where the entry itself cannot go', async () => {
+      withTrash()
+      await render({ collection: 'pages', report: reportOf({ copies: 0, shownCopy: true, blocked: [linked('a', link('p1'))] }), facts: { ...facts, copies: 0 }, translation })
+      const [only, all] = choices()
+      expect(only?.textContent).toContain(said('list.copies.trashTranslation'))
+      expect(all?.textContent).not.toContain(en['list.copies.trash_single'])
+    })
+
+    it('says once that it is not known', async () => {
+      withTrash()
+      const text = await render({ collection: 'pages', report: reportOf({ copies: 0, copiesUnknown: 1, shownCopy: false }), facts: { ...facts, copies: 0, copiesUnknown: 1 }, translation })
+      expect(text.split(en['list.copiesUnknown_single'])).toHaveLength(2)
+      expect(choices()).toEqual([])
+    })
+  })
+
   it('speaks of no other languages where the site has one only', async () => {
     Object.assign(site, { locales: ['de'], trash: true })
     onTestFinished(() => { Object.assign(site, { locales: [], trash: false }) })
@@ -608,6 +664,14 @@ describe('CollectionDeleteDialog', () => {
     onTestFinished(() => wrapper.unmount())
     expect(titleShown()).toBe(title)
     expect(document.body.textContent).toContain(en[caution])
+  })
+
+  it('says of the one entry that is left of several that its delete is undecided', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, report: reportOf({ count: 2, undecided: true, blocked: [linked('a', link('n', 'news'))] }) }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    expect(titleShown()).toBe('Delete at most 1 entry?')
+    expect(document.body.textContent).toContain(en['list.deleteUndecided'])
+    expect(document.body.textContent).not.toContain(en['list.deleteUndecidedPlural'])
   })
 
   it('words a reason it does not know generically and blocks', async () => {

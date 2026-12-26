@@ -4,12 +4,12 @@ import type { CatalogKey } from '../i18n/define'
 /**
  * What an action did to several entries, for the texts that report it: `trash` where a trash catches the deleted
  * entries, with the collection they come `from` where the page around the text does not tell it, `restore` with the
- * collection they go back `to`, `step` for a workflow step under its own label. `move` into `folder` (empty for the top
+ * collection they go back `to` and whether those with empty required fields are drafts there, `step` for a workflow step under its own label. `move` into `folder` (empty for the top
  * level) and `purge` are about files.
  */
 export type BulkVerb = { kind: 'publish' | 'unpublish' | 'delete' } | { kind: 'trash', from?: string } | RestoreVerb | FilesVerb | { kind: 'step', label: string }
 
-type RestoreVerb = { kind: 'restore', to: string }
+type RestoreVerb = { kind: 'restore', to: string, emptyAsDraft?: true }
 
 type FilesVerb = { kind: 'purge' } | { kind: 'move', folder: string }
 

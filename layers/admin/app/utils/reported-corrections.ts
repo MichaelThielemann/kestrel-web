@@ -57,8 +57,8 @@ export function correctedEntriesOf(detail: unknown): CorrectedEntries {
   return { items, total: typeof said.total === 'number' ? said.total : items.length }
 }
 
-/** `entries` as one notice that names the entry, its language and the field of each correction; corrections of entries without a known name that read alike say how many entries they stand for. */
-export function restoredCorrections(t: Translate, lang: string, entries: CorrectedEntries['items'], nameOf: (id: string) => string | undefined, schema: GapSchema): FailureParts | null {
+/** `entries` as one notice that names the entry, its language and the field of each correction; corrections of entries without a known name that read alike say how many entries they stand for. Where the notice is `linked` to the entries, it names none when all of them read alike. */
+export function restoredCorrections(t: Translate, lang: string, entries: CorrectedEntries['items'], nameOf: (id: string) => string | undefined, schema: GapSchema, linked = false): FailureParts | null {
   const entryOf = new Map<SaidCorrection, string>(entries.flatMap(({ id, corrections }) => corrections.corrections.map((correction) => [correction, id] as const)))
   if (entryOf.size === 0) return null
   const labelOf = ({ path, locale }: SaidCorrection, n = 1) => {
@@ -66,11 +66,13 @@ export function restoredCorrections(t: Translate, lang: string, entries: Correct
     return `${placeName(path, null, schema, lang, t)}${about.length === 0 ? '' : ` (${about.join(', ')})`}`
   }
   const alike = (correction: SaidCorrection) => `${labelOf(correction)}: ${correctionText(t, lang, correction) ?? ''}`
+  const same = linked && new Set([...entryOf.keys()].map(alike)).size === 1
+  const known = (id: string) => (same ? undefined : nameOf(id))
   const unnamed = new Map<string, Set<string>>()
-  for (const [correction, id] of entryOf) if (nameOf(id) === undefined) unnamed.set(alike(correction), (unnamed.get(alike(correction)) ?? new Set()).add(id))
+  for (const [correction, id] of entryOf) if (known(id) === undefined) unnamed.set(alike(correction), (unnamed.get(alike(correction)) ?? new Set()).add(id))
   const all: SaidCorrections = { corrections: [...entryOf.keys()], total: entries.reduce((sum, { corrections }) => sum + corrections.total, 0) }
   return partsOf(correctionsNotice(t, lang, all, (correction) => {
-    const name = nameOf(entryOf.get(correction) ?? '')
+    const name = known(entryOf.get(correction) ?? '')
     return { label: name === undefined ? labelOf(correction, unnamed.get(alike(correction))?.size) : `${name} › ${labelOf(correction)}` }
   }, t('corrections.restoreLead')))
 }

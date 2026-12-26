@@ -49,6 +49,8 @@ export interface BatchDeleteReport {
   copies?: number
   /** Of how many that is not known, because the working copies of a language could not be read. */
   copiesUnknown?: number
+  /** Whether an entry, one that stays included, has a working copy in the shown language as far as that is known. */
+  shownCopy?: boolean
 }
 
 const KNOWN_REASONS = new Set(['reference', 'child', 'mount'])

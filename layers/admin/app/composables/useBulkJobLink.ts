@@ -1,9 +1,9 @@
 import { onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from '#imports'
-import type { BulkJob } from '#kestrel-admin/types/api'
+import type { BulkJobDetail } from '#kestrel-admin/types/api'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { FAILURE_TOAST_MS, toastFailure } from '../actions/steps/notify'
-import { jobRequestFailure } from '../utils/bulk-jobs'
+import { heldJob, jobRequestFailure } from '../utils/bulk-jobs'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import type { BulkJobs } from '#kestrel-admin/composables/useBulkJobs'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
@@ -22,7 +22,7 @@ export function useBulkJobLink(jobs: Pick<BulkJobs, 'note'>, open: (id: string) 
   async function openLinked(id: string): Promise<void> {
     await router.replace({ query: Object.fromEntries(Object.entries(route.query).filter(([key]) => key !== 'job')) })
     try {
-      jobs.note(await api<BulkJob>(capabilities.route('readBulkJob', { id }), { query: { limit: 1 } }))
+      jobs.note(heldJob(await api<BulkJobDetail>(capabilities.route('readBulkJob', { id }), { query: { limit: 1 } })))
       open(id)
     } catch (e) {
       const error = toApiError(e)

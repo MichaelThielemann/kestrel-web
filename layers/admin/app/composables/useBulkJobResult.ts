@@ -5,6 +5,7 @@ import { failureDisplay } from '../utils/api-failure'
 import { isUnderWay, jobRequestFailure } from '../utils/bulk-jobs'
 import type { DisplayText } from '../utils/display-text'
 import { correctedEntriesOf, type CorrectedEntries } from '../utils/reported-corrections'
+import { notedEntries, restoreNotes, type NotedEntry, type RestoreNotes } from '../utils/restore-notes'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -16,9 +17,11 @@ export interface JobResult {
   failures: readonly BulkJobFailure[]
   /** The ids of the entries the job did not reach; empty while it is under way. */
   left: readonly string[]
-  /** The entries a restore stored with a corrected text. */
+  /** The entries a restore stored with a corrected text; all of them once it has ended. */
   corrected: CorrectedEntries['items']
-  /** How many the server has besides. */
+  /** All restored entries that need a look, by why; empty while it is under way. */
+  noted: Readonly<Record<keyof RestoreNotes, readonly NotedEntry[]>>
+  /** How many failures and entries it did not reach the server has besides. */
   unloaded: number
 }
 
@@ -48,17 +51,28 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
   async function read(current: BulkJob, mine: number, background: boolean): Promise<JobResult & { job: BulkJob } | null> {
     const failures: BulkJobFailure[] = []
     const left: string[] = []
+    const noted: Record<keyof RestoreNotes, NotedEntry[]> = { incomplete: [], unoffered: [] }
     const corrected: JobResult['corrected'][number][] = []
+    let unloaded = 0
     for (let offset = 0; ; offset += PAGE) {
       const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: current.id }), { query: { limit: PAGE, offset }, background })
       if (mine !== latest) return null
-      const { items, total } = correctedEntriesOf(page)
-      failures.push(...page.failures.items)
-      corrected.push(...items)
-      if (!isUnderWay(page)) left.push(...page.left.items)
+      const ended = !isUnderWay(page)
       const end = offset + PAGE
-      const unloaded = Math.max(0, page.failures.total - end) + Math.max(0, total - end) + (isUnderWay(page) ? 0 : Math.max(0, page.left.total - end))
-      if (unloaded === 0 || end >= wanted) return { failures, left, corrected, unloaded, job: page }
+      const fixed = correctedEntriesOf(page)
+      corrected.push(...fixed.items)
+      if (offset < wanted) {
+        failures.push(...page.failures.items)
+        if (ended) left.push(...page.left.items)
+        unloaded = Math.max(0, page.failures.total - end) + (ended ? Math.max(0, page.left.total - end) : 0)
+      }
+      if (ended) {
+        const found = notedEntries(page)
+        noted.incomplete.push(...found.incomplete)
+        noted.unoffered.push(...found.unoffered)
+      }
+      const { incomplete, unoffered } = restoreNotes(page)
+      if ((unloaded === 0 || end >= wanted) && (!ended || end >= Math.max(incomplete, unoffered, fixed.total))) return { failures, left, corrected, noted, unloaded, job: page }
     }
   }
 

@@ -103,7 +103,7 @@ const bypassGuard = () => { skipGuard.value = true }
 const stopSkipping = router.afterEach(() => { skipGuard.value = false })
 onUnmounted(stopSkipping)
 
-const { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, onDelete, recheckDelete, confirmDelete, confirmDeleteTranslation } = useRecordDelete({
+const { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, deleteFacts, onDelete, recheckDelete, confirmDelete, confirmDeleteTranslation } = useRecordDelete({
   collection, id, navigate, bypassGuard,
   listPath: () => listPath.value,
   referrers: () => def.value?.capabilities.referrers,
@@ -280,6 +280,7 @@ async function toList() {
     <KestrelCollectionDeleteDialog
       :open="deleteOpen"
       :report="deleteReport"
+      :facts="deleteFacts"
       :busy="deleting"
       :error="deleteError"
       :error-tone="deleteErrorTone"

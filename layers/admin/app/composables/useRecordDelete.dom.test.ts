@@ -1,11 +1,17 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { fakeDeps } from '../actions/__fixtures__/fake-deps'
+import type { AdminSchema } from '#kestrel-admin/types/api'
+import { capabilityResolver } from '../utils/capabilities'
 import type { EditorExpose } from '../utils/editor-expose'
 import { useRecordDelete } from './useRecordDelete'
 
-const { current, person } = vi.hoisted((): { current: { deps: unknown }, person: { stays: boolean } } => ({ current: { deps: null }, person: { stays: false } }))
+const { current, person, site, SITE } = vi.hoisted(() => {
+  const SITE: unknown[] = [{ name: 'blog', fields: { status: { localized: true } }, workflow: { field: 'status', draft: 'draft', live: 'published' } }]
+  const current: { deps: unknown } = { deps: null }
+  return { current, person: { stays: false }, site: { collections: SITE }, SITE }
+})
 
 vi.mock('./useUnsavedGuard', () => ({ confirmBeforeWrite: () => Promise.resolve(person.stays ? null : () => {}) }))
 vi.mock('./useActionDeps', () => ({ useActionDeps: () => current.deps }))
@@ -14,7 +20,7 @@ vi.mock('./useSchema', () => ({
     schema: {
       value: {
         locales: { all: ['de', 'en'] },
-        collections: [{ name: 'blog', fields: { status: { localized: true } }, workflow: { field: 'status', draft: 'draft', live: 'published' } }],
+        get collections() { return site.collections },
       },
     },
   }),
@@ -63,6 +69,60 @@ describe('useRecordDelete of an entry published in another language', () => {
 
     expect(calls.map((call) => call.query)).toEqual([{ locale: 'en' }])
     expect(form.deleteReport.value).toMatchObject({ offline: 1, shownLive: true })
+  })
+})
+
+describe('useRecordDelete of an entry with a working copy', () => {
+  const setup = (answers: unknown[], pending: boolean, translatable = true) => {
+    const list = { method: 'GET', path: '/admin/posts/working-copies' }
+    const schema = boundaryCast<AdminSchema>({ locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [{ name: 'posts', translatable, fields: {}, capabilities: { listWorkingCopies: list } }], features: [], capabilities: {} }, 'json')
+    site.collections = [{ name: 'posts', translatable, fields: {} }]
+    onTestFinished(() => { site.collections = SITE })
+    const { deps, calls } = fakeDeps(answers, capabilityResolver(schema))
+    current.deps = deps
+    const editor = boundaryCast<EditorExpose>({ workingCopy: { pending } }, 'host')
+    const form = useRecordDelete({
+      collection: 'posts', id: 'p1', listPath: () => '/admin/posts', referrers: () => undefined, editor: () => editor, recordName: () => 'Beitrag',
+      locale: () => 'de', primary: () => 'de', others: () => (translatable ? ['en'] : []), navigate: () => Promise.resolve(), bypassGuard: () => {},
+    })
+    return { form, calls }
+  }
+  const page = (...ids: string[]) => ({ items: ids.map((id) => ({ id })), total: ids.length })
+
+  it('knows the copies of every language, and which is that of the shown one', async () => {
+    const { form, calls } = setup([page('p1'), page('p2')], true)
+    await form.onDelete()
+    expect(calls.map((call) => [call.route.path, call.query])).toEqual([['/admin/posts/working-copies', expect.objectContaining({ locale: 'de' })], ['/admin/posts/working-copies', expect.objectContaining({ locale: 'en' })]])
+    expect(form.deleteFacts.value).toEqual({ chosen: 1, elsewhere: 0, copies: 1, copiesUnknown: 0, inTab: false })
+    expect(form.deleteReport.value?.shownCopy).toBe(true)
+  })
+
+  it('tells a copy of another language from one of the shown one', async () => {
+    const { form } = setup([page('p2'), page('p1')], false)
+    await form.onDelete()
+    expect(form.deleteFacts.value).toMatchObject({ copies: 1, copiesUnknown: 0 })
+    expect(form.deleteReport.value?.shownCopy).toBe(false)
+  })
+
+  it('goes by what the editor shows where the copies cannot be read', async () => {
+    const { form } = setup([new ApiError(500, 'down'), page()], true)
+    await form.onDelete()
+    expect(form.deleteFacts.value).toMatchObject({ copies: 1, copiesUnknown: 0 })
+    expect(form.deleteReport.value?.shownCopy).toBe(true)
+  })
+
+  it('says that it does not know where neither says so', async () => {
+    const { form } = setup([page(), new ApiError(500, 'down')], false)
+    await form.onDelete()
+    expect(form.deleteFacts.value).toMatchObject({ copies: 0, copiesUnknown: 1 })
+  })
+
+  it('reads once where the collection has no languages', async () => {
+    const { form, calls } = setup([page('p1')], true, false)
+    await form.onDelete()
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.query).not.toHaveProperty('locale')
+    expect(form.deleteFacts.value).toMatchObject({ copies: 1 })
   })
 })
 

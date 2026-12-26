@@ -74,7 +74,11 @@ function deleteQuestion(): string {
   if (several.value) {
     const n = formatCount(going.value, lang.value)
     if (uncertain.value) return t(`list.deleteTitleUpTo_${pluralRule(lang.value, going.value)}`, { n })
-    return t(going.value === 1 ? 'list.deleteTitleOne' : 'list.deleteTitleMany', { n })
+    if (going.value !== 1) return t('list.deleteTitleMany', { n })
+    const { order = [], blocked: staying = [] } = props.report ?? {}
+    const one = order.find((id) => !staying.some((entry) => entry.id === id))
+    const name = one === undefined ? undefined : props.nameOf?.(one)
+    return name ? t('list.deleteTitleNamed', { name }) : t('list.deleteTitleOne')
   }
   if (props.name) return t('list.deleteTitleNamed', { name: props.name })
   return t(props.report?.count === 1 ? 'list.deleteTitleOne' : 'list.deleteTitlePending')
@@ -102,15 +106,16 @@ const refusedText = computed((): DisplayText => {
 const uncertain = computed(() => props.report !== null && props.report.verifiable && (!props.report.checked || props.report.undecided))
 const several = computed(() => (props.report?.count ?? 0) > 1)
 const going = computed(() => (props.report?.count ?? 0) - blockedCount.value)
+const severalGo = computed(() => several.value && going.value !== 1)
 const confirmLabel = computed(() => {
   if (running.value) return t('list.deleteRunning')
-  if (!several.value || going.value === 1) return t('common.delete')
+  if (!severalGo.value) return t('common.delete')
   return t(uncertain.value ? 'list.confirmDeleteUpTo' : 'list.confirmDeleteEntries', { n: formatCount(going.value, lang.value) })
 })
 const summary = computed(() => {
-  if (several.value) return t(trash.value ? 'list.trashSummaryPlural' : 'list.deleteSummaryIrreversible')
+  if (severalGo.value) return t(trash.value ? 'list.trashSummaryPlural' : 'list.deleteSummaryIrreversible')
   if (trash.value) return t(props.translation?.others.length === 0 || siteLocales.value.length === 1 ? 'list.trashSummaryOnly' : 'list.trashSummary')
-  return t(props.name ? 'list.deleteSummaryIrreversible' : 'list.deleteSummary')
+  return t(props.name || several.value ? 'list.deleteSummaryIrreversible' : 'list.deleteSummary')
 })
 
 const canDeleteTranslationOnly = computed(() => (props.translation?.others.length ?? 0) > 0)
@@ -132,7 +137,7 @@ const caution = computed((): DisplayText | null => {
     return { message: several.value ? t(`list.deleteRefsUnverified_${pluralRule(lang.value, n)}`, { n: formatCount(n, lang.value) }) : t(single), fix: t('list.deleteRefsUnverified.fix') }
   }
   if (!report.undecided || report.unknown.length > 0) return null
-  return t(several.value ? 'list.deleteUndecidedPlural' : 'list.deleteUndecided')
+  return t(severalGo.value ? 'list.deleteUndecidedPlural' : 'list.deleteUndecided')
 })
 
 const pauseId = useId()
@@ -142,7 +147,10 @@ const lock = computed(() => (paused.value === null ? {} : { 'aria-disabled': tru
 const signedOut = computed(() => props.sessionExpired || props.report?.sessionExpired === true)
 const disabled = computed(() => props.busy || signedOut.value)
 const goingOffline = computed(() => (props.report?.offline ?? 0) > 0 || (props.report?.unknownState ?? 0) > 0)
-const choicesInBody = computed(() => (props.workflow === true || goingOffline.value) && props.report !== null && canDeleteTranslationOnly.value && !closeOnly.value)
+const hasCopy = computed(() => (props.facts?.copies ?? 0) > 0 || props.report?.shownCopy === true)
+const choicesInBody = computed(() => (props.workflow === true || goingOffline.value || hasCopy.value) && props.report !== null && canDeleteTranslationOnly.value && !closeOnly.value)
+
+const questionFacts = computed(() => (props.facts && choicesInBody.value ? { ...props.facts, copies: 0 } : props.facts))
 
 const RECHECK_INTERVAL_MS = 5000
 let lastRecheck = 0
@@ -185,11 +193,11 @@ onUnmounted(() => {
       </template>
       <p v-if="report && !canDeleteTranslationOnly && !blocked">{{ summary }}</p>
       <KestrelCollectionOfflineWarning v-if="!choicesInBody && !closeOnly && canDeleteAll && !(canDeleteTranslationOnly && allBlocked)" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
-      <KestrelCollectionCopyLoss v-if="facts && !trash && !closeOnly" :count="facts.copies ?? 0" :unknown="facts.copiesUnknown" :single="!several" />
+      <KestrelCollectionCopyLoss v-if="questionFacts && !trash && !closeOnly" :count="questionFacts.copies ?? 0" :unknown="questionFacts.copiesUnknown" :single="!several" />
       <p v-if="workflow && report && !blocked && !canDeleteTranslationOnly">{{ t('list.deleteWorkflowNote') }}</p>
       <KestrelSessionExpiredNotice v-if="signedOut" class="collection-delete__caution" />
       <KestrelPauseAlert :id="paused ? pauseId : undefined" :pause="paused" :text="signedOut ? null : caution" class="collection-delete__caution" @again="emit('retryPause')" />
-      <KestrelCollectionSelectionFacts v-if="facts && !closeOnly" :facts="facts" :action="trash ? 'trash' : 'delete'" :label="t('common.delete')" :count="going" />
+      <KestrelCollectionSelectionFacts v-if="questionFacts && !closeOnly" :facts="questionFacts" :action="trash ? 'trash' : 'delete'" :label="t('common.delete')" :count="going" />
       <KestrelCollectionLeftOut :entries="leftOut" :action="t('common.delete')" />
       <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" />
 
@@ -198,11 +206,21 @@ onUnmounted(() => {
           <KestrelUiButton variant="danger-primary" :disabled="disabled || translationBlocked" @click="emit('confirmTranslation')">{{ t('list.deleteTranslationOnly', { locale: localeLabel }) }}</KestrelUiButton>
           <p v-if="workflow">{{ t('list.deleteWorkflowTranslation') }}</p>
           <KestrelUiAlert v-if="report?.shownLive && !translationBlocked" variant="warning">{{ t('list.offlineTranslation', { locale: localeLabel }) }}</KestrelUiAlert>
+          <template v-if="report?.shownCopy && !translationBlocked">
+            <p v-if="trash">{{ t('list.copies.trashTranslation', { locale: localeLabel }) }}</p>
+            <KestrelUiAlert v-else variant="warning">{{ t('list.copiesLostTranslation', { locale: localeLabel }) }}</KestrelUiAlert>
+          </template>
         </li>
         <li v-if="canDeleteAll" class="collection-delete__choice">
           <KestrelUiButton v-bind="lock" variant="danger-ghost" :disabled="disabled || allBlocked" @click="emit('confirm')">{{ t('list.deleteAllLocales', { locales: allLocalesLabel }) }}</KestrelUiButton>
           <p v-if="workflow">{{ t('list.deleteWorkflowAll') }}</p>
-          <KestrelCollectionOfflineWarning v-if="!allBlocked" :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
+          <template v-if="!allBlocked">
+            <KestrelCollectionOfflineWarning :count="report?.offline ?? 0" :unknown="report?.unknownState ?? 0" :single="report?.count === 1" :languages="report?.offlineLocales" />
+            <template v-if="facts?.copies">
+              <p v-if="trash">{{ t('list.copies.trash_single') }}</p>
+              <KestrelCollectionCopyLoss v-else :count="facts.copies" single />
+            </template>
+          </template>
         </li>
       </ul>
 

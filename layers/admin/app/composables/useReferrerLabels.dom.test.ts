@@ -190,6 +190,17 @@ describe('useReferrerLabels', () => {
     expect(asked.slice(6).map((read) => read.path)).toEqual(pagesOf(5).map((record) => `/admin/pages/c-${record.id}`))
   })
 
+  it('shares them also with the lists below a component further down that says so too', async () => {
+    schema.value = { ...schema.value, collections: [pagesCollection(true)] }
+    const asked = heldApi()
+    const labelsOf = (prefix: string) => defineComponent({ setup: () => { useReferrerLabels(ref(pagesOf(5).map((record) => ({ ...record, id: `${prefix}${record.id}` })))); return () => h('i') } })
+    const [First, Second] = [labelsOf('a-'), labelsOf('b-')]
+    const Inner = defineComponent({ setup() { shareReferrerReads(); return () => h(Second) } })
+    const wrapper = await mountSuspended(defineComponent({ setup() { shareReferrerReads(); return () => [h(First), h(Inner)] } }))
+    onTestFinished(() => wrapper.unmount())
+    expect(asked).toHaveLength(6)
+  })
+
   it('takes a read without an answer after eight seconds as a failed one, ends it and goes on with the next record', async () => {
     vi.useFakeTimers()
     schema.value = { ...schema.value, collections: [pagesCollection(true)] }
