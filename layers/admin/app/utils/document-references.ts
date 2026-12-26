@@ -40,6 +40,17 @@ export function documentReferences({ fields, values, blocksField, blocks }: Docu
   return [...heldReferences(own, values, fieldTypes), ...inBlocks].map((held) => ({ ...held, pointer: pointerOf(held.path), carrier: String(held.path[0]) }))
 }
 
+/** `references` by the field they stand in, in their order. */
+export function byField(references: readonly DocumentReference[]): [DocumentReference, ...DocumentReference[]][] {
+  const found = new Map<string, [DocumentReference, ...DocumentReference[]]>()
+  for (const reference of references) {
+    const group = found.get(reference.pointer)
+    if (group) group.push(reference)
+    else found.set(reference.pointer, [reference])
+  }
+  return [...found.values()]
+}
+
 /** The place of `reference` for a notice above the form; a hidden field leads where `pastHidden` says. */
 export function referencePlace(reference: DocumentReference, form: DocumentForm, lang: string, t: Translate): ReferencePlace {
   const { hidden, pointer, item } = reference

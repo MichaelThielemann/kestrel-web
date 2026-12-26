@@ -26,18 +26,19 @@ describe('useEditorNotices focusFirstInvalid', () => {
     wrapper.unmount()
   })
 
-  it('focuses the button that empties a field the form does not show where only that field stops the save', async () => {
+  it.each([['the form blocks', true], ['the server refuses', false]])('focuses the sentence that names the fields the form does not show, and no button that takes something out, where %s the save', async (_, blocked) => {
     let focus: (() => Promise<void>) | undefined
     const Host = defineComponent({
       setup() {
-        const { formEl, focusFirstInvalid } = useEditorNotices({ places: ref([]), blocked: ref(true), revealBlock: () => {}, form: () => ({ blocksField: '', values: {} }) })
+        const { formEl, focusFirstInvalid } = useEditorNotices({ places: ref([]), blocked: ref(blocked), revealBlock: () => {}, form: () => ({ blocksField: '', values: {} }) })
         focus = focusFirstInvalid
-        return () => h('form', { ref: formEl }, [h('div', { class: 'editor__unshown' }, [h('button', { type: 'button' }, 'Clear')]), h('input')])
+        const lead = (id: string, stops?: string) => h('p', { id, 'class': 'editor__unshown-lead', 'tabindex': '-1', 'data-stops-save': stops })
+        return () => h('form', { ref: formEl }, [h('div', { class: 'editor__unshown' }, [lead('rest'), lead('refused', 'true'), h('button', { type: 'button' }, 'Clear')]), h('input')])
       },
     })
     const wrapper = await mountSuspended(Host, { attachTo: document.body })
     await focus!()
-    expect(document.activeElement).toBe(wrapper.get('button').element)
+    expect(document.activeElement?.id).toBe('refused')
     wrapper.unmount()
   })
 })

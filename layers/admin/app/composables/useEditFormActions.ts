@@ -89,6 +89,7 @@ export interface UseEditFormActionsOptions {
   readStored: () => Promise<StoredRecord | null>
   rebaseOnto: (stored: StoredRecord, keep: Record<string, unknown>) => void
   applyingCopy?: EditFormPort['applyingCopy']
+  noticedFields: NonNullable<EditFormPort['noticedFields']>
   confirmRemoval?: EditFormPort['confirmRemoval']
   /** Called after each save that went through. */
   onSaved?: () => void
@@ -175,6 +176,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         return home !== undefined && !values[home.field]
       },
       markedPlaces: marks,
+      noticedFields: opts.noticedFields,
       followNotice: (build) => {
         followed = { shown: toRaw(formError.value), build }
       },

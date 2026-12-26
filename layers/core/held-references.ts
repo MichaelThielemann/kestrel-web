@@ -124,6 +124,33 @@ export function heldReferences(fields: Fields, values: unknown, types: Reference
   return isRecord(values) ? walk(fields, values, values, types, at) : [];
 }
 
+const keyOf = (path: ValuePath): string => JSON.stringify(path.map(String));
+
+const partAt = (values: unknown, path: ValuePath): unknown => path.reduce<unknown>((part, step) => (Array.isArray(part) ? listOf(part)[Number(step)] : isRecord(part) ? part[step] : undefined), values);
+
+function cutsOf(values: Values, { path, within = [], id }: HeldReference): ValuePath[] {
+  if (within.length > 0) return [[...path, ...within]];
+  const held = partAt(values, path);
+  return Array.isArray(held) ? held.flatMap((entry, index) => (entry === id ? [[...path, index]] : [])) : [path];
+}
+
+/**
+ * `values` without the ids of `references`: an id leaves its list, the one id of a field becomes `null`, and everything
+ * beside them stays. `undefined` where an id is a member of an object in a value of a declared type, which has no meaning
+ * without it.
+ */
+export function withoutReferences(values: Values, references: readonly HeldReference[]): Record<string, unknown> | undefined {
+  const cuts = references.map((reference) => cutsOf(values, reference));
+  if (references.some(({ within = [] }, at) => within.length > 0 && cuts[at]?.some((path) => !Array.isArray(partAt(values, path.slice(0, -1)))))) return undefined;
+  const cut = new Set(cuts.flat().map(keyOf));
+  const kept = (value: unknown, at: ValuePath): unknown => {
+    if (Array.isArray(value)) return value.flatMap((entry: unknown, index) => (cut.has(keyOf([...at, index])) ? [] : [kept(entry, [...at, index])]));
+    return isRecord(value) ? membersOf(value, at) : value;
+  };
+  const membersOf = (value: Values, at: ValuePath) => Object.fromEntries(Object.entries(value).map(([name, member]) => [name, cut.has(keyOf([...at, name])) ? null : kept(member, [...at, name])]));
+  return membersOf(values, []);
+}
+
 /** The files and entries that the blocks in `nodes` hold, and those in their slots at any depth; a block of a type `blocks` does not have is left out. */
 export function blockReferences(blocks: ReadonlyMap<string, SerializedBlock>, nodes: unknown, types: ReferenceTypes, at: ValuePath = []): BlockReference[] {
   return listOf(nodes).flatMap((node, index) => {

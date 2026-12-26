@@ -2,7 +2,7 @@ import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionStep } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, errorIdOf, errorIdPart, failureDisplay, isOutcomeUnknown, outcomeWords, type OutcomeWords, refusedDetail, retryableMessage, serverDetail, withServerText, isUnexpectedServerError, withOwnFix } from '../../utils/api-failure'
 import { withReferral } from '../../utils/server-error'
-import { hiddenFix } from '../../utils/notice-place'
+import { hiddenFix, liesIn } from '../../utils/notice-place'
 import { checkedField, missingFieldText, missingFix, missingText, refusalLines, type RefusalLines } from '../../utils/refusal-lines'
 import { compactText, joinTexts, messageOf, plainText, withFix, withMessage, type DisplayText } from '../../utils/display-text'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
@@ -78,10 +78,17 @@ function markedFix(t: Translate, lang: string | undefined, places: readonly Mark
   return [fix, hiddenFix(t, lang ?? 'en', places)].filter(Boolean).join(' ')
 }
 
+function ownMarks(form: EditFormPort): { own: MarkedPlace[], noticed: boolean } {
+  const marked = form.markedPlaces?.() ?? []
+  const elsewhere = form.noticedFields?.() ?? []
+  const own = marked.filter(({ pointer = '', place = pointer }) => !elsewhere.some((name) => liesIn(place, name)))
+  return { own, noticed: own.length < marked.length }
+}
+
 function refuseLost(t: Translate, lang: string | undefined, form: EditFormPort, lost: readonly LostPlace[], marked: { causes: readonly string[], lead?: string, fix?: string }, unsaid: string[], refuse: Refuse): void {
   const found = lostPlaces(t, lang, form, lost)
   unsaid.push(...found.unsaid)
-  const own = fixApart(t, form.markedPlaces?.() ?? [])
+  const own = fixApart(t, ownMarks(form).own)
   const places = fixApart(t, [...own.problems, ...found.places]).problems
   if (found.unlisted) {
     const n = new Set(lost.map(({ path }) => path[0])).size
@@ -95,8 +102,10 @@ function refuseLost(t: Translate, lang: string | undefined, form: EditFormPort, 
 }
 
 function markedText(t: Translate, lang: string | undefined, form: EditFormPort, lead: string | undefined, { said = [], elsewhere = [], fix }: { said?: readonly string[], elsewhere?: readonly MarkedPlace[], fix?: string } = {}): DisplayText {
-  const marked = [...form.markedPlaces?.() ?? [], ...elsewhere]
-  if (!marked.length) return { message: t('editor.fixPageFields'), fix: t('editor.fixPageFields.fix') }
+  const { own: here, noticed } = ownMarks(form)
+  const marked = [...here, ...elsewhere]
+  if (!marked.length && !said.length && noticed) return { message: [lead, t('editor.unshown.refusal')].filter(Boolean).join(' ') }
+  if (!marked.length && !noticed) return { message: t('editor.fixPageFields'), fix: t('editor.fixPageFields.fix') }
   const own = fixApart(t, marked)
   const all = [...own.problems, ...said.map((label) => ({ label }))]
   const places = listedPlaces(all)
@@ -192,7 +201,8 @@ function mapMissingReferences(t: Translate, lang: string | undefined, form: Edit
   const targets = new Map<string, string[]>()
   for (const { field, to } of held) targets.set(field, [...(targets.get(field) ?? []), to])
   for (const [field, missing] of targets) form.setFieldError(field, missingFieldText(t, missing))
-  const fix = missingFix(t, held.map(({ to }) => to))
+  const noticed = form.noticedFields?.() ?? []
+  const fix = missingFix(t, held.flatMap(({ field, to }) => (noticed.includes(field) ? [] : [to])))
   const causes = held.map(({ to }) => missingText(t, to))
   const lead = refusedLead(t, form, change)
   if (lost.length) refuseLost(t, lang, form, lost, { causes, lead, fix }, unsaid, refuse)

@@ -3575,9 +3575,10 @@ block and in a `json` field the id stays as it is and does not stop a save. A `r
 whole document. The editor lists each such place above the form, on pages too, with a link that
 leads there and marks it. A field that a condition hides is listed as well; its link leads to the field the condition
 depends on, in the same row or block. A field that `editorOwned` keeps out of the form has no place to lead to: the notice
-names it and offers to empty it, a list or repeater as a whole, and to give the content back until the next save. It does the
-same for a file whose type the field does not take and for a list that is too long. Not offered are a required field and a list
-that no save is refused for: take the field out of `editorOwned`, so that the form shows it. A file in the trash still exists here, an entry in the trash does
+names it and offers to empty a field that holds one file or entry, and to take out of a list or of the rows of a repeater
+those that do not exist, or whose type the field does not take; the others stay. The content can be given back until the next
+save. Nothing is offered where a required value would go with them, for a list that is too long, and for a member of an
+object of a declared type: take the field out of `editorOwned`, so that the form shows it. A file in the trash still exists here, an entry in the trash does
 not. The editor searches the 1,000 files trashed last; in a longer trash a file it does not find may be an older one, so it
 is not listed. `kestrel upgrade data` lists these places in the stored content of every document as
 `data/missing-reference`. Neither lists a link to an entry that does not exist, in a link field or in rich text, although

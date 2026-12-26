@@ -23,6 +23,11 @@ export function hiddenFix(t: Translate, lang: string, places: readonly { hiddenB
 /** Whether the JSON Pointer `pointer` names the field `name` of the document or a place in it. */
 export const liesIn = (pointer: string, name: string): boolean => pointer === `/${name}` || pointer.startsWith(`/${name}/`)
 
+const CORRECTED_UNSHOWN = ['media', 'relation', 'repeater']
+
+/** Whether the notice about the fields a form does not show says what a refused save found wrong with `field`: it holds files, entries or rows. */
+export const namesRefusal = (field: SerializedField | undefined): boolean => CORRECTED_UNSHOWN.includes(field?.type ?? '')
+
 /** The names of the fields the form does not show, other than the one of the blocks, so that no link leads to them. */
-export const unshownFields = (fields: Record<string, SerializedField>, renderable: Record<string, FieldDef>, blocksField: string): string[] =>
+export const unshownFields = (fields: Record<string, SerializedField>, renderable: Readonly<Record<string, FieldDef | SerializedField>>, blocksField: string): string[] =>
   Object.keys(fields).filter((name) => name !== blocksField && !(name in renderable))

@@ -37,7 +37,7 @@ const repeaters = {
 }
 const list = field('repeater', { label: field('text'), picture: field('media'), steps: field('repeater', { title: field('text'), files: field('media') }) })
 
-interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?: keyof typeof repeaters, fields?: Record<string, SerializedField>, blocksField?: string, blocks?: BlockRow[], blockDefs?: SerializedBlock[], values?: Record<string, unknown>, liveRefused?: () => Promise<void>, blockPlaces?: string[], localizedSlug?: boolean, namesStartPage?: boolean, marks?: Record<string, Partial<MarkedPlace>> }
+interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?: keyof typeof repeaters, fields?: Record<string, SerializedField>, blocksField?: string, blocks?: BlockRow[], blockDefs?: SerializedBlock[], values?: Record<string, unknown>, liveRefused?: () => Promise<void>, blockPlaces?: string[], localizedSlug?: boolean, namesStartPage?: boolean, marks?: Record<string, Partial<MarkedPlace>>, noticed?: string[] }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const fields: Record<string, SerializedField> = {
@@ -54,6 +54,7 @@ function fakeForm(options: FakeFormOptions = {}) {
       ...Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows)).map(({ pointer, cause }) => ({ label: pointer, pointer, cause })),
       ...(options.blockPlaces?.map((label) => ({ label, cause: 'refused' })) ?? [...(state.blockErrors ?? [])].flatMap(([id, marks]) => marks.map(({ message }) => ({ label: id, cause: message })))),
     ],
+    noticedFields: () => options.noticed ?? [],
     id: 'p1',
     mode: 'multi',
     deliveryEnabled: true,
@@ -376,6 +377,20 @@ describe('formMapErrors', () => {
       expect(state.fieldErrors).toEqual({ photo: 'field.media.missing field.relation.missing\nfix.label: editor.missing.fix.any' })
       expect(linesOf(state.formError)).toEqual(['Foto: field.media.missing field.relation.missing'])
       expect(fixOf(state.formError)).toBe('editor.missing.fix.any')
+    })
+
+    it('leaves out a field another notice above the form names, with a way out for the others alone', () => {
+      const state = runMapErrors(refused('photo', 'department'), fullAccessCapabilities, { fields: shape, noticed: ['photo'] })
+      expect(Object.keys(state.fieldErrors)).toEqual(['photo', 'department'])
+      expect(linesOf(state.formError)).toEqual(['Abteilung: field.relation.missing'])
+      expect(fixOf(state.formError)).toBe('editor.missing.fix.entry')
+      expect(state.formError).toMatchObject({ places: [{ label: 'Abteilung', pointer: '/department' }] })
+    })
+
+    it('refers to that notice where it names all of them, without a way out of its own', () => {
+      const state = runMapErrors(refused('photo', 'department'), fullAccessCapabilities, { fields: shape, noticed: ['photo', 'department'] })
+      expect(state.formError).toEqual('editor.notSaved editor.unshown.refusal')
+      expect(state.tone).toBe('warning')
     })
 
     it('marks nothing for a field the form does not have and says so', () => {

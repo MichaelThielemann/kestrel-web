@@ -35,8 +35,10 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     if (formEl.value) revealInvalid(formEl.value)
     await nextTick()
     if (formEl.value && await goToReachable(formEl.value, pointersOf(opts.notice?.() ?? ''), placeForm(), { marks: false })) return
+    const unshown = formEl.value?.querySelector<HTMLElement>('.editor__unshown-lead[data-stops-save]')
     if (opts.blocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
-      formEl.value?.querySelector<HTMLElement>('.editor__limits-places a, .editor__unshown button, .editor__unshown [tabindex]')?.focus()
+      const place = formEl.value?.querySelector<HTMLElement>('.editor__limits-places a') ?? unshown
+      place?.focus()
       return
     }
     const target = (formEl.value && refusedControl(formEl.value))
@@ -44,6 +46,7 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     if (!target) {
       const notice = formEl.value?.querySelector<HTMLElement>('.editor__notices [role="alert"]')
       if (notice && typeof notice.scrollIntoView === 'function') notice.scrollIntoView({ block: 'nearest' })
+      unshown?.focus()
       return
     }
     target.focus({ preventScroll: true })

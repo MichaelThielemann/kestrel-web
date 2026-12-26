@@ -14,7 +14,7 @@ import { inFormOrder, placeName, type GapSchema } from '../utils/gap-places'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import { findInTree, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
-import { documentReferences, referencePlace, type DocumentForm } from '../utils/document-references'
+import { byField, documentReferences, referencePlace, type DocumentForm, type DocumentReference } from '../utils/document-references'
 import { mediaTypeFieldText } from '../utils/media-type-text'
 import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { resolveLocalized } from '../utils/localized'
@@ -75,6 +75,8 @@ export interface LimitPlace {
   kind: 'limit' | 'type'
   /** Whether the next write carries the place, which the server then refuses. */
   blocking: boolean
+  /** The files at the place whose type its field does not accept. */
+  references?: readonly DocumentReference[]
 }
 
 export function useEditFormValidation(opts: UseEditFormValidationOptions) {
@@ -398,22 +400,20 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   function typePlaces(): LimitPlace[] {
     const form = documentForm()
-    const byField = new Map<string, LimitPlace>()
-    for (const reference of references.value) {
-      const { accept, id, carrier, blockId } = reference
+    const wrong = references.value.filter(({ accept, id }) => {
       const contentType = contentTypes.get(id)
-      if (accept === null || !contentType || byField.has(reference.pointer) || matchesMediaAccept(contentType, accept)) continue
-      byField.set(reference.pointer, {
-        ...referencePlace(reference, form, lang?.() ?? 'en', t),
-        ...carried(carrier),
-        ...(blockId === undefined ? {} : { blockId }),
-        key: `${reference.pointer}/type`,
-        place: reference.pointer,
-        message: mediaTypeFieldText(t, accept, contentType),
-        kind: 'type',
-      })
-    }
-    return [...byField.values()]
+      return accept !== null && !!contentType && !matchesMediaAccept(contentType, accept)
+    })
+    return byField(wrong).map(([reference, ...others]): LimitPlace => ({
+      ...referencePlace(reference, form, lang?.() ?? 'en', t),
+      ...carried(reference.carrier),
+      ...(reference.blockId === undefined ? {} : { blockId: reference.blockId }),
+      key: `${reference.pointer}/type`,
+      place: reference.pointer,
+      message: mediaTypeFieldText(t, reference.accept ?? [], contentTypes.get(reference.id) ?? ''),
+      kind: 'type',
+      references: [reference, ...others],
+    }))
   }
 
   function carried(name: string): Pick<LimitPlace, 'field' | 'fieldLabel' | 'blocking'> {

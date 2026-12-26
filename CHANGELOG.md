@@ -69,14 +69,15 @@
 - The bounds `collectionsUi` declares for `settings.navigation` and `redirects.rules`, also for the fields of their rows, reach the
   server, which checks them beside the schema of the layer or the file of your own. Before, only the admin did. Upgrade rule:
   `kestrel upgrade data` lists stored lists outside them as `data/field-bounds`.
-- With the `references` feature a save of the settings or of a single collection of your own, and the import of a
-  transfer file, check the `ref` fields as a save of an entry does: a value that is the id of no document is refused
-  with `DANGLING_REF`, and a media file of a type the field does not accept with `MEDIA_TYPE_NOT_ACCEPTED`, also in a
-  list, a row or a `json` field shown as media, each naming the field. Before, any text was stored there. Such a save writes every field, so it is
-  refused until each field whose target was deleted meanwhile names another one or is empty; a page is refused only when
-  the save sends the field. The document stays readable, and the editor lists the place above the form with a link that
-  leads there; for a field that `editorOwned` keeps out of the form it says so and offers to empty it. Fix: before the update, open System, "Broken references" (the pipeline `brokenReferences`),
-  which lists these fields, and correct them. An override of `setSettings` or `set<Name>` needs the new step
+- With the `references` feature a save of the settings or of a single collection of your own, and the import of a transfer
+  file, check the `ref` fields as a save of an entry does: a value that is the id of no document is refused with
+  `DANGLING_REF`, and a media file of a type the field does not accept with `MEDIA_TYPE_NOT_ACCEPTED`, also in a list, a
+  row or a `json` field shown as media, each naming the field. Before, any text was stored there. Such a save writes every
+  field, so it is refused until each field whose target was deleted meanwhile names another one or is empty; a page is
+  refused only when the save sends the field. The document stays readable, and the editor lists the place above the form
+  with a link that leads there; for a field that `editorOwned` keeps out of the form it says so and offers to take the
+  file or entry out. Fix: before the update, open System, "Broken references" (the pipeline `brokenReferences`), which
+  lists these fields, and correct them. An override of `setSettings` or `set<Name>` needs the new step
   `references.check:settings` or `references.check:<name>` where the content is written, or the start stops with
   `preset/override-drops-guard`. Fix: add the step the message names. Upgrade rule: `kestrel upgrade data` lists stored
   values that are no id as `data/not-a-reference`, files and entries that do not exist as `data/missing-reference` and
@@ -2281,10 +2282,11 @@
   page. When the failing request had an id, the error carries it in `data.requestId` and the page shows it small as a
   support reference.
 - A field that `editorOwned` keeps out of the form and that a save is refused for, because its file or entry does not exist,
-  has a type the field does not take, or its list is too long, is named above the form with a button that empties the field and
-  gives its content back until the next save. These checks are new for a single collection (see "Breaking"), and the form has no
-  other place to correct such a field. A required field cannot be emptied there, nor a list no save is refused for; the notice
-  says so and whom to ask.
+  has a type the field does not take, or its list is too long, is named above the form with a way out. A button empties a field
+  that holds one file or entry; out of a list or the rows of a repeater it takes only the files and entries that are wrong or
+  missing, and everything else stays. The content can be given back until the next save. These checks are new for a single
+  collection (see "Breaking"), and the form has no other place to correct such a field. Where a required value would go with
+  them, and in a list that is too long, nothing is offered; the notice says so and whom to ask.
 
 ### Changed
 

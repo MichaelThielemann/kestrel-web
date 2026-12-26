@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
-import { blockReferences, heldReferences, type HeldReference } from "./held-references";
+import { blockReferences, heldReferences, withoutReferences, type HeldReference } from "./held-references";
 
 const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra });
 const office = field("relation", { relation: { collection: "offices", many: false } });
@@ -102,5 +102,35 @@ describe("the files and entries a document holds", () => {
       ["body/0/props/picture", "f1", "hero", "b1", true],
       ["body/0/slots/main/0/props/office", "o2", "hero", undefined, false],
     ]);
+  });
+});
+
+describe("values without some of the files and entries they hold", () => {
+  const picture = { type: "string", [REF_KEYWORD]: "media" };
+  const types = {
+    figure: { schema: { type: "object", properties: { picture, more: { type: "array", items: picture } } } },
+    file: { schema: picture },
+  };
+  const fields = { cover: field("media"), gallery: field("media", { options: { multiple: true } }), panels, figure: field("figure"), file: field("file") };
+  const values = {
+    cover: "f1", title: "Low tide", gallery: ["f1", "f2", "f1"], file: "f1",
+    panels: [{ heading: "Harbour", files: ["f2", "f1"], office: "o1", steps: [{ icon: "f1", offices: ["o1", "o2"] }] }, { files: ["f1"] }],
+    figure: { picture: "f2", more: ["f1", "f2"] },
+  };
+  const without = (gone: string, own: Record<string, unknown> = values) => withoutReferences(own, heldReferences(fields, own, types).filter(({ id }) => id === gone));
+
+  it("takes each out of its list and empties the field that holds one, and leaves everything beside them", () => {
+    const before = structuredClone(values);
+    expect(without("f1")).toEqual({
+      cover: null, title: "Low tide", gallery: ["f2"], file: null,
+      panels: [{ heading: "Harbour", files: ["f2"], office: "o1", steps: [{ icon: null, offices: ["o1", "o2"] }] }, { files: [] }],
+      figure: { picture: "f2", more: ["f2"] },
+    });
+    expect(without("o1", { panels: values.panels })).toEqual({ panels: [{ heading: "Harbour", files: ["f2", "f1"], office: null, steps: [{ icon: "f1", offices: ["o2"] }] }, { files: ["f1"] }] });
+    expect(values).toEqual(before);
+  });
+
+  it("gives none where one is a member of an object of a declared type", () => {
+    expect(without("f2")).toBeUndefined();
   });
 });

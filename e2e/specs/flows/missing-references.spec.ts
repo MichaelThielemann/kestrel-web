@@ -174,20 +174,25 @@ test("a field the form leaves out and that points at nothing is named above it, 
     await page.getByRole("dialog").getByRole("button", { name: "Neu anlegen" }).click();
 
     const refusal = page.locator(".editor__error");
-    await expect(refusal.getByRole("listitem")).toHaveText(["Abteilung: Den gewählten Eintrag gibt es nicht mehr."]);
+    await expect(refusal).toHaveText("Nicht gespeichert. Der Grund steht im Hinweis über dem Formular.");
+    await expect(refusal.getByRole("link")).toHaveCount(0);
     const notice = page.locator(".editor__unshown");
-    await expect(notice).toContainText("Speichern wird wegen eines Felds abgelehnt, das dieses Formular nicht zeigt:");
-    await expect(notice.getByRole("listitem")).toContainText("Abteilung: Den gewählten Eintrag gibt es nicht mehr.");
+    const lead = notice.getByText("Speichern wird an 1 Stelle abgelehnt, die dieses Formular nicht zeigt:");
+    await expect(lead).toBeFocused();
+    await expect(lead).toHaveCSS("outline-style", "solid");
+    await expect(notice.getByRole("listitem")).toHaveText("Abteilung: Den gewählten Eintrag gibt es nicht mehr.");
     expect(await violations(page)).toEqual([]);
 
-    await refusal.getByRole("link", { name: "Abteilung" }).click();
-    await expect(notice.getByRole("button", { name: "„Abteilung“ leeren" })).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(notice.getByRole("listitem")).toContainText("Abteilung: Geleert, gilt mit dem nächsten Speichern.");
+    await expect(notice.getByRole("listitem")).toHaveCount(1);
+    await notice.getByRole("button", { name: "„Abteilung“ leeren" }).press("Enter");
+    await expect(notice).toContainText("Mit dem nächsten Speichern geleert: Abteilung.");
+    await expect(notice.getByRole("listitem")).toHaveCount(0);
     await expect(refusal).toHaveCount(0);
     await expect(notice.getByRole("button", { name: "„Abteilung“ wiederherstellen" })).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(notice.getByRole("listitem")).toContainText("Abteilung: Den gewählten Eintrag gibt es nicht mehr.");
+    await expect(notice.getByRole("listitem")).toHaveText("Abteilung: Den gewählten Eintrag gibt es nicht mehr.");
+    await expect(notice.getByRole("button", { name: "„Abteilung“ leeren" })).toBeFocused();
     await page.keyboard.press("Enter");
     expect(await violations(page)).toEqual([]);
 

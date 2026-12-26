@@ -51,6 +51,7 @@ import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { formOrder, gapList, type GapGroup, type GapSchema } from '../utils/gap-places'
 import { useGapRefusal } from './useGapRefusal'
 import { isGapMessage } from '../utils/row-gaps'
+import { namesRefusal, unshownFields } from '../utils/notice-place'
 import { incompleteNotice, placesElsewhere } from '../utils/gap-notice'
 import { followRowErrors } from '../utils/row-errors'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
@@ -617,6 +618,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     savedRows = undefined
   }, { flush: 'post' })
   const actions = useEditFormActions({
+    noticedFields: () => unshownFields(fields.value, renderableFields.value, blocksField.value).filter((name) => namesRefusal(fields.value[name])),
     heldPlaces,
     heldCause,
     uploadsLeft: () => (id === 'new' || (gone.value && mode.value === 'multi') ? [] : uploads.running()),

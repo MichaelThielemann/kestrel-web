@@ -139,6 +139,8 @@ export interface EditFormPort {
   namesStartPage?: () => boolean
   /** The places the form marks in its fields, rows and blocks, in the order it shows them. */
   markedPlaces?: () => MarkedPlace[]
+  /** The fields that are not on screen and whose problems another notice above the form names, with the way out they have. */
+  noticedFields?: () => readonly string[]
   /** Builds the notice just set again while it is shown and held input changes what it names. */
   followNotice?: (build: () => DisplayText) => void
   /** The values of the open form. */
