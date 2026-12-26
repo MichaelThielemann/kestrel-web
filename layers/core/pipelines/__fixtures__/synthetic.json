@@ -287,14 +287,14 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:news.manage",
-      "content.list:news",
+      "content.list:news?filter=id",
       "authz.fields:news?shape=list"
     ],
     "listAllPages": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
-      "content.list:pages",
+      "content.list:pages?filter=id",
       "site.attachPaths:pages",
       "authz.fields:pages?shape=list"
     ],

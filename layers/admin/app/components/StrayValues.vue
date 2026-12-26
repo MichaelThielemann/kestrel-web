@@ -5,7 +5,7 @@ import { useAwaitedChange } from '../composables/useAwaitedChange'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { editorFormContextKey } from '../utils/editor-form-context'
-import { strayCopy, strayLabel, strayNote } from '../utils/stray-note'
+import { copiedNames, isUnnamed, strayCopy, strayLabel, strayNote } from '../utils/stray-note'
 import type { StrayValue } from '../utils/stray-values'
 
 const props = defineProps<{ parts: readonly StrayValue[]; disabled?: boolean; field?: string }>()
@@ -21,11 +21,13 @@ const atBlock = computed(() => props.parts[0]?.at.length === 0)
 const after = useAwaitedChange(() => [carrier.value])
 const note = computed(() => strayNote(t, lang.value, props.parts, { atBlock: atBlock.value, after: after.value, viewed: viewOnly.value, field: props.field }))
 
-const values = computed(() => props.parts.map((part) => ({
-  part,
-  label: strayLabel(t, part),
-  text: strayCopy(part, { t, lang: lang.value, fields: {}, blocksField: '', blocks: blocks.value, titleOf: (id) => form?.strayTitle?.(id) ?? t('stray.reference') }),
-})))
+const written = (part: StrayValue, nameOf: ((id: string) => string | undefined) | undefined) =>
+  strayCopy(part, { t, lang: lang.value, fields: {}, blocksField: '', blocks: blocks.value, titleOf: (id) => nameOf?.(id) ?? t('stray.reference') })
+
+const values = computed(() => props.parts.map((part) => {
+  const copyNameOf = (id: string) => form?.strayCopyName?.(id)
+  return { part, label: strayLabel(t, part), text: written(part, form?.strayTitle), copy: copiedNames(part, copyNameOf) ?? written(part, copyNameOf), known: !isUnnamed(part, copyNameOf) }
+}))
 </script>
 
 <template>
@@ -36,7 +38,7 @@ const values = computed(() => props.parts.map((part) => ({
           <span class="stray-values__name">{{ value.label }}</span>
           <KestrelUiHintRemove v-if="value.part.kind !== 'type' && !viewOnly" :name="value.label" :disabled="disabled" @remove="emit('remove', value.part)" />
         </div>
-        <KestrelUiCopyBox :text="value.text" :copy-label="value.text === t('stray.reference') ? undefined : t('stray.copy', { name: value.label })" :value="value.label" />
+        <KestrelUiCopyBox :text="value.text" :copy-label="value.known ? t('stray.copy', { name: value.label }) : undefined" :copy-text="value.copy" :value="value.label" />
       </li>
     </ul>
   </KestrelUiRemovalNotice>

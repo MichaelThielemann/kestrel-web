@@ -78,7 +78,10 @@ function valueText(context: ReadableContext, field: SerializedField | undefined,
   if (Array.isArray(value)) {
     if (value.every((item) => typeof item === 'string')) return value.map((item) => valueText(context, field, item)).join(', ')
     const fields = subFieldsOf(field)
-    return value.map((item, index) => (isRecord(item) ? `${index + 1}.\n${indented(entries(context, item, fields).join('\n'))}` : valueText(context, undefined, item))).join('\n')
+    return value.map((item, index) => {
+      if (!isRecord(item)) return valueText(context, undefined, item)
+      return isLinkValue(item) ? `${index + 1}. ${linkText(context, item)}` : `${index + 1}.\n${indented(entries(context, item, fields).join('\n'))}`
+    }).join('\n')
   }
   if (isRecord(value) && isLinkValue(value)) return linkText(context, value)
   if (isRecord(value) && type !== 'dateRange') return entries(context, value, subFieldsOf(field)).join('\n')

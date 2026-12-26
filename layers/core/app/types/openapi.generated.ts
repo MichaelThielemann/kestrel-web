@@ -7975,6 +7975,9 @@ export interface operations {
     listAllBlog: {
         parameters: {
             query?: {
+                id?: string;
+                "id[eq]"?: string;
+                "id[in]"?: string;
                 limit?: number;
                 locale?: "de" | "en";
                 offset?: number;
@@ -7995,7 +7998,7 @@ export interface operations {
                     "application/json": components["schemas"]["listAllBlog"] | components["schemas"]["listAllBlog.anonymous"];
                 };
             };
-            /** @description invalid limit, offset, sort or locale; a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
+            /** @description invalid limit, offset, sort, locale or filter value (details.reason invalid-filter-value, unsupported-filter-operator or conflicting-filter-operators); a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15728,6 +15731,9 @@ export interface operations {
     listAllPages: {
         parameters: {
             query?: {
+                id?: string;
+                "id[eq]"?: string;
+                "id[in]"?: string;
                 limit?: number;
                 locale?: "de" | "en";
                 offset?: number;
@@ -15748,7 +15754,7 @@ export interface operations {
                     "application/json": components["schemas"]["listAllPages"] | components["schemas"]["listAllPages.anonymous"];
                 };
             };
-            /** @description invalid limit, offset, sort or locale; a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
+            /** @description invalid limit, offset, sort, locale or filter value (details.reason invalid-filter-value, unsupported-filter-operator or conflicting-filter-operators); a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;

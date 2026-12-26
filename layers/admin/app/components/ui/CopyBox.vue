@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useScrollStop } from '../../composables/useScrollStop'
 
-const props = defineProps<{ text: string, copyLabel?: string, value?: string }>()
+const props = defineProps<{ text: string, copyLabel?: string, value?: string, copyText?: string }>()
 
 const box = ref<HTMLElement | null>(null)
 const needsStop = useScrollStop(box)
@@ -16,7 +16,7 @@ const { copy } = useClipboardCopy(props.value ? 'copyBox.valueCopied' : 'reason.
     <p v-if="value !== undefined" ref="box" :tabindex="needsStop ? 0 : undefined" :role="needsStop ? 'region' : undefined" :aria-label="needsStop ? value : undefined" class="ui-copy-box__text ui-copy-box__text--value">{{ text }}</p>
     <KestrelUiCode v-else class="ui-copy-box__text" lang="en" plain>{{ text }}</KestrelUiCode>
     <KestrelUiTooltip v-if="copyLabel">
-      <KestrelUiButton variant="icon" size="sm" icon="copy" :aria-label="copyLabel" @click="copy(props.text)" />
+      <KestrelUiButton variant="icon" size="sm" icon="copy" :aria-label="copyLabel" @click="copy(props.copyText ?? props.text)" />
       <template #content>{{ copyLabel }}</template>
     </KestrelUiTooltip>
   </div>

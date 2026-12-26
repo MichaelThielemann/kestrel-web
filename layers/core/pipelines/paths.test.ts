@@ -123,7 +123,7 @@ describe("path reads", () => {
   });
 
   it("adds every valid path, drafts included, to the admin list and read", () => {
-    expect(stepsOf(preset, "listAllPages")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.list:pages", "site.attachPaths:pages", "authz.fields:pages?shape=list"]);
+    expect(stepsOf(preset, "listAllPages")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.list:pages?filter=id", "site.attachPaths:pages", "authz.fields:pages?shape=list"]);
     expect(stepsOf(preset, "readAnyPage")).toEqual(["authn.requireUser", "authz.requireRole", "authz.require:pages.manage", "content.get:pages", "site.attachPaths:pages", "authz.fields:pages?shape=item"]);
   });
 });

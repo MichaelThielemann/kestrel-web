@@ -52,6 +52,11 @@ export function isGenericCollection(name: string): boolean {
   return !HARDCODED_COLLECTIONS.has(name);
 }
 
+/** The step of a collection's admin list, which also answers the entries of given ids (`id[in]=a,b`). */
+export function adminListStep(name: string): PresetStep {
+  return `content.list:${name}?filter=id`;
+}
+
 export function hasLocalizedField(model: CollectionModel): boolean {
   return Object.values(model.fields).some((field) => typeof field === "object" && field !== null && (field as { localized?: unknown }).localized === true);
 }
@@ -138,7 +143,7 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
   const adminPaths: PresetStep[] = routed ? [`site.attachPaths:${name}`] : [];
   const pipelines: Partial<Record<MultiVerb, CollectionPipeline>> = {
     list: { name: `list${plural}`, steps: ["authn.identifyUser", `authz.require:${name}.read`, `content.list:${name}${statusQuery}`, ...publicPaths] },
-    listAll: { name: `listAll${plural}`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.list:${name}`, ...adminPaths] },
+    listAll: { name: `listAll${plural}`, steps: ["authn.requireUser", `authz.require:${name}.manage`, adminListStep(name), ...adminPaths] },
     read: { name: `read${singular}`, steps: ["authn.identifyUser", `authz.require:${name}.read`, `content.get:${name}${statusQuery}`, ...publicPaths] },
     readAny: { name: `readAny${singular}`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.get:${name}`, ...adminPaths] },
     create: {

@@ -7,7 +7,7 @@ import { entriesWithout, lastStepOf } from "../compose";
 import type { Patch, PresetEntry } from "../compose";
 import { fieldOptions, resolveWorkflow } from "../../collections-ui/workflow";
 import type { Workflow } from "../../app/types/kestrel";
-import { collectionNames, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS } from "../collections";
+import { collectionNames, isGenericCollection, uncapitalize, DEFAULT_COLLECTIONS, adminListStep } from "../collections";
 import type { CollectionModel } from "../collections";
 import type { Feature } from "../checkPreset";
 import { isRecord } from "../module-config";
@@ -65,7 +65,7 @@ export function workingCopyPatches(name: string): Patch<Feature, PresetStep>[] {
   return [
     { pipeline: `update${singular}`, steps: [`revisions.keepLive:${name}`], at: "before", anchor: `content.update:${name}` },
     { pipeline: `update${singular}`, steps: [`revisions.dropCopy:${name}?absorb=true`], at: "after", anchor: `content.update:${name}` },
-    { pipeline: `listAll${plural}`, steps: [`revisions.markCopies:${name}`], at: "after", anchor: `content.list:${name}` },
+    { pipeline: `listAll${plural}`, steps: [`revisions.markCopies:${name}`], at: "after", anchor: adminListStep(name) },
   ];
 }
 
@@ -99,7 +99,7 @@ export function workingCopyPipelines(context: PresetContext, name: string, updat
     [names.discard]: [...write, `revisions.dropCopy:${name}`],
   };
   if (listAll !== undefined) {
-    pipelines[names.list] = listAll.map((entry) => (entry === `content.list:${name}` ? `revisions.listCopies:${name}` : entry));
+    pipelines[names.list] = listAll.map((entry) => (entry === adminListStep(name) ? `revisions.listCopies:${name}` : entry));
   }
   return pipelines;
 }

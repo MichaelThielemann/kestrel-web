@@ -2525,7 +2525,8 @@ Every entry in `collections` (§2) gets its own pipelines and triggers, generate
 `layers/core/pipelines/collections.ts`: a `multi` type gets `list<Name>`, `listAll<Name>`, `read<Name>`,
 `readAny<Name>`, `create<Name>`, `update<Name>`, `delete<Name>` (list/read are `authz.require:<name>.read`
 + `?<workflow.field>=<workflow.live>` when the type has a workflow (§3.5), listAll/readAny are `<name>.manage` with no
-filter; a list without `limit` answers at most 200 items with the full `total`, so page with `offset`, create/update are `<name>.write` plus the `validate.check`/`validate.sanitize`/`validate.check:<name>.body`
+filter beyond `id[in]=a,b` of `listAll`, which answers the entries of these ids (the step is
+`content.list:<name>?filter=id`); a list without `limit` answers at most 200 items with the full `total`, so page with `offset`, create/update are `<name>.write` plus the `validate.check`/`validate.sanitize`/`validate.check:<name>.body`
 steps when the type has a `body` field (checked before sanitizing, which needs a schema-valid structure,
 and again after it, so the stored body is schema-valid), delete is `<name>.delete`) and the matching routes
 (`GET /<name>`, `GET /admin/<name>`, `GET /admin/<name>/:id`, `GET /<name>/:id`, `POST /<name>`,
@@ -3087,7 +3088,11 @@ member of a declared field type leaves its stored values without a field. The se
 them, so a save takes them out; the admin says so first. It finds them with the schemas the server checks a write
 with, so this also covers a member a link, a date range or a block itself does not know. A notice at the top of the
 entry names every such value with its place and leads there, and a notice at the block, the row or the field shows the
-whole value as text, to copy it into another field, with a button that removes it. Who cannot change the entry sees
+whole value as text, to copy it into another field, with a button that removes it. Where the value refers to a file,
+the notice and the question before a save name the file; where it refers to an entry, they name its kind and title, and
+the copy button copies the title. The admin looks the entry up with `GET /admin/<name>?id[in]=…` in every collection of
+entries the account may list, and says that nothing was found only when each of them answered. An account that may not
+read the files or one of these collections is never told that nothing was found. Who cannot change the entry sees
 the value there and why it has no field, and nothing to do about it. Every save or publication that deletes such a
 value asks first and names each one, also one that was removed by hand, went with its block or holds nothing. A yes
 covers the values it named and this one save: where something else is stored by then, or a save failed, the next one asks

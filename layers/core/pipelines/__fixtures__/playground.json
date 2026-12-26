@@ -703,7 +703,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.manage",
-      "content.list:blog",
+      "content.list:blog?filter=id",
       "site.attachPaths:blog",
       "authz.fields:blog?shape=list"
     ],
@@ -711,14 +711,14 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.manage",
-      "content.list:departments",
+      "content.list:departments?filter=id",
       "authz.fields:departments?shape=list"
     ],
     "listAllPages": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
-      "content.list:pages",
+      "content.list:pages?filter=id",
       "site.attachPaths:pages",
       "authz.fields:pages?shape=list"
     ],
@@ -726,7 +726,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.manage",
-      "content.list:team",
+      "content.list:team?filter=id",
       "authz.fields:team?shape=list"
     ],
     "listAssignableRoles": [

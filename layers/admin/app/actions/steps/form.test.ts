@@ -1115,6 +1115,13 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
       expect(listing({ problemsTotal: 20_000, problemsTotalIsAtLeast: true })).toEqual(['/rules/5/from: validation.required', 'editor.unmarkedErrorsAtLeast_other:{"n":"19,999"}'])
     })
 
+    it('says in the fix that the save is to be made again, so that more errors may follow', () => {
+      const refusedRows = (more: ApiErrorDetails, problems = [emptyFrom]) => runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, step: 'validate.check:redirects.rules', message: 'refused', details: { problems, ...more } }, fullAccessCapabilities, { collection: 'redirects', repeater: 'rules' }).formError
+      expect(refusedRows({ problemsTotal: 2 })).toMatchObject({ fix: 'editor.invalidFields.fixAgain_one' })
+      expect(refusedRows({ problemsTotal: 4 }, [emptyFrom, reservedTo])).toMatchObject({ fix: 'editor.invalidFields.fixAgain reason.details.editor' })
+      expect(refusedRows({})).toMatchObject({ fix: 'editor.invalidFields.fix_one' })
+    })
+
     it('says nothing where the answer lists them all', () => {
       expect(listing({ problemsTotal: 1 })).toEqual(['/rules/5/from: validation.required'])
       expect(listing({})).toEqual(['/rules/5/from: validation.required'])

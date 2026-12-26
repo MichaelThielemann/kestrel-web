@@ -78,7 +78,16 @@ function withUnmarked(t: Translate, lang: string | undefined, details: ApiErrorD
   const n = (details?.problemsTotal ?? 0) - (details?.problems?.length ?? 0)
   if (n <= 0) return text
   const line = t(`editor.unmarkedErrors${details?.problemsTotalIsAtLeast ? 'AtLeast' : ''}_${pluralRule(lang, n)}`, { n: formatCount(n, lang ?? 'en') })
-  return { ...partsOf(text), lines: [...linesOf(text), line] }
+  const parts = partsOf(text)
+  return { ...parts, lines: [...linesOf(text), line], ...(parts.fix === undefined ? {} : { fix: savingAgain(t, parts.fix) }) }
+}
+
+function savingAgain(t: Translate, fix: string): string {
+  for (const [plain, again] of [['editor.invalidFields.fix_one', 'editor.invalidFields.fixAgain_one'], ['editor.invalidFields.fix', 'editor.invalidFields.fixAgain']] as const) {
+    const said = t(plain)
+    if (fix === said || fix.startsWith(`${said} `)) return t(again) + fix.slice(said.length)
+  }
+  return fix
 }
 
 function placesText(t: Translate, said: string, places: ListedPlaces, lead: string | undefined, fix?: string): DisplayText {

@@ -1276,6 +1276,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     strays: removedContent.strays,
     missing: { parts: removedContent.missing, stored: baseline, undoable: removedContent.undoable },
     strayTitle: removedContent.titleOf,
+    strayCopyName: removedContent.copyNameOf,
     removeStray,
     cleaned: removedContent.cleaned,
     workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null, equal: copyEqual.value })),

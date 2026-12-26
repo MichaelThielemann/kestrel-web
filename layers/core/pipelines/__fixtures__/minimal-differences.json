@@ -732,12 +732,12 @@
     ]
   },
   "listAllPages": {
-    "reason": "the preset holds a role's field grant in what the pipeline changes and answers",
+    "reason": "the preset holds a role's field grant in what the pipeline changes and answers, and answers the entries of given ids",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
-      "content.list:pages",
+      "content.list:pages?filter=id",
       "site.attachPaths:pages",
       "authz.fields:pages?shape=list"
     ],

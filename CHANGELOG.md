@@ -14,6 +14,14 @@
   `bodyText`. Fix: rename the stored key to the name of the prop, in a migration. `kestrel upgrade data` does not find
   such a key in a content schema that leaves `props` open.
   Upgrade rule: none.
+- The admin list of a collection (`listAll<Name>`) reads with `content.list:<name>?filter=id`, so that it answers the
+  entries of given ids (`GET /admin/<name>?id[in]=a,b`). A `patches` entry that is anchored on `content.list:<name>` in
+  this pipeline stops the start with `preset/patch`. Fix: name `content.list:<name>?filter=id` as its anchor. An
+  override of `listAll<Name>` keeps working; without `?filter=id` in it, the admin leaves such an entry unnamed and does
+  not say that it was not found. Fix: add `?filter=id` to its `content.list` step. A request of your own to
+  `GET /admin/<name>` that carries `?id=` was answered with every entry before; it is now filtered by it, or answered
+  400 for a value that is no list of ids.
+  Upgrade rule: none.
 - Control characters in a text, such as U+0007, are stored as typed, in media texts too, which refused them before.
   U+0000 and a surrogate without its partner are removed from every text, and the answer names each in `_corrected`.
   A media text may now hold a character such as U+0007, which XML does not allow: a feed or sitemap of your own that
@@ -1147,6 +1155,10 @@
   `ask.removal.unread*`, `ask.removal.field`, `stray.hidden`, `stray.empty`, `stray.unknown`, `stray.missing.*` and
   `editor.conflictStrays`. The messages about an import, a bulk action and the delivery call such parts values there is no field
   for, too, instead of content without a place on the site.
+- Admin: the notice about a stored value without a field and the question before a save name an entry such a value refers
+  to with its kind and title, as they name a file, also an internal link or a reference deeper in a value. Of several
+  references in one value the first three are named and the rest counted. The copy button copies the whole title. New
+  texts: `stray.entry`, `stray.referenceMissing` and `stray.referencesMore_*`.
 - Admin: after a restore from the trash, a job of restores or the restore of a version, the admin names what came back without a
   field and says that it is still stored and goes with the next save, and that files used only there are no longer protected from
   being deleted. New texts: `trash.undeclared*` and
@@ -3889,7 +3901,8 @@
   wrong there. A refused publish says "Not published." before them. The notice about content that breaks the rules of its field
   leaves out the places the refusal below it names or counts. The notices about limits and about files and entries that do not exist
   keep the same order, before a save and after it, and the count is that of the places listed.
-- Where the server found more errors in an entry than it lists, the notice says how many are not marked in the form.
+- Where the server found more errors in an entry than it lists, the notice says how many are not marked in the form,
+  and its fix says to correct the marked fields and try again. New texts: `editor.invalidFields.fixAgain*`.
 - The question before a page with unsaved changes is taken offline lists the places that stop the save as the notice does, each
   with its cause, and names the way out: in the order of the form, the row and the block included, and also a number that
   cannot be read. Any other reason for a refused save is said there in the words and the colour of the notice, such as a server

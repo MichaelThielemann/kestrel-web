@@ -98,8 +98,10 @@ export interface EditorFormContext {
   strays?: ComputedRef<readonly StrayValue[]>
   /** The stored values without a field the form does not hold any more, `stored` the entry they are in, and whether an undo brings some back. */
   missing?: { parts: ComputedRef<readonly StrayValue[]>, stored: Readonly<Ref<Record<string, unknown>>>, undoable: ComputedRef<boolean> }
-  /** The name of a file among `strays`; undefined while it is not known. */
+  /** What the person calls a file or entry among `strays`, or that it was not found; undefined while neither is known. */
   strayTitle?: (id: string) => string | undefined
+  /** The file name or title alone behind a stored id of {@link strays}, to copy. */
+  strayCopyName?: (id: string) => string | undefined
   /** The blocks of a gone type for which a save was refused. */
   refusedGone?: Readonly<Ref<ReadonlySet<string>>>
   /** Takes one of `strays` out of the form as an undo step of its own. */

@@ -18,7 +18,7 @@ import type { RowMemory } from '../utils/row-memory'
 import { hasContent, sameStrays, showsContent, strayNamed, straysBeyond, straysIn, withoutStrays, type StraySchema, type StrayValue } from '../utils/stray-values'
 import { strayIds } from '../utils/stray-note'
 import type { AgreedParts, DeletedParts } from '../utils/undeclared-consent'
-import { useMediaNames } from './useMediaNames'
+import { useStrayNames } from './useStrayNames'
 
 export interface UseRemovedContentOptions {
   t: Translate
@@ -119,8 +119,7 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
   onScopeDispose(stopNoting)
   const undoable = computed(() => straysBeyond(missing.value, goneForGood.value).length > 0)
 
-  const { names } = useMediaNames(() => strayIds([...strays.value, ...missing.value]))
-  const titleOf = (id: string): string | undefined => names.value.get(id)
+  const { nameOf: titleOf, copyNameOf } = useStrayNames(() => strayIds([...strays.value, ...missing.value]))
 
   const goneBlocks = computed(() => (opts.writtenKeys().includes(opts.blocksField.value) ? strays.value.filter(({ kind }) => kind === 'type').map(({ name }) => humanizeFieldName(name)) : []))
 
@@ -244,8 +243,10 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
     missing,
     /** Whether an undo brings some of `missing` back. */
     undoable,
-    /** The name of a file among them, once it is read. */
+    /** What the person calls a file or entry among them, or that it was not found, once that is read. */
     titleOf,
+    /** The file name or the title alone of one of them, to copy. */
+    copyNameOf,
     /** The names of the blocks the next save sends although their type is gone, for which the server refuses it. */
     goneBlocks,
     /** The fields whose stored text holds something no text may hold, which a save takes out, whether or not the next one sends them and also once the text was changed. */

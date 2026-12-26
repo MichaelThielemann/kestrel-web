@@ -6,6 +6,7 @@ import { checkPreset } from "./index";
 import type { Feature, PresetEntry } from "./index";
 import { presetModuleConfig } from "./config";
 import type { PresetModuleConfigOptions } from "./config";
+import { adminListStep } from "./collections";
 import type { CollectionModel } from "./collections";
 import { collectionVerbs } from "./capabilities";
 
@@ -147,7 +148,7 @@ describe("working copies, switched on", () => {
     const list = flat(stepsOf(result, "listPagesWorkingCopies"));
     expect(list).toContain("authz.require:pages.manage");
     expect(list).toContain("revisions.listCopies:pages");
-    expect(list).not.toContain("content.list:pages");
+    expect(list).not.toContain(adminListStep("pages"));
     expect(flat(stepsOf(result, "pageWorkingCopy"))).toEqual(expect.arrayContaining(["authz.require:pages.write", "revisions.readCopy:pages"]));
     expect(flat(stepsOf(result, "discardPageWorkingCopy"))).toEqual(expect.arrayContaining(["authz.require:pages.write", "revisions.dropCopy:pages"]));
   });
