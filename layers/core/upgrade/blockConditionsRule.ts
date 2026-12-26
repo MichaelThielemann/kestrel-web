@@ -2,11 +2,12 @@ import { join, relative } from "node:path";
 import type { Finding, SourceRule, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockConditionProblems, blockZoneFieldProblems } from "../block-schema";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
-import { isRecord } from "../pipelines/module-config";
-import { rowGapSchema } from "../row-gaps";
+import { fieldBoundSchemas } from "../field-bounds";
 import { nuxtLayerRoots } from "./layerRoots";
-import { loadSharedCollectionsUi } from "./load";
+import { projectFieldTypes } from "./blockBodyData";
+import { loadSharedCollectionsUi, loadSharedContentModel } from "./load";
 import { docsAnchor } from "./ruleHelpers";
+import { modelTypes } from "./storedColumns";
 
 const RULE = "blocks/condition";
 const DOCS = docsAnchor("blocks-condition");
@@ -25,20 +26,20 @@ function finding(id: string, file: string, message: string, suggestion: string):
 
 async function repeaterRowFindings(root: string): Promise<Finding[]> {
   const file = join(root, "shared", "collections-ui.ts");
-  const collections: Record<string, unknown> = await loadSharedCollectionsUi(root);
-  return Object.entries(collections).flatMap(([collection, ui]) => {
-    const overrides = isRecord(ui) ? ui.fieldOverrides : undefined;
-    if (!isRecord(overrides)) return [];
-    return Object.entries(overrides).flatMap(([field, override]) => {
-      if (!isRecord(override) || override.type !== "repeater" || !isRecord(override.options)) return [];
+  const collectionsUi = await loadSharedCollectionsUi(root);
+  const types = modelTypes(await loadSharedContentModel(root));
+  const fieldTypes = await projectFieldTypes(root).catch(() => ({}));
+  return Object.entries(types).flatMap(([collection, model]) =>
+    Object.entries(model.fields).flatMap(([field, raw]) => {
       try {
-        rowGapSchema(override.options.fields, `${collection}.${field}`);
+        fieldBoundSchemas({ [collection]: { kind: model.kind, fields: { [field]: raw } } }, collectionsUi, fieldTypes);
         return [];
       } catch (error) {
-        return [finding(`collectionsUi.${collection}.${field}`, file, error instanceof Error ? error.message : String(error), "write the pattern of the required row field without look-around and back-references, or make the row field optional")];
+        if (!(error instanceof Error) || !error.message.includes("its condition")) return [];
+        return [finding(`collectionsUi.${collection}.${field}`, file, error.message, "write the pattern of the required row field without look-around and back-references, or make the row field optional")];
       }
-    });
-  });
+    }),
+  );
 }
 
 async function check(ctx: SourceRuleContext): Promise<Finding[]> {

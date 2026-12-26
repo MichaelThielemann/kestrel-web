@@ -123,10 +123,15 @@ export function blockBodyViolationFindings(violations: readonly BodyViolation[],
   return [...groups].map(([key, { first, where }]) => groupFinding(key, first, where, timeProps));
 }
 
+/** The field types of `shared/field-types.ts` at `root`, loaded in place; empty without the file. */
+export async function projectFieldTypes(root: string): Promise<FieldTypes> {
+  const jiti = createJiti(join(root, "shared", "field-types.ts"), { alias: kestrelAliases(root, join(root, ".nuxt")), moduleCache: false, fsCache: false, interopDefault: true });
+  return loadFieldTypes(root, (href) => jiti.import<unknown>(href));
+}
+
 /** The blocks of every Nuxt layer the project at `root` extends and its own `app/blocks/*.vue`, with the field types of `shared/field-types.ts` stamped on, the way the blocks module reads them at build time. */
 export async function projectBlocks(root: string): Promise<{ blocks: SerializedBlock[]; fieldTypes: FieldTypes }> {
-  const jiti = createJiti(join(root, "shared", "field-types.ts"), { alias: kestrelAliases(root, join(root, ".nuxt")), moduleCache: false, fsCache: false, interopDefault: true });
-  const fieldTypes = await loadFieldTypes(root, (href) => jiti.import<unknown>(href));
+  const fieldTypes = await projectFieldTypes(root);
   return { blocks: stampBlockFieldTypes(extractBlocks(collectBlockSfcs(await nuxtLayerRoots(root)), undefined, undefined, undefined, undefined, undefined, () => undefined), fieldTypes), fieldTypes };
 }
 
