@@ -238,6 +238,13 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     }
   }
 
+  function again(ids: string[]) {
+    refusedPause.value = null
+    lookupPause.value = null
+    dialog.value = null
+    void askPurge(ids)
+  }
+
   function askEmpty() {
     if (!canEmpty.value || !total.value || usagePause.value) return
     pending = []
@@ -324,6 +331,6 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
 
   return {
     items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection, inUse, usagePause, startFailure: jobs.failure,
-    canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge, askEmpty, askUseAgain, recheck, confirm, cancel,
+    canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge, again, askEmpty, askUseAgain, recheck, confirm, cancel,
   }
 }

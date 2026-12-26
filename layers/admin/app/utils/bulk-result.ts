@@ -52,7 +52,7 @@ export type WaitingRow = Pick<ResultRow, 'id' | 'name' | 'to' | 'icon'>
 export type ResultPart = Pick<ResultRow, 'id' | 'reason' | 'refs' | 'refsLabel'>
 
 function notRunMarks(item: EachItemResult<unknown>): { notRun?: true, triable?: false } {
-  const pause = 'tried' in item ? null : pauseOf(item)
+  const pause = item.written === true ? null : pauseOf(item)
   if (pause === null) return {}
   return { notRun: true, ...(pause.retryable ? {} : { triable: false }) }
 }
@@ -94,7 +94,7 @@ export function withErrorId(t: Translate, item: EachItemResult<unknown>, said: F
  * nothing words. `own` is the cause where the caller has words of its own for it.
  */
 export const resultReason = (t: Translate, item: EachItemResult<unknown>, own?: FailureParts): FailureParts => {
-  const pause = pauseOf(item)
+  const pause = item.written === true ? null : pauseOf(item)
   if (pause) return pauseText(t, pause)
   const said = own ?? causeOf(t, item)
   return seesServerDetail() || said.unworded ? withErrorId(t, item, said) : said

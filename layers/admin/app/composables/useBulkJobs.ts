@@ -38,12 +38,14 @@ interface Held {
   seen: Readonly<Record<string, string>>
   origins: Readonly<Record<string, JobOrigin>>
   counted: Readonly<Record<string, FailureCounts & { run: string }>>
+  counting: Readonly<Record<string, { run: string, done: Promise<FailureCounts> }>>
+  countedFor: Readonly<Record<string, string>>
   removed: readonly string[]
   changes: number
 }
 
 const JOBS_READ = 100
-const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: {}, seen: {}, origins: {}, counted: {}, removed: [], changes: 0 })
+const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: {}, seen: {}, origins: {}, counted: {}, counting: {}, countedFor: {}, removed: [], changes: 0 })
 const held = reactive<Held>(empty())
 
 const settledOf = (jobs: readonly BulkJob[]): Map<string, number> => new Map(jobs.map((job) => [job.id, job.done + job.failed]))
@@ -58,6 +60,7 @@ function hold(jobs: readonly BulkJob[]): void {
   held.seen = only(held.seen, (id) => held.seen[id] === runs.get(id))
   held.origins = only(held.origins, (id) => runs.has(id))
   held.counted = only(held.counted, (id) => runs.has(id))
+  held.countedFor = only(held.countedFor, (id) => runs.has(id))
 }
 
 const FAILURES_READ = 100
@@ -70,7 +73,7 @@ export interface FailureCounts {
   written: number
 }
 
-const countedRun = ({ done, failed, open, expiresAt }: BulkJob): string => `${done}|${failed}|${open}|${expiresAt ?? ''}`
+const countedRun = ({ done, failed, open }: BulkJob): string => `${done}|${failed}|${open}`
 
 async function readCounts(api: ApiClient, capabilities: CapabilityResolver, job: BulkJob, background: boolean): Promise<FailureCounts> {
   const counts = { notRun: 0, written: 0 }
@@ -78,7 +81,7 @@ async function readCounts(api: ApiClient, capabilities: CapabilityResolver, job:
     const { failures } = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: job.id }), { query: { limit: FAILURES_READ, offset }, background })
     for (const failure of failures.items) {
       const item = failedItem(failure)
-      if (item.tried !== true && pauseOf(item) !== null) counts.notRun += 1
+      if (failure.written !== true && pauseOf(item) !== null) counts.notRun += 1
       if (failure.written === true) counts.written += 1
     }
     if (offset + FAILURES_READ >= failures.total) return counts
@@ -94,9 +97,14 @@ async function countFailures(api: ApiClient, capabilities: CapabilityResolver, j
   const known = countedOf(job)
   if (known !== undefined) return known
   const run = countedRun(job)
-  const counts = await readCounts(api, capabilities, job, background)
-  held.counted = { ...held.counted, [job.id]: { run, ...counts } }
-  return counts
+  const under = held.counting[job.id]
+  if (under?.run === run) return under.done
+  const done = readCounts(api, capabilities, job, background).then((counts) => {
+    held.counted = { ...held.counted, [job.id]: { run, ...counts } }
+    return counts
+  }).finally(() => { held.counting = without(held.counting, job.id) })
+  held.counting = { ...held.counting, [job.id]: { run, done } }
+  return done
 }
 
 /** Forgets every job, for a change of the signed-in user. */
@@ -234,7 +242,10 @@ export function useBulkJobs(): BulkJobs {
     read: async () => {
       const { items } = await api<BulkJobPage>(capabilities.route('listBulkJobs'), { query: { limit: JOBS_READ }, background: true })
       for (const job of items) {
-        if (!isUnderWay(job) && job.failed > 0) await countFailures(api, capabilities, job, true).catch(() => undefined)
+        const run = countedRun(job)
+        if (isUnderWay(job) || job.failed === 0 || held.countedFor[job.id] === run) continue
+        held.countedFor = { ...held.countedFor, [job.id]: run }
+        void countFailures(api, capabilities, job, true).catch(() => undefined)
       }
       return items
     },

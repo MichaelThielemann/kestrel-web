@@ -3,7 +3,7 @@ import type { EachItemResult } from '../actions/types'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
 import { interpolate } from '../i18n/translate'
-import { isTriable, resultReason } from './bulk-result'
+import { entryFailure, isTriable, resultReason } from './bulk-result'
 
 const admin = vi.hoisted(() => ({ value: false }))
 vi.mock('./reason-text', async (original) => ({ ...(await original<typeof import('./reason-text')>()), seesServerDetail: () => admin.value }))
@@ -11,6 +11,15 @@ vi.mock('./reason-text', async (original) => ({ ...(await original<typeof import
 const t = (key: string, params?: Record<string, unknown>) => interpolate((de as Record<string, string>)[key] ?? key, params)
 const item = (over: Partial<EachItemResult<unknown>> = {}): EachItemResult<unknown> => ({ id: 'a', ok: false, status: 409, code: 'CONFLICT', message: 'content/default: "a" changed', retryable: false, reached: true, ...over })
 const refs = (...of: [string, string[]][]) => of.map(([type, fields], i) => ({ type, id: `r${i}`, fields }))
+
+describe('an entry that was written although the server was not ready for the rest', () => {
+  const written = item({ status: 503, code: 'TRANSIENT', retryable: true, step: 'site.indexPath:pages', written: true, details: { reason: 'site-paths-building' } })
+
+  it('is not listed as not run, and says that it is stored', () => {
+    expect(entryFailure(written, 'x').notRun).toBeUndefined()
+    expect(resultReason(t, written).message).toBe(de['list.entryWritten'])
+  })
+})
 
 describe('why an entry of a run failed', () => {
   it.each<[string, Partial<EachItemResult<unknown>>, string, string | undefined]>([

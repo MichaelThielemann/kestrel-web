@@ -177,6 +177,13 @@ describe('formMapErrors with the real catalog', () => {
       })
   })
 
+  it.each([['de', de], ['en', en]] as const)('says in amber that nothing was saved while the server is not ready (%s)', (_lang, catalog) => {
+    const state = runMapErrorsIn(catalog, { status: 503, code: 'TRANSIENT', retryable: true, message: 'busy', step: 'site.indexPath:pages', details: { reason: 'site-paths-building' } })
+    expect(state.tone).toBe('warning')
+    expect(plainText(state.formError).startsWith(catalog['editor.notSaved'])).toBe(true)
+    expect(plainText(state.formError)).not.toContain(catalog['editor.saveFailed'])
+  })
+
   it('keeps the busy-server message for a retryable failure without the scope-timeout reason', () => {
     expect(runMapErrorsIn(en, { status: 503, code: 'TRANSIENT', retryable: true, message: 'busy', step: 'content.update:pages', details: { retryAfterSeconds: 1 } }).formError)
       .not.toContain('content.update:pages')

@@ -43,6 +43,8 @@ export interface RemovalView {
   /** The one file the title names. */
   file?: string
   confirmLabel: string
+  /** The files of a finished final delete the server did not run, where it may run them later. */
+  retry?: { ids: string[], label: string }
   /** A final delete would only be refused: every selected file is in use. */
   blocked: boolean
   /** Without their contents, a final delete has nothing left to send: the folders are not empty. */
@@ -226,6 +228,18 @@ export function removalFacts(t: Translate, lang: string, state: RemovalDialogSta
   ]
 }
 
+function waiting(state: RemovalDialogState): RemovalDialogState['skipped'] {
+  const only = state.finished && (state.mode === 'delete' || state.mode === 'purge') && state.failures.length === 0 && !state.cancelled
+  return only && state.skipped.every((row) => row.notRun) ? state.skipped : []
+}
+
+function retryOf(t: Translate, state: RemovalDialogState): RemovalView['retry'] {
+  const rows = waiting(state)
+  if (rows.length === 0 || rows.some((row) => row.triable === false)) return undefined
+  const label = rows.length === 1 || state.folders > 0 ? t('common.retry') : t('media.remove.retryFiles', { n: rows.length })
+  return { ids: rows.map((row) => row.id), label }
+}
+
 /** What the removal dialog shows for its state: title, buttons, rows and notices, so that the component only lays them out. A final delete, from the trash too, that finds pages using some of the files offers to delete the rest, and one that finds every file in use is titled as not deleted and offers nothing but closing. Without `recursive`, the tick for the contents, it counts no folder that is not empty. */
 export function removalView(t: Translate, state: RemovalDialogState, recursive = false): RemovalView {
   const final = (state.mode === 'delete' || state.mode === 'purge') && !state.finished
@@ -242,8 +256,11 @@ export function removalView(t: Translate, state: RemovalDialogState, recursive =
     : previewRows(t, state)
   const showHint = !state.finished && !blocked
   const item = namedItem(state)
+  const retry = retryOf(t, state)
+  const notRun = waiting(state).length
   return {
-    title: blocked ? (item ? t('media.remove.title.blockedNamed', { name: item.name }) : t('media.remove.title.blocked')) : title(t, state, going),
+    ...(retry === undefined ? {} : { retry }),
+    title: notRun > 0 ? t('list.notRunTitle', { action: t('common.delete'), n: notRun }) : blocked ? (item ? t('media.remove.title.blockedNamed', { name: item.name }) : t('media.remove.title.blocked')) : title(t, state, going),
     ...(item?.file ? { file: item.name } : {}),
     confirmLabel: confirmLabel(t, state, going),
     blocked,

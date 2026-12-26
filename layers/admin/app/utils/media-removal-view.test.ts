@@ -561,3 +561,17 @@ describe('a check that could not be made', () => {
     expect(said(1, 1)).toContain(en['media.remove.unverifiedPlural'])
   })
 })
+
+describe('a final delete the server did not run', () => {
+  const skipped = [{ id: 'a', name: 'a.jpg', reason: 'x', notRun: true }, { id: 'b', name: 'b.jpg', reason: 'x', notRun: true }]
+  const view = (init: Partial<RemovalDialogState>) => removalView(t, removalState('purge', { files: 2, finished: true, through: 0, skipped, ...init }))
+
+  it('is titled like a run on entries and offers to try the same files again', () => {
+    expect(view({}).title).toBe('Delete: 2 not run')
+    expect(view({}).retry).toEqual({ ids: ['a', 'b'], label: 'Try 2 files again' })
+  })
+
+  it('offers no retry where the server will not run it either', () => {
+    expect(view({ skipped: skipped.map((row) => ({ ...row, triable: false })) }).retry).toBeUndefined()
+  })
+})

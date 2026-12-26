@@ -260,7 +260,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
       <div class="media-library__dismissible"><KestrelUiMessageLines :text="folderFailure.text" /><KestrelUiDismissButton @dismiss="onDismissFolderFailure" /></div>
     </KestrelUiAlert>
     <KestrelMediaUndoNotice v-if="mode !== 'library'" :notice="removal.undoNotice.value" @dismiss="removal.dismissUndo" />
-    <KestrelPauseAlert id="media-usage-failed" :pause="usage.pause.value" :text="usageOf && usage.state.value === 'failed' ? usage.failure.value : null" data-test="media-usage-failed" @again="usage.refresh">
+    <KestrelPauseAlert id="media-usage-failed" files :pause="usage.pause.value" :text="usageOf && usage.state.value === 'failed' ? usage.failure.value : null" data-test="media-usage-failed" @again="usage.refresh">
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="usage.refresh">{{ t('media.usage.retry') }}</KestrelUiButton></template>
     </KestrelPauseAlert>
     <KestrelUiMenu :items="contextMenu" @select="onMenuSelect">
@@ -312,7 +312,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
     <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen && !detail.error.value" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
     <KestrelMediaDeleteDialog
       :unsaved="removalHoldsUnsaved" :state="removal.state.value" :busy="opsBusy" :error="opError" :start-failure="removal.startFailure.value" :undo="removal.heldUndo.value"
-      @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld" @retry="removal.recheck"
+      @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld" @retry="removal.recheck" @again="removal.again"
     />
     <KestrelMediaMoveToDialog
       v-model:target="moveTo.target.value" :question="moveTo.question.value" :busy="opsBusy" :start-failure="moveTo.startFailure.value"

@@ -9,7 +9,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: DisplayText | null; startFailure?: StartFailure | null; undo?: HeldUndo | null; unsaved?: boolean }>()
-const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: []; retry: [] }>()
+const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: []; retry: []; again: [string[]] }>()
 
 const { t, lang } = useT()
 const recursive = ref(false)
@@ -76,11 +76,12 @@ watch(() => props.state, (next, prev) => {
       <KestrelUiLiveStatus :message="spoken" />
       <div v-if="error && !state.failures.length && !state.skipped.length" ref="errorBox"><KestrelUiAlert variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
       <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />
-      <KestrelPauseAlert :id="pauseId" :pause="paused" :text="paused ? state.checkFailure : null" data-test="remove-paused" @again="emit('retry')" />
+      <KestrelPauseAlert :id="pauseId" files :pause="paused" :text="paused ? state.checkFailure : null" data-test="remove-paused" @again="emit('retry')" />
     </div>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiDialogCancel ref="cancelButton" :alone="closing" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
+      <KestrelUiButton v-if="view?.retry" variant="primary" data-test="remove-again" @click="emit('again', view.retry.ids)">{{ view.retry.label }}</KestrelUiButton>
       <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy || state?.rechecking" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || paused !== null || undefined" :aria-describedby="describedBy" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ running ? t('media.remove.confirm.running') : view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>

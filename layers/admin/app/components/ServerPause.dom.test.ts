@@ -37,6 +37,7 @@ mockNuxtImport('useSchema', () => () => ({
 
 const pause: ServerPause = { reason: 'reference-index-building', done: 48, total: 100, failed: false, retryable: true, retryAfterSeconds: 1 }
 const cause = en['pause.indexBuilding.percent'].replace('{percent}', '48')
+const filesCause = `${en['pause.indexBuilding.short.percent'].replace('{percent}', '48')} ${en['pause.noFinalDelete']}`
 let building = true
 let retryable = true
 let details: Record<string, unknown> = {}
@@ -93,8 +94,8 @@ describe('while the server rebuilds the reference index', () => {
 
     const confirm = await found('[data-test="remove-confirm"]')
     expect(confirm.getAttribute('aria-disabled')).toBe('true')
-    expect(describedText(confirm)).toContain(cause)
-    expect(describedText(confirm)).toContain(en['pause.auto.fix'])
+    expect(describedText(confirm)).toContain(filesCause)
+    expect(describedText(confirm)).toContain(en['pause.auto'])
     expect(describedText(confirm)).not.toContain(en['pause.wait.fix'])
     expect(document.body.textContent).not.toContain(en['media.remove.unverified'])
   })
@@ -136,7 +137,7 @@ describe('while the server rebuilds the reference index', () => {
   it('locks deleting for good in the media trash and lifts the lock by itself', async () => {
     const wrapper = await mounted(MediaTrash)
     const notice = await found('[data-test="trash-paused"]')
-    expect(notice.textContent).toContain(cause)
+    expect(notice.textContent).toContain(filesCause)
     const locked = () => wrapper.findAll('button[aria-disabled="true"]')
     await vi.waitFor(() => expect(locked()).toHaveLength(2))
     for (const button of locked()) expect(button.attributes('aria-describedby')).toBe(notice.id)
@@ -148,9 +149,9 @@ describe('while the server rebuilds the reference index', () => {
 
   it('shows the cause instead of the usage of a file, and the usage once it is done', async () => {
     const wrapper = await mounted(MediaUsageSection, { props: { fileId: 'f1', open: true } })
-    await vi.waitFor(() => expect(wrapper.text()).toContain(cause))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(filesCause))
     building = false
-    await vi.waitFor(() => expect(wrapper.text()).not.toContain(cause), { timeout: 3000 })
+    await vi.waitFor(() => expect(wrapper.text()).not.toContain(filesCause), { timeout: 3000 })
   })
 
   it('shows the progress of the rebuild among the broken references, never an empty report', async () => {
@@ -166,18 +167,18 @@ describe('while the server rebuilds the reference index', () => {
 
   it('keeps the announced text free of the number and says when it is over', async () => {
     const wrapper = await mounted(MediaUsageSection, { props: { fileId: 'f1', open: true } })
-    await vi.waitFor(() => expect(wrapper.text()).toContain(cause))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(filesCause))
     const spoken = () => wrapper.findAll('[role="status"]').map((region) => region.text()).join(' ')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(spoken()).toContain(en['pause.indexBuilding'])
+    expect(spoken()).toContain(`${en['pause.indexBuilding.short']} ${en['pause.noFinalDelete']}`)
     expect(spoken()).not.toContain('48')
     building = false
     await vi.waitFor(() => expect(spoken()).toContain(en['pause.over']), { timeout: 3000 })
   })
 
-  it('points to the message above the list instead of saying it twice', async () => {
+  it('names the cause in one short line where an alert elsewhere says it in full', async () => {
     const wrapper = await mounted(MediaUsageSection, { props: { fileId: 'f1', open: true, saidAbove: true } })
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.usage.seeAbove']))
+    await vi.waitFor(() => expect(wrapper.text()).toContain(en['pause.indexBuilding.short.percent'].replace('{percent}', '48')))
     expect(wrapper.text()).not.toContain(cause)
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })

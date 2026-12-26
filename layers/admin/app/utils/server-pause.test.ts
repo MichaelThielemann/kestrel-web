@@ -143,8 +143,16 @@ describe.each(['de', 'en'] as const)('in a view that asks again by itself (%s)',
   const t = catalogTranslate(lang)
 
   it('says the view updates, not that the person should try again', () => {
-    expect(fixOf(watchedText(t, said, pause))).toBe(words['pause.auto.fix'])
-    expect(messageOf(watchedText(t, said, pause))).toBe('Cause.')
+    expect(messageOf(watchedText(t, said, pause))).toBe(`Cause. ${words['pause.auto']}`)
+    expect(fixOf(watchedText(t, said, pause))).toBeUndefined()
+  })
+
+  it('says of files only that nothing can be deleted for good, since a move to the trash stays open', () => {
+    for (const reason of ['reference-index-building', 'reference-index-migration-pending']) {
+      const message = pauseText(t, { ...pause, reason }, true).message
+      expect(message.endsWith(words['pause.noFinalDelete'])).toBe(true)
+      expect(message).not.toBe(pauseText(t, { ...pause, reason }).message)
+    }
   })
 
   it('keeps the fix where a person has to act', () => {

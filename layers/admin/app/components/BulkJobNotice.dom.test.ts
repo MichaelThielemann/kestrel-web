@@ -466,12 +466,19 @@ describe('a job with entries the server did not run', () => {
     expect(button(en['bulkJob.failedCount'].replace('{n}', '1')) ?? button('View result')).toBeDefined()
   })
 
-  it('counts an entry the job gave up on while the page addresses were recorded as failed', async () => {
+  it('does not count an entry as not run that was written before the server stopped answering it', async () => {
+    server.jobs = [job({ state: 'finished', total: 4, done: 3, failed: 1, open: 0, retryable: 1 })]
+    server.failures = [failure('a', { code: 'TRANSIENT', retryable: true, written: true, step: 'site.indexPath:pages', details: { reason: 'site-paths-building' } })]
+    await page()
+    await later(0)
+    expect(textOf(notice())).not.toContain(en['list.notRunCount'].replace('{n}', '1'))
+  })
+
+  it('counts an entry the job gave up on while the page addresses were recorded as not run, like a run in the browser', async () => {
     server.jobs = [job({ state: 'finished', total: 4, done: 3, failed: 1, open: 0, retryable: 1 })]
     server.failures = [failure('a', { code: 'TRANSIENT', retryable: true, step: 'site.indexPath:pages', details: { reason: 'site-paths-building' } })]
     await page()
     await later(0)
-    expect(textOf(notice())).toContain(`1 ${en['bulkJob.failedCount'].split('{n} ')[1]!}`)
-    expect(textOf(notice())).not.toContain(en['list.notRunCount'].replace('{n}', '1'))
+    expect(textOf(notice())).toContain(en['list.notRunCount'].replace('{n}', '1'))
   })
 })

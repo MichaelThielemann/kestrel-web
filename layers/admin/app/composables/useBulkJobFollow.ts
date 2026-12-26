@@ -37,6 +37,11 @@ export function useBulkJobFollow(): FollowedJobs {
   const verb = (job: BulkJob) => verbOf(job, findCollection(schema.value, job.collection), t, lang.value)
   const say = (job: BulkJob) => { announcement.value = plainText(bulkJobText(t, job, verb(job), jobs.notRun(job)).text) }
 
+  const sayCounted = (job: BulkJob) => {
+    if (isUnderWay(job) || job.failed === 0 || jobs.counted(job) !== undefined) say(job)
+    else void jobs.count(job, true).catch(() => undefined).then(() => say(job))
+  }
+
   let answered = false
   let known = new Map<string, BulkJob>()
   const remember = () => { known = new Map(jobs.jobs.value.map((job) => [job.id, job])) }
@@ -44,7 +49,7 @@ export function useBulkJobFollow(): FollowedJobs {
   function announce(): void {
     for (const job of jobs.jobs.value) {
       const before = known.get(job.id)
-      if (before === undefined ? isUnderWay(job) : before.state !== job.state) say(job)
+      if (before === undefined ? isUnderWay(job) : before.state !== job.state) sayCounted(job)
       else if (before?.failed === 0 && job.failed > 0) announcement.value = t('bulkJob.failedCount', { n: job.failed })
     }
     remember()

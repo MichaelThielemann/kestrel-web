@@ -9,6 +9,7 @@ import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, otherLocaleProblems, schemaProblemTarget, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { seesServerDetail } from '../../utils/reason-text'
 import { isStaleConflict } from '../../utils/save-conflict'
+import { pauseOf } from '../../utils/server-pause'
 import { REDIRECT_RULES_FIELD, redirectRuleError } from '../../utils/redirect-rule-errors'
 import { insert, schemaRowErrorsOf, type LostPlace, type RowErrorMap } from '../../utils/row-errors'
 import { schemaProblemsOf, withoutNullBranch } from '../../utils/schema-problems'
@@ -568,6 +569,11 @@ function showSaveFailure(
   const answered = (lead: string) => answeredMessage(t, failure, lead, { field: (field) => knownLabel(form, field) })
 
   if (code === 'UNAUTHENTICATED') return
+
+  if (pauseOf(failure)) {
+    show(retryableMessage(t, details, retry === undefined ? t('editor.notSaved') : ''), true, 'warning')
+    return
+  }
 
   if (code === 'MEDIA_TYPE_NOT_ACCEPTED' && mapMediaTypeRefusal(t, deps.lang?.(), form, failure, change, unsaid, refuse)) return
 

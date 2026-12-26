@@ -21,7 +21,7 @@ const trash = useMediaTrash({
 })
 const { items, total, page, perPage, maxLimit, totalPages, loading, busy, error, dialog, selection, inUse, usagePause } = trash
 const pauseId = useId()
-const paused = computed(() => (usagePause.value === null ? null : pauseText(t, usagePause.value)))
+const paused = computed(() => (usagePause.value === null ? null : pauseText(t, usagePause.value, true)))
 useMediaViewSwitch(root, () => heading.value)
 const { reloading, recovered, reload } = useLoadRetry(trash.load, () => error.value !== null, computed(() => ({ focusTitle: () => heading.value?.focus() })))
 
@@ -69,7 +69,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
       class="media-trash__bar" :name="t('media.trash.title')" :text="t('media.trash.lede')" :help="t('media.trash.help')"
       :empty-label="t('media.trash.emptyAll')" :can-empty="total > 0 && trash.canEmpty.value" :busy="busy" :blocked-by="paused ? pauseId : undefined" @empty="trash.askEmpty()"
     />
-    <KestrelPauseAlert :id="pauseId" :pause="usagePause" :text="paused" band data-test="trash-paused" @again="trash.askUseAgain()" />
+    <KestrelPauseAlert :id="pauseId" files :pause="usagePause" :text="paused" band data-test="trash-paused" @again="trash.askUseAgain()" />
     <KestrelUiAlert v-if="error" variant="error" band>
       <KestrelUiMessageLines :text="error" />
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="reloading" @click="reload">{{ t('common.retry') }}</KestrelUiButton></template>
@@ -88,7 +88,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
     <KestrelCollectionListPager v-if="total > 0" :page="page" :total-pages="totalPages" :total="total" :per-page="perPage" :max-limit="maxLimit" @update:page="trash.setPage" @update:per-page="trash.setPerPage" />
     <KestrelUiLiveStatus :message="status" />
     <KestrelUiLiveStatus :message="recovered" />
-    <KestrelMediaDeleteDialog :state="dialog" :busy="busy" :start-failure="trash.startFailure.value" @confirm="trash.confirm" @cancel="trash.cancel" @retry="trash.recheck()" />
+    <KestrelMediaDeleteDialog :state="dialog" :busy="busy" :start-failure="trash.startFailure.value" @confirm="trash.confirm" @cancel="trash.cancel" @retry="trash.recheck()" @again="trash.again" />
   </section>
 </template>
 

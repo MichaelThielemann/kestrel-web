@@ -7,7 +7,7 @@ import type { ApiClient } from '../actions/types'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { askingAs } from '../utils/asking-as'
 import type { DisplayText } from '../utils/display-text'
-import { pauseOf, type ServerPause } from '../utils/server-pause'
+import { pauseOf, pauseShort, type ServerPause } from '../utils/server-pause'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { usePauseRetry } from '#kestrel-admin/composables/usePauseRetry'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
@@ -72,8 +72,8 @@ const heading = computed(() => {
 <template>
   <section v-if="available" class="media-usage" data-test="media-usage-section" :aria-busy="(!refs && !failure) || undefined">
     <h3 class="media-usage__title" :data-test="refs && !failure ? 'media-usage-count' : undefined">{{ heading }}</h3>
-    <p v-if="saidAbove && pause" class="media-usage__above">{{ t('media.usage.seeAbove') }}</p>
-    <KestrelPauseAlert v-else :pause="pause" :text="failure" data-test="media-usage-section-failed" @again="retry">
+    <p v-if="saidAbove && pause" class="media-usage__above">{{ pauseShort(t, pause) }}</p>
+    <KestrelPauseAlert v-else files :pause="pause" :text="failure" data-test="media-usage-section-failed" @again="retry">
       <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" @click="retry">{{ t('media.usage.retry') }}</KestrelUiButton></template>
     </KestrelPauseAlert>
     <KestrelUiLoadingText v-if="!failure && !refs && !(saidAbove && pause)">{{ t('media.usage.loading') }}</KestrelUiLoadingText>

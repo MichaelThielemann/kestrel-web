@@ -177,12 +177,11 @@ function statusOf({ code, retryable, runId }: BulkJobFailure): number {
 }
 
 /** A failed entry of a job in the shape of one the browser sent itself, so that both read the same. */
-export function failedItem(failure: BulkJobFailure): EachItemResult<never> & { tried?: true } {
+export function failedItem(failure: BulkJobFailure): EachItemResult<never> {
   const { id, code, message, retryable, runId, step, written, writtenUnknown, details } = failure
   return {
     id, ok: false, status: statusOf(failure), code, message, retryable, reached: true,
     ...(runId === undefined ? {} : { runId }), ...(step === undefined ? {} : { step }), ...(written === true ? { written } : {}), ...(writtenUnknown === true ? { unknown: true } : {}),
     ...(details === undefined ? {} : { details: boundaryCast<ApiErrorDetails>(details, 'json') }),
-    ...(details?.reason === 'site-paths-building' ? { tried: true as const } : {}),
   }
 }

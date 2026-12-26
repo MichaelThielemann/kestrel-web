@@ -58,7 +58,7 @@ async function loadRefs(background?: boolean) {
 usePauseRetry(() => refsPause.value, loadRefs)
 const alertId = useId()
 const rebuildRuns = computed(() => refsPause.value !== null && refsPause.value.retryable && !refsPause.value.failed)
-const offersRebuild = computed(() => canRebuildReferences.value && (refsError.value === null || refsPause.value?.retryable === true))
+const offersRebuild = computed(() => canRebuildReferences.value && refsPause.value?.reason !== 'reference-index-migration-pending')
 const progress = computed(() => {
   const pause = refsPause.value
   if (pause === null || pause.done === undefined || !pause.total) return null

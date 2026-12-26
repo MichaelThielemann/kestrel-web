@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import type { CatalogKey } from '../i18n/define'
-import { withFix, type DisplayText, type FailureParts } from './display-text'
+import { compactText, partsOf, withMessage, type DisplayText, type FailureParts } from './display-text'
 import { seesServerDetail, type ReasonText } from './reason-text'
 
 interface PauseWords {
@@ -11,6 +11,7 @@ interface PauseWords {
   measured?: CatalogKey
   failed?: Pick<PauseWords, 'cause' | 'fix' | 'adminFix'>
   names?: 'migrations'
+  short?: { cause: CatalogKey, measured?: CatalogKey, failed?: CatalogKey }
 }
 
 const PAUSES: Readonly<Record<string, PauseWords>> = {
@@ -19,6 +20,7 @@ const PAUSES: Readonly<Record<string, PauseWords>> = {
     measured: 'pause.indexBuilding.percent',
     fix: 'pause.wait.fix',
     failed: { cause: 'pause.indexFailed', fix: 'pause.indexFailed.fix', adminFix: 'pause.indexFailed.adminFix' },
+    short: { cause: 'pause.indexBuilding.short', measured: 'pause.indexBuilding.short.percent', failed: 'pause.indexFailed.short' },
   },
   'site-paths-building': {
     cause: 'reason.site.site-paths-building',
@@ -35,6 +37,7 @@ const PAUSES: Readonly<Record<string, PauseWords>> = {
     fix: 'pause.informAdmin.fix',
     adminFix: 'pause.migrationPending.fix',
     names: 'migrations',
+    short: { cause: 'pause.migrationPending.short' },
   },
 }
 
@@ -85,12 +88,22 @@ export function pausePercent({ done, total }: Pick<ServerPause, 'done' | 'total'
   return done === undefined || !total ? undefined : Math.min(99, Math.max(0, Math.floor((done / total) * 100)))
 }
 
-/** The cause of `pause` and what to do about it. */
-export function pauseText(t: Translate, pause: ServerPause): ReasonText & Pick<FailureParts, 'technical'> {
+/** The cause of `pause` in one short sentence, for a place beside one that says it in full. */
+export function pauseShort(t: Translate, pause: ServerPause): string {
+  const short = PAUSES[pause.reason]!.short
+  if (short === undefined) return pauseText(t, pause).message
+  if (pause.failed && short.failed) return t(short.failed)
+  const percent = pausePercent(pause)
+  return short.measured && percent !== undefined ? t(short.measured, { percent }) : t(short.cause)
+}
+
+/** The cause of `pause` and what to do about it. `files` words it for the media library, where a move to the trash stays possible. */
+export function pauseText(t: Translate, pause: ServerPause, files = false): ReasonText & Pick<FailureParts, 'technical'> {
   const known = PAUSES[pause.reason]!
   const words = pause.failed && known.failed ? known.failed : known
   const percent = pausePercent(pause)
-  const cause = words === known && known.measured && percent !== undefined ? t(known.measured, { percent }) : t(words.cause)
+  const full = words === known && known.measured && percent !== undefined ? t(known.measured, { percent }) : t(words.cause)
+  const cause = files && known.short ? `${pauseShort(t, pause)} ${t('pause.noFinalDelete')}` : full
   const manages = seesServerDetail()
   return {
     message: cause,
@@ -99,10 +112,19 @@ export function pauseText(t: Translate, pause: ServerPause): ReasonText & Pick<F
   }
 }
 
-/** `text` for a view that asks again by itself: where only waiting helps, it says that the view updates. */
+/** `text` about `pause` in the words for the media library. */
+export function filesText(t: Translate, text: DisplayText, pause: ServerPause | null): DisplayText {
+  if (pause === null) return text
+  const [full, files] = [pauseText(t, pause).message, pauseText(t, pause, true).message]
+  return withMessage(text, (message) => message.replace(full, files))
+}
+
+/** `text` for a view that asks again by itself: where only waiting helps, it says after the cause that the view updates, and gives no fix. */
 export function watchedText(t: Translate, text: DisplayText, pause: ServerPause | null): DisplayText {
   const asks = pause !== null && !pause.failed && pause.retryable && pause.retryAfterSeconds !== undefined
-  return asks ? withFix(text, t('pause.auto.fix')) : text
+  if (!asks) return text
+  const { fix: _fix, ...rest } = partsOf(text)
+  return compactText({ ...rest, message: `${rest.message} ${t('pause.auto')}` })
 }
 
 /** Whether `reason` is one of the pauses this admin has words for. */

@@ -67,6 +67,27 @@ describe('the jobs of the account', () => {
   })
 })
 
+describe('the entries of an ended job the server did not run', () => {
+  const ended = job({ id: 'j2', state: 'finished', done: 22, failed: 3, open: 0, retryable: 1, expiresAt: 9 })
+  const reads = () => api.mock.calls.filter(([route]) => route.path === 'readBulkJob/j2').length
+
+  it('are counted once, and the list does not wait for the count', async () => {
+    api.mockImplementation((route) => route.path === 'listBulkJobs' ? Promise.resolve({ items: [job(), ended], total: 2 }) : new Promise(() => {}))
+    expect(await jobs.read()).toHaveLength(2)
+    expect(await jobs.read()).toHaveLength(2)
+    expect(reads()).toBe(1)
+  })
+
+  it('are not counted again after the server moved the expiry of the job', async () => {
+    let expiresAt = 9
+    api.mockImplementation((route) => Promise.resolve(route.path === 'listBulkJobs' ? { items: [{ ...ended, expiresAt: expiresAt++ }], total: 1 } : { ...ended, failures: { items: [], total: 0 } }))
+    jobs.apply(await jobs.read())
+    await new Promise((resolve) => setTimeout(resolve))
+    jobs.apply(await jobs.read())
+    expect(reads()).toBe(1)
+  })
+})
+
 describe('closing the notice of a job', () => {
   it('hides a running one until its state changes', async () => {
     jobs.apply([job()])

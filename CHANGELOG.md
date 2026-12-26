@@ -914,7 +914,7 @@
   for this reason are listed and counted as not run. `/api/health` and `/api/ready` carry `progress`
   (`{ what, percent, failed? }`) while such work runs, also for callers without sign-in. The new text keys start with
   `pause.`, beside `refs.progress`, `refs.progressLabel`, `refs.pillWaiting`, `refs.pillFailed`,
-  `list.notRunTitle`, `list.notRunCount`, `media.remove.notRun`, `media.usage.seeAbove` and
+  `list.notRunTitle`, `list.notRunCount`, `media.remove.notRun`, `media.remove.retryFiles` and
   `media.remove.unverifiedPlural` (`media.remove.unverified` now speaks of one file); check texts of your own languages for them.
 - While a migration of the database is not applied, the same places name that as the cause, without waiting or retrying;
   administrators also see the ids of the migrations.

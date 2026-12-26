@@ -11,6 +11,7 @@ import { withDetail } from '../utils/api-failure'
 import { withMessage } from '../utils/display-text'
 import { folderSubtreeTotals } from '../utils/library'
 import { bySort, countMessage } from '../utils/count-message'
+import { pauseText } from '../utils/server-pause'
 import { copyFailedMessages, countIsKnown, deleteProblems, goneIds, hasProblems, holdsMore, itemCountLabel, removalState, reportProblems, splitByRefusal, staysFull, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
 import { originalSrc } from '../utils/media-src'
 import { resolveFileTargets, type OpItem } from '../utils/ops'
@@ -132,6 +133,13 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     state.value = removalState('trash', { ...counts(), entries, folderRows: foldersOf(report), ...movingFacts(report) })
   }
 
+  async function again(ids: string[]) {
+    const left = targets.filter((item) => ids.includes(item.type === 'file' ? item.id : item.path))
+    const origin = fromViewer ? 'viewer' : 'menu'
+    close()
+    await askRemove(left, origin)
+  }
+
   function checkOf({ failure, read, tracked, checked, unchecked, pause }: DeletePrecheck) {
     const checkFailure = failure !== null && !read && tracked ? withMessage(failure, (message) => `${message} ${t('media.remove.unverifiedPlural')}`) : failure
     return { unverified: failure !== null || (tracked && !checked), unchecked, checkFailure, pause }
@@ -139,7 +147,9 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
 
   function movingFacts(report: DeletePrecheck): Partial<RemovalDialogState> {
     const found = checkOf(report)
-    return { ...found, pause: null, ...(report.pause ? { checkFailure: null } : {}) }
+    if (!report.pause) return { ...found, pause: null }
+    const { files, folders } = counts()
+    return { ...found, pause: null, checkFailure: `${countMessage(t, 'media.remove.unverified', folders ? 2 : files)} ${pauseText(t, report.pause, true).message}` }
   }
 
   function deleteFacts(report: DeletePrecheck): Partial<RemovalDialogState> {
@@ -333,5 +343,5 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
 
   usePauseRetry(() => (state.value?.finished ? null : state.value?.pause ?? null), recheck)
 
-  return { state, startFailure: jobs.failure, open: computed(() => state.value !== null), askRemove, recheck, confirm, cancel, undoHeld, heldUndo: undo.held, undoNotice: undo.notice, dismissUndo: undo.dismiss }
+  return { state, startFailure: jobs.failure, open: computed(() => state.value !== null), askRemove, again, recheck, confirm, cancel, undoHeld, heldUndo: undo.held, undoNotice: undo.notice, dismissUndo: undo.dismiss }
 }

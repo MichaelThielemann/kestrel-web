@@ -95,6 +95,27 @@ describe('SystemReferences', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['offers a new check after a report that failed for another reason', { reason: 'storage-full' }, true],
+    ['offers none while a migration is missing', { reason: 'reference-index-migration-pending', migrations: ['0007'] }, false],
+  ])('%s', async (_case, details, offered) => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, rebuildReferences: { method: 'POST', path: '/admin/references/rebuild' } } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/broken', {
+      method: 'GET',
+      handler: (event) => {
+        setResponseStatus(event, 503)
+        return { error: 'not ready', code: 'TRANSIENT', retryable: false, step: 'references.report', details }
+      },
+    }))
+    unregisterAll.push(registerEndpoint('/api/admin/links/broken', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReferences)
+
+    expect(wrapper.findAll('button').some((button) => button.text().includes(en['refs.rebuild']))).toBe(offered)
+    wrapper.unmount()
+  })
+
   it.each([['en', en], ['de', de]])('leads the failed load of the references with one clause in %s', (_lang, catalog) => {
     expect(catalog['refs.loadError']).not.toContain('—')
   })

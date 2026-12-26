@@ -38,7 +38,7 @@ export function holdsMore(before: readonly RemovalFolder[], now: readonly Remova
 }
 
 /** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `inUse` marks a file kept because a page uses it, and `refs` are those pages when they are known. */
-export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; notRun?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
+export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; notRun?: boolean; triable?: false; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
 
 export interface RemovalDialogState {
   mode: RemovalMode
@@ -200,7 +200,7 @@ function unexpectedWith(t: Translate, failure: BulkFailure, lead: string): Failu
 
 function notRunProblem(t: Translate, item: { id: string } & PauseTrace, nameOf: (id: string) => string): RemovalProblem[] {
   const pause = pauseOf(item)
-  return pause === null ? [] : [{ id: item.id, name: nameOf(item.id), reason: pauseText(t, pause), notRun: true }]
+  return pause === null ? [] : [{ id: item.id, name: nameOf(item.id), reason: pauseText(t, pause), notRun: true, ...(pause.retryable ? {} : { triable: false as const }) }]
 }
 
 /** The failed and skipped items of a bulk report, named for the dialog, each failed one with its cause: that it failed is said once, above the rows. */
