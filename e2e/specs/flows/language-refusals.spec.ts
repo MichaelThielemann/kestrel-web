@@ -21,8 +21,8 @@ function taken(locale: string) {
 }
 
 const ELSEWHERE = [
-  { name: "empty optional translated fields", status: 400, body: refusal("translationFieldsEmpty", "translationIncomplete", "en"), says: "In EN sind übersetzte Felder leer.", fix: "Die leeren Felder in EN ausfüllen." },
-  { name: "a taken address", status: 409, body: taken("en"), says: "Diese Adresse ist vergeben: /vergeben (EN).", fix: null },
+  { name: "empty optional translated fields", status: 400, body: refusal("translationFieldsEmpty", "translationIncomplete", "en"), says: [`In EN${NEW_TAB} sind übersetzte Felder leer.`], link: "EN", fix: "Die leeren Felder in EN ausfüllen." },
+  { name: "a taken address", status: 409, body: taken("en"), says: ["Fehlerhaftes Feld:", `Adresse (EN)${NEW_TAB}: Diese Adresse ist vergeben: /vergeben (EN).`], link: "Adresse (EN)", fix: "Andere Adresse eintragen." },
 ];
 
 const SHOWN = [
@@ -52,10 +52,10 @@ for (const state of ELSEWHERE) {
       await answer(page, id, state.body, state.status);
       await refusedSave(page, id);
       const notice = page.locator(".editor__error");
-      await expect(notice).toContainText(`Nicht gespeichert. ${state.says.replace("EN", `EN${NEW_TAB}`)}`);
-      if (state.fix !== null) await expect(notice).toContainText(`Lösung: ${state.fix}`);
+      for (const text of [`Nicht gespeichert. ${state.says[0]}`, ...state.says.slice(1)]) await expect(notice).toContainText(text);
+      await expect(notice).toContainText(`Lösung: ${state.fix}`);
       await expect(notice).not.toContainText("Nichts wurde");
-      const link = notice.getByRole("link", { name: /^EN/ });
+      const link = notice.getByRole("link", { name: state.link });
       await expect(link).toHaveAttribute("href", `/admin/pages/${id}?locale=en`);
       await expect(link).toHaveAttribute("target", "_blank");
       await expect(page.getByRole("textbox", { name: "Adresse" })).not.toHaveAttribute("aria-invalid", "true");

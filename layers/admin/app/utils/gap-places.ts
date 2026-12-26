@@ -243,6 +243,8 @@ export interface MarkedPlace {
   place?: string
   /** The labels of the fields whose values hide the place. */
   hiddenBy?: readonly string[]
+  /** The other language the place lies in, which is where it is corrected. */
+  locale?: string
 }
 
 /** `places` as the lines of a notice; those that read alike, cause included, are named once. */
@@ -255,7 +257,7 @@ export function listedPlaces(places: readonly MarkedPlace[]): ListedPlaces {
   const shown = [...lines].slice(0, listedOf(lines.size))
   return {
     lines: shown.map(([line]) => line),
-    links: shown.map(([, { label, pointer, place }]) => ({ label, ...(pointer === undefined ? {} : { pointer }), ...(place === undefined ? {} : { place }) })),
+    links: shown.map(([, { label, pointer, place, locale }]) => ({ label, ...(pointer === undefined ? {} : { pointer }), ...(place === undefined ? {} : { place }), ...(locale === undefined ? {} : { locale }) })),
     rest: lines.size - shown.length,
   }
 }

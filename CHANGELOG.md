@@ -3382,6 +3382,8 @@
 - The question before a page with unsaved changes is taken offline lists the places that stop the save as the notice does, each
   with its cause, and names the way out: in the order of the form, the row and the block included, and also a number that
   cannot be read.
+- An address that is taken is listed like every other refused place, with what to do about it: also at the parent page, and for
+  another language, which the list names and opens. The field says so of every language that shares the address.
 - A place that a condition hides, in any field, is named with the fields that hide it, and its link and a refused save lead to
   the one of them that is on screen. Before, only a file or an entry was; for any other field the focus went nowhere. Where none
   can be reached, both go on to the next place listed. The field a refused save leads to instead is highlighted until the focus

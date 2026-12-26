@@ -99,7 +99,7 @@ describe('formMapErrors on a refused save that blames the parent field', () => {
 
   it('words a taken, reserved or locale reason of the parent field like one of the slug field', () => {
     const taken = run(answer([{ field: 'parent', reason: 'taken', path: '/plan', locale: 'de' }]))
-    expect(taken.fieldErrors.parent).toBe('editor.pathTaken:{"path":"/plan","locale":"DE"}')
+    expect(taken.fieldErrors.parent).toBe('editor.pathTaken:{"path":"/plan","locale":"DE"}\nfix.label: field.slug.taken.fix')
   })
 
   it('words a reason it does not know as a general sentence of its field, never as the server text', () => {

@@ -455,13 +455,37 @@ describe('formMapErrors', () => {
     expect(fixOf(state.formError)).toContain('languageRefusal.ownSlugMissing.fix')
   })
 
-  it.each([[false, ['slug']], [true, []]])('marks an address taken in another language only where all languages share it (address per language: %s)', (localizedSlug, marked) => {
-    const state = runMapErrors({
-      status: 409, code: 'CONFLICT', retryable: false, message: 'server text',
-      details: { fields: [{ field: 'slug', message: 'server text', reason: 'taken', path: '/en/team', locale: 'en' }] },
-    }, fullAccessCapabilities, { localizedSlug })
-    expect(Object.keys(state.fieldErrors)).toEqual(marked)
-    expect(state.formError).toEqual(expect.objectContaining({ places: [{ label: 'EN', locale: 'en' }] }))
+  const takenIn = (locales: string[], names = 'slug'): SaveFailure => ({
+    status: 409, code: 'CONFLICT', retryable: false, message: 'server text',
+    details: { fields: locales.map((locale) => ({ field: names, message: 'server text', reason: 'taken', path: `/${locale}/team`, locale })) },
+  })
+  const takenCause = (locale: string) => `editor.pathTaken:{"path":"/${locale}/team","locale":"${locale.toUpperCase()}"}`
+  const here = { label: 'Slug', pointer: '/slug' }
+  const inEnglish = { label: 'Slug (EN)', locale: 'en' }
+
+  it.each([
+    ['marks one taken in another language where all languages share it', false, ['en'], [takenCause('en')], [`Slug: ${takenCause('en')}`], [here]],
+    ['names the language of one taken only there and links to it', true, ['en'], [], [`Slug (EN): ${takenCause('en')}`], [inEnglish]],
+    ['lists one taken in both languages for each of them', true, ['de', 'en'], [takenCause('de')], [`Slug: ${takenCause('de')}`, `Slug (EN): ${takenCause('en')}`], [here, inEnglish]],
+    ['says both at the one field where all languages share it', false, ['de', 'en'], [`${takenCause('de')} ${takenCause('en')}`], [`Slug: ${takenCause('de')} ${takenCause('en')}`], [here]],
+  ])('lists every place of a taken address with its way out: %s', (_name, localizedSlug, locales, marked, lines, places) => {
+    const state = runMapErrors(takenIn(locales), fullAccessCapabilities, { localizedSlug })
+    expect(state.fieldErrors).toEqual(marked.length ? { slug: `${marked[0]}\nfix.label: field.slug.taken.fix` } : {})
+    expect(state.formError).toEqual({ message: `editor.notSaved editor.invalidFields_${lines.length === 1 ? 'one' : 'other'}`, lines, fix: 'field.slug.taken.fix', places })
+    expect(state.tone).toBe('warning')
+  })
+
+  it('names the way out of a taken address at a field the form does not hold', () => {
+    const state = runMapErrors(takenIn(['de'], 'parent'))
+    expect(state.fieldErrors).toEqual({})
+    expect(state.formError).toMatchObject({ message: `editor.notSaved ${takenCause('de')}`, fix: 'field.slug.taken.fix' })
+  })
+
+  it('names the way out of a taken address at its field also beside another refused one', () => {
+    const failure = takenIn(['de'])
+    const state = runMapErrors({ ...failure, details: { fields: [...failure.details?.fields ?? [], { field: 'title', message: 'must NOT have more than 5 characters' }] } })
+    expect(state.fieldErrors.slug).toBe(`${takenCause('de')}\nfix.label: field.slug.taken.fix`)
+    expect(state.formError).toMatchObject({ lines: [`Slug: ${takenCause('de')}`, 'Title: validation.maxLength:{"max":"5"}'], fix: 'editor.invalidFields.fix', places: [here, { label: 'Title', pointer: '/title' }] })
   })
 
   it('maps a slug that is a language code onto the slug field in the admin language', () => {
@@ -506,7 +530,8 @@ describe('formMapErrors', () => {
       fail: () => { throw new Error('unexpected fail') },
       done: () => { throw new Error('unexpected done') },
     })
-    expect(state.fieldErrors).toEqual({ parent: 'field.slug.taken' })
+    expect(state.fieldErrors).toEqual({ parent: 'field.slug.taken\nfix.label: field.slug.taken.fix' })
+    expect(state.formError).toMatchObject({ lines: ['Parent: field.slug.taken'], fix: 'field.slug.taken.fix', places: [{ label: 'Parent', pointer: '/parent' }] })
   })
 
   it('turns an expired session into the sign-in notice and leaves the form error empty', () => {
