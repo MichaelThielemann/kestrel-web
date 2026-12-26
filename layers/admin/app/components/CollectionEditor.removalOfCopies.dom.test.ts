@@ -1,6 +1,6 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import type { Editor } from '@tiptap/vue-3'
-import { readBody, setResponseStatus } from 'h3'
+import { getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, nextTick } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -20,13 +20,19 @@ const { schema, card } = vi.hoisted(() => {
   const rows = (label: string) => field('repeater', { label, options: { fields: { text: field('richtext', { label: 'Row text' }) } } })
   const card: SerializedBlock = { name: 'card', label: 'Card', fields: { text: field('richtext', { label: 'Text' }), lines: rows('Lines') } }
   const kept: AdminSchema['collections'][number] = {
-    name: 'kept', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: false, layoutField: false, nav: true, placement: 'rail',
+    name: 'kept', mode: 'multi', translatable: false, routed: false, published: false, hasSlug: false, seo: false, status: true, layoutField: false, nav: true, placement: 'rail',
     blocks: { enabled: true, publicReadsOmitHidden: true },
     editor: 'blocks',
-    fields: { name: field('text', { label: 'Name' }), rows: rows('Rows'), body: field('json', { label: 'Body' }) },
+    fields: { name: field('text', { label: 'Name' }), rows: rows('Rows'), body: field('json', { label: 'Body' }), status: field('choice', { label: 'Status', options: { choices: [{ value: 'draft', label: 'Draft' }, { value: 'live', label: 'Live' }] } }) },
+    workflow: { field: 'status', live: 'live', draft: 'draft' },
     fieldLayout: [{ kind: 'row', fields: ['name'], tracks: [1] }, { kind: 'row', fields: ['rows'], tracks: [1] }],
     editorOwned: ['body'],
-    capabilities: { readAny: { method: 'GET', path: '/admin/kept/:id' }, update: { method: 'PATCH', path: '/kept/:id' } },
+    capabilities: {
+      readAny: { method: 'GET', path: '/admin/kept/:id' },
+      update: { method: 'PATCH', path: '/kept/:id' },
+      workingCopy: { method: 'GET', path: '/admin/kept/:id/working-copy' },
+      saveWorkingCopy: { method: 'PUT', path: '/admin/kept/:id/working-copy' },
+    },
   }
   const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [kept], features: [], capabilities: {} }
   return { schema, card }
@@ -54,19 +60,26 @@ beforeEach(() => {
     addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
   })
   refuse = false
+  let copy: Record<string, unknown> | null = null
+  const written = async (event: Parameters<typeof readBody>[0], write: (body: Record<string, unknown>) => unknown) => {
+    const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+    if (refuse) {
+      setResponseStatus(event, 422)
+      return { error: 'no', code: 'VALIDATION', details: { fields: [{ field: 'name', message: 'no' }] } }
+    }
+    if (Number(getQuery(event).expectedUpdatedAt) !== record.updatedAt) {
+      setResponseStatus(event, 409)
+      return { error: 'stale', code: 'CONFLICT', retryable: false, details: { reason: 'stale', updatedAt: record.updatedAt } }
+    }
+    return write(body)
+  }
   unregister.push(
     registerEndpoint('/api/admin/kept/e1', { method: 'GET', handler: () => record }),
-    registerEndpoint('/api/kept/e1', {
-      method: 'PATCH',
-      handler: async (event) => {
-        const body = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
-        if (refuse) {
-          setResponseStatus(event, 422)
-          return { error: 'no', code: 'VALIDATION', details: { fields: [{ field: 'name', message: 'no' }] } }
-        }
-        record = { ...record, ...body, updatedAt: record.updatedAt + 1 }
-        return record
-      },
+    registerEndpoint('/api/kept/e1', { method: 'PATCH', handler: (event) => written(event, (body) => (record = { ...record, ...body, updatedAt: record.updatedAt + 1 })) }),
+    registerEndpoint('/api/admin/kept/e1/working-copy', { method: 'GET', handler: () => copy }),
+    registerEndpoint('/api/admin/kept/e1/working-copy', {
+      method: 'PUT',
+      handler: (event) => written(event, (snapshot) => (copy = { collection: 'kept', documentId: 'e1', locale: 'de', snapshot, updatedAt: record.updatedAt + 1, baseUpdatedAt: record.updatedAt, bytes: 10, baseRevisionId: null, mine: true })),
     }),
   )
 })
@@ -74,6 +87,7 @@ afterEach(() => {
   answerQuestion(false)
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   unregister.splice(0).forEach((off) => off())
+  vi.restoreAllMocks()
   document.body.innerHTML = ''
   window.localStorage.clear()
 })
@@ -85,7 +99,7 @@ const blockOf = (id: string, text: string, lines: Texts = []) => ({ id, type: 'c
 interface Part { element: Element, vm: { $emit: (event: string, ...given: unknown[]) => void }, props: (name: string) => unknown }
 
 async function open(rows: Texts, body: ReturnType<typeof blockOf>[] = []) {
-  record = { id: 'e1', name: 'One', rows: linesOf(rows), body, createdAt: 0, updatedAt: 1 }
+  record = { id: 'e1', name: 'One', rows: linesOf(rows), body, status: 'draft', createdAt: 0, updatedAt: 1 }
   const wrapper = await mountSuspended(CollectionEditor, { props: { collection: 'kept', id: 'e1' }, attachTo: document.body })
   mounted.push(wrapper)
   await vi.waitFor(() => expect(wrapper.find('[data-field-key="rows"]').exists()).toBe(true))
@@ -115,6 +129,12 @@ async function open(rows: Texts, body: ReturnType<typeof blockOf>[] = []) {
     remove: (key: string, at: number) => press(key, 'remove', at),
     write: async (key: string, at: number, text: string) => {
       (await editors(key))[at]?.commands.insertContentAt(1, text)
+      await settled()
+    },
+    colleague: async () => {
+      record = { ...record, status: record.status === 'live' ? 'draft' : 'live', updatedAt: record.updatedAt + 1 }
+      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.waitFor(() => expect(exposed.workingCopy?.live).toBe(record.status === 'live'), { interval: 2 })
       await settled()
     },
     save: async (): Promise<boolean> => {
@@ -227,6 +247,15 @@ describe('CollectionEditor and copies, undone and repeated changes of texts it c
     expect(questions).toEqual(['Card (position 2) › Lines › Row 1 › Row text: 1 image (“Ferry”).'])
   })
 
+  it.each([['a table', TABLE], ['plain words', '<p>Gate</p>']])('knows the stored rows when someone else publishes the entry after a row with %s was deleted', async (_name, deleted) => {
+    const { colleague, remove, write, save, questions } = await open([deleted, picture('')])
+    await remove('rows', 0)
+    await write('rows', 0, 'x')
+    await colleague()
+    expect(await save()).toBe(true)
+    expect(questions).toEqual(['Rows › Row 1 › Row text: 1 image without alt text.'])
+  })
+
   it('knows the rows of a duplicated block by what they were before it was duplicated, whatever their words', async () => {
     const { wrapper, ops, remove, write, save, questions, settled } = await open([], [blockOf('b1', '<p>Mon</p>', [picture('Ferry'), `<p>Quay</p>${picture('Lock')}`])])
     ops().select('b1')
@@ -273,9 +302,11 @@ function randomOf(seed: number) {
 }
 
 async function sequence(seed: number, length: number) {
-  const { wrapper, within, exposed, settled, questions, ops, save } = await open(['row1', 'row2', 'row3'].map(htmlOf), [blockOf('b1', htmlOf('text'), ['line1', 'line2'].map(htmlOf))])
+  const { wrapper, within, exposed, settled, questions, ops, colleague, save } = await open(['row1', 'row2', 'row3'].map(htmlOf), [blockOf('b1', htmlOf('text'), ['line1', 'line2'].map(htmlOf))])
   const random = randomOf(seed)
   const steps: string[] = []
+  let clock = 1_000_000
+  vi.spyOn(Date, 'now').mockImplementation(() => clock)
   const values = () => boundaryCast<FormValues>(JSON.parse(JSON.stringify(boundaryCast<{ values: FormValues }>(wrapper.vm, 'host').values)), 'json')
   let origins: Origins = { rows: ['row1', 'row2', 'row3'], blocks: { b1: { text: 'text', lines: ['line1', 'line2'] } } }
   const stateNow = () => JSON.stringify([values().rows, values().body])
@@ -374,8 +405,17 @@ async function sequence(seed: number, length: number) {
     return 'refused save'
   }
 
+  const colleagueStep = async (): Promise<string | null> => {
+    if (!exposed.dirty || exposed.canRedo) return null
+    await colleague()
+    history = [{ state: stateNow(), origins: structuredClone(origins) }]
+    at = 0
+    return `colleague: ${record.status === 'live' ? 'publish' : 'take offline'}`
+  }
+
   const step = async (): Promise<string | null> => {
-    const kind = random(20)
+    const kind = random(21)
+    if (kind === 20) return colleagueStep()
     if (kind < 9) return listStep('rows', origins.rows)
     if (kind < 12) return blockStep()
     if (kind < 15) return historyStep()
@@ -392,6 +432,7 @@ async function sequence(seed: number, length: number) {
   }
 
   for (let i = 0; i < length; i++) {
+    clock += random(4) === 0 ? 10 : 1000
     const said = await step()
     await settled()
     if (said === null) continue
@@ -418,7 +459,7 @@ async function sequence(seed: number, length: number) {
 const without = (names: readonly string[], others: readonly string[]) => others.reduce((left, name) => (left.includes(name) ? left.toSpliced(left.indexOf(name), 1) : left), [...names])
 
 describe('CollectionEditor after any sequence of steps', () => {
-  it.each([5, 10, 24, 31, 36, 41, 46, 51])('has named every stored table, picture and format that a save takes out of a text, sequence %i', async (seed) => {
+  it.each([2, 6, 7, 10, 24, 35, 41, 57])('has named every stored table, picture and format that a save takes out of a text, sequence %i', async (seed) => {
     const { steps, saved, questions, asked, missing, lost, touched } = await sequence(seed, 12)
     const said = `${steps.join(', ')}\nasked: ${questions.join('\n')}`
     expect(saved, said).toBe(true)

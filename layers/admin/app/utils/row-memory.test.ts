@@ -25,10 +25,42 @@ describe('restoreRowMemory', () => {
   })
 
   it('takes the keys for certain once the rows were stored in between', () => {
-    const memory = new Map([['list', entry(['x', 'b'], [5, 1], { stored, guessed: [5], brought: [5] })]])
-    const before = new Map([['list', { ...entry(['x', 'b'], [5, 1], { stored, guessed: [5], brought: [5] }) }]])
-    rowsAreStored(memory)
+    const memory = new Map([['a/list', entry(['x', 'b'], [5, 1], { stored, guessed: [5], brought: [5] })]])
+    const before = new Map([['a/list', { ...entry(['x', 'b'], [5, 1], { stored, guessed: [5], brought: [5] }) }]])
+    rowsAreStored(memory, () => ({ list: rowsOf('x', 'b') }))
     restoreRowMemory(memory, before)
-    expect(memory.get('list')).toMatchObject({ guessed: [], brought: [], stored: { keys: [5, 1] } })
+    expect(memory.get('a/list')).toMatchObject({ guessed: [], brought: [], stored: { keys: [5, 1] } })
+  })
+})
+
+describe('rowsAreStored', () => {
+  const stored = { rows: rowsOf('a', 'b'), keys: [0, 1] }
+  const unsaved = () => new Map([['x/list', entry(['b2', 'c'], [1, 5], { stored, guessed: [1], brought: [5] })]])
+
+  it('keeps the keys of the stored rows while the form holds others that are not saved', () => {
+    const memory = unsaved()
+    rowsAreStored(memory, () => ({ list: rowsOf('a', 'b') }))
+    expect(memory.get('x/list')).toMatchObject({ keys: [1, 5], guessed: [1], brought: [5], stored })
+  })
+
+  it('takes the keys the rows had when they were sent, while the form goes on', () => {
+    const memory = unsaved()
+    rowsAreStored(memory, () => ({ list: rowsOf('b1', 'c') }), new Map([['x/list', entry(['b1', 'c'], [1, 5], { stored, brought: [5] })]]))
+    expect(memory.get('x/list')).toMatchObject({ keys: [1, 5], guessed: [1], brought: [], stored: { rows: rowsOf('b1', 'c'), keys: [1, 5] } })
+  })
+
+  it('finds rows someone else changed by comparing them, and marks the keys it had to guess', () => {
+    const memory = unsaved()
+    rowsAreStored(memory, () => ({ list: rowsOf('z', 'b', 'y') }))
+    expect(memory.get('x/list')).toMatchObject({ guessed: [1], brought: [5], stored: { rows: rowsOf('z', 'b', 'y'), keys: [0, 1, -1], guessed: [0, -1] } })
+  })
+
+  it('reads the lists in rows by the keys of the rows around them, and leaves a list that is not stored alone', () => {
+    const inner = entry(['q'], [0])
+    const memory = new Map([['x/list#7/deep', entry(['n'], [0], { stored })], ['x/list#1/deep', inner], ...unsaved()])
+    rowsAreStored(memory, (scope) => (scope === 'x' ? { list: [{ label: 'a' }, { label: 'b', deep: rowsOf('q') }] } : undefined))
+    expect(memory.get('x/list')?.stored?.keys).toEqual([0, 1])
+    expect(memory.get('x/list#1/deep')?.stored).toEqual({ rows: rowsOf('q'), keys: [0] })
+    expect(memory.get('x/list#7/deep')?.stored).toEqual(stored)
   })
 })

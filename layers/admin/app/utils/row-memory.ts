@@ -18,15 +18,42 @@ export interface RowMemory {
   /** The key of the row each duplicated one was copied from. */
   copies?: ReadonlyMap<number, number>
   /** The rows and their keys as the record was last read or saved, which a comparison with the stored rows starts from. */
-  stored?: Pick<RowMemory, 'rows' | 'keys'>
+  stored?: Pick<RowMemory, 'rows' | 'keys' | 'guessed'>
 }
 
-/** Notes that the rows of every repeater are what is stored now, under the keys they have. */
-export function rowsAreStored(memory: ReadonlyMap<string, RowMemory>): void {
-  for (const entry of memory.values()) {
-    entry.stored = { rows: entry.rows, keys: entry.keys }
-    entry.guessed = []
-    entry.brought = []
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const sameRows = (one: readonly unknown[], other: readonly unknown[]): boolean => JSON.stringify(one) === JSON.stringify(other)
+
+/**
+ * Notes for every repeater the rows that are stored now and their keys, after the record was read or saved. `holderOf`
+ * answers the stored values a list outside of a repeater stands in, by the first part of its path. `sent` is the memory
+ * as it was when the save that ended now was sent. Stored rows equal to those of the form, of `sent` or of the storage
+ * before have the keys of those; any other list is found by comparing its rows with them, which leaves some keys
+ * guessed. A list that is not stored keeps what was noted.
+ */
+export function rowsAreStored(memory: Map<string, RowMemory>, holderOf: (scope: string) => Record<string, unknown> | undefined, sent?: ReadonlyMap<string, RowMemory>): void {
+  const storedRows = (path: string): Record<string, unknown>[] | undefined => {
+    const [, holder = '', name = ''] = /^(.*)\/([^/]*)$/.exec(path) ?? []
+    const [, list, key] = /^(.*)#(-?\d+)$/.exec(holder) ?? []
+    const around = list === undefined ? undefined : memory.get(list)?.stored
+    const values = list === undefined ? holderOf(holder) : around?.rows[around.keys.indexOf(Number(key))]
+    const rows = values?.[name]
+    return Array.isArray(rows) ? rows.map((row) => (isRecord(row) ? row : {})) : undefined
+  }
+  for (const [path, entry] of [...memory].sort(([one], [other]) => one.length - other.length)) {
+    const rows = storedRows(path)
+    if (rows === undefined) continue
+    const before = sent?.get(path)
+    const own = [entry, before].find((known) => known !== undefined && sameRows(known.rows, rows))
+    if (own) {
+      const left = (keys: readonly number[] = [], settled: readonly number[] = []): number[] => keys.filter((key) => !settled.includes(key))
+      memory.set(path, { ...entry, stored: { rows, keys: own.keys }, guessed: left(entry.guessed, own.guessed), brought: left(entry.brought, own.brought) })
+      continue
+    }
+    const known = before ?? entry.stored
+    if (known === entry.stored && known && sameRows(known.rows, rows)) continue
+    const { keys, changed } = reconcileKeys(known?.rows ?? [], known?.keys ?? [], rows, ((next) => () => next--)(-1))
+    memory.set(path, { ...entry, stored: { rows, keys, guessed: changed } })
   }
 }
 

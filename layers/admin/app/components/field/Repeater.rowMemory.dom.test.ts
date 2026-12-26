@@ -61,7 +61,7 @@ describe('the keys of the rows, compared with the stored rows', () => {
     const memory = new Map<string, RowMemory>()
     const wrapper = await mount(rowsOf('One'), memory)
     await wrapper.setProps({ modelValue: STORED })
-    rowsAreStored(memory)
+    rowsAreStored(memory, () => ({ items: STORED }))
     await wrapper.findAll('.ui-repeater__remove')[1]!.trigger('click')
     await wrapper.get('input').setValue('Lockers')
     expect(pairs(memory, rowsOf('Lockers'))).toEqual([[0, 0]])

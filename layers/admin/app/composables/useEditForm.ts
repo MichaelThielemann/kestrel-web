@@ -42,7 +42,7 @@ import { useFieldUploads } from './useFieldUploads'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
-import { copyRowMemory, rowsAreStored } from '../utils/row-memory'
+import { copyRowMemory, rowsAreStored, type RowMemory } from '../utils/row-memory'
 import { canRestoreStored } from '../utils/stored-version'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -550,11 +550,14 @@ export function useEditForm(opts: UseEditFormOptions) {
   })
 
   let inFlight: Record<string, unknown> | null = null
+  let sentRows: ReadonlyMap<string, RowMemory> | undefined
+  let savedRows: ReadonlyMap<string, RowMemory> | undefined
 
   function applySaved(saved: Document) {
     const adopted = workingCopy.adopt(saved)
     const record = adopted ?? saved
     setTranslations(record)
+    savedRows = inFlight === null ? undefined : sentRows
     rebaseline(record, inFlight)
     if (adopted === null) void workingCopy.written(saved).catch(() => {})
     void refreshState()
@@ -569,6 +572,12 @@ export function useEditForm(opts: UseEditFormOptions) {
   async function recheckSession(): Promise<void> {
     await auth.checkSession()
     if (!isAccountChanged()) await schemaStore.load()
+  }
+
+  function storedHolder(scope: string): Record<string, unknown> | undefined {
+    if (!scope.startsWith(BLOCK_SCOPE_PREFIX)) return baseline.value
+    const blocks = boundaryCast<BlockRow[] | undefined>(baseline.value[blocksField.value], 'json') ?? []
+    return findInTree(blocks, scope.slice(BLOCK_SCOPE_PREFIX.length))?.block.props
   }
 
   const blockOrigins = new Map<string, string | null>()
@@ -603,7 +612,10 @@ export function useEditForm(opts: UseEditFormOptions) {
       },
     }),
   })
-  watch(baselineGeneration, () => rowsAreStored(rowMemory), { flush: 'post' })
+  watch(baselineGeneration, () => {
+    rowsAreStored(rowMemory, storedHolder, savedRows)
+    savedRows = undefined
+  }, { flush: 'post' })
   const actions = useEditFormActions({
     heldPlaces,
     heldCause,
@@ -667,6 +679,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     holdGaps: (write, others, here) => gapRefusal.hold(write, !(id === 'new' && !savesLive()), others, here),
     setInFlightSnapshot: (snapshot) => {
       inFlight = snapshot
+      if (snapshot !== null) sentRows = new Map(rowMemory)
     },
     onTranslationCopied: markCopied,
     recheckSession,

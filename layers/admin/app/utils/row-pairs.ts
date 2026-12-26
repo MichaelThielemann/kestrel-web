@@ -81,7 +81,7 @@ function keyedRows(rows: readonly unknown[], known: Pick<RowMemory, 'rows' | 'ke
   const stored = new Set(known.stored?.keys)
   const brought = new Set(known.brought)
   return keys.map((key, at) => ({
-    at, value: rows[at], key, sure: !guessed.has(key), own: key >= 0 && !stored.has(key) && !brought.has(key),
+    at, value: rows[at], key: key < 0 ? undefined : key, sure: !guessed.has(key), own: key >= 0 && !stored.has(key) && !brought.has(key),
     copyOf: known.copies && copySource(key, known.copies, stored),
   }))
 }
