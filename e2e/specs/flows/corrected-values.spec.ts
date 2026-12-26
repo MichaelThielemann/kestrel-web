@@ -91,7 +91,7 @@ test("an entry says above its fields which text the server corrected, with a way
   await save(page);
 
   const said = page.locator('[data-test="editor-corrected"]');
-  await expect(said).toContainText("Steuerzeichen entfernt: Nullzeichen.");
+  await expect(said).toContainText("Nullzeichen entfernt, es lässt sich nicht speichern.");
   await said.getByRole("link", { name: "Titel" }).click();
   await expect(title).toBeFocused();
   await expect(title).toHaveValue(`${before} neu`);

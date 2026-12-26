@@ -9,6 +9,7 @@ import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
 import RedirectNote from '../RedirectNote.vue'
 import { fieldNoteKey } from '../../utils/row-notes'
+import { typedText } from '../../utils/typed-names'
 import { fieldCorrectionKey } from '../../utils/field-correction'
 import { useCorrectedInput } from '#kestrel-admin/composables/useCorrectedInput'
 import { useTextLimit } from '#kestrel-admin/composables/useTextLimit'
@@ -23,9 +24,10 @@ const notes = computed(() => noteOf?.(props.fieldKey ?? props.name) ?? {})
 const note = computed(() => notes.value.warning)
 const correction = inject(fieldCorrectionKey, null)?.(props.fieldKey ?? props.name)
 const text = computed({ get: () => model.value ?? '', set: (value) => { model.value = value } })
-const typed = correction && useCorrectedInput(text, correction)
-const corrected = computed(() => (correction || notes.value.corrected ? typed?.note.value ?? notes.value.corrected ?? null : undefined))
+const cleanable = computed(() => ({ value: model.value, multiline: c.value.multiline, disabled: props.disabled, write: (value: string) => { model.value = value } }))
+const typed = useCorrectedInput(text, correction ?? typedText)
 const viewOnly = useViewOnly()
+const corrected = computed(() => typed.note.value ?? notes.value.corrected ?? (viewOnly.value ? undefined : null))
 function describedBy(base: string | undefined): string | undefined {
   return [base, props.error ? undefined : note.value?.id].filter(Boolean).join(' ') || undefined
 }
@@ -33,7 +35,7 @@ const { counter, warning, over, spoken } = useTextLimit(() => model.value, () =>
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap ?? warning" :required="c.required" :counter="counter" :counter-warning="over" :note="corrected">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap ?? warning" :required="c.required" :counter="counter" :counter-warning="over" :note="corrected" :cleanable="cleanable">
     <template #default="f">
       <UiTextarea
         v-if="c.multiline"
@@ -44,6 +46,7 @@ const { counter, warning, over, spoken } = useTextLimit(() => model.value, () =>
         :minlength="c.minlength"
         v-bind="f"
         :aria-describedby="describedBy(f['aria-describedby'])"
+        @change="typed.leave()"
       />
       <UiTextInput
         v-else
@@ -54,7 +57,7 @@ const { counter, warning, over, spoken } = useTextLimit(() => model.value, () =>
         :minlength="c.minlength"
         v-bind="f"
         :aria-describedby="describedBy(f['aria-describedby'])"
-        @change="typed?.leave()"
+        @change="typed.leave()"
       />
       <UiLiveStatus v-if="counter !== undefined" :message="spoken" />
       <RedirectNote v-if="note && !error" :id="note.id" :text="note.text" :items="note.items" :more="note.more" />

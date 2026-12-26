@@ -151,7 +151,7 @@ describe('the notice of a job', () => {
     await page()
     await later(0)
     expect(useToast().items.map((toast) => [toast.type, typeof toast.message === 'string' ? toast.message : toast.message.lines])).toEqual([
-      ['success', ['Title: Control character removed: null character.']],
+      ['success', ['Title: Removed null character, which cannot be stored.']],
     ])
     expect(messageOf(useToast().items[0]!.message)).toBe('2 entries in “Pages” restored. Adjusted in the process:')
     expect(jobPaths(api.mock.calls)).toEqual(['readBulkJob/j1', 'readBulkJob/j1', 'removeBulkJob/j1'])

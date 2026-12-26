@@ -24,6 +24,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 
 const props = withDefaults(
   defineProps<{
+    id?: string
     disabled?: boolean
     readonly?: boolean
     locale?: string
@@ -140,7 +141,14 @@ const lossDescribedby = computed(() => [props.describedby, loss.value ? lossId :
 watch(() => props.disabled || props.readonly, (d) => editor.value?.setEditable(!d, false))
 
 const { fullscreen, host, insideDialog, heldHeight, teleported, toggleFullscreen, leaveFullscreen, onFullscreenEscape, onHostEscape } = useRichtextFullscreen(root, toolbar, editor)
-defineExpose({ leaveFullscreen })
+function rewrite(html: string): boolean {
+  const e = editor.value
+  if (!e || lost) return false
+  const before = e.state.doc
+  e.commands.setContent(editableHtml(html), { parseOptions: PARSE_STORED })
+  return !e.state.doc.eq(before)
+}
+defineExpose({ leaveFullscreen, rewrite })
 
 function setAttr(el: HTMLElement, name: string, value?: string) {
   if (value) el.setAttribute(name, value)
@@ -151,6 +159,7 @@ watchEffect(() => {
   if (!dom) return
   dom.setAttribute('role', 'textbox')
   dom.setAttribute('aria-multiline', 'true')
+  setAttr(dom, 'id', props.id)
   setAttr(dom, 'aria-label', props.ariaLabel)
   setAttr(dom, 'aria-describedby', lossDescribedby.value)
   setAttr(dom, 'aria-invalid', props.invalid ? 'true' : undefined)

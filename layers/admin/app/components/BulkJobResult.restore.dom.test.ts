@@ -171,5 +171,5 @@ it('names what the restore corrected, with the entry, the field and the language
   expect(notice.classes()).toEqual(expect.arrayContaining(['ui-note-line--info', 'ui-note-line--sm']))
   expect(headings(wrapper)).toEqual([en['list.publishRefusedHeading'], '20 entries in “Pages” restored'])
   expect(notice.text()).toContain(en['corrections.restoreLead'])
-  expect(notice.text()).toContain('Harbour › Title (DE): Control character removed: null character.')
+  expect(notice.text()).toContain('Harbour › Title (DE): Removed null character, which cannot be stored.')
 })

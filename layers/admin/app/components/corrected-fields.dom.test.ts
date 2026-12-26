@@ -7,6 +7,7 @@ import MediaDetail from './MediaDetail.vue'
 import MediaNewFolderDialog from './MediaNewFolderDialog.vue'
 import MediaToolField from './MediaToolField.vue'
 import PageHistoryDetails from './PageHistoryDetails.vue'
+import Text from './field/Text.vue'
 
 const file: MediaItem = {
   id: 'f1', filename: 'f1.pdf', folder: '', contentType: 'application/pdf', size: 1024, path: '/media/f1/f1.pdf', available: true,
@@ -19,6 +20,8 @@ const history = { summary, detail: null, loading: false, busy: false, isHead: fa
 const nullCharacter = en['corrections.controlCharacters_one'].replace('{names}', en['corrections.character.null'])
 
 const cases: { name: string, component: Component, props: Record<string, unknown>, model?: string, selector: string, typed: string, stored: string, note: string }[] = [
+  { name: 'a text of content, which loses only what cannot be stored', component: Text, props: { id: 'title', name: 'Title', locale: 'en', field: { type: 'text', required: false, unique: false, options: {} }, modelValue: '' }, model: 'modelValue', selector: '#title', typed: ' a\u0007\u0000 ', stored: ' a\u0007 ', note: nullCharacter },
+  { name: 'a text of several lines of content', component: Text, props: { id: 'intro', name: 'Intro', locale: 'en', field: { type: 'text', required: false, unique: false, options: { multiline: true } }, modelValue: '' }, model: 'modelValue', selector: '#intro', typed: 'a\n\u0000b', stored: 'a\nb', note: nullCharacter },
   { name: 'a new folder', component: MediaNewFolderDialog, props: { open: true }, selector: '.ui-dialog__content input', typed: ' /Boats/ ', stored: 'Boats', note: `${en['corrections.edgeWhiteSpace']} ${en['corrections.folderForm']}` },
   { name: 'the name of a file in its details', component: MediaDetail, props: { file, draft: { filename: 'f1.pdf', alt: '' }, dirty: true, canSave: true, canDelete: false }, model: 'draft', selector: '.media-detail__form input', typed: 'My file.pdf', stored: 'My-file.pdf', note: en['corrections.fileNameForm'] },
   { name: 'the tool of a file, whose spaces stay', component: MediaToolField, props: { kind: 'tool', modelValue: '' }, model: 'modelValue', selector: 'input', typed: ' Tool\u0000 ', stored: ' Tool ', note: nullCharacter },

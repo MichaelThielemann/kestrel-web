@@ -16,7 +16,7 @@ const entry = (area: TransferReportItem['area'], notes: TransferNote[], collecti
 
 describe('importedCorrections', () => {
   it('names the place, the change and the characters of each correction of an entry', () => {
-    expect(importedCorrections(de, 'de', entry('content', [corrected('/title', ['control-characters'], { removed: ['U+0000'] })]), schema)).toEqual({ message: 'Beim Import angepasst:', lines: ['Titel: Steuerzeichen entfernt: Nullzeichen.'] })
+    expect(importedCorrections(de, 'de', entry('content', [corrected('/title', ['control-characters'], { removed: ['U+0000'] })]), schema)).toEqual({ message: 'Beim Import angepasst:', lines: ['Titel: Nullzeichen entfernt, es lässt sich nicht speichern.'] })
     expect(importedCorrections(de, 'de', entry('users', [corrected('/username', ['edge-white-space']), corrected('/roles/0', ['unicode-form'])]), schema)?.lines).toEqual(['Benutzername: Leerzeichen entfernt.', 'Rollen: Buchstaben in die Standardform gebracht, das Aussehen bleibt gleich.'])
     expect(importedCorrections(de, 'de', entry('media', [corrected('/files/0/filename', ['address-form'])]), schema)?.lines).toEqual(['Dateiname: Zeichen ersetzt, die in Dateinamen nicht erlaubt sind.'])
   })
@@ -63,7 +63,7 @@ describe('the corrections of a restore', () => {
 
   it('name the entry, the field and the language, and only the field of an entry whose name is not known', () => {
     const said = restoredCorrections(de, 'de', correctedEntriesOf(detail).items, (id) => ({ t1: 'Hafen' })[id], schema)
-    expect(said).toEqual({ message: 'Beim Wiederherstellen angepasst:', lines: ['Hafen › Titel (DE): Steuerzeichen entfernt: Nullzeichen.', 'Titel: Steuerzeichen entfernt: Nullzeichen.', 'und 6 weitere'] })
+    expect(said).toEqual({ message: 'Beim Wiederherstellen angepasst:', lines: ['Hafen › Titel (DE): Nullzeichen entfernt, es lässt sich nicht speichern.', 'Titel: Nullzeichen entfernt, es lässt sich nicht speichern.', 'und 6 weitere'] })
     const german = (id: string) => ({ id, corrections: { corrections: [{ path: '/title', changes: ['edge-white-space' as const], locale: 'de' }], total: 1 } })
     expect(restoredCorrections(de, 'de', [german('t1'), german('t2')], () => undefined, schema)?.lines).toEqual(['Titel (DE, 2 Einträge): Leerzeichen entfernt.'])
     expect(restoredCorrections(de, 'de', [], () => undefined, schema)).toBeNull()
@@ -72,6 +72,6 @@ describe('the corrections of a restore', () => {
   it('says how many entries a correction stands for where their names are not known', () => {
     const cut = (id: string, path: string) => ({ id, corrections: { corrections: [{ path, changes: ['control-characters' as const], removed: ['U+0000'] }], total: 1 } })
     const said = restoredCorrections(de, 'de', [cut('t1', '/title'), cut('t2', '/title'), cut('t3', '/title'), cut('t4', '/lead')], (id) => ({ t3: 'Hafen' })[id], schema)
-    expect(said?.lines).toEqual(['Titel (2 Einträge): Steuerzeichen entfernt: Nullzeichen.', 'Hafen › Titel: Steuerzeichen entfernt: Nullzeichen.', 'Lead: Steuerzeichen entfernt: Nullzeichen.'])
+    expect(said?.lines).toEqual(['Titel (2 Einträge): Nullzeichen entfernt, es lässt sich nicht speichern.', 'Hafen › Titel: Nullzeichen entfernt, es lässt sich nicht speichern.', 'Lead: Nullzeichen entfernt, es lässt sich nicht speichern.'])
   })
 })

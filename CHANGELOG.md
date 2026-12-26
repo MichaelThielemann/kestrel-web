@@ -11,6 +11,13 @@
   `bodyText`. Fix: rename the stored key to the name of the prop, in a migration. `kestrel upgrade data` does not find
   such a key in a content schema that leaves `props` open.
   Upgrade rule: none.
+- Control characters in a text, such as U+0007, are stored as typed, in media texts too, which refused them before.
+  U+0000 and a surrogate without its partner are removed from every text, and the answer names each in `_corrected`.
+  A media text may now hold a character such as U+0007, which XML does not allow: a feed or sitemap of your own that
+  writes these texts passes them through `withoutControlCharacters` from
+  `@michaelthielemann/kestrel-contracts/helpers/text-characters`.
+  Upgrade rule: `kestrel upgrade data` lists the stored ones as `data/unstorable-characters`; a text cut at U+0000 can be
+  restored by hand from that list before the first save.
 - `GET /api/admin/schema` no longer has the top-level `homeSlug`. Each collection with a start page has
   `startPage: { field, slug }`, read from its `site-default` route. In every other collection, and below a parent page,
   an empty address is no longer saved as `home`: it is an empty field, which a stored draft may leave out and which
@@ -1022,6 +1029,9 @@
   that counts backwards: below a paste, and on a stored text before it is changed.
 - A numbered list keeps the number it starts at and its kind of numbering (`1`, `a`, `A`, `i`, `I`): a list typed as
   `3.` or pasted as `a)` is stored and shown that way. Needs the kestrel release that keeps `start` and `type` of `ol`.
+- A text field of content, a media text and the text of a link say when they hold a control character: which one and,
+  outside rich text, where. The button takes them out of that field; saving and publishing work with them as well.
+- A field of one line whose stored text holds a line break shows a space there and says so.
 - `defineBlock({ offered: false })` keeps a block type but no longer offers it in the admin: the "Add block" dialog leaves it out, also in
   its search, its favorites and the recently used, while the blocks of it that pages hold stay editable and are delivered.
   The editor says so at such a block (`blocks.notOfferedNote`). The server accepts the type as before. See section 5 of `docs/consuming-kestrel-web.md`.

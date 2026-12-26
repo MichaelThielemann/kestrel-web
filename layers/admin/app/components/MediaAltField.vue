@@ -17,7 +17,7 @@ function onEnter(event: KeyboardEvent) {
 </script>
 
 <template>
-  <KestrelMediaTextField :id="id" :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="missing ? t('media.altMissing') : null" :origin="origin" :text="model">
+  <KestrelMediaTextField :id="id" :label="t('mediaViewer.alt')" :hint="isImage ? t('mediaViewer.altHint') : undefined" :warning="missing ? t('media.altMissing') : null" :origin="origin" :text="model" :cleanable="{ value: model, multiline: true, disabled, write: (value: string) => { model = value } }">
     <template #default="f">
       <KestrelUiTextarea v-model="model" :rows="3" :disabled="disabled" :placeholder="placeholder" v-bind="{ ...f, ...$attrs }" @keydown.enter.exact="onEnter" />
     </template>

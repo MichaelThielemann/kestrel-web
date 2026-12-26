@@ -45,7 +45,7 @@ const field = computed(() => (open.value ? root.value?.closest<HTMLElement>('.ui
             <UiTextInput v-model="hash" :disabled="disabled" :placeholder="t('field.link.hash_placeholder')" v-bind="f" />
           </template>
         </UiField>
-        <UiField :label="t('field.link.text')">
+        <UiField :label="t('field.link.text')" :cleanable="{ value: label, disabled, write: (value: string) => { label = value } }">
           <template #default="f">
             <UiTextInput v-model="label" :lang="lang" :disabled="disabled" :placeholder="t('field.link.label_placeholder')" v-bind="f" />
           </template>

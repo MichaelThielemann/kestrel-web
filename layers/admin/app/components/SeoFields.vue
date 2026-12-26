@@ -78,7 +78,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
       <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending, 'seo-preview__desc--none': noDescription }" aria-hidden="true">{{ previewDesc }}</div>
     </div>
 
-    <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :counter="viewOnly ? undefined : `${titleLen} / ${TITLE_MAX}`">
+    <KestrelUiField class="seo-fields__title" :label="t('seo.metaTitle')" :cleanable="{ value: value.title, disabled, write: (title: string) => patch({ title }) }" :counter="viewOnly ? undefined : `${titleLen} / ${TITLE_MAX}`">
       <template #default="f">
         <KestrelUiTextInput
           :model-value="value.title ?? ''"
@@ -93,7 +93,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
     </KestrelUiField>
     <KestrelFieldSource v-if="source" :name="t('seo.metaTitle')" :locale="source.locale" :text="sourceTitle" :empty="sourceTitle === ''" :same="(value.title ?? '').trim() === sourceTitle" :can-copy="!viewOnly" :locked="disabled" @copy="patch({ title: sourceTitle })" />
 
-    <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :counter="viewOnly ? undefined : `${descLen} / ${DESC_MAX}`">
+    <KestrelUiField class="seo-fields__desc" :label="t('seo.metaDescription')" :cleanable="{ value: value.description, multiline: true, disabled, write: (description: string) => patch({ description }) }" :counter="viewOnly ? undefined : `${descLen} / ${DESC_MAX}`">
       <template #default="f">
         <KestrelUiTextarea
           :model-value="value.description ?? ''"

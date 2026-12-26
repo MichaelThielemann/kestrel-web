@@ -102,7 +102,7 @@ describe('what the result of a job says about restored entries that need a look'
     const wrapper = await show(whole, origin)
     await vi.waitFor(() => expect(wrapper.text()).toContain('Entry b'))
     expect(notices(wrapper)[1]).toEqual({
-      text: `${en['corrections.restoreLead']}Title (DE, 2 entries): Control character removed: null character.Pages · Entry a Languages: DEPages · Entry b Languages: DE`,
+      text: `${en['corrections.restoreLead']}Title (DE, 2 entries): Removed null character, which cannot be stored.Pages · Entry a Languages: DEPages · Entry b Languages: DE`,
       links: ['/admin/pages/a?locale=de', '/admin/pages/b?locale=de'],
     })
     expect(wrapper.findAll('.restore-notice').map((line) => [line.attributes('data-tone'), line.classes('ui-note-line--sm')])).toEqual([['warning', true], ['info', true]])
@@ -113,7 +113,7 @@ describe('what the result of a job says about restored entries that need a look'
     corrected = [{ id: 't-a', _corrected: removed('/title') }, { id: 't-b', _corrected: removed('/status') }]
     const wrapper = await show(whole, origin)
     await vi.waitFor(() => expect(wrapper.text()).toContain('Entry b'))
-    expect(notices(wrapper)[0]?.text).toContain('Harbour › Title (DE): Control character removed: null character.Market › Status (DE): Control character removed: null character.')
+    expect(notices(wrapper)[0]?.text).toContain('Harbour › Title (DE): Removed null character, which cannot be stored.Market › Status (DE): Removed null character, which cannot be stored.')
     expect(notices(wrapper)[0]?.links).toHaveLength(2)
     expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual(['24 entries in “Pages” restored'])
   })

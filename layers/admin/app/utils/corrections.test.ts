@@ -11,10 +11,10 @@ const en = (key: string, params?: Record<string, unknown>) => translate(english,
 describe('correctionText', () => {
   it.each([
     ['white space at the edges', ' max ', 'Leerzeichen entfernt.', 'Spaces removed.'],
-    ['one control character', 'ma\u0007x', 'Steuerzeichen entfernt: U+0007.', 'Control character removed: U+0007.'],
-    ['control characters that have a name', 'm\u0000a\tx\u0007', 'Steuerzeichen entfernt: Nullzeichen, Tabulator, U+0007.', 'Control characters removed: null character, tab, U+0007.'],
+    ['one control character', 'ma\u0007x', 'U+0007 entfernt, es lässt sich nicht speichern.', 'Removed U+0007, which cannot be stored.'],
+    ['control characters that have a name', 'm\u0000a\tx\u0007', 'Nullzeichen, Tabulator, U+0007 entfernt, sie lassen sich nicht speichern.', 'Removed null character, tab, U+0007, which cannot be stored.'],
     ['letters in another Unicode form', 'A\u0308nne', 'Buchstaben in die Standardform gebracht, das Aussehen bleibt gleich.', 'Letters changed to the standard form; they look the same.'],
-    ['several at once', ' ma\u0007x', 'Leerzeichen entfernt. Steuerzeichen entfernt: U+0007.', 'Spaces removed. Control character removed: U+0007.'],
+    ['several at once', ' ma\u0007x', 'Leerzeichen entfernt. U+0007 entfernt, es lässt sich nicht speichern.', 'Spaces removed. Removed U+0007, which cannot be stored.'],
   ])('says what changed in a name: %s', (_case, given, inGerman, inEnglish) => {
     expect(correctionText(de, 'de', correctName(given))).toBe(inGerman)
     expect(correctionText(en, 'en', correctName(given))).toBe(inEnglish)

@@ -215,7 +215,7 @@ describe('CollectionEditor when a working copy could not be published', () => {
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(wrapper.find('[data-test="editor-corrected"]').exists()).toBe(true))
-    expect(wrapper.get('[data-test="editor-corrected"]').text()).toContain('Title: Control character removed: null character.')
+    expect(wrapper.get('[data-test="editor-corrected"]').text()).toContain('Title: Removed null character, which cannot be stored.')
     expect(editor.dirty).toBe(false)
   })
 

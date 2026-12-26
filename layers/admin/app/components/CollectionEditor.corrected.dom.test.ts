@@ -62,7 +62,7 @@ describe('CollectionEditor after a save the server corrected', () => {
 
     await vi.waitFor(() => expect(notice().exists()).toBe(true))
     expect(notice().text()).toContain(en['corrections.lead'])
-    expect(notice().text()).toContain('Title: Control character removed: null character.')
+    expect(notice().text()).toContain('Title: Removed null character, which cannot be stored.')
     expect(wrapper.get('input[type=text]').element).toHaveProperty('value', 'Harbour')
     expect([editor.dirty, wrapper.html().includes('_corrected')]).toEqual([false, false])
 

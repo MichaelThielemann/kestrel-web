@@ -4,6 +4,8 @@ import UiFieldHelp from './FieldHelp.vue'
 import UiNoteLine from './NoteLine.vue'
 import UiMessageLines from './MessageLines.vue'
 import UiLiveStatus from './LiveStatus.vue'
+import UiHintRemove from './HintRemove.vue'
+import { useControlHint, type CleanableText } from '../../composables/useControlHint'
 import { spokenText, type DisplayText } from '../../utils/display-text'
 import { pasteNoteKey } from '../../utils/paste-note'
 import { fieldText } from '../../utils/validation-text'
@@ -21,6 +23,7 @@ const props = defineProps<{
   error?: DisplayText | null
   warning?: DisplayText | null
   note?: DisplayText | null
+  cleanable?: CleanableText
   required?: boolean
   id?: string
 }>()
@@ -32,10 +35,12 @@ const showRequired = computed(() => !!props.required && !viewOnly.value)
 
 const hintBehindHelp = computed(() => !!props.hint && (!!props.label || !!props.hintElsewhere) && !props.hintVisible)
 
+const control = useControlHint(() => (viewOnly.value ? undefined : props.cleanable))
+const shownWarning = computed(() => control.beside(props.warning))
 const errorText = computed(() => fieldText(t, props.error))
-const warningText = computed(() => fieldText(t, props.warning))
+const warningText = computed(() => fieldText(t, shownWarning.value))
 const warnId = computed(() => `${fieldId.value}-warning`)
-const showWarning = computed(() => !!props.warning && !props.error)
+const showWarning = computed(() => !!shownWarning.value && !props.error)
 const noteId = computed(() => `${fieldId.value}-note`)
 const pasteNote = ref<string | null | undefined>()
 provide(pasteNoteKey, pasteNote)
@@ -67,8 +72,10 @@ const slotProps = computed(() => ({
     <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>
     <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert"><template v-if="typeof errorText === 'string'">{{ errorText }}</template><UiMessageLines v-else :text="errorText" /></UiNoteLine>
     <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning"><template v-if="typeof warningText === 'string'">{{ warningText }}</template><UiMessageLines v-else :text="warningText" /></UiNoteLine>
+    <UiHintRemove v-if="showWarning && control.removable.value" :name="props.label ?? t('hint.controlCharacters')" :label="control.label.value" :disabled="cleanable?.disabled" class="ui-field__remove" @remove="control.remove(fieldId)" />
     <UiNoteLine v-if="shownNote" :id="noteId" tone="info" size="sm" as="div"><UiMessageLines :text="shownNote" /></UiNoteLine>
     <UiLiveStatus v-if="speaksNote" :message="spokenNote" />
+    <UiLiveStatus v-if="cleanable && !viewOnly" :message="control.said.value" />
   </div>
 </template>
 
@@ -121,6 +128,10 @@ const slotProps = computed(() => ({
         color: var(--k-warning-text);
         font-weight: var(--k-weight-medium);
       }
+    }
+    &__remove {
+      align-self: flex-start;
+      margin-inline-start: calc(14px + var(--k-space-4));
     }
     &__required {
       color: var(--k-danger-text);

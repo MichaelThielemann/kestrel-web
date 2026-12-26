@@ -32,7 +32,8 @@ const CHARACTER_NAMES: Readonly<Record<string, string>> = {
   'U+000D': 'corrections.character.carriageReturn',
 }
 
-function characterName(t: Translate, code: string): string {
+/** A control character as an editor reads it: its name where it has a common one, else its code point. */
+export function characterName(t: Translate, code: string): string {
   const name = CHARACTER_NAMES[code]
   return name === undefined ? code : t(name)
 }

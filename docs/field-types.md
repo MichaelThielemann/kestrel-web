@@ -310,6 +310,13 @@ what the open panel shows, the selected block or the page's own fields; otherwis
 its content by code and has an undo of its own calls `preventDefault()` on the keys it handles; otherwise the record's
 undo can run as well.
 
+### Control characters in a text
+
+A control character is invisible and stored as typed. A text field, a rich text field, the alternative text, title and
+description of a file, the title and description of the search result and the text of a link say which one they hold
+and, outside rich text, where; a button takes them out of that field. A tab and a line break are none of them. A field of one line shows a stored line break as a space and says so; an edit stores the space. U+0000 and a surrogate without its partner cannot be stored: a text field removes them when it is
+left and says so, and the server removes them from every text.
+
 ### The number field
 
 A number is typed in the notation of the admin language; the decimal sign is the comma in German and the point in

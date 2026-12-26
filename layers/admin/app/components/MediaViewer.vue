@@ -268,13 +268,13 @@ function save() {
               v-bind="{ ...textLock, ...unsaved('alt' in metaFields) }" @submit="save"
             />
             <KestrelMediaSuggestOffer v-if="suggest.offers.alt" :field="t('mediaViewer.alt')" :text="suggest.offers.alt.text" @accept="suggest.accept('alt')" @dismiss="suggest.dismiss('alt')" />
-            <KestrelMediaTextField id="media-viewer-title" :label="t('mediaViewer.titleLabel')" :origin="suggest.originOf('title')" :text="title">
+            <KestrelMediaTextField id="media-viewer-title" :label="t('mediaViewer.titleLabel')" :origin="suggest.originOf('title')" :text="title" :cleanable="{ value: title, disabled: fieldsLocked, write: (value: string) => { title = value } }">
               <template #default="f">
                 <KestrelUiTextInput v-model="title" :placeholder="titlePlaceholder" :disabled="fieldsLocked" v-bind="{ ...f, ...textLock, ...unsaved('title' in metaFields) }" @keydown.enter="save" />
               </template>
             </KestrelMediaTextField>
             <KestrelMediaSuggestOffer v-if="suggest.offers.title" :field="t('mediaViewer.titleLabel')" :text="suggest.offers.title.text" @accept="suggest.accept('title')" @dismiss="suggest.dismiss('title')" />
-            <KestrelMediaTextField id="media-viewer-description" :label="t('mediaViewer.descriptionLabel')" :origin="suggest.originOf('description')" :text="description">
+            <KestrelMediaTextField id="media-viewer-description" :label="t('mediaViewer.descriptionLabel')" :origin="suggest.originOf('description')" :text="description" :cleanable="{ value: description, multiline: true, disabled: fieldsLocked, write: (value: string) => { description = value } }">
               <template #default="f">
                 <KestrelUiTextarea v-model="description" :placeholder="descriptionPlaceholder" :disabled="fieldsLocked" v-bind="{ ...f, ...textLock, ...unsaved('description' in metaFields) }" />
               </template>

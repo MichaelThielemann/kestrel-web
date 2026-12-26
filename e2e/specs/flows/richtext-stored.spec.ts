@@ -148,8 +148,8 @@ test("a save that asks before it removes content says afterwards, once, what the
 
   await saveButton(page).click();
   await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
-  await expect(said).toContainText("Steuerzeichen entfernt: Nullzeichen.");
-  await expect(page.getByText("Steuerzeichen entfernt: Nullzeichen.")).toHaveCount(1);
+  await expect(said).toContainText("Nullzeichen entfernt, es lässt sich nicht speichern.");
+  await expect(page.getByText("Nullzeichen entfernt, es lässt sich nicht speichern.")).toHaveCount(1);
   await expect(name).toHaveValue("Ida Muster");
   expect(await stored()).toMatchObject({ name: "Ida Muster", bio: `${HOURS_AS_TEXT.slice(0, -4)} neu</p>` });
 });

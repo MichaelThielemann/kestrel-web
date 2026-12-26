@@ -29,14 +29,17 @@ const announced = computed(() => {
   if (state === 'saving') return t('editorStatus.detail.saving')
   return state === 'saved' ? t('editorStatus.detail.saved') : ''
 })
-const richtext = useTemplateRef<{ leaveFullscreen: () => Promise<void> }>('richtext')
+const richtext = useTemplateRef<{ leaveFullscreen: () => Promise<void>, rewrite: (html: string) => boolean }>('richtext')
 const stopGivingWay = form?.onRefusedSave?.(async () => { await richtext.value?.leaveFullscreen() })
 onUnmounted(() => stopGivingWay?.())
+function takeCleaned(value: string): void {
+  if (!richtext.value?.rewrite(value)) model.value = value
+}
 const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richtext') ? props.field.options : undefined))
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required" :counter="counter" :note="viewOnly ? undefined : note">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required" :counter="counter" :note="viewOnly ? undefined : note" :cleanable="{ value: model, multiline: true, counted: false, disabled, write: takeCleaned }">
     <template #default="f">
       <UiTextarea v-if="viewOnly && (!model || model === '<p></p>')" model-value="" readonly v-bind="f" />
       <UiRichtext
@@ -44,6 +47,7 @@ const config = computed(() => resolveRichtextConfig(fieldIs(props.field, 'richte
         ref="richtext"
         v-model="model"
         v-model:note="note"
+        :id="f.id"
         :disabled="disabled"
         :readonly="viewOnly"
         :locale="locale"

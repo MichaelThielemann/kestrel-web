@@ -12,3 +12,4 @@ const REDIRECT_ADDRESSES: Readonly<Record<string, CorrectedInput>> = {
 
 /** The addresses of a redirect rule. */
 export const redirectCorrection = (fieldKey: string): CorrectedInput | undefined => REDIRECT_ADDRESSES[fieldKey]
+

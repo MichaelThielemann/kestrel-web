@@ -4,6 +4,7 @@ import type { IconName } from '../../utils/icons'
 import { breaksInside, pasteNoteKey } from '../../utils/paste-note'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
+import { onOneLine } from '../../utils/control-hint'
 import UiButton from './Button.vue'
 
 defineOptions({ inheritAttrs: false })
@@ -23,6 +24,10 @@ const props = withDefaults(
 )
 
 const model = defineModel<string | null>()
+const shown = computed({
+  get: () => (props.type === 'password' || typeof model.value !== 'string' ? model.value : onOneLine(model.value)),
+  set: (value) => { model.value = value },
+})
 const { t } = useT()
 const attrs = useAttrs()
 const isReadonly = computed(() => attrs.readonly !== undefined && attrs.readonly !== false)
@@ -74,7 +79,7 @@ function clear(): void {
     <KestrelUiTooltip v-if="isReadonly && !revealable" touch :disabled="!clipped">
       <input
         ref="readonlyInput"
-        :value="model"
+        :value="shown"
         :type="type"
         :placeholder="shownPlaceholder"
         :disabled="disabled"
@@ -88,7 +93,7 @@ function clear(): void {
     <input
       v-else
       ref="field"
-      v-model="model"
+      v-model="shown"
       :type="inputType"
       :placeholder="shownPlaceholder"
       :disabled="disabled"
