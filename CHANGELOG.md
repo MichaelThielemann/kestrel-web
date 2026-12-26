@@ -999,6 +999,23 @@
   `field.repeater.duplicate_label` and `field.repeater.remove_label` take `{row}` in place of `{n}`;
   `users.resetSecondFactorTitle` and `users.issueEnrollmentCodeTitle` take `{name}`; `images.retryFailedConfirm` has
   no `{variants}`. Upgrade rule: none, by hand.
+- An emptied text is stored as `null` instead of `""`, in collections as well as in blocks, repeater rows, link texts and
+  the texts for search engines (needs kestrel 7, whose first start converts the stored ones). What changes for a site:
+  - Code of your own that reads a text takes `null`: `text ?? ""` before `.length`, `.trim()` or a concatenation. A filter
+    for `""` looks for `null`. `PageSeo.title`, `PageSeo.description`, `PageSeo.noindex` and `label` of `LinkValue` can be
+    `null` in the types too.
+  - `KestrelImage` with `:alt="alt"` shows the alt text of the media library once the field is emptied. Before, the `""`
+    marked the image as decorative. Fix: give the block a field for it and pass `:alt="decorative ? '' : alt"`.
+  - The preset checks the field `seo` of every collection: `title` and `description` are a text or `null`, `noindex` is a
+    boolean or `null`, any other member passes. A module list written by hand whose `kestrel-validate-jsonschema` entry
+    has no schema for it stops the start with `preset/field-bounds-schema`; take the schemas from `presetSchemas()`. A
+    schema of your own for `<collection>.seo` stays. `kestrel upgrade data` lists stored values the check refuses.
+  - A schema you write by hand declares `"type": ["string", "null"]` where an emptied text is to become `null`; without it
+    the text stays `""`.
+
+  In a language other than the default one an emptied localized text stays `""`, and the page shows nothing there, as
+  before. See "Emptied texts" in `docs/consuming-kestrel-web.md`. Upgrade rule: `data/empty-texts` counts the stored
+  texts, the rest by hand.
 
 ### Added
 

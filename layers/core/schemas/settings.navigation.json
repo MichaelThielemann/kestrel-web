@@ -14,7 +14,7 @@
             "collection": { "type": "string", "minLength": 1 },
             "id": { "type": "string", "minLength": 1 },
             "hash": { "type": "string" },
-            "label": { "type": "string" }
+            "label": { "type": ["string", "null"] }
           },
           "required": ["type", "collection", "id"],
           "additionalProperties": false
@@ -24,7 +24,7 @@
           "properties": {
             "type": { "const": "external" },
             "url": { "type": "string", "minLength": 1, "pattern": "^(?:[Hh][Tt][Tt][Pp][Ss]?:|[Mm][Aa][Ii][Ll][Tt][Oo]:|[Tt][Ee][Ll]:|[/#?])" },
-            "label": { "type": "string" }
+            "label": { "type": ["string", "null"] }
           },
           "required": ["type", "url"],
           "additionalProperties": false

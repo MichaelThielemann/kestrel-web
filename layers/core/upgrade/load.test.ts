@@ -13,8 +13,8 @@ describe("loadDataModel", () => {
   it("reads shared/model.ts's contentModel: every field's localized flag and stored type, and the project's locales", async () => {
     const model = await loadDataModel(resolve(FIXTURES, "site-3.0"));
     expect(model?.locales).toEqual(["en", "de"]);
-    expect(model?.types.pages?.fields.title).toEqual({ localized: true, type: "string" });
-    expect(model?.types.pages?.fields.slug).toEqual({ localized: true, type: "string", slug: true });
+    expect(model?.types.pages?.fields.title).toEqual({ localized: true, type: "string", text: true, required: true });
+    expect(model?.types.pages?.fields.slug).toEqual({ localized: true, type: "string", slug: true, required: true });
     expect(model?.types.pages?.fields.parent).toEqual({ localized: false, type: "string", reference: true });
     expect(model?.types.redirects?.fields.rules).toEqual({ localized: false, type: "json" });
   });
@@ -30,7 +30,7 @@ describe("loadDataModel", () => {
         starts: { localized: false, type: "number" },
         seats: { localized: false, type: "number" },
         open: { localized: false, type: "boolean" },
-        notes: { localized: true, type: "string", richtext: true },
+        notes: { localized: true, type: "string", text: true, richtext: true },
         odd: { localized: false },
       });
     } finally {
@@ -91,6 +91,21 @@ describe("loadDataModel", () => {
       writeFileSync(join(root, "shared", "field-types.ts"), `export default { quote: { storage: "richtext", schema: { type: "string" } } };\n`);
       const fields = (await loadDataModel(root))?.types.pages?.fields ?? {};
       expect(Object.keys(fields).filter((name) => fields[name]?.richtext === true)).toEqual(["intro", "quote"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("marks every field stored as a text as one, by shorthand or through a type of the project too, and every required one", async () => {
+    const root = tempDir("kestrel-data-model-");
+    try {
+      mkdirSync(join(root, "shared"));
+      const types = { pages: { kind: "multi", fields: { title: { type: "text", required: true }, short: "text", note: { type: "richtext" }, motto: { type: "motto" }, slug: { type: "slug", required: true }, kind: { type: "enum", options: ["a"] } } } };
+      writeFileSync(join(root, "shared", "model.ts"), `export const contentModel = ${JSON.stringify({ locales: ["en"], defaultLocale: "en", types })};\n`);
+      writeFileSync(join(root, "shared", "field-types.ts"), `export default { motto: { storage: "text", schema: { type: "string" } } };\n`);
+      const fields = (await loadDataModel(root))?.types.pages?.fields ?? {};
+      expect(Object.keys(fields).filter((field) => fields[field]?.text === true)).toEqual(["title", "short", "note", "motto"]);
+      expect(Object.keys(fields).filter((field) => fields[field]?.required === true)).toEqual(["title", "slug"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

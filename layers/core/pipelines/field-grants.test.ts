@@ -23,7 +23,7 @@ const allModules: { use: string; config?: unknown }[] = [
   { use: "@michaelthielemann/kestrel-content-default", config: { trashRetentionDays: 30 } },
   { use: "@michaelthielemann/kestrel-references-default", config: { schemas: { "pages.body": "x", "redirects.rules": "y" } } },
   { use: "@michaelthielemann/kestrel-links-default" },
-  { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y", "departments.floor": "z", "team.bio": "z" } } },
+  { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "pages.seo": "s", "blog.seo": "s", "redirects.rules": "y", "departments.floor": "z", "team.bio": "z" } } },
   { use: "@michaelthielemann/kestrel-renderer-nuxt" },
   { use: "@michaelthielemann/kestrel-delivery-static" },
   { use: "@michaelthielemann/kestrel-redirects-default" },

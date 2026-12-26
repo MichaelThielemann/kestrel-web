@@ -57,7 +57,7 @@
     ]
   },
   "createPage": {
-    "reason": "the playground has the accent field and its validation",
+    "reason": "the playground has the accent field; the preset checks it and the texts for search engines",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -66,6 +66,7 @@
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
       "validate.check:pages.accent",
+      "validate.check:pages.seo",
       "references.check:pages",
       "content.complete:pages?status=published&initial=draft&origin=new",
       "content.create:pages",
@@ -366,7 +367,7 @@
     ]
   },
   "restorePageRevision": {
-    "reason": "the playground has the accent field; the preset without the migrations feature has no migrations.upgrade; the preset requires expectedUpdatedAt on the write",
+    "reason": "the playground has the accent field; the preset checks it and the texts for search engines; the preset without the migrations feature has no migrations.upgrade; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -376,6 +377,7 @@
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
       "validate.check:pages.accent",
+      "validate.check:pages.seo",
       "references.check:pages",
       "content.complete:pages?status=published&initial=draft&origin=revision",
       "content.update:pages?expectedUpdatedAt=required",
@@ -553,7 +555,7 @@
     ]
   },
   "updatePage": {
-    "reason": "the playground has the accent field and its validation; the preset requires expectedUpdatedAt on the write",
+    "reason": "the playground has the accent field; the preset checks it and the texts for search engines; the preset requires expectedUpdatedAt on the write",
     "preset": [
       "authn.requireUser",
       "authz.requireRole",
@@ -562,6 +564,7 @@
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
       "validate.check:pages.accent",
+      "validate.check:pages.seo",
       "references.check:pages",
       "content.complete:pages?status=published&initial=draft",
       "content.update:pages?expectedUpdatedAt=required",

@@ -376,6 +376,29 @@ describe("fieldBoundSchemas", () => {
     expect(shippedFieldBounds(shipped, { settings: { fieldOverrides: { navigation: { type: "repeater", options: { fields: { label: { type: "text", required: true } } } } } } })).toEqual({});
   });
 
+  describe("the search engine texts of a collection", () => {
+    const withSeo = { pages: { kind: "multi" as const, fields: { seo: { type: "json", localized: true }, notes: { type: "json" } } }, settings: { kind: "single" as const, fields: { seo: { type: "json" } } } };
+
+    it("takes a title and a description as a text or null, and every member of the project's own", async () => {
+      const schemas = fieldBoundSchemas(withSeo);
+      expect(Object.keys(schemas)).toEqual(["pages.seo", "settings.seo"]);
+      const validator = await createValidator({ schemas, maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
+      try {
+        const takes = (value: unknown): boolean => validator.check("pages.seo", value).ok;
+        expect([null, {}, { title: "Harbour", description: null, noindex: true }, { title: null, noindex: null }, { title: "", canonical: "/harbour" }].map(takes)).toEqual([true, true, true, true, true]);
+        expect(["Harbour", [], { title: 7 }, { description: ["a"] }, { noindex: "yes" }].map(takes)).toEqual([false, false, false, false, false]);
+      } finally {
+        validator.close();
+      }
+    });
+
+    it("leaves a field that is shown as something else, or is no json field, to that", () => {
+      const list = { fieldOverrides: { seo: { type: "repeater", options: { fields: {} } } } };
+      expect(fieldBoundSchemas(withSeo, { pages: list })["pages.seo"]).toMatchObject({ type: ["array", "null"] });
+      expect(fieldBoundSchemas({ pages: { kind: "multi", fields: { seo: { type: "text" } } } })).toEqual({});
+    });
+  });
+
   it("refuses a value below, above or between what each field takes, and spares the empty one", async () => {
     const lists = { pages: { fieldOverrides: { title: { options: { minLength: 2, maxLength: 4 } }, score: { options: { decimals: 1, min: 1 } }, tags: { type: "repeater", options: { min: 2, fields: { note: { type: "text", options: { minLength: 2 } }, size: { type: "number" } } } }, gallery: { type: "media", options: { multiple: true, min: 2 } }, picks: { type: "choice", options: { multiple: true, min: 2, choices } } } } };
     const validator = await createValidator({ schemas: fieldBoundSchemas(types, lists), maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
@@ -486,6 +509,21 @@ describe("the preset checks the bounds of the fields it derives", () => {
     expect(other.problems.map((problem) => problem.code)).not.toContain("preset/field-bounds-schema");
     const same = checkPreset(base([authz, validate({ "pages.title": { type: ["string", "null"], maxLength: 8 } })]));
     expect([...same.problems, ...same.warnings].map((entry) => entry.code)).not.toContain("preset/field-bounds-schema");
+  });
+
+  it("checks the search engine texts in every save, and takes a schema of the project's own for them", () => {
+    const seo = { collections: { pages: { kind: "multi" as const, fields: { slug: { type: "slug" }, title: { type: "text" }, status: { type: "enum", options: ["draft", "finished", "published"] }, seo: { type: "json" } } } } };
+    const { preset } = checkPreset(base([authz, validate({ "pages.seo": {} })], seo));
+    const steps = (name: string): string[] => preset.pipelines.find((pipeline) => pipeline.name === name)?.steps.flatMap((step) => (typeof step === "string" ? [step] : step.atomic)) ?? [];
+    expect(steps("createPage")).toContain("validate.check:pages.seo");
+    expect(steps("updatePage")).toContain("validate.check:pages.seo");
+
+    const found = (schemas: Record<string, unknown>) => {
+      const { problems, warnings } = checkPreset(base([authz, validate({ "pages.title": { type: ["string", "null"], maxLength: 8 }, ...schemas })], seo));
+      return [problems, warnings].map((entries) => entries.filter((entry) => entry.code === "preset/field-bounds-schema").map((entry) => entry.message));
+    };
+    expect(found({ "pages.seo": { type: "object", required: ["title"] } })).toEqual([[], []]);
+    expect(found({})).toEqual([[expect.stringContaining('"pages.seo"')], []]);
   });
 
   it("asks for the navigation schema where the site declares a bound for it, and is silent about an inline one the server adds the bound to", () => {

@@ -214,6 +214,14 @@ describe("blockSchema for link fields", () => {
     expect(checkLink(null)).toBe(true);
   });
 
+  it("takes null for the text of a link of every type, and nowhere else in it", () => {
+    for (const link of [{ type: "internal", collection: "pages", id: "1" }, { type: "external", url: "/contact" }, { type: "email", email: "a@b.test" }, { type: "tel", tel: "030" }]) {
+      expect(checkLink({ ...link, label: null }), link.type).toBe(true);
+    }
+    expect(checkLink({ type: "external", url: null })).toBe(false);
+    expect(checkLink({ type: "internal", collection: "pages", id: "1", hash: null })).toBe(false);
+  });
+
   it("rejects a member the link field never stores", () => {
     expect(checkLink({ type: "internal", collection: "pages", id: "1", path: "/elsewhere" })).toBe(false);
     expect(checkLink({ type: "external", url: "https://example.com", href: "javascript:alert(1)" })).toBe(false);

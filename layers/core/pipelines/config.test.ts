@@ -154,7 +154,7 @@ describe("presetModuleConfig with the playground inputs", () => {
           targets: { pages: { content: "pages" }, blog: { content: "blog" }, team: { content: "team" }, departments: { content: "departments" }, media: { media: true } },
           reportVerb: "manage",
           accept: { "pages.shareImage": ["image/*"], "team.photo": ["image/*"] },
-          schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "blog.days", "blog.hours", "blog.period", "pages.body", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
+          schemas: Object.fromEntries(Object.entries(validated).filter(([key]) => ["blog.body", "blog.days", "blog.hours", "blog.period", "blog.seo", "pages.body", "pages.seo", "redirects.rules", "settings.mounts", "settings.navigation"].includes(key))),
           watch: process.env.NODE_ENV !== "production",
         }),
       },

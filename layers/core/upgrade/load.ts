@@ -482,6 +482,8 @@ function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<
         ...(declared === "slug" ? { slug: true } : {}),
         ...(declared === "ref" ? { reference: true } : {}),
         ...(declared === "richtext" ? { richtext: true } : {}),
+        ...(declared === "text" || declared === "richtext" ? { text: true } : {}),
+        ...(isRecord(def) && def.required === true ? { required: true } : {}),
       };
     }
     types[typeName] = { fields };

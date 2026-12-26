@@ -37,6 +37,12 @@ describe("settings.navigation schema", () => {
     expect(check([{ label: "Docs", link: { type: "external", url: "https://example.com", label: "External docs" } }])).toBe(true);
   });
 
+  it("takes null for the text of a link, and asks every entry for its own", () => {
+    const links = [{ type: "internal", collection: "pages", id: "1", label: null }, { type: "external", url: "/docs", label: null }];
+    for (const link of links) expect(check([{ label: "Docs", link, children: [{ label: "More", link }] }]), link.type).toBe(true);
+    expect(check([{ label: null, link: links[0] }])).toBe(false);
+  });
+
   it("accepts an item with target", () => {
     expect(check([{ label: "Docs", link: { type: "external", url: "https://example.com" }, target: "_blank" }])).toBe(true);
   });

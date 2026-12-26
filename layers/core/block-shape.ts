@@ -13,13 +13,13 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The JSON Schema of a stored link value: its `type` and `label`, the one member its type stores, and an external `url` restricted to `SAFE_LINK_URL_PATTERN`. */
+/** The JSON Schema of a stored link value: its `type` and `label`, the one member its type stores, and an external `url` restricted to `SAFE_LINK_URL_PATTERN`. A link without a text of its own has none or `null`. */
 export function linkValueSchema(): Schema {
   return {
     type: "object",
     properties: {
       type: { type: "string", enum: ["internal", "external", "email", "tel"] },
-      label: { type: "string" },
+      label: { type: ["string", "null"] },
       url: { type: "string", pattern: SAFE_LINK_URL_PATTERN },
       email: { type: "string" },
       tel: { type: "string" },

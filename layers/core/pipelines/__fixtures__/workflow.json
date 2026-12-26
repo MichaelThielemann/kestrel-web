@@ -137,6 +137,7 @@
       "validate.check:blog.doors",
       "validate.check:blog.hours",
       "validate.check:blog.period",
+      "validate.check:blog.seo",
       "validate.check:blog.zone",
       {
         "atomic": [
@@ -185,6 +186,7 @@
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
       "validate.check:pages.accent",
+      "validate.check:pages.seo",
       {
         "atomic": [
           "references.check:pages",
@@ -1471,6 +1473,7 @@
       "validate.check:blog.doors?origin=trash",
       "validate.check:blog.hours?origin=trash",
       "validate.check:blog.period?origin=trash",
+      "validate.check:blog.seo?origin=trash",
       "validate.check:blog.zone?origin=trash",
       {
         "atomic": [
@@ -1501,6 +1504,7 @@
       "validate.check:blog.doors",
       "validate.check:blog.hours",
       "validate.check:blog.period",
+      "validate.check:blog.seo",
       "validate.check:blog.zone",
       {
         "atomic": [
@@ -1532,6 +1536,7 @@
       "validate.check:blog.doors?origin=trash",
       "validate.check:blog.hours?origin=trash",
       "validate.check:blog.period?origin=trash",
+      "validate.check:blog.seo?origin=trash",
       "validate.check:blog.zone?origin=trash",
       {
         "atomic": [
@@ -1631,6 +1636,7 @@
       "validate.sanitize:pages.body?origin=trash",
       "validate.check:pages.body?origin=trash",
       "validate.check:pages.accent?origin=trash",
+      "validate.check:pages.seo?origin=trash",
       {
         "atomic": [
           "references.check:pages",
@@ -1657,6 +1663,7 @@
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
       "validate.check:pages.accent",
+      "validate.check:pages.seo",
       {
         "atomic": [
           "references.check:pages",
@@ -1684,6 +1691,7 @@
       "validate.sanitize:pages.body?origin=trash",
       "validate.check:pages.body?origin=trash",
       "validate.check:pages.accent?origin=trash",
+      "validate.check:pages.seo?origin=trash",
       {
         "atomic": [
           "references.check:pages",
@@ -2382,6 +2390,7 @@
       "validate.check:blog.doors",
       "validate.check:blog.hours",
       "validate.check:blog.period",
+      "validate.check:blog.seo",
       "validate.check:blog.zone",
       {
         "atomic": [
@@ -2433,6 +2442,7 @@
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
       "validate.check:pages.accent",
+      "validate.check:pages.seo",
       {
         "atomic": [
           "references.check:pages",

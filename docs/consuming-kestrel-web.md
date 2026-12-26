@@ -174,7 +174,9 @@ Two files have to agree on the name:
      text in its rows, gets `validate.sanitize:<name>.<field>` between two
      `validate.check:<name>.<field>` steps instead. Markup outside the allowlist, such as event handler
      attributes and `<script>`, is dropped when the value is saved (§3.5, "Stored HTML").
-   - `seo`, when present, must be `type: "json"` — it is editor-owned.
+   - `seo`, when present, must be `type: "json"` — it is editor-owned. The preset checks its `title` and `description`
+     (a text or `null`) and `noindex` in every save and lets every other member through. A schema of your own for
+     `<name>.seo` in `kestrel-validate-jsonschema` takes the place of that one.
    - A collection the preset routes into the public `resolvePage` route or publishes through a
      `publishStatus` pipeline must additionally have both `title` and `status` — today that is only
      `pages`, regardless of which fields it declares.
@@ -2576,6 +2578,7 @@ use it, and that the new file must be of the same type; only then does it ask fo
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
+      "validate.check:pages.seo",
       { atomic: ["references.check:pages", "content.complete:pages?status=published&initial=draft&origin=new", "content.create:pages", "revisions.record:pages", "references.index:pages", "links.extract:pages", "site.indexPath:pages"] },
       "site.announcePaths",
       "events.emit:page.created",
@@ -3496,7 +3499,8 @@ the site text `previewHiddenBlock`. `KestrelBlockRenderer` and the page payload 
 
 ### Link targets
 A `link` field stores `{ type, label? }` plus the member of its type: `url` (external), `email`, `tel`, or
-`collection`, `id` and `hash?` (internal). Any other member fails the page-body schema. An external `url` must
+`collection`, `id` and `hash?` (internal). Any other member fails the page-body schema. A link without a text of its own
+has no `label`, or `null` for one. An external `url` must
 start with `http:`, `https:`, `mailto:` or `tel:` (any letter case) or be relative to the site (`/…`, `#…`,
 `?…`); the server answers `400` for anything else, `javascript:` and `data:` included, and so does
 `PUT /settings` for an external navigation link. The same holds for a collection's `json` field that
@@ -3662,6 +3666,24 @@ the trash. Everything else is checked as in a save: its media types and referenc
 the form of each value, except in a `text` or `json` field shown as a choice, which comes back with whatever it held. An entry with a refused one stays in the trash, and the admin names the field. Nothing in the trash can
 be edited, so the way out is to create the entry again with an allowed value. Before you restrict a field, restore and
 correct the entries in the trash you still need.
+
+### Emptied texts
+
+A text an editor empties is stored as `null`, like one that was never entered. This goes for every `text` and `richtext`
+field of a collection, and inside a `json` field for each text its schema lets be `null`: the props of a block, the fields
+of a repeater row, the text of a link (`label`), and `title` and `description` of `seo`. A text that holds only spaces
+stays as it was entered, and so does an empty list. Code of yours that reads a text takes `null`, for example
+`text ?? ""` before `.length`, `.trim()` or a concatenation, and a schema you write by hand declares
+`"type": ["string", "null"]` where an emptied text is to become `null`.
+
+In two cases the field of a collection keeps `""`, because `null` says something else there:
+
+- In a language other than the default one, an emptied localized text stays `""` and the page shows nothing, while `null`
+  shows the text of the default language. A program that wants the default language's text back sends `null`.
+- In the default language, `""` stays in the localized required texts, which decide whether an entry exists in it, and in
+  a text a declared condition such as `liveWhen` reads and answers differently for `""` than for `null`.
+
+`kestrel upgrade data` counts the stored empty texts per field before an update (`data/empty-texts`).
 
 ### Required fields of live content
 
@@ -3883,9 +3905,10 @@ defineBlock({ label: "Image", imageSizes: [{ name: "content", width: 1200 }] })
 ```
 
 `alt` left out or `null` renders the alt text the image has in the media library; `""` renders `alt=""`, which marks
-the image as decorative. A text field stores `""` once the editor leaves it empty, so the block passes
-`alt?.trim() || null`: an empty field means "the library's alt text". An image is decorative wherever it is used once
-its alt text in the media library stays empty; for a per-use switch, see `KestrelImage` in `docs/architecture.md`.
+the image as decorative. An emptied text field is `null` (§5, "Emptied texts"), and the block passes
+`alt?.trim() || null`, so an empty field and one that holds only spaces both mean "the library's alt text". An image is
+decorative wherever it is used once its alt text in the media library stays empty; for a per-use switch, see
+`KestrelImage` in `docs/architecture.md`.
 
 A size belongs to the field whose picture it shows:
 

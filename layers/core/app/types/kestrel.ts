@@ -49,10 +49,10 @@ export type Condition =
 export type LinkType = 'internal' | 'external' | 'email' | 'tel'
 
 export type LinkValue =
-  | { type: 'internal'; collection: string; id: string; hash?: string; label?: string }
-  | { type: 'external'; url: string; label?: string }
-  | { type: 'email'; email: string; label?: string }
-  | { type: 'tel'; tel: string; label?: string }
+  | { type: 'internal'; collection: string; id: string; hash?: string; label?: string | null }
+  | { type: 'external'; url: string; label?: string | null }
+  | { type: 'email'; email: string; label?: string | null }
+  | { type: 'tel'; tel: string; label?: string | null }
 
 interface BaseFieldDef {
   required?: boolean

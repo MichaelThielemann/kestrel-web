@@ -213,10 +213,11 @@ export interface TranslationState {
 
 export type PageStatus = 'draft' | 'finished' | 'published'
 
+/** The texts of a page for search engines; an emptied one is `null`. */
 export interface PageSeo {
-  title?: string
-  description?: string
-  noindex?: boolean
+  title?: string | null
+  description?: string | null
+  noindex?: boolean | null
 }
 
 interface PublicPageFields extends PublicDocument {

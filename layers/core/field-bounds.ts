@@ -2,7 +2,7 @@ import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-referenc
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
 import { hasBodySchema } from "./body-schema";
-import { BODY_FIELD } from "./collections-ui/serialize";
+import { BODY_FIELD, SEO_FIELD } from "./collections-ui/serialize";
 import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, requiredKeywords } from "./block-schema";
 import { linkValueSchema, serializedFields } from "./block-shape";
 import { declaredPart, declaredSchema, holdsProtected, HTML_TEXT, marksHtml, marksReferences, orNull, shownSchema, declaredFieldSchema } from "./declared-schema";
@@ -51,6 +51,16 @@ const SHIPPED_SCHEMAS = new Set(["settings.navigation", "redirects.rules"]);
 /** Whether the layer ships the schema of `key`, `<collection>.<field>`, or the project replaces it with a file: the server adds the bounds of `collectionsUi` to it. */
 export function hasShippedSchema(key: string): boolean {
   return SHIPPED_SCHEMAS.has(key);
+}
+
+const SEO_SCHEMA: Schema = {
+  type: ["object", "null"],
+  properties: { title: { type: ["string", "null"] }, description: { type: ["string", "null"] }, noindex: { type: ["boolean", "null"] } },
+};
+
+/** Whether `key`, `<collection>.<field>`, is the field with the texts for search engines, whose schema a project may replace with one of its own. */
+export function isSeoField(key: string): boolean {
+  return key.split(".")[1] === SEO_FIELD;
 }
 
 const isStated = (schema: Schema): boolean => Object.keys(schema).length > 0;
@@ -110,7 +120,7 @@ function boundsOf(shown: Shown, fieldTypes: FieldTypes, where: string): Schema |
   if (stored !== "json") return undefined;
   if (type === "media") return mediaSchema(options);
   if (type === "repeater") return repeaterSchema(options, fieldTypes, where);
-  return undefined;
+  return type === "json" && isSeoField(where) ? SEO_SCHEMA : undefined;
 }
 
 const UNBOUNDED_STORAGE: ReadonlySet<StorageFieldType> = new Set(["boolean", "ref"]);
@@ -216,7 +226,8 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
  * whatever the admin shows it as; not so the `body` of a multi collection. A text or `json` field shown as `richtext` or as a type in
  * `fieldTypes` that holds HTML, and a `json` field shown as one that marks references, states that value with the
  * positions the server sanitizes (`format: "html"`) and those it guards. For a field whose schema the layer ships, the entry
- * holds the bounds alone. A field the model declares with a type of `fieldTypes` has an entry only where the admin
+ * holds the bounds alone. A `json` field named `seo` states the title, the description and the `noindex` the layer writes
+ * into the head of a page, each of them or `null`, and takes any other member. A field the model declares with a type of `fieldTypes` has an entry only where the admin
  * shows it as a choice, as a type that bounds its values or as one that holds a link, HTML, files or entries: the schema of that type together with its own. A
  * field with nothing to state has none. Throws for a required row field whose condition the schema cannot state, for a
  * `zoneField` in a row that names no usable field, for a type in `fieldTypes` whose schema holds a `$ref`, in a row or,

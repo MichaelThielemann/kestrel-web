@@ -2913,9 +2913,9 @@ Without a list, or with an empty one, the template renders the single `<img>` th
 - **`alt=""` stays possible**: the prop is `alt?: string | null`, and the template's `altText` is
   `props.alt ?? item.value?.alt ?? ''` — an explicit empty string from the block (a purely decorative
   image) is not coalesced away, only `undefined`/`null` fall through to the media's own alt text and
-  then to `''`. A block's text field stores `""` once the editor leaves it empty, so a block passes
-  `alt?.trim() || null` to let an empty field mean the media's own alt text; an image is then decorative wherever
-  it is used once its alt text in the media library stays empty. A block that lets the editor mark one use of an
+  then to `''`. A block's text field is `null` once the editor empties it, which already means the media's own alt
+  text; a block passes `alt?.trim() || null` so that a field with only spaces means the same. An image is then
+  decorative wherever it is used once its alt text in the media library stays empty. A block that lets the editor mark one use of an
   image as decorative adds a field of its own:
 
   ```vue

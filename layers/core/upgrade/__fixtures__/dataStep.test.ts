@@ -183,4 +183,21 @@ describe("dataModel(), verified against a real data report", () => {
       "data/unclean-html:imprint.body": ["imprint body/0/html"],
     });
   }, 60_000);
+
+  it("data --db counts the empty texts the first start stores as null, in a field and in the texts for search engines", async () => {
+    const dir = await prepare();
+    const dbFile = await seedDb(dir, { titleSeparator: "string", title__en: "string", description__en: "string" }, { titleSeparator: "", title__en: "Harbour", description__en: "" });
+    const db = createPersistenceSqlite({ file: dbFile }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("pages", { title__en: "string", seo__en: "json" });
+      await db.createOne("pages", { id: "p1", title__en: "Quay", seo__en: { title: "", noindex: false } });
+    } finally {
+      db.close();
+    }
+    const report = await runData(dir, dbFile, join(dir, "report.json"));
+    const findings = report.findings.filter((f) => f.rule === "data/empty-texts");
+    expect(findings.map((f) => f.where.path).toSorted()).toEqual(["pages", "settings"]);
+    expect(findings.find((f) => f.where.path === "settings")?.message).toContain('"titleSeparator" 1, "description" in "en" 1');
+    expect(findings.find((f) => f.where.path === "pages")?.message).toContain('"seo" in "en" inside 1 value(s)');
+  }, 60_000);
 });

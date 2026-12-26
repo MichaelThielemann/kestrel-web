@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
-import { collectionFieldSchemas, fieldBoundSchemas, hasShippedSchema, referenceAccept } from "../field-bounds";
+import { collectionFieldSchemas, fieldBoundSchemas, hasShippedSchema, isSeoField, referenceAccept } from "../field-bounds";
 import { customFieldTypes, type FieldTypes, type FieldTypesModel } from "../field-types";
 import { BODY_FIELD } from "../collections-ui/serialize";
 import { bodySchemaSource } from "./hidden-blocks";
@@ -16,7 +16,8 @@ export interface FieldBoundSchemaMismatches {
   /**
    * The fields whose schema, inline or read from the file the entry names, is not the derived one, those of a declared
    * field type included. A `$schema` or an `$id` of the whole makes no difference. Not compared are the fields the server
-   * adds the bounds to (`settings.navigation`, `redirects.rules`) and the file of a collection's body.
+   * adds the bounds to (`settings.navigation`, `redirects.rules`), the texts for search engines (`seo`), and the file of
+   * a collection's body.
    */
   different: string[];
 }
@@ -54,7 +55,7 @@ export function fieldBoundSchemaMismatches(
     for (const schemas of configured) {
       const own = schemas[key];
       if (own === undefined && (key in bounds || bodies.includes(key))) missing.push(key);
-      if (own === undefined || hasShippedSchema(key) || (typeof own === "string" && isNamedByThePreset(key, collections, collectionsUi))) continue;
+      if (own === undefined || hasShippedSchema(key) || isSeoField(key) || (typeof own === "string" && isNamedByThePreset(key, collections, collectionsUi))) continue;
       const read = loadedSchema(own);
       if (read !== undefined && !isDeepStrictEqual(withoutName(read), withoutName(derived[key]))) different.push(key);
     }
