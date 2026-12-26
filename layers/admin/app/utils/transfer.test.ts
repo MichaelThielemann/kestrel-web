@@ -164,7 +164,22 @@ describe('entries that would lose content the site no longer declares', () => {
     const job = { overwrite: { total: 0 }, incomplete: null, undeclared: { entries: 1, parts: 2, unhidden: 0, ...counts } }
     expect(countsUnder(job, off)).toBe(job)
     expect(countsUnder(job, { ...off, removeUndeclared: true })).toBe(job.undeclared)
-    expect(countsUnder(job, { ...off, conflictMode: 'skip', removeUndeclared: true })).toBe(job)
+    expect(countsUnder(job, { ...off, conflictMode: 'skip', removeUndeclared: true })).toBe(job.undeclared)
+  })
+})
+
+describe('entries whose file holds content the site does not declare', () => {
+  const problems = { undeclaredInFile: { places: [], total: 2, unhidden: 0 } }
+
+  it('lists them at the check, after they were left out and after they were imported without it', () => {
+    expect(isTransferProblem(item({ check: 'new', outcome: null, problems }))).toBe(true)
+    expect(isTransferProblem(item({ check: 'new', outcome: 'created', problems }))).toBe(true)
+    expect(isTransferProblem(item({ check: 'new', outcome: 'created', problems: {} }))).toBe(false)
+  })
+
+  it('has a sentence of its own for leaving such an entry out', () => {
+    const said = transferEntryReason(item({ outcome: 'skipped', reason: 'undeclared-in-file', problems }), catalogTranslate(), '')
+    expect(said).toBe(en['transfer.reason.undeclared-in-file'])
   })
 })
 

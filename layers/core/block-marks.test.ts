@@ -196,7 +196,7 @@ describe("a prop with more than one spelling", () => {
 describe("a copy of the generated schema", () => {
   it("still tells a restore which options are not offered any more", async () => {
     const validator = await protectedBy(copyOf(GENERATED));
-    expect(validator.storedInspector(TARGET)([panel({ tone: "wild", target: { type: "external", url: SAFE } })])).toEqual({ ok: true, problems: [], unknownProperties: [], unoffered: ["/0/props/tone"] });
+    expect(validator.restoredInspector(TARGET, "trash")([panel({ tone: "wild", target: { type: "external", url: SAFE } })])).toEqual({ ok: true, problems: [], unknownProperties: [], unoffered: ["/0/props/tone"] });
     expect(validator.warnings()).toEqual([]);
   });
 

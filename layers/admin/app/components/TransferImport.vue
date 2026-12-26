@@ -44,8 +44,16 @@ const gapsFix = computed(() => {
 })
 const incomplete = computed(() => (job.value ? countsUnder(job.value, choice).incomplete?.total[overwriteCountKey(choice)] : null) ?? null)
 const cut = computed(() => reportTotal.value > items.value.length)
-const broken = computed(() => job.value?.broken?.total[choice.conflictMode === 'overwrite' ? 'skippedOverwrite' : 'skipped'] ?? 0)
+const broken = computed(() => (job.value ? countsUnder(job.value, choice).broken?.total[choice.conflictMode === 'overwrite' ? 'skippedOverwrite' : 'skipped'] : 0) ?? 0)
 const hiddenBlocks = computed(() => Object.values(job.value?.hiddenBlocks ?? {}).reduce((sum, n) => sum + n, 0))
+const undeclaredOption = computed(() => {
+  const found = job.value?.undeclared
+  if (!found) return null
+  const overwrite = choice.conflictMode === 'overwrite'
+  const stored = overwrite && found.entries > 0
+  if (found.inFile[overwrite ? 'overwrite' : 'skip'].entries === 0) return stored ? 'transfer.checked.removeUndeclared' : null
+  return stored ? 'transfer.checked.removeUndeclaredBoth' : 'transfer.checked.removeUndeclaredInFile'
+})
 const blocking = computed(() => job.value?.blocking ?? 0)
 const blocked = computed(() => choice.conflictMode === 'stop' && job.value?.stopBlocked === true)
 const stepText = computed(() => (job.value?.step ? t('transfer.importing.step', { current: job.value.step.current, total: job.value.step.total }) : null))
@@ -253,7 +261,7 @@ async function downloadReport() {
       </KestrelUiField>
       <label v-if="broken > 0" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.includeBroken" :disabled="busy" /><span>{{ t('transfer.checked.includeBroken') }}</span></label>
       <label v-if="choice.conflictMode === 'overwrite' && hiddenBlocks > 0" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.removeHiddenBlocks" :disabled="busy" /><span>{{ t('transfer.checked.removeHiddenBlocks') }}</span></label>
-      <label v-if="choice.conflictMode === 'overwrite' && job?.undeclared" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.removeUndeclared" :disabled="busy" /><span>{{ t('transfer.checked.removeUndeclared') }}</span></label>
+      <label v-if="undeclaredOption" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.removeUndeclared" :disabled="busy" /><span>{{ t(undeclaredOption) }}</span></label>
       <KestrelUiAlert v-if="overwrites && replaced > 0" variant="warning" live="off">{{ t(replaced === 1 ? 'transfer.confirm.replaced_one' : 'transfer.confirm.replaced_other', { n: replaced }) }}</KestrelUiAlert>
       <KestrelUiAlert v-if="blocked" variant="warning" live="off"><KestrelUiMessageLines :text="{ message: t(blocking === 1 ? 'transfer.checked.stopBlocked_one' : 'transfer.checked.stopBlocked_other', { n: blocking }), fix: t('transfer.checked.stopBlocked.fix') }" /></KestrelUiAlert>
       <div class="transfer-import__actions">

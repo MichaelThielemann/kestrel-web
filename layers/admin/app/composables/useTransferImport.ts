@@ -184,7 +184,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   const confirm = (choice: ImportChoice) => run(async () => {
     if (id.value === null) return
-    apply(await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks, removeUndeclared: choice.removeUndeclared } : {}) } }))
+    apply(await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, removeUndeclared: choice.removeUndeclared, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks } : {}) } }))
     items.value = []
     poll()
   }, t('transfer.error.confirm'), outcomeWords(t, 'importConfirm'))

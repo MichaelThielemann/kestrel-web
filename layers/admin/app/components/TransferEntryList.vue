@@ -75,6 +75,17 @@ function hiddenBlocks(item: TransferReportItem): string | null {
   return t(n === 1 ? 'transfer.entry.hiddenBlocks_one' : 'transfer.entry.hiddenBlocks_other', { n })
 }
 
+function undeclaredInFile(item: TransferReportItem): string | null {
+  const found = item.problems.undeclaredInFile
+  if (found === undefined) return null
+  if (item.outcome === 'skipped' && item.reason !== 'undeclared-in-file') return null
+  const imported = item.outcome === 'created' || item.outcome === 'updated' || (item.outcome === null && props.choice?.removeUndeclared === true)
+  const n = found.total
+  const said = t(`transfer.entry.${imported ? 'undeclaredLeftOut' : 'undeclaredInFile'}_${n === 1 ? 'one' : 'other'}`, { n })
+  if (!imported || found.unhidden === 0) return said
+  return `${said} ${t(`transfer.confirm.undeclaredUnhidden_${found.unhidden === 1 ? 'one' : 'other'}`, { n: found.unhidden })}`
+}
+
 function corrected(item: TransferReportItem): DisplayText | null {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields ?? {}
   return importedCorrections(t, lang.value, item, { fields, blocks: blocks.value }, props.correctedOnly ? '' : undefined)
@@ -107,6 +118,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
       <div v-if="hasReason(item)" class="transfer-entries__reason"><KestrelUiMessageLines :text="reasonOf(item)" :subject="title(item)" /></div>
       <KestrelUiFixLine v-if="lostItsRun(item) && item.outcome !== null" :fix="t(lostWhileLinking(item) ? 'transfer.reason.links-no-outcome.fix' : 'transfer.reason.no-outcome.fix')" as="span" />
       <span v-if="importedBroken(item)" class="transfer-entries__reason">{{ t('transfer.entry.brokenImported') }}</span>
+      <span v-if="undeclaredInFile(item)" class="transfer-entries__reason">{{ undeclaredInFile(item) }}</span>
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
       <span v-if="incomplete(item)" class="transfer-entries__reason">{{ incomplete(item) }}</span>
       <span v-for="(note, i) in shownNotes(item)" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>
