@@ -3528,6 +3528,9 @@ saved with it. Visitors do not get it:
 It lasts until somebody saves the entry with another body: the save asks, names the places and deletes them. An entry
 nobody has saved since comes back whole when the block is declared again; one that was saved does not.
 
+A bulk action never deletes such parts: it lists the entry as failed, with their number and a link to it. An import
+leaves a stored entry that would lose some unchanged, unless you tick the option for it and confirm the numbers.
+
 What counts is the JSON Schema of the field: the generated one for blocks, `schemas/<name>.body.json` of a collection with
 its own. A `json` field without a schema declares everything. A choice that is no longer offered is still declared.
 

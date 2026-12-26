@@ -40,6 +40,16 @@ describe('why an entry of a run failed', () => {
     expect(resultReason(t, item(over))).toEqual({ message, ...(fix === undefined ? {} : { fix }) })
   })
 
+  it('names how much a save would delete and how many hidden blocks would show, and no value', () => {
+    const details = { reason: 'undeclared', total: 3, unhidden: 1, places: [{ kind: 'member', name: 'secret', path: '/body/0' }] }
+    const said = resultReason(t, item({ step: 'content.update:pages', details }))
+    expect(said).toEqual({
+      message: `${interpolate(de['reason.content.undeclared.counted_other'], { n: 3 })} ${de['reason.content.undeclared.unhidden_one']}`,
+      fix: de['reason.content.undeclared.fix'],
+    })
+    expect(said.message).not.toContain('secret')
+  })
+
   it('gives an editor the error id of a failure nothing words, never the text of the server', () => {
     expect(resultReason(t, item({ status: 500, code: 'INTERNAL', message: 'content/default: boom', runId: 'r1' }))).toEqual({ message: de['reason.serverError'], fix: de['reason.details.editor'], unworded: 'all', technical: [{ text: de['error.idSegment'].replace('{id}', 'r1'), errorId: 'r1' }] })
   })

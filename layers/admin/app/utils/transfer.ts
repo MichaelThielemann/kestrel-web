@@ -55,7 +55,7 @@ export function summaryTotal(summary: Record<string, Record<string, number>> | n
 }
 
 const KNOWN_REASONS = new Set([
-  'missing-target', 'required-cycle', 'path-duplicate', 'conflict', 'changed', 'broken-reference', 'hidden-blocks', 'no-route', 'not-checked', 'stopped',
+  'missing-target', 'required-cycle', 'path-duplicate', 'conflict', 'changed', 'broken-reference', 'hidden-blocks', 'undeclared-content', 'no-route', 'not-checked', 'stopped',
   'own-account', 'not-a-reference', 'parent-not-imported', 'attempts', 'check-failed', 'no-outcome', 'links-no-outcome', 'relink-not-run', 'exists-possibly-written-by-this-job', 'written-before-lost-outcome', 'invalid',
   'username', 'unique', 'exists', 'location', 'path', 'same-file', 'references-not-rewritten',
   'changed-since-check', 'version-not-noted', 'target-not-imported', 'incomplete', 'state-not-kept', 'text-kept', 'framing-kept',
@@ -87,6 +87,7 @@ export function isTransferProblem(item: TransferReportItem): boolean {
 export interface OverwriteOptions {
   includeBroken: boolean
   removeHiddenBlocks: boolean
+  removeUndeclared: boolean
 }
 
 /** The key under which the per-choice counts of a job (`overwrite`, `incomplete`) hold these options. */
@@ -94,6 +95,11 @@ export function overwriteCountKey(options: OverwriteOptions): keyof TransferOver
   if (options.includeBroken && options.removeHiddenBlocks) return 'both'
   if (options.includeBroken) return 'includeBroken'
   return options.removeHiddenBlocks ? 'removeHiddenBlocks' : 'neither'
+}
+
+/** The counts of a job that hold under these options: the ones of `undeclared` where an overwrite may delete what the site no longer declares. */
+export function countsUnder<T extends { undeclared: unknown }>(job: T, options: ImportOptions): T | NonNullable<T['undeclared']> {
+  return options.removeUndeclared && options.conflictMode === 'overwrite' && job.undeclared ? job.undeclared : job
 }
 
 /** Whether the check says an overwrite import with these options writes over the stored entry: `action` `replace` and every option of `requires` on. */
@@ -199,7 +205,10 @@ export function plannedOut(item: TransferReportItem, choice: ImportOptions | und
   if (plan.action === 'skip') return plan.reason === 'incomplete' ? null : plan.reason
   if (plan.action !== 'write' && plan.action !== 'replace') return null
   const off = plan.requires.filter((option) => !choice[option])
-  const own = (option: (typeof off)[number]) => (option === 'includeBroken' ? item.problems.broken : item.problems.hiddenBlocks)?.length
+  const own = (option: (typeof off)[number]) => {
+    if (option === 'removeUndeclared') return item.problems.undeclared?.total
+    return (option === 'includeBroken' ? item.problems.broken : item.problems.hiddenBlocks)?.length
+  }
   return off.length === 0 || off.some(own) ? null : 'parent-not-imported'
 }
 

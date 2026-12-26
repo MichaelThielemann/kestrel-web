@@ -40,7 +40,7 @@ function job(changes: Partial<TransferJob>): TransferJob {
   return {
     id: 'job-1', kind: 'import', phase: 'checked', size: 2048, received: 2048, parts: 1, failure: null, createdAt: 1, expiresAt: 2, manifest: null, notChecked: [],
     counts: { content: { pages: 3 }, media: 0, framing: 0, users: 0 }, mode: 'migration', conflictMode: null, includeBroken: false,
-    removeHiddenBlocks: false, omitHiddenBlocks: false, hiddenBlocks: null, wave: null, step: null,
+    removeHiddenBlocks: false, removeUndeclared: false, undeclared: null, omitHiddenBlocks: false, hiddenBlocks: null, wave: null, step: null,
     summary: { 'content.pages': { new: 1, changed: 2 } }, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null, incomplete: null,
     ...changes,
   }
@@ -522,7 +522,7 @@ describe('TransferImportConfirm', () => {
   it('names every entry an overwrite replaces and starts only after the editor ticks that it understood', async () => {
     const replacements = [item(2, { check: 'changed', overwrite: { action: 'replace', reason: null, requires: [] } }), item(5, { check: 'conflict', reason: 'conflict', overwrite: { action: 'replace', reason: null, requires: [] } })]
     const wrapper = await mountSuspended(TransferImportConfirm, {
-      props: { ...base, choice: { conflictMode: 'overwrite', includeBroken: false, removeHiddenBlocks: false }, replaced: 2, replacements },
+      props: { ...base, choice: { conflictMode: 'overwrite', includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false }, replaced: 2, replacements },
       attachTo: document.body,
     })
     const dialog = () => document.body.querySelector('[role="dialog"]')
@@ -542,7 +542,7 @@ describe('TransferImportConfirm', () => {
 
   it('asks for no tick and names nothing when the import leaves existing entries as they are', async () => {
     const wrapper = await mountSuspended(TransferImportConfirm, {
-      props: { ...base, choice: { conflictMode: 'skip', includeBroken: false, removeHiddenBlocks: false }, replaced: 0, replacements: [] },
+      props: { ...base, choice: { conflictMode: 'skip', includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false }, replaced: 0, replacements: [] },
       attachTo: document.body,
     })
     await vi.waitFor(() => expect(document.body.querySelector('[role="dialog"]')).not.toBeNull())

@@ -99,6 +99,8 @@ export interface ApiErrorDetails {
   /** How far the server is with what it has to finish first, beside `reason: "reference-index-building"`. */
   done?: number
   total?: number
+  /** Hidden blocks that visitors would see after a write refused with `reason: "undeclared"`. */
+  unhidden?: number
   /** The ids of the migrations not applied, beside `reason: "reference-index-migration-pending"`. */
   migrations?: readonly string[]
   /** The part of the server's memory for request bodies that had no room, beside `reason: "body-budget"`. */

@@ -13,6 +13,7 @@ const props = defineProps<{
   areaOf: (area: string) => string
   broken: number
   hiddenBlocks: number
+  undeclared?: { entries: number, parts: number, unhidden: number } | null
   incomplete?: { skipped: number, skippedOverwrite: number, offline: number, offlineOverwrite: number } | null
   revisions: boolean
   busy: boolean
@@ -27,6 +28,13 @@ const overwrites = computed(() => props.choice.conflictMode === 'overwrite' && p
 const offline = computed(() => (props.choice.conflictMode === 'overwrite' ? props.incomplete?.offlineOverwrite : props.incomplete?.offline) ?? 0)
 const skipped = computed(() => props.incomplete?.[props.choice.conflictMode === 'overwrite' ? 'skippedOverwrite' : 'skipped'] ?? 0)
 const plural = (key: string, n: number) => t(n === 1 ? `${key}_one` : `${key}_other`, { n })
+const undeclaredText = computed(() => {
+  const found = props.undeclared
+  if (props.choice.conflictMode !== 'overwrite' || !found || found.entries === 0) return null
+  if (!props.choice.removeUndeclared) return plural('transfer.confirm.undeclaredSkipped', found.entries)
+  const lost = `${plural('transfer.confirm.undeclaredRemoved', found.entries)} ${plural('transfer.confirm.undeclaredParts', found.parts)}`
+  return found.unhidden > 0 ? `${lost} ${plural('transfer.confirm.undeclaredUnhidden', found.unhidden)}` : lost
+})
 const incompleteCause = computed(() => {
   if (offline.value === 0) return plural('transfer.confirm.incompleteSkipped', skipped.value)
   if (skipped.value === 0) return plural('transfer.confirm.incompleteOffline', offline.value)
@@ -55,6 +63,7 @@ function onOpenChange(open: boolean) {
       <KestrelUiAlert v-if="choice.conflictMode === 'overwrite' && hiddenBlocks > 0" variant="warning" live="off">
         {{ choice.removeHiddenBlocks ? plural('transfer.confirm.hiddenBlocksRemoved', hiddenBlocks) : plural('transfer.confirm.hiddenBlocksSkipped', hiddenBlocks) }}
       </KestrelUiAlert>
+      <KestrelUiAlert v-if="undeclaredText" variant="warning" live="off">{{ undeclaredText }}</KestrelUiAlert>
       <KestrelUiAlert v-if="broken > 0" variant="warning" live="off">
         {{ choice.includeBroken ? plural('transfer.confirm.brokenIncluded', broken) : plural('transfer.confirm.brokenSkipped', broken) }}
       </KestrelUiAlert>

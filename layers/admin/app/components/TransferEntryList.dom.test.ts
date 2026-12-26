@@ -175,7 +175,7 @@ describe('TransferEntryList for entries with empty required fields', () => {
   const plan = (action: 'write' | 'replace' | 'skip', reason: string | null = null, requires: ('includeBroken' | 'removeHiddenBlocks')[] = []) => ({ action, reason, requires })
   const lines = async (changes: Partial<TransferReportItem>, conflictMode: 'skip' | 'overwrite' = 'skip', includeBroken = false) => {
     const overwrite = plan(changes.check === 'new' ? 'write' : 'replace')
-    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ overwrite, ...changes })], total: 1, areaOf, choice: { conflictMode, includeBroken, removeHiddenBlocks: false } } })
+    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ overwrite, ...changes })], total: 1, areaOf, choice: { conflictMode, includeBroken, removeHiddenBlocks: false, removeUndeclared: false } } })
     const found = wrapper.findAll('.transfer-entries__reason').map((line) => line.text())
     wrapper.unmount()
     return found

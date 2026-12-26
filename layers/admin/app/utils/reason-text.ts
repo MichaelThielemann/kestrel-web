@@ -6,7 +6,7 @@ import { LONG_NAME_REASONS, serverReasonKeys, type ReasonArea, type ServerReason
 /** What a failed answer states about its cause. */
 export interface ReasonSource {
   step?: string
-  details?: Pick<ApiErrorDetails, 'reason' | 'field' | 'path' | 'limit'>
+  details?: Pick<ApiErrorDetails, 'reason' | 'field' | 'path' | 'limit' | 'total' | 'unhidden'>
   /** What of a failed render carries the name, for a reason about one that is too long. */
   target?: keyof typeof LONG_NAME_REASONS
 }
@@ -87,6 +87,14 @@ function lengthReason(t: Translate, { reason, field, limit }: NonNullable<Reason
   return reason === 'too-long' && typeof limit === 'number' ? tooLongText(t, lengthKindOf(field ?? ''), limit) : null
 }
 
+function undeclaredReason(t: Translate, { reason, total, unhidden }: NonNullable<ReasonSource['details']>): ReasonText | null {
+  if (reason !== 'undeclared' || typeof total !== 'number') return null
+  const counted = t(`reason.content.undeclared.counted_${total === 1 ? 'one' : 'other'}`, { n: total })
+  if (!unhidden) return { message: counted, fix: t('reason.content.undeclared.fix') }
+  const shown = t(`reason.content.undeclared.unhidden_${unhidden === 1 ? 'one' : 'other'}`, { n: unhidden })
+  return { message: `${counted} ${shown}`, fix: t('reason.content.undeclared.fix') }
+}
+
 /** Whether the catalog has a sentence of its own for the `details.reason` of a failed answer. */
 export function hasReasonText(source: ReasonSource): boolean {
   const reason = source.details?.reason
@@ -107,6 +115,8 @@ export function reasonText(t: Translate, source: ReasonSource): ReasonText | nul
   if (details === undefined || reason === undefined || reason === '') return null
   const long = lengthReason(t, details)
   if (long !== null) return long
+  const lost = undeclaredReason(t, details)
+  if (lost !== null) return lost
   const step = source.step ?? ''
   const area = areaOf(reason, step)
   if (area === null) return null

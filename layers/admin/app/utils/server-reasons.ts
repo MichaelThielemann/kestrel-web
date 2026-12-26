@@ -87,6 +87,7 @@ const REASONS = {
     unknown: { cause: 'reason.authz.unknown' },
   },
   content: {
+    undeclared: { cause: 'reason.content.undeclared', fix: 'reason.content.undeclared.fix' },
     incomplete: { cause: 'reason.content.incomplete', fix: 'reason.content.incomplete.fix' },
     exists: { cause: 'reason.content.exists' },
     stale: { cause: 'reason.content.stale' },
@@ -179,6 +180,7 @@ const REASONS = {
     unknown: { cause: 'reason.workflow.unknown' },
   },
   bulk: {
+    'undeclared-consent': { cause: 'reason.bulk.undeclared-consent', fix: 'reason.bulk.undeclared-consent.fix' },
     'selection-kind': { cause: 'reason.bulk.selection-kind', fix: 'reason.bulk.selection-kind.fix' },
     'selection-mixed': { cause: 'reason.bulk.selection-mixed', fix: 'reason.bulk.selection-mixed.fix' },
     'no-entries': { cause: 'reason.bulk.no-entries', fix: 'reason.bulk.no-entries.fix' },

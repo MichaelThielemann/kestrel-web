@@ -7,7 +7,7 @@ import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestio
 import { useTransferImport, type ImportChoice } from '#kestrel-admin/composables/useTransferImport'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import type { TransferMode } from '#kestrel-admin/types/api'
-import { fileContents, isExpectedRefusal, leavesGaps, overwriteCountKey, replacesUnder, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
+import { countsUnder, fileContents, isExpectedRefusal, leavesGaps, overwriteCountKey, replacesUnder, summaryTotal, transferAreaLabel } from '#kestrel-admin/utils/transfer'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { importUploadQuestion, replaceUploadQuestion } from '../utils/questions'
 
@@ -21,7 +21,7 @@ const { job, file, sent, uploading, repeat, stopped, kept, keptName, comparing, 
 
 const mode = ref<TransferMode>('migration')
 const omitHiddenBlocks = ref(false)
-const choice = reactive<ImportChoice>({ conflictMode: 'skip', includeBroken: false, removeHiddenBlocks: false })
+const choice = reactive<ImportChoice>({ conflictMode: 'skip', includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false })
 const modeModel = computed({ get: () => mode.value, set: (value: string | null) => { if (value === 'migration' || value === 'import') mode.value = value } })
 const conflictModel = computed({ get: () => choice.conflictMode, set: (value: string | null) => { if (value === 'skip' || value === 'overwrite' || value === 'stop') choice.conflictMode = value } })
 const fileInput = ref<{ open: () => void } | null>(null)
@@ -34,7 +34,7 @@ const contents = computed(() => fileContents(job.value?.counts ?? null))
 const offersOmit = computed(() => Object.keys(job.value?.omittableBlockFields ?? {}).length > 0)
 const overwrites = computed(() => choice.conflictMode === 'overwrite')
 const replacements = computed(() => (overwrites.value ? items.value.filter((item) => replacesUnder(item, choice)) : []))
-const replaced = computed(() => (overwrites.value ? job.value?.overwrite?.total[overwriteCountKey(choice)] ?? 0 : 0))
+const replaced = computed(() => (overwrites.value ? (job.value ? countsUnder(job.value, choice).overwrite?.total[overwriteCountKey(choice)] : 0) ?? 0 : 0))
 const gapsFix = computed(() => {
   const gapped = problems.value.filter(leavesGaps)
   const skipped = gapped.filter((item) => item.outcome === 'skipped').length
@@ -42,7 +42,7 @@ const gapsFix = computed(() => {
   if (skipped === 0) return t('transfer.report.gapsFix.written')
   return t(skipped === gapped.length ? 'transfer.report.gapsFix.skipped' : 'transfer.report.gapsFix.both')
 })
-const incomplete = computed(() => job.value?.incomplete?.total[overwriteCountKey(choice)] ?? null)
+const incomplete = computed(() => (job.value ? countsUnder(job.value, choice).incomplete?.total[overwriteCountKey(choice)] : null) ?? null)
 const cut = computed(() => reportTotal.value > items.value.length)
 const broken = computed(() => job.value?.broken?.total[choice.conflictMode === 'overwrite' ? 'skippedOverwrite' : 'skipped'] ?? 0)
 const hiddenBlocks = computed(() => Object.values(job.value?.hiddenBlocks ?? {}).reduce((sum, n) => sum + n, 0))
@@ -253,6 +253,7 @@ async function downloadReport() {
       </KestrelUiField>
       <label v-if="broken > 0" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.includeBroken" :disabled="busy" /><span>{{ t('transfer.checked.includeBroken') }}</span></label>
       <label v-if="choice.conflictMode === 'overwrite' && hiddenBlocks > 0" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.removeHiddenBlocks" :disabled="busy" /><span>{{ t('transfer.checked.removeHiddenBlocks') }}</span></label>
+      <label v-if="choice.conflictMode === 'overwrite' && job?.undeclared" class="transfer-import__check"><KestrelUiCheckbox v-model="choice.removeUndeclared" :disabled="busy" /><span>{{ t('transfer.checked.removeUndeclared') }}</span></label>
       <KestrelUiAlert v-if="overwrites && replaced > 0" variant="warning" live="off">{{ t(replaced === 1 ? 'transfer.confirm.replaced_one' : 'transfer.confirm.replaced_other', { n: replaced }) }}</KestrelUiAlert>
       <KestrelUiAlert v-if="blocked" variant="warning" live="off"><KestrelUiMessageLines :text="{ message: t(blocking === 1 ? 'transfer.checked.stopBlocked_one' : 'transfer.checked.stopBlocked_other', { n: blocking }), fix: t('transfer.checked.stopBlocked.fix') }" /></KestrelUiAlert>
       <div class="transfer-import__actions">
@@ -306,7 +307,7 @@ async function downloadReport() {
       </div>
     </template>
 
-    <KestrelTransferImportConfirm :open="confirming" :mode="job?.mode ?? 'migration'" :choice="choice" :replaced="replaced" :replacements="replacements" :area-of="areaOf" :broken="broken" :hidden-blocks="hiddenBlocks" :incomplete="incomplete" :revisions="features.has('revisions')" :busy="busy" :error="confirming ? error : null" :stale="stale" @close="closeConfirm" @confirm="confirm" />
+    <KestrelTransferImportConfirm :open="confirming" :mode="job?.mode ?? 'migration'" :choice="choice" :replaced="replaced" :replacements="replacements" :area-of="areaOf" :broken="broken" :hidden-blocks="hiddenBlocks" :undeclared="job?.undeclared ?? null" :incomplete="incomplete" :revisions="features.has('revisions')" :busy="busy" :error="confirming ? error : null" :stale="stale" @close="closeConfirm" @confirm="confirm" />
     <KestrelUiDialog :open="cancelling" :title="t(cancelKey('title'))" :description="step === 'importing' ? t('transfer.cancel.importing') : t('transfer.cancel.checking')" :locked="busy" @update:open="(open) => { if (!open && !busy) cancelling = false }">
       <template #footer>
         <KestrelUiDialogCancel :disabled="busy" :label="t('transfer.cancel.keep')" @cancel="cancelling = false" />

@@ -18,6 +18,7 @@ export interface ImportChoice {
   conflictMode: TransferConflictMode
   includeBroken: boolean
   removeHiddenBlocks: boolean
+  removeUndeclared: boolean
 }
 
 const POLL_MS = 1500
@@ -183,7 +184,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
 
   const confirm = (choice: ImportChoice) => run(async () => {
     if (id.value === null) return
-    apply(await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks } : {}) } }))
+    apply(await deps.api<TransferJob>(deps.capabilities.route('confirmTransferJob', { id: id.value }), { body: { conflictMode: choice.conflictMode, includeBroken: choice.includeBroken, ...(choice.conflictMode === 'overwrite' ? { removeHiddenBlocks: choice.removeHiddenBlocks, removeUndeclared: choice.removeUndeclared } : {}) } }))
     items.value = []
     poll()
   }, t('transfer.error.confirm'), outcomeWords(t, 'importConfirm'))

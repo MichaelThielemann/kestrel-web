@@ -3,7 +3,7 @@ import { en } from '../i18n/en'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { translate } from '../i18n/translate'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
-import { isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferServerText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
+import { isExpectedRefusal, isTransferProblem, memberArea, overwriteCountKey, countsUnder, plannedOut, replacesUnder, summaryAreas, summaryTotal, transferAreaLabel, transferEntryReason, transferRefusalText, transferServerText, transferFailureText, transferRequestText, exportRefusalFix } from './transfer'
 import { boundaryCast } from '#kestrel/cast'
 import type { TransferReportItem } from '../types/api'
 
@@ -125,7 +125,7 @@ describe('transfer counts', () => {
 })
 
 describe('transfer replacements', () => {
-  const neither = { includeBroken: false, removeHiddenBlocks: false }
+  const neither = { includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false }
 
   it('follows what the check says an overwrite does with the entry, never the verdict alone', () => {
     expect(replacesUnder(item({ check: 'changed', overwrite: { action: 'replace', reason: null, requires: [] } }), neither)).toBe(true)
@@ -137,15 +137,34 @@ describe('transfer replacements', () => {
   it('replaces only when the editor turned on every option the check names', () => {
     const both = item({ check: 'changed', overwrite: { action: 'replace', reason: null, requires: ['includeBroken', 'removeHiddenBlocks'] } })
     expect(replacesUnder(both, neither)).toBe(false)
-    expect(replacesUnder(both, { includeBroken: true, removeHiddenBlocks: false })).toBe(false)
-    expect(replacesUnder(both, { includeBroken: true, removeHiddenBlocks: true })).toBe(true)
+    expect(replacesUnder(both, { includeBroken: true, removeHiddenBlocks: false, removeUndeclared: false })).toBe(false)
+    expect(replacesUnder(both, { includeBroken: true, removeHiddenBlocks: true, removeUndeclared: false })).toBe(true)
   })
 
   it('picks the count of the options the editor chose', () => {
     expect(overwriteCountKey(neither)).toBe('neither')
-    expect(overwriteCountKey({ includeBroken: true, removeHiddenBlocks: false })).toBe('includeBroken')
-    expect(overwriteCountKey({ includeBroken: false, removeHiddenBlocks: true })).toBe('removeHiddenBlocks')
-    expect(overwriteCountKey({ includeBroken: true, removeHiddenBlocks: true })).toBe('both')
+    expect(overwriteCountKey({ includeBroken: true, removeHiddenBlocks: false, removeUndeclared: false })).toBe('includeBroken')
+    expect(overwriteCountKey({ includeBroken: false, removeHiddenBlocks: true, removeUndeclared: false })).toBe('removeHiddenBlocks')
+    expect(overwriteCountKey({ includeBroken: true, removeHiddenBlocks: true, removeUndeclared: false })).toBe('both')
+  })
+})
+
+describe('entries that would lose content the site no longer declares', () => {
+  const off = { conflictMode: 'overwrite' as const, includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false }
+  const entry = item({ check: 'changed', overwrite: { action: 'replace', reason: null, requires: ['removeUndeclared'] }, problems: { undeclared: { places: [], total: 2, unhidden: 0 } } })
+
+  it('replaces them only with the option for it, and names their own reason otherwise', () => {
+    expect(replacesUnder(entry, off)).toBe(false)
+    expect(replacesUnder(entry, { ...off, removeUndeclared: true })).toBe(true)
+    expect(plannedOut(entry, off)).toBeNull()
+  })
+
+  it('takes the counts of the job that fit the option', () => {
+    const counts = { overwrite: { total: 1 }, incomplete: null }
+    const job = { overwrite: { total: 0 }, incomplete: null, undeclared: { entries: 1, parts: 2, unhidden: 0, ...counts } }
+    expect(countsUnder(job, off)).toBe(job)
+    expect(countsUnder(job, { ...off, removeUndeclared: true })).toBe(job.undeclared)
+    expect(countsUnder(job, { ...off, conflictMode: 'skip', removeUndeclared: true })).toBe(job)
   })
 })
 

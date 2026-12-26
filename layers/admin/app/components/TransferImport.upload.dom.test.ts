@@ -44,7 +44,7 @@ const schema: AdminSchema = {
 const UNTIL = Date.now() + 86_400_000
 const opened: TransferJob = {
   id: 'job-1', kind: 'import', phase: 'uploading', size: 4, received: 0, parts: 0, failure: null, createdAt: 1, expiresAt: UNTIL, manifest: null, notChecked: [],
-  counts: null, mode: null, conflictMode: null, includeBroken: false, removeHiddenBlocks: false, omitHiddenBlocks: false, hiddenBlocks: null, wave: null, step: null,
+  counts: null, mode: null, conflictMode: null, includeBroken: false, removeHiddenBlocks: false, removeUndeclared: false, undeclared: null, omitHiddenBlocks: false, hiddenBlocks: null, wave: null, step: null,
   summary: null, overwrite: null, broken: null, omittableBlockFields: null, blocking: null, stopBlocked: null, finishedAt: null, incomplete: null,
 }
 
