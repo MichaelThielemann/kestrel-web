@@ -488,7 +488,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, one page of the entries without an outcome, and one page of the entries from the trash of which a text was stored in another form than the trash held it; limit and offset hold for each. Only the user who started the job reaches it; for everyone else it does not exist */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, one page of the entries without an outcome, and one page of the entries of which a value was stored in another form than the action gave it or the trash held it; limit and offset hold for each. Only the user who started the job reaches it; for everyone else it does not exist */
         get: operations["readBulkJob"];
         put?: never;
         post?: never;
@@ -1616,7 +1616,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Mark every pages output for a re-render in the background, including documents that were never delivered (adds `marked` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here, and for the data files that show the path of a page → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Mark every pages output for a re-render in the background, including documents that were never delivered (adds `marked` to the result) → Ask for a sitemap.xml, robots.txt and llms.txt export (and an llms-full.txt export with `llms.full` and a search index export with `search.enabled`) without running it here, and for the data files that show the path of a page → Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result); with waitForDelivery an automatic redirect leads to the address its page is delivered at, and stays out while there is none or it is the old one */
         post: operations["publishAllPages"];
         delete?: never;
         options?: never;
@@ -1719,7 +1719,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Turn the automatic redirect at params.path into a removed tombstone; a replay of the move that created it cannot restore it → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) → Queue event "redirects.autoRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Turn the automatic redirect at params.path into a removed tombstone; a replay of the move that created it cannot restore it → Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result); with waitForDelivery an automatic redirect leads to the address its page is delivered at, and stays out while there is none or it is the old one → Queue event "redirects.autoRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["removeAutoRedirect"];
         options?: never;
         head?: never;
@@ -2991,7 +2991,7 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission redirects.read → One redirects document → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
         get: operations["getRedirects"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Correct the from and to of the redirect rules in the payload (control characters, white space at the edges, the slash at the start and at the end), note each correction for the answer of the write, and compile the rules; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Refuse a write of redirects after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the redirects document → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Index the references of a redirects document → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Correct the from and to of the redirect rules in the payload (control characters, white space at the edges, the slash at the start and at the end), note each correction for the answer of the write, and compile the rules; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Refuse a write of redirects after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the redirects document → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → Index the references of a redirects document → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result); with waitForDelivery an automatic redirect leads to the address its page is delivered at, and stays out while there is none or it is the old one */
         put: operations["setRedirects"];
         post?: never;
         delete?: never;
@@ -3007,7 +3007,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The compiled redirect list (same content as redirects.json) → Keep only the redirectRules fields the caller may see: anonymousFields.redirectRules without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirectRules, else the union of its roles' grants and the anonymous one */
+        /** Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → The compiled redirect list (same content as redirects.json) → Keep only the redirectRules fields the caller may see: anonymousFields.redirectRules without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirectRules, else the union of its roles' grants and the anonymous one */
         get: operations["renderRedirects"];
         put?: never;
         post?: never;
@@ -8283,17 +8283,17 @@ export interface operations {
                         };
                         /** @description The collection of the entries, media for media */
                         collection: string;
-                        /** @description The entries from the trash of which a text was stored in another form than the trash held it */
+                        /** @description The entries of which a value was stored in another form than the action gave it or the trash held it */
                         corrected: {
                             items: {
-                                /** @description The texts stored in another form than the trash held them, in the document and its translations together */
+                                /** @description The values stored in another form than the action gave them, or than the trash held them, in the document and its translations together */
                                 _corrected: {
                                     /** @description The first 50 of them, in the order they came back */
                                     corrections: {
                                         changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened")[];
-                                        /** @description The language the text was brought back in; absent in a collection without languages */
+                                        /** @description The language the value was written in; absent in a collection without languages */
                                         locale?: string;
-                                        /** @description JSON Pointer into the fields the trash held; the document holds the text */
+                                        /** @description JSON Pointer into the body of the entry, or into the fields the trash held; the document holds the value */
                                         path: string;
                                         /** @description the control characters that were removed, such as U+0007, each once */
                                         removed?: string[];
@@ -16330,7 +16330,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the marks or their jobs could not be written; with dependencies.render "events": the export request could not be queued */
+            /** @description the marks or their jobs could not be written; with dependencies.render "events": the export request could not be queued; the stored rules, the automatic redirects or the delivered addresses could not be read, or the file could not be written; the file stays as it is */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -16972,7 +16972,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted */
+            /** @description the stored rules, the automatic redirects or the delivered addresses could not be read, or the file could not be written; the file stays as it is; the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28894,7 +28894,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the event could not be persisted; the stored rules, the automatic redirects or the delivered addresses could not be read, or the file could not be written; the file stays as it is; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28943,7 +28943,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            /** @description the stored rules, the automatic redirects or the delivered addresses could not be read */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
