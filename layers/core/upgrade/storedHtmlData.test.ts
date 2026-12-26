@@ -74,6 +74,27 @@ describe("stored texts and values the server does not store again", () => {
     expect(findings[0]?.message).toContain("broken field types");
   });
 
+  it("reads the blocks of a single collection with the block editor, against its own schema when it brings one, and no page", async () => {
+    mkdirSync(join(root, "app", "blocks"), { recursive: true });
+    writeFileSync(join(root, "app", "blocks", "Panel.vue"), "<script setup lang=\"ts\">\ndefineProps({ text: richtextField(), rows: repeaterField({ fields: { text: richtextField() } }) })\ndefineBlock({ label: 'Panel', slots: ['main'] })\n</script>\n\n<template><p /></template>\n");
+    mkdirSync(join(root, "schemas"));
+    writeFileSync(join(root, "schemas", "imprint.body.json"), JSON.stringify({ type: "array", items: { type: "object", properties: { html: { type: "string", format: "html" } } } }));
+    const body = { type: "json" };
+    const singles = { locales: ["de", "en"], types: { pages: { kind: "multi", fields: { body } }, welcome: { kind: "single", fields: { body: { ...body, localized: true } } }, imprint: { kind: "single", fields: { body } }, plain: { kind: "single", fields: { body } } } };
+    const panel = (text: string, slots?: Record<string, unknown>) => ({ type: "panel", props: { text: KEPT, rows: [{ text }] }, ...(slots === undefined ? {} : { slots }) });
+    await db.ensureCollection("welcome", { body__de: "json", body__en: "json" });
+    for (const name of ["pages", "imprint", "plain"]) await db.ensureCollection(name, { body: "json" });
+    await db.createOne("welcome", { id: "welcome", body__de: [panel(KEPT)], body__en: [{ type: "ticker", props: { text: DIRTY } }, panel(KEPT, { main: [panel(DIRTY)] })] });
+    for (const name of ["pages", "plain"]) await db.createOne(name, { id: name, body: [panel(DIRTY)] });
+    await db.createOne("imprint", { id: "imprint", body: [{ html: DIRTY }] });
+    const ui = { pages: { editor: "blocks" }, welcome: { editor: "blocks" }, imprint: { editor: "blocks" } };
+    const messages = (await storedHtmlFindings(db, root, singles, ui, { fieldTypes: {} })).map((finding) => finding.message);
+    expect(messages).toEqual([
+      '1 stored value(s) in "welcome.body" hold markup that the next save of the field removes (onerror, <script>): welcome (en)',
+      '1 stored value(s) in "imprint.body" hold markup that the next save of the field removes (onerror, <script>): imprint',
+    ]);
+  });
+
   it("names a field whose schema the server cannot use, and still checks the others", async () => {
     await db.ensureCollection("rooms", { note: "string", card: "json", sign: "json", quote: "json" });
     await db.createOne("rooms", { id: "a", note: DIRTY, card: { html: DIRTY }, sign: { html: DIRTY }, quote: { html: DIRTY } });

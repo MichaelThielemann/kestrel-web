@@ -21,7 +21,7 @@ const modules = [
   { use: "@michaelthielemann/kestrel-authz-roles" },
   { use: "@michaelthielemann/kestrel-content-default" },
   { use: "@michaelthielemann/kestrel-site-default" },
-  { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x" } } },
+  { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "home.body": "x", "footer.body": "x" } } },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
   { use: "@michaelthielemann/kestrel-ratelimit-memory" },
   { use: "@michaelthielemann/kestrel-events-direct" },
@@ -66,6 +66,11 @@ describe("hiddenBlockFields", () => {
     ownSchema("blog", { type: "array" });
     expect(hiddenBlockFields({ collections, collectionsUi })).not.toHaveProperty("blog");
     expect(hiddenBlockFields({ collections, collectionsUi: { ...collectionsUi, blog: { hiddenBlocks: true }, news: { hiddenBlocks: true } } })).toMatchObject({ blog: ["body"], news: ["body"] });
+  });
+
+  it("names a single edited as blocks with its own body schema too, so that its public read never delivers what an editor hid", () => {
+    ownSchema("home", { type: "array" });
+    expect(hiddenBlockFields({ collections, collectionsUi })).toMatchObject({ home: ["body"] });
   });
 
   it("leaves out a single edited with fields, a body that is not json, and the built-in settings", () => {
@@ -162,6 +167,11 @@ describe("checkPreset on hidden blocks", () => {
     expect(check({ collectionsUi: opted, modules: validator(without) }).warnings.map((warning) => warning.code)).toEqual(["preset/hidden-blocks-schema"]);
     const declared = ownSchema("news", { type: "array", items: { type: "object", properties: { type: { type: "string" }, hidden: { const: true } } } });
     expect(check({ collectionsUi: opted, modules: validator(declared) }).warnings).toEqual([]);
+    const single = ownSchema("home", { type: "array", items: { type: "object", properties: { type: { type: "string" } } } });
+    const own = modules.map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { use: entry.use, config: { schemas: { "home.body": single, "footer.body": "x" } } } : entry));
+    const [warning, ...rest] = check({ modules: own }).warnings;
+    expect([warning?.code, rest]).toEqual(["preset/hidden-blocks-schema", []]);
+    expect(warning?.message).toContain('the editors of collection "home" can hide blocks');
   });
 
   it("warns about a hand-written delivery-static entry that renders hidden blocks", () => {

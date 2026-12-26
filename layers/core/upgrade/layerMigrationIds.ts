@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { OpsFacts } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { layerMigrationIds, layerMigrationPlan } from "../layer-migrations";
 import { projectBlockSchema } from "./blockBodyData";
-import { readSharedContentModel } from "./load";
+import { loadSharedCollectionsUi, readSharedContentModel } from "./load";
 
 /**
  * The ids of the content migrations the layer itself brings to the project at `root`, which the block schema of every
@@ -13,7 +13,7 @@ import { readSharedContentModel } from "./load";
  */
 export async function layerMigrationIdsOf(root: string): Promise<string[]> {
   const model = await readSharedContentModel(root);
-  const plan = layerMigrationPlan(model, await projectBlockSchema(root), (collection) => collection !== "pages" && existsSync(join(root, "schemas", `${collection}.body.json`)));
+  const plan = layerMigrationPlan(model, await loadSharedCollectionsUi(root), await projectBlockSchema(root), (collection) => collection !== "pages" && existsSync(join(root, "schemas", `${collection}.body.json`)));
   return layerMigrationIds(plan);
 }
 

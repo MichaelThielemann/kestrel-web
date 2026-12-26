@@ -49,8 +49,11 @@ const model = {
     news: { kind: "multi", mount: true, fields: { slug: { type: "slug" }, body: { type: "json" } } },
     events: { kind: "multi", mount: true, fields: { slug: { type: "slug" }, body: { type: "json" } } },
     notes: { kind: "multi", fields: { body: { type: "json" } } },
+    welcome: { kind: "single", fields: { body: { type: "json", localized: true } } },
+    imprint: { kind: "single", fields: { body: { type: "json" } } },
   },
 };
+const collectionsUi: Record<string, unknown> = { welcome: { editor: "blocks" }, settings: { editor: "blocks" }, imprint: { editor: "fields" } };
 
 function project(files: Record<string, string>): string {
   const root = tempDir("kestrel-block-body-");
@@ -67,6 +70,9 @@ async function seeded(root: string, rows: Record<string, Array<Record<string, un
   await db.ensureCollection("pages", { slug__de: "string", slug__en: "string", body__de: "json", body__en: "json" });
   await db.ensureCollection("news", { slug: "string", body: "json" });
   await db.ensureCollection("events", { slug: "string", body: "json" });
+  await db.ensureCollection("settings", { title: "string", body: "json" });
+  await db.ensureCollection("welcome", { body__de: "json", body__en: "json" });
+  await db.ensureCollection("imprint", { body: "json" });
   for (const [collection, list] of Object.entries(rows)) for (const row of list) await db.createOne(collection, row);
   return db;
 }
@@ -83,7 +89,7 @@ describe("stored bodies checked against the block schema", () => {
       ],
     });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings.map((f) => [f.rule, f.severity, f.tier, f.where.path])).toEqual([["data/block-body", "warning", "data", "pages.body"]]);
       expect(findings[0]?.message).toContain('blocks of type "banner"');
       expect(findings[0]?.message).toContain("p1 (de), p2 (de), p2 (en)");
@@ -99,7 +105,7 @@ describe("stored bodies checked against the block schema", () => {
     const root = project({ "app/blocks/Teaser.vue": gappedTeaser });
     const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [{ type: "banner", props: {} }, { type: "teaser", props: { title: "x", kicker: "y" } }] }] });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings.map((f) => f.id)).toEqual(["data/block-body:pages.body:unknown-type:banner"]);
     } finally {
       db.close();
@@ -110,7 +116,7 @@ describe("stored bodies checked against the block schema", () => {
     const root = project({});
     const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [hero({ subtitle: "old" })] }] });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings).toHaveLength(1);
       expect(findings[0]?.severity).toBe("warning");
       expect(findings[0]?.message).toContain('prop "subtitle" on blocks of type "hero"');
@@ -140,7 +146,7 @@ defineBlock({ label: 'Event' })
       ],
     });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings.map((f) => f.where.path)).toEqual(["pages.body", "pages.body"]);
       expect(findings.map((f) => f.message).join("\n")).toContain("at /props/starts");
       expect(findings.map((f) => f.message).join("\n")).toContain("at /props/range");
@@ -168,7 +174,7 @@ defineBlock({ label: 'Hours' })
       ],
     });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       const byId = new Map(findings.map((f) => [f.id, f]));
       const opens = byId.get("data/block-body:pages.body:time-of-day:hours:opens");
       expect(opens?.severity).toBe("info");
@@ -194,7 +200,7 @@ defineBlock({ label: 'Hours' })
       news: [{ id: "n1", slug: "n", body: [{ type: "teaser", props: {} }] }],
     });
     try {
-      expect(await blockBodyFindings(db, root, model)).toEqual([]);
+      expect(await blockBodyFindings(db, root, model, collectionsUi)).toEqual([]);
     } finally {
       db.close();
     }
@@ -204,7 +210,7 @@ defineBlock({ label: 'Hours' })
     const root = project({});
     const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [hero({ accent: "red" })] }] });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings).toHaveLength(1);
       expect(findings[0]?.message).toContain('on blocks of type "hero" at /props/accent');
       expect(findings[0]?.suggestion).toContain("open each document in the admin");
@@ -220,9 +226,26 @@ defineBlock({ label: 'Hours' })
       events: [{ id: "e1", slug: "e", body: [{ type: "banner" }] }],
     });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings.map((f) => f.where.path)).toEqual(["news.body"]);
       expect(findings[0]?.message).toContain(": n1");
+    } finally {
+      db.close();
+    }
+  });
+
+  it("checks a single collection and the settings with the block editor, against their own schema when they bring one, and not a single one without", async () => {
+    const root = project({ "schemas/settings.body.json": JSON.stringify({ type: "array", items: { type: "object", properties: { type: { const: "note" } } } }) });
+    const db = await seeded(root, {
+      welcome: [{ id: "welcome", body__de: [hero({})], body__en: [{ type: "banner" }, hero({ cta: { type: "external", url: "javascript:alert(1)" } })] }],
+      settings: [{ id: "settings", body: [{ type: "hero" }] }],
+      imprint: [{ id: "imprint", body: [{ type: "banner" }] }],
+    });
+    try {
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
+      expect(findings.map((f) => f.where.path)).toEqual(["settings.body", "welcome.body", "welcome.body"]);
+      expect(findings[0]?.message).toContain('do not match schemas/settings.body.json in "settings.body" at ');
+      expect(findings.slice(1).map((f) => f.message).join("\n")).toMatch(/blocks of type "banner".*: welcome \(en\)\n.*at \/props\/cta/);
     } finally {
       db.close();
     }
@@ -232,7 +255,7 @@ defineBlock({ label: 'Hours' })
     const root = project({});
     const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [hero({})], body__en: [hero({ subtitle: "x" })] }] });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings).toHaveLength(1);
       expect(findings[0]?.message).toMatch(/: p1 \(en\)$/);
     } finally {
@@ -244,7 +267,7 @@ defineBlock({ label: 'Hours' })
     const root = project({ "shared/field-types.ts": "throw new Error('broken field types');\n" });
     const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [{ type: "banner" }] }] });
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings.map((f) => [f.id, f.severity])).toEqual([["data/block-body:not-checked", "warning"]]);
       expect(findings[0]?.message).toContain("broken field types");
     } finally {
@@ -256,7 +279,7 @@ defineBlock({ label: 'Hours' })
     const root = project({ "app/blocks/Broken.vue": "<script setup lang=\"ts\">\ndefineProps({ x: textField(someConstant) })\n</script>\n" });
     const db = await seeded(root, {});
     try {
-      const findings = await blockBodyFindings(db, root, model);
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
       expect(findings.map((f) => [f.id, f.severity])).toEqual([["data/block-body:not-checked", "warning"]]);
     } finally {
       db.close();
@@ -265,15 +288,18 @@ defineBlock({ label: 'Hours' })
 });
 
 describe("the body columns checked against the block schema", () => {
-  it("are the body of pages per locale and of mounted collections without their own schema", () => {
-    expect(blockBodyColumns(model, (name) => name === "events")).toEqual([
+  it("are the body of pages per locale, and of mounted collections and single ones with the block editor without their own schema", () => {
+    expect(blockBodyColumns(model, collectionsUi, (name) => name === "events")).toEqual([
+      { collection: "settings", column: "body", locale: null },
       { collection: "pages", column: "body__de", locale: "de" },
       { collection: "pages", column: "body__en", locale: "en" },
       { collection: "news", column: "body", locale: null },
+      { collection: "welcome", column: "body__de", locale: "de" },
+      { collection: "welcome", column: "body__en", locale: "en" },
     ]);
   });
 
   it("are none for a model that cannot be read", () => {
-    expect(blockBodyColumns(undefined, () => false)).toEqual([]);
+    expect(blockBodyColumns(undefined, collectionsUi, () => false)).toEqual([]);
   });
 });

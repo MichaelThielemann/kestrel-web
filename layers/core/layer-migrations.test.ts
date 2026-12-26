@@ -19,11 +19,15 @@ const MODEL = {
     blog: { kind: "multi", mount: true, fields: { slug: "string", body: { type: "json" } } },
     news: { kind: "multi", mount: true, fields: { slug: "string", body: { type: "json" } } },
     settings: { kind: "single", fields: { body: "json" } },
+    welcome: { kind: "single", fields: { body: { type: "json" } } },
+    imprint: { kind: "single", fields: { body: { type: "json" } } },
   },
 };
 
+const COLLECTIONS_UI = { welcome: { editor: "blocks" } };
+
 function migrationFor(collection: string, zone: () => string = () => "Europe/Berlin"): Migration {
-  const found = layerMigrations(layerMigrationPlan(MODEL, SCHEMA, (name) => name === "news"), zone).find((migration) => migration.collection === collection);
+  const found = layerMigrations(layerMigrationPlan(MODEL, COLLECTIONS_UI, SCHEMA, (name) => name === "news"), zone).find((migration) => migration.collection === collection);
   if (found === undefined) throw new Error(`no migration for ${collection}`);
   return found;
 }
@@ -34,17 +38,17 @@ function bodyOf(migration: Migration, body: unknown): unknown {
 }
 
 describe("the plan of the layer's content migrations", () => {
-  it("names the collections whose block body holds a time prop, and not those with a schema of their own or no body", () => {
-    const plan = layerMigrationPlan(MODEL, SCHEMA, (name) => name === "news");
-    expect(plan.collections).toEqual(["pages", "blog"]);
-    expect(layerMigrationIds(plan)).toEqual([blockTimeMigrationId("pages"), blockTimeMigrationId("blog")]);
+  it("names the collections whose block body holds a time prop, a single one with the block editor included, and not those with a schema of their own or no block editor", () => {
+    const plan = layerMigrationPlan(MODEL, COLLECTIONS_UI, SCHEMA, (name) => name === "news");
+    expect(plan.collections).toEqual(["pages", "blog", "welcome"]);
+    expect(layerMigrationIds(plan)).toEqual([blockTimeMigrationId("pages"), blockTimeMigrationId("blog"), blockTimeMigrationId("welcome")]);
     expect(blockTimeMigrationId("pages")).toBe("kestrel-web.block-time-of-day-pages");
   });
 
   it("is empty when no block declares a time prop", () => {
     const schema = { $defs: { gallery: SCHEMA.$defs.gallery } };
-    expect(layerMigrationPlan(MODEL, schema, () => false).collections).toEqual([]);
-    expect(layerMigrationPlan(MODEL, undefined, () => false).collections).toEqual([]);
+    expect(layerMigrationPlan(MODEL, COLLECTIONS_UI, schema, () => false).collections).toEqual([]);
+    expect(layerMigrationPlan(MODEL, COLLECTIONS_UI, undefined, () => false).collections).toEqual([]);
   });
 });
 
@@ -82,6 +86,10 @@ describe("the migration of the milliseconds in a time prop", () => {
     const migration = migrationFor("pages", unset);
     expect(() => bodyOf(migration, [{ type: "hours", props: { opens: "08:00" } }])).not.toThrow();
     expect(() => bodyOf(migration, [{ type: "hours", props: { opens: winter } }])).toThrow("public.kestrelTimeZone");
+  });
+
+  it("converts the body of a single collection with the block editor", () => {
+    expect(bodyOf(migrationFor("welcome"), [{ type: "hours", props: { opens: summer } }])).toEqual([{ type: "hours", props: { opens: "10:30" } }]);
   });
 
   it("leaves a document without blocks alone", () => {

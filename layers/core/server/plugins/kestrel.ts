@@ -77,7 +77,7 @@ function siteZoneForMigrations(): string {
 
 function projectLayerMigrations(): { migrations: ReturnType<typeof layerMigrations>; mode: ReturnType<typeof layerMigrationsMode> } {
   const schemas = bundledSchemas.schemas;
-  const plan = layerMigrationPlan({ types: contentTypes, locales }, schemas[PAGES_BODY_SCHEMA], (collection) => collection !== "pages" && `${collection}.body` in schemas);
+  const plan = layerMigrationPlan({ types: contentTypes, locales }, collectionsUi, schemas[PAGES_BODY_SCHEMA], (collection) => collection !== "pages" && `${collection}.body` in schemas);
   return { migrations: layerMigrations(plan, siteZoneForMigrations), mode: layerMigrationsMode(process.env, import.meta.dev) };
 }
 

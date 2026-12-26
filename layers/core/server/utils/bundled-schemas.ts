@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { blockSchemaPath } from "../../pipelines/hidden-blocks";
 
 export interface SchemaBundle {
   mode: string;
@@ -12,6 +13,7 @@ export interface ModuleEntry {
   defaults?: { from: string; values: Record<string, unknown> };
 }
 
+const BLOCK_SCHEMA = "pages.body";
 const VALIDATE_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
 const SCHEMA_MODULES = new Set([VALIDATE_MODULE, "@michaelthielemann/kestrel-references-default"]);
 
@@ -27,7 +29,8 @@ function schemasOf(config: unknown): Record<string, unknown> | undefined {
 
 function replacedSchemas(schemas: Record<string, unknown>, bundle: SchemaBundle): Record<string, unknown> {
   const out = { ...schemas };
-  const bundledByPath = new Map(Object.keys(out).filter((key) => key in bundle.schemas).map((key) => [out[key], bundle.schemas[key]]));
+  const blocks: [unknown, unknown][] = BLOCK_SCHEMA in bundle.schemas ? [[blockSchemaPath(), bundle.schemas[BLOCK_SCHEMA]]] : [];
+  const bundledByPath = new Map([...blocks, ...Object.keys(out).filter((key) => key in bundle.schemas).map((key): [unknown, unknown] => [out[key], bundle.schemas[key]])]);
   for (const key of Object.keys(out)) {
     if (key in bundle.schemas) out[key] = bundle.schemas[key];
     else if (bundledByPath.has(out[key])) out[key] = bundledByPath.get(out[key]);
@@ -49,8 +52,8 @@ function withSchemas<T extends ModuleEntry>(entry: T, change: (schemas: Record<s
 
 /**
  * Replaces each validate-jsonschema and references-default schema the build bundled by the bundled one: by its key, or, for a key
- * pointing at the same file as a bundled key (a mounted collection's body on the pages' block schema), by
- * that key's bundled schema. Rewrites whichever layer — the entry's own config, or a preset's defaults —
+ * pointing at the same file as a bundled key or at the generated block schema (the body of a mounted or a single collection), by
+ * that schema as the build bundled it. Rewrites whichever layer — the entry's own config, or a preset's defaults —
  * carries the schemas.
  */
 export function applyBundledSchemas<T extends ModuleEntry>(entries: readonly T[], bundle: SchemaBundle): T[] {

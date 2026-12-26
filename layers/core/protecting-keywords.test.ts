@@ -4,13 +4,14 @@ import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-referenc
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SerializedField } from "./app/types/kestrel";
-import type { SerializedFieldOverride } from "./collections-ui";
+import { serializeCollections, type CollectionUi, type SerializedFieldOverride } from "./collections-ui";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import { blockSchema } from "./block-schema";
 import { marksHtml } from "./declared-schema";
 import { ADMIN_FIELD_TYPES } from "./field-type-names";
 import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypes, type StorageFieldType } from "./field-types";
 import { ADMIN_PASSWORD_HASH } from "./server/__fixtures__/boot-preset";
+import { blockSchemaPath, ownBodySchemaPath } from "./pipelines/hidden-blocks";
 import { checkPreset, collectionVerbs, definePreset, presetModuleConfig, presetSchemas, referenceAccept, referenceSchemas, type CollectionModel } from "./pipelines";
 
 const DIRTY = "<p>Tide<script>alert(1)</script></p>";
@@ -234,6 +235,62 @@ describe("what the server protects", () => {
     const unread = PLACES.filter(({ kind, declared }) => HOLDS[declared.column] === "a text" && inBlock(kind).some((protection) => REFERS.test(protection)));
     expect(unread.length).toBeGreaterThan(0);
     expect(named.sort()).toEqual(unread.map(({ name }) => name).sort());
+  });
+});
+
+const EDITORS = { fields: true, blocks: true } as const satisfies Record<NonNullable<CollectionUi["editor"]>, true>;
+const COLLECTION_KINDS = { single: [false], multi: [false, true] } as const satisfies Record<CollectionModel["kind"], readonly boolean[]>;
+const keysOf = <T extends object>(record: T) => Object.keys(record).filter((key): key is Extract<keyof T, string> => key in record);
+
+const bodyFields: CollectionModel["fields"] = { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" } };
+const bodyForms: Record<string, CollectionModel> = {
+  pages: { kind: "multi", fields: bodyFields },
+  settings: { kind: "single", fields: bodyFields },
+  ...Object.fromEntries(keysOf(COLLECTION_KINDS).flatMap((kind) => COLLECTION_KINDS[kind].map((mount): [string, CollectionModel] => [`${kind}${mount ? "_mounted" : ""}`, { kind, ...(mount ? { mount } : {}), fields: bodyFields }]))),
+};
+
+describe.each(keysOf(EDITORS))("a body in a form with the editor %s", (editor) => {
+  const ui = Object.fromEntries(Object.keys(bodyForms).map((name) => [name, { label: { singular: name, plural: name }, editor }]));
+  const options = { features, collections: bodyForms, collectionsUi: ui, fieldTypes };
+  const stated = presetSchemas(options);
+  const read = referenceSchemas(options);
+  const composed = definePreset({
+    ...options,
+    modules: presetModuleConfig({
+      dataDir: "data",
+      blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: "blobs" } },
+      model: { types: bodyForms, defaultLocale: "de" },
+      features,
+      collectionsUi: ui,
+      fieldTypes,
+      roles: { roles: { admin: ["*"] }, anonymous: [] },
+      bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },
+    }),
+  }).pipelines;
+  const offered = serializeCollections(
+    Object.fromEntries(Object.entries(bodyForms).map(([name, { kind }]) => [name, { kind, fields: { slug: { type: "slug" }, title: { type: "text" }, body: { type: "json" } } }])),
+    ui,
+    {},
+  ).filter(({ blocks }) => blocks.enabled).map(({ name }) => name);
+
+  it("is offered as blocks in every collection or in none", () => {
+    expect(offered).toEqual(editor === "blocks" ? Object.keys(bodyForms) : []);
+  });
+
+  it.each(Object.entries(bodyForms))("is checked, sanitized, held and checked for what it refers to wherever the form offers blocks: %s", (name, model) => {
+    const key = `${name}.body`;
+    const { create, update, set } = collectionVerbs(name, model);
+    const writes = [create, update, set].flatMap((verb) => composed.filter((pipeline) => pipeline.name === verb));
+    expect(writes.length).toBeGreaterThan(0);
+    for (const { name: pipeline, steps } of writes) {
+      const run = new Set(pipelineSteps(steps).map((step) => step.split("?")[0]));
+      const guards = [`validate.check:${key}`, `validate.sanitize:${key}`];
+      const isGuarded = offered.includes(name) || model.kind === "multi";
+      expect(guards.filter((guard) => run.has(guard)), pipeline).toEqual(isGuarded ? guards : []);
+      expect([`references.check:${name}`, `references.index:${name}`].filter((step) => !run.has(step)), pipeline).toEqual([]);
+    }
+    const schema = name === "multi" ? ownBodySchemaPath(name) : offered.includes(name) || model.kind === "multi" ? blockSchemaPath() : undefined;
+    expect([stated[key], read[key]]).toEqual([schema, schema]);
   });
 });
 

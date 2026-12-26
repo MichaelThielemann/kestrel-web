@@ -14,7 +14,7 @@ import { linkValueSchema } from "../block-schema";
 import type { CollectionModel, Feature, Preset, PresetOptions } from "./checkPreset";
 import { DEFAULT_COLLECTIONS, hasSlugValueSchema } from "./collections";
 import { jsonFieldSchemas } from "./reference-schemas";
-import { bodySchemaSource, ownBodySchemaPath } from "./hidden-blocks";
+import { blockSchemaPath, bodySchemaSource, ownBodySchemaPath } from "./hidden-blocks";
 
 export type { CollectionModel } from "./collections";
 export type { PresetEntry } from "./compose";
@@ -127,9 +127,9 @@ export function presetSchemas({
     "settings.navigation": existsSync(navigationConsumerPath) ? navigationConsumerPath : navigationDefaultPath,
   };
   for (const [name, model] of Object.entries(resolved)) {
-    const source = bodySchemaSource(name, model);
+    const source = bodySchemaSource(name, model, collectionsUi?.[name]);
     if (source === undefined) continue;
-    schemas[`${name}.body`] = source === "blocks" ? (process.env.KESTREL_BLOCK_SCHEMA ?? resolve(appRoot, ".nuxt/kestrel/pages.body.json")) : ownBodySchemaPath(name);
+    schemas[`${name}.body`] = source === "blocks" ? blockSchemaPath() : ownBodySchemaPath(name);
   }
   for (const [name, model] of Object.entries(resolved)) {
     if (!hasSlugValueSchema(name, model)) continue;

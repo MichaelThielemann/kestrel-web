@@ -639,7 +639,8 @@ describe("hidden blocks across the preset's feature matrix", () => {
         const modules = features.includes("eventsQueue")
           ? composed
           : [...composed.filter((entry) => entry.use !== "@michaelthielemann/kestrel-events-queue" && entry.use !== "@michaelthielemann/kestrel-delivery-static"), { use: "@michaelthielemann/kestrel-delivery-static" }, { use: "@michaelthielemann/kestrel-events-direct" }];
-        const preset = definePreset({ modules, features, collections: matrixCollections, collectionsUi: matrixUi, ...changes });
+        const checked = modules.map((entry) => (entry.use === "@michaelthielemann/kestrel-validate-jsonschema" ? { ...entry, config: { schemas: { "home.body": "x", "footer.body": "x" } } } : entry));
+        const preset = definePreset({ modules: checked, features, collections: matrixCollections, collectionsUi: matrixUi, ...changes });
         const carriers = new Map(preset.pipelines.map((pipeline) => [pipeline.name, pipelineSteps(pipeline.steps).filter((step) => step.startsWith("site.omitHiddenBlocks:"))]));
         const expected = Object.entries(publicReads).flatMap(([collection, names]) => names.map((name) => [name, [`site.omitHiddenBlocks:${collection}?field=body`]] as const));
         for (const [name, steps] of expected) expect(carriers.get(name), name).toEqual(steps);

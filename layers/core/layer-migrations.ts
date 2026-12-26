@@ -24,10 +24,10 @@ export interface LayerMigrationPlan {
  * it, by the rule the preset's schemas use (`ownSchema(name)` answers whether a collection brings its own body
  * schema). A project without a `time` prop in a block has no plan, so no migration and no ledger entry.
  */
-export function layerMigrationPlan(model: unknown, blockSchema: unknown, ownSchema: (collection: string) => boolean): LayerMigrationPlan {
+export function layerMigrationPlan(model: unknown, collectionsUi: Readonly<Record<string, unknown>> | undefined, blockSchema: unknown, ownSchema: (collection: string) => boolean): LayerMigrationPlan {
   const timeProps = typeof blockSchema === "object" && blockSchema !== null && !Array.isArray(blockSchema) ? timeOfDayProps(Object.fromEntries(Object.entries(blockSchema))) : new Set<string>();
   if (timeProps.size === 0) return { collections: [], timeProps };
-  const collections = [...new Set(blockBodyColumns(model, ownSchema).map((column) => column.collection))];
+  const collections = [...new Set(blockBodyColumns(model, collectionsUi, ownSchema).map((column) => column.collection))];
   return { collections, timeProps };
 }
 

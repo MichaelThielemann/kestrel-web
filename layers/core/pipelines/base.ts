@@ -1,15 +1,13 @@
 import type { PresetStep } from "../module-registry";
-import type { WorkflowUi } from "../collections-ui/workflow";
 import type { CustomFieldTypes, HtmlFields } from "../field-types";
 import type { PresetEntry } from "./compose";
-import { customFieldChecks, htmlSanitizeSteps } from "./collections";
+import { bodySteps, customFieldChecks, htmlSanitizeSteps, type CollectionModel, type CollectionPipelineUi } from "./collections";
 import { MOUNTS_FIELD } from "../mount-path";
 import { linkRules, mountedCollections, mountedPipelines, pageRules, pathPipelines } from "./paths";
 import { SESSION_TIMES_PIPELINE } from "./idle-session";
 import { mediaReplacePipelines } from "./media-replace";
 import { mediaStripPipelines } from "./media-strip";
 import { mediaTrashPipelines } from "./media-trash";
-import type { CollectionModel } from "./collections";
 
 export interface PresetModuleEntry {
   use: string;
@@ -72,7 +70,7 @@ export interface PresetContext {
   /** Whether something in front of the server limits sign-ins, so `login` and `setupSecondFactor` run no rate-limit steps; set once by `definePreset` before the features are built. */
   unlimitedLogin?: boolean;
   collections?: Record<string, CollectionModel>;
-  collectionsUi?: Record<string, WorkflowUi>;
+  collectionsUi?: Record<string, CollectionPipelineUi>;
   customFields?: CustomFieldTypes;
   /** Per collection, the fields other than `body` that hold HTML; their write pipelines sanitize them. */
   htmlFields?: Record<string, HtmlFields>;
@@ -85,6 +83,7 @@ export function basePipelines(
 ): Record<string, PresetEntry<PresetStep>[]> {
   const mounts = "pages" in collections && mountedCollections(collections).length > 0;
   const siteRules = pageRules(homeSlug, collections, collectionsUi);
+  const checkBody = bodySteps("settings", collections.settings, collectionsUi?.settings);
   const routeHint: PresetStep[] = mounts ? [`site.route:pages?${siteRules}`] : [];
   const pipelines: Record<string, PresetEntry<PresetStep>[]> = {
     login: ["authn.login", "events.emit:auth.loggedIn"],
@@ -132,6 +131,7 @@ export function basePipelines(
           "authz.require:settings.write",
           "validate.check:settings.navigation",
           `validate.check:settings.${MOUNTS_FIELD}`,
+          ...checkBody,
           ...htmlSanitizeSteps(htmlFields?.settings),
           ...customFieldChecks("settings", customFields?.settings, htmlFields?.settings),
           { atomic: ["content.set:settings", "site.indexMounts"] },
@@ -142,6 +142,7 @@ export function basePipelines(
           "authn.requireUser",
           "authz.require:settings.write",
           "validate.check:settings.navigation",
+          ...checkBody,
           ...htmlSanitizeSteps(htmlFields?.settings),
           ...customFieldChecks("settings", customFields?.settings, htmlFields?.settings),
           { atomic: ["content.set:settings"] },

@@ -19,11 +19,16 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** A content type as `modelTypes()` reads it, `mount` set for a mounted collection. */
+export interface StoredType extends FieldTypesModel {
+  mount?: true;
+}
+
 /** The model's `types`, or an empty record when `model` has none. */
-export function modelTypes(model: unknown): Record<string, FieldTypesModel> {
+export function modelTypes(model: unknown): Record<string, StoredType> {
   if (!isRecord(model) || !isRecord(model.types)) return {};
-  const out: Record<string, FieldTypesModel> = {};
-  for (const [name, def] of Object.entries(model.types)) if (isRecord(def) && isRecord(def.fields)) out[name] = { kind: def.kind === "single" ? "single" : "multi", fields: def.fields };
+  const out: Record<string, StoredType> = {};
+  for (const [name, def] of Object.entries(model.types)) if (isRecord(def) && isRecord(def.fields)) out[name] = { kind: def.kind === "single" ? "single" : "multi", ...(def.mount === true ? { mount: true } : {}), fields: def.fields };
   return out;
 }
 

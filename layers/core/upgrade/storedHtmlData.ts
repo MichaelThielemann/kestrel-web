@@ -5,6 +5,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import sanitizeHtml from "sanitize-html";
 import { collectionFieldSchemas, fieldBoundSchemas } from "../field-bounds";
 import { htmlFieldsOf, type FieldTypes, type FieldTypesModel } from "../field-types";
+import { bodySchemas, projectBlockSchema } from "./blockBodyData";
 import { docsAnchor } from "./ruleHelpers";
 import type { ReferenceSources } from "./storedReferences";
 import { columnStorage, eachStored, fieldColumns, isRecord, listed, located, modelTypes } from "./storedColumns";
@@ -44,31 +45,47 @@ interface Cleaning {
   close: () => void;
 }
 
+const LIMITS = { maxDepth: 32, maxNodes: 20_000 };
+
 async function cleaningOf(root: string, types: Record<string, FieldTypesModel>, key: string, collectionsUi: Record<string, unknown> | undefined, fieldTypes: FieldTypes): Promise<Cleaning | undefined> {
   const html = htmlFieldsOf(types, fieldTypes, fieldBoundSchemas(types, collectionsUi, fieldTypes));
   const [fields] = Object.values(html);
   if (fields === undefined) return undefined;
   const whole = fields.whole.length > 0;
-  const validator = await createValidator({ schemas: whole ? {} : collectionFieldSchemas(types, collectionsUi, fieldTypes), maxDepth: 32, maxNodes: 20_000 }, root, silentLogger);
+  const validator = await createValidator({ schemas: whole ? {} : collectionFieldSchemas(types, collectionsUi, fieldTypes), ...LIMITS }, root, silentLogger);
   const clean = (value: unknown): unknown => (whole ? (typeof value === "string" ? validator.sanitizeHtml(value).html : value) : validator.sanitize(key, value));
   return { clean, close: () => validator.close() };
 }
 
+async function bodyCleaningOf(root: string, schema: () => Promise<Record<string, unknown>>, key: string, source: string | true): Promise<Cleaning> {
+  const validator = await createValidator({ schemas: { [key]: source === true ? await schema() : source }, ...LIMITS }, root, silentLogger);
+  return { clean: (value) => validator.sanitize(key, value), close: () => validator.close() };
+}
+
+function singleBodies(root: string, types: ReturnType<typeof modelTypes>, collectionsUi: Record<string, unknown> | undefined): Record<string, string | true> {
+  return bodySchemas(root, Object.fromEntries(Object.entries(types).filter(([, { kind }]) => kind === "single")), collectionsUi, true as const);
+}
+
 /**
- * The `data/stored-html` warnings for a project's stored collection fields: every rich text, in the rows of a repeater
- * and in a field of a declared type as well, that holds markup the server removes at the next save, in every locale.
- * One warning per collection and field, naming the markup, the documents and the locales. A `not-checked` warning names
- * the reason for a field whose schema the server cannot use, and one why the declared types were not read. Page bodies
- * are not read.
+ * The `data/stored-html` warnings for a project's stored collection fields: every rich text, in the rows of a repeater,
+ * in a field of a declared type and in the blocks of a single collection as well, that holds markup the server removes
+ * at the next save, in every locale. One warning per collection and field, naming the markup, the documents and the
+ * locales. A `not-checked` warning names the reason for a field whose schema the server cannot use, and one why the
+ * declared types were not read. The body of a multi collection is not read.
  */
 export async function storedHtmlFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown> | undefined, { fieldTypes, unread }: Pick<ReferenceSources, "fieldTypes" | "unread">): Promise<Finding[]> {
   const findings: Finding[] = unread === undefined ? [] : [notChecked(unread)];
-  for (const [collection, type] of Object.entries(modelTypes(model))) {
+  const types = modelTypes(model);
+  const bodies = singleBodies(root, types, collectionsUi);
+  let blocks: Promise<Record<string, unknown>> | undefined;
+  const blockSchemaOnce = (): Promise<Record<string, unknown>> => (blocks ??= projectBlockSchema(root));
+  for (const [collection, type] of Object.entries(types)) {
     for (const field of Object.keys(type.fields).sort()) {
       const key = `${collection}.${field}`;
       let cleaning: Cleaning | undefined;
       try {
-        cleaning = await cleaningOf(root, { [collection]: { ...type, fields: { [field]: type.fields[field] } } }, key, collectionsUi, fieldTypes);
+        const body = bodies[key];
+        cleaning = body !== undefined ? await bodyCleaningOf(root, blockSchemaOnce, key, body) : await cleaningOf(root, { [collection]: { ...type, fields: { [field]: type.fields[field] } } }, key, collectionsUi, fieldTypes);
       } catch (err) {
         findings.push(fieldNotChecked(key, err instanceof Error ? err.message : String(err)));
       }

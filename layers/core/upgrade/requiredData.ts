@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import { join } from "node:path";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import type { FieldDefinition, FieldType } from "@michaelthielemann/kestrel-contracts/content";
@@ -14,9 +12,9 @@ import { blockSchema } from "../block-schema";
 import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
 import { withFieldSchemas } from "../field-bounds";
 import type { FieldTypesModel } from "../field-types";
-import { projectBlocks } from "./blockBodyData";
+import { bodySchemas, projectBlocks } from "./blockBodyData";
 import { docsAnchor } from "./ruleHelpers";
-import { isRecord, modelTypes } from "./storedColumns";
+import { isRecord, modelTypes, type StoredType } from "./storedColumns";
 
 const RULE = "data/required-gaps";
 const PAGE = 500;
@@ -33,26 +31,14 @@ function languagesOf(model: unknown): Languages {
   return { locales, defaultLocale: isRecord(model) && typeof model.defaultLocale === "string" ? model.defaultLocale : undefined };
 }
 
-function isMounted(model: unknown, collection: string): boolean {
-  const type = isRecord(model) && isRecord(model.types) ? model.types[collection] : undefined;
-  return isRecord(type) && type.mount === true;
-}
-
 function definitionsOf(fields: FieldTypesModel["fields"]) {
   const declared = boundaryCast<Record<string, FieldType | FieldDefinition>>(fields, "host");
   return { declared, definitions: Object.entries(declared).map(([name, raw]) => [name, contentFieldDefinition(raw)] as const) };
 }
 
-async function schemasFor(root: string, declared: unknown, types: Record<string, FieldTypesModel>, collectionsUi: Record<string, unknown>): Promise<Record<string, string | Record<string, unknown>>> {
+async function schemasFor(root: string, types: Record<string, StoredType>, collectionsUi: Record<string, unknown>): Promise<Record<string, string | Record<string, unknown>>> {
   const { blocks, fieldTypes } = await projectBlocks(root);
-  const schemas: Record<string, string | Record<string, unknown>> = {};
-  for (const [name, model] of Object.entries(types)) {
-    if (model.kind !== "multi" || model.fields.body === undefined) continue;
-    const own = join(root, "schemas", `${name}.body.json`);
-    if (name === "pages" || (isMounted(declared, name) && !existsSync(own))) schemas[`${name}.body`] = blockSchema(blocks, fieldTypes);
-    else if (existsSync(own)) schemas[`${name}.body`] = own;
-  }
-  return withFieldSchemas(schemas, types, collectionsUi, fieldTypes);
+  return withFieldSchemas(bodySchemas(root, types, collectionsUi, blockSchema(blocks, fieldTypes)), types, collectionsUi, fieldTypes);
 }
 
 function placeOf(document: Record<string, unknown>, pointer: string): string {
@@ -152,7 +138,7 @@ function finding(collection: string, message: string, suggestion: string): Findi
 export async function requiredGapFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown>): Promise<Finding[]> {
   try {
     const types = modelTypes(model);
-    const validator = await createValidator({ schemas: await schemasFor(root, model, types, collectionsUi), ...LIMITS }, root, silentLogger);
+    const validator = await createValidator({ schemas: await schemasFor(root, types, collectionsUi), ...LIMITS }, root, silentLogger);
     try {
       const findings: Finding[] = [];
       const languages = languagesOf(model);

@@ -1,12 +1,14 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { applyBundledSchemas, withDeclaredBounds } from "./bundled-schemas";
 import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const validate = { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "/build/pages.body.json", "custom.body": "/app/schemas/custom.body.json" }, watch: true } };
 const other = { use: "@michaelthielemann/kestrel-content-default", config: {} };
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("applyBundledSchemas", () => {
   it("swaps only the schema keys the bundle knows and leaves other modules alone", () => {
@@ -25,6 +27,15 @@ describe("applyBundledSchemas", () => {
     const mounted = { ...validate, config: { ...validate.config, schemas: { ...validate.config.schemas, "blog.body": "/build/pages.body.json" } } };
     const out = applyBundledSchemas([mounted], { mode: "inline", schemas: { "pages.body": { type: "array" } } });
     expect(boundaryCast<{ schemas: Record<string, unknown> }>(out[0]?.config, "json").schemas["blog.body"]).toEqual({ type: "array" });
+  });
+
+  it("gives a single collection's body the bundled block schema in a project without pages", () => {
+    vi.stubEnv("KESTREL_BLOCK_SCHEMA", "/build/pages.body.json");
+    const single = { ...validate, config: { schemas: { "welcome.body": "/build/pages.body.json", "imprint.body": "/app/schemas/imprint.body.json" } } };
+    for (const [mode, bundled] of Object.entries({ inline: { type: "array" }, paths: "/cache/.nuxt/kestrel/pages.body.json" })) {
+      const out = applyBundledSchemas([single], { mode, schemas: { "pages.body": bundled } });
+      expect(out[0]?.config).toEqual({ schemas: { "welcome.body": bundled, "imprint.body": "/app/schemas/imprint.body.json" } });
+    }
   });
 
   it("rewrites the schemas a preset put into an entry's defaults, leaving config untouched", () => {

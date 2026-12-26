@@ -3407,7 +3407,8 @@ whole body.
   Until then, `checkPreset()` notes the collection as `preset/hidden-blocks-own-schema`.
 - A single collection edited with `editor: "blocks"`. Without a workflow its one read `get<Name>` is both the public
   read and the one the editor saves from, so it carries no step and its editors cannot hide blocks; `checkPreset()`
-  notes it as `preset/hidden-blocks-shared-read`. `GET /<name>` then answers the stored body as it is, so code of
+  notes it as `preset/hidden-blocks-shared-read`. With its own `schemas/<name>.body.json` it is a block collection too;
+  that schema needs the `hidden` property as well. `GET /<name>` then answers the stored body as it is, so code of
   your own that fetches such a single renders its body through `KestrelBlockRenderer`, which skips hidden blocks, or
   strips them first with `withoutHiddenBlocks(body)`, which the public layer imports for you.
 
@@ -3471,7 +3472,8 @@ field, with the documents and locales that hold them. Replace those targets in t
 cannot be saved until then.
 
 ### Stored HTML
-The server sanitizes rich text when it is saved, wherever it stands: in the blocks of an entry, in a field of a collection, of a single
+The server sanitizes rich text when it is saved, wherever it stands: in the blocks of an entry, of a single collection and of the
+settings, in a field of a collection, of a single
 collection and of the settings, and in the rows of a repeater in any of them, at every depth. This holds for a `richtext`
 field, for a text or `json` field that `collectionsUi` shows as `richtext`, and for a declared field type that is stored as
 `richtext` or whose schema marks a position `format: "html"`. Creating, changing and translating an entry, saving and
@@ -3648,10 +3650,12 @@ from your `app/blocks/*.vue` files on every build that must run before a product
 
 `presetSchemas({ features, collections, collectionsUi, fieldTypes })` (from `#kestrel/pipelines`, see §3) builds the whole
 `validate-jsonschema` config: `"<name>.body"` for every collection in `collections` that has a `body`
-field (`collections` defaults to just `pages`), `"settings.navigation"` always, plus `"redirects.rules"`
+field (`collections` defaults to just `pages`), for a single collection and the settings only when their
+`collectionsUi` entry sets `editor: "blocks"`, `"settings.navigation"` always, plus `"redirects.rules"`
 when the `redirects` feature is on. `pages.body` is the generated file. So is the `<name>.body` of a mounted
-collection (`mount: true`), unless the project has its own `schemas/<name>.body.json`: that file takes the place
-of the generated block schema, and a block added later is missing from it. A collection that is not mounted needs
+collection (`mount: true`) and of a single one with the block editor, unless the project has its own `schemas/<name>.body.json`: that file takes the place
+of the generated block schema, and a block added later is missing from it. A `body` of a single collection whose form has no block editor is a `json` field
+like any other and is stored unchecked. A multi collection that is not mounted needs
 that hand-written JSON Schema file at that path, because the block-scanning module only generates
 `pages.body.json`. `redirects.rules` and the default `settings.navigation` ship with kestrel-web, so you keep no
 file for them. At build time `layers/core` inlines all of these schemas into the server bundle
@@ -3673,8 +3677,9 @@ it off in production.
 
 Documents stored before a block change can break the schema of the next build: a renamed or deleted block
 leaves nodes of an unknown type, a removed prop stays on its nodes until the next save. `kestrel upgrade data`
-validates the stored body of `pages` and of every mounted collection without its own
-`schemas/<name>.body.json`, in every locale, against the schema the project's own `app/blocks/*.vue` and
+validates the stored body of `pages`, of every mounted collection without its own
+`schemas/<name>.body.json` and of every single collection with the block editor (against its own file when it has one), in every
+locale, against the schema the project's own `app/blocks/*.vue` and
 `shared/field-types.ts` build, and reports each mismatch as the warning `data/block-body`, per collection,
 block type and prop, with the documents and locales and the migration helper to use (`renameBlock`,
 `renameProp`, `omit`; see `docs/migrations.md`). Blocks that only a further layer of your project ships are

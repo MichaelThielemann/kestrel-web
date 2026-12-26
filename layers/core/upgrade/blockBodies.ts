@@ -1,11 +1,12 @@
 import type { Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Validation } from "@michaelthielemann/kestrel-contracts/validate";
+import { bodySchemaSourceOf } from "../body-schema";
 
 const PAGE = 500;
 
 const BODY = "body";
 
-/** A stored column that holds a page body validated against the block schema: `body`, or `body__<locale>` for a localized body. */
+/** A stored column that holds a body validated against the block schema: `body`, or `body__<locale>` for a localized body. */
 export interface BodyColumn {
   collection: string;
   column: string;
@@ -46,11 +47,11 @@ function localesOf(model: Record<string, unknown>): string[] {
   return Array.isArray(model.locales) ? model.locales.filter((locale): locale is string => typeof locale === "string") : [];
 }
 
-/** The stored columns of the `body` of `collection`: one per locale when the body is localized, else `body`; none when the model has no multi collection of that name with a `body`. */
+/** The stored columns of the `body` of `collection`: one per locale when the body is localized, else `body`; none when the model has no collection of that name with a `body`. */
 export function bodyColumnsOf(model: unknown, collection: string): BodyColumn[] {
   if (!isRecord(model) || !isRecord(model.types)) return [];
   const type = model.types[collection];
-  if (!isRecord(type) || type.kind === "single" || !isRecord(type.fields)) return [];
+  if (!isRecord(type) || !isRecord(type.fields)) return [];
   const body = type.fields[BODY];
   if (body === undefined) return [];
   const locales = localesOf(model);
@@ -59,17 +60,17 @@ export function bodyColumnsOf(model: unknown, collection: string): BodyColumn[] 
 }
 
 /**
- * The body columns validated against the block schema, by the rule `presetSchemas()` uses: the `body` of `pages`
- * and of every mounted collection without its own schema (`ownSchema(name)` answers whether one exists), for
- * multi collections only, one column per locale when the body is localized.
+ * The body columns validated against the block schema, by the rule `presetSchemas()` uses: the `body` of `pages`, and
+ * of every mounted collection and every single one with `editor: "blocks"` in `collectionsUi` without its own schema
+ * (`ownSchema(name)` answers whether one exists), one column per locale when the body is localized.
  */
-export function blockBodyColumns(model: unknown, ownSchema: (collection: string) => boolean): BodyColumn[] {
+export function blockBodyColumns(model: unknown, collectionsUi: Readonly<Record<string, unknown>> | undefined, ownSchema: (collection: string) => boolean): BodyColumn[] {
   if (!isRecord(model) || !isRecord(model.types)) return [];
   const types = model.types;
   return Object.keys(types).flatMap((collection) => {
     const type = types[collection];
-    if (collection !== "pages" && (!isRecord(type) || type.mount !== true || ownSchema(collection))) return [];
-    return bodyColumnsOf(model, collection);
+    if (!isRecord(type) || !isRecord(type.fields)) return [];
+    return bodySchemaSourceOf(collection, { ...type, fields: type.fields }, collectionsUi?.[collection], ownSchema) === "blocks" ? bodyColumnsOf(model, collection) : [];
   });
 }
 

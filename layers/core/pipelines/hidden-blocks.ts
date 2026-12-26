@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { HIDDEN_BLOCK_KEY, OMIT_HIDDEN_BLOCKS_STEP, hiddenBlockArgument } from "@michaelthielemann/kestrel-contracts/helpers/blocks";
 import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
+import { bodySchemaSourceOf, storesJson, type BodySchemaSource } from "../body-schema";
 import type { PresetStep } from "../module-registry";
 import type { WorkflowUi } from "../collections-ui/workflow";
 import { BODY_FIELD } from "../collections-ui/serialize";
@@ -10,9 +11,6 @@ import { isGenericCollection } from "./collections";
 import type { CollectionModel } from "./collections";
 import type { PresetEntry } from "./compose";
 import { routedPipelineNames } from "./delivery-names";
-
-/** Where a multi collection's `body` schema comes from: the block schema the layer generates, or `schemas/<name>.body.json` of the project. */
-export type BodySchemaSource = "blocks" | "own";
 
 function appRoot(): string {
   return process.env.KESTREL_APP_ROOT ?? process.cwd();
@@ -23,24 +21,23 @@ export function ownBodySchemaPath(name: string): string {
   return resolve(appRoot(), `schemas/${name}.body.json`);
 }
 
+/** The path of the block schema the layer generates from the project's blocks: `KESTREL_BLOCK_SCHEMA`, else the file of the default build directory below the app root. */
+export function blockSchemaPath(): string {
+  return process.env.KESTREL_BLOCK_SCHEMA ?? resolve(appRoot(), ".nuxt/kestrel/pages.body.json");
+}
+
 /**
- * The schema `presetSchemas()` validates a multi collection's `body` with: the generated block schema for `pages` and for a
- * mounted collection without `schemas/<name>.body.json`, the project's own file otherwise. `undefined` for a single
- * collection and for one without `body`.
+ * The schema `presetSchemas()` validates the `body` of a collection with, by its `collectionsUi` entry: the generated
+ * block schema for `pages`, and for a mounted collection and a single one with `editor: "blocks"` without
+ * `schemas/<name>.body.json`, the project's own file otherwise. `undefined` for a collection without `body` and for a
+ * single one without the block editor.
  */
-export function bodySchemaSource(name: string, model: CollectionModel): BodySchemaSource | undefined {
-  if (model.kind !== "multi" || !(BODY_FIELD in model.fields)) return undefined;
-  if (name === "pages") return "blocks";
-  return model.mount === true && !existsSync(ownBodySchemaPath(name)) ? "blocks" : "own";
+export function bodySchemaSource(name: string, model: CollectionModel, ui: unknown): BodySchemaSource | undefined {
+  return bodySchemaSourceOf(name, model, ui, (collection) => existsSync(ownBodySchemaPath(collection)));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function storesJson(field: unknown): boolean {
-  if (typeof field === "string") return field === "json";
-  return isRecord(field) && (field.type === undefined || field.type === "json");
 }
 
 /** The parts of a `collectionsUi` entry the hidden-block derivations read. */
@@ -54,7 +51,7 @@ export interface HiddenBlockOptions {
 
 /** Whether a multi collection validates its `body` against a schema of its own and its `collectionsUi` entry does not set `hiddenBlocks: true`. */
 export function ownSchemaWithoutOptIn(name: string, model: CollectionModel, collectionsUi: HiddenBlockOptions["collectionsUi"]): boolean {
-  return isGenericCollection(name) && storesJson(model.fields[BODY_FIELD]) && bodySchemaSource(name, model) === "own" && collectionsUi?.[name]?.hiddenBlocks !== true;
+  return isGenericCollection(name) && model.kind === "multi" && storesJson(model.fields[BODY_FIELD]) && bodySchemaSource(name, model, collectionsUi?.[name]) === "own" && collectionsUi?.[name]?.hiddenBlocks !== true;
 }
 
 /**
@@ -71,10 +68,9 @@ export function hiddenBlockFields({ collections, collectionsUi }: HiddenBlockOpt
   const result: Record<string, string[]> = {};
   for (const [name, model] of Object.entries(collections)) {
     if (!isGenericCollection(name) || !storesJson(model.fields[BODY_FIELD])) continue;
-    const source = bodySchemaSource(name, model);
     const ui = collectionsUi?.[name];
-    const blocks = model.kind === "single" ? ui?.editor === "blocks" : source === "blocks" || ui?.hiddenBlocks === true;
-    if (blocks) result[name] = [BODY_FIELD];
+    const source = bodySchemaSource(name, model, ui);
+    if (source === "blocks" || (source === "own" && (model.kind === "single" || ui?.hiddenBlocks === true))) result[name] = [BODY_FIELD];
   }
   return result;
 }
@@ -298,12 +294,12 @@ export function hiddenBlockFindings(
   }
   const fields = hiddenBlockFields(options);
   for (const [name, own] of Object.entries(fields)) {
-    if (options.collections[name] === undefined || bodySchemaSource(name, options.collections[name]) !== "own") continue;
+    if (options.collections[name] === undefined || bodySchemaSource(name, options.collections[name], options.collectionsUi?.[name]) !== "own") continue;
     const schema = options.bodySchemas?.[`${name}.${BODY_FIELD}`];
     if (schema === undefined || bodySchemaDeclaresHidden(schema) !== false) continue;
     findings.warnings.push({
       code: "preset/hidden-blocks-schema",
-      message: `preset: collection "${name}" sets hiddenBlocks: true, but its body schema declares no "${HIDDEN_BLOCK_KEY}" property, so saving a hidden block is refused`,
+      message: `preset: the editors of collection "${name}" can hide blocks, but its body schema declares no "${HIDDEN_BLOCK_KEY}" property, so saving a hidden block is refused`,
       hint: `add "${HIDDEN_BLOCK_KEY}": { "const": true } next to "type" in each node of ${quoted(own.map((field) => `${name}.${field}`))}`,
     });
   }

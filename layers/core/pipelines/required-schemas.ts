@@ -81,11 +81,12 @@ function leavesRequiredOpen(schema: unknown, root: unknown = schema): boolean {
 export function requiredNotJudged(
   modules: readonly { use: string; config?: unknown }[],
   collections: Record<string, CollectionModel>,
+  collectionsUi: Record<string, unknown> | undefined,
   fieldTypes: FieldTypes,
 ): string[] {
   const declared = Object.entries(customFieldTypes(collections, fieldTypes))
     .flatMap(([collection, fields]) => Object.entries(fields).filter(([, type]) => Object.hasOwn(fieldTypes, type)).map(([field]) => `${collection}.${field}`));
-  const ownBodies = Object.entries(collections).filter(([name, model]) => bodySchemaSource(name, model) === "own").map(([name]) => `${name}.${BODY_FIELD}`);
+  const ownBodies = Object.entries(collections).filter(([name, model]) => bodySchemaSource(name, model, collectionsUi?.[name]) === "own").map(([name]) => `${name}.${BODY_FIELD}`);
   const handWritten = new Set([...declared, ...ownBodies]);
   const configured = modules
     .filter((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE)

@@ -98,6 +98,23 @@ describe("stored live content with empty required fields", () => {
     }
   });
 
+  it("names the block and row of a single collection with the block editor", async () => {
+    const root = project();
+    const db = await seeded(root, { id: "s1", title__de: "Site" }, []);
+    const types = { ...model.types, welcome: { kind: "single", fields: { body: { type: "json" } } }, imprint: { kind: "single", fields: { body: { type: "json" } } } };
+    try {
+      for (const name of ["welcome", "imprint"]) {
+        await db.ensureCollection(name, { body: "json" });
+        await db.createOne(name, { id: name, body: [teaser("", "")] });
+      }
+      const findings = await requiredGapFindings(db, root, { ...model, types }, { ...collectionsUi, welcome: { editor: "blocks" } });
+      expect(findings.map((f) => f.id)).toEqual(["data/required-gaps:welcome"]);
+      expect(findings[0]?.message).toContain("(welcome): teaser › heading, teaser › row 2 › label");
+    } finally {
+      db.close();
+    }
+  });
+
   it("counts the entries beyond the first ten", async () => {
     const root = project();
     const db = await seeded(root, { id: "s1", title__de: "Site" }, Array.from({ length: 12 }, (_, i) => page(`p${String(i).padStart(2, "0")}`, "published", [teaser("")])));

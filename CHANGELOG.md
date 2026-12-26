@@ -863,6 +863,19 @@
   field goes through. A field that names a file which does not exist is saved and keeps the id; the editor names it.
   Upgrade rules: `kestrel upgrade data` lists a file of another type as `data/media-type`, a file that does not exist as
   `data/missing-reference` and any other value as `data/field-bounds`.
+- The `body` of a single collection and of the settings whose `collectionsUi` entry sets `editor: "blocks"` is
+  checked like the body of a page (see "Security"): against the generated block schema, or against `schemas/<name>.body.json`
+  when the project has that file, which had no effect for them before. A write or an import with a block, a prop, a link address or
+  a value outside the bounds the schema does not allow is refused with 400, and so is one that leaves a required field empty while the
+  document is live, always without a state. Files and entries in it count as used, so deleting one answers 409; the reference
+  index rebuilds at the first start. A stored body stays readable and is delivered as it is; the next save has to meet the schema.
+  The content migration `kestrel-web.block-time-of-day-<name>` covers these bodies too. An override of the write pipeline needs
+  the steps `validate.check:<name>.body` and `validate.sanitize:<name>.body`, which `preset/override-drops-guard` names, and a
+  module list written by hand passes the same `collectionsUi` to `presetSchemas()`; without the schema the start stops with
+  `preset/field-bounds-schema`. A `body` in a form without the block editor stays an unchecked `json` field. Upgrade rules:
+  `kestrel upgrade data` lists what the check refuses as `data/block-body`, the markup the next save removes as
+  `data/stored-html`, empty required fields as `data/required-gaps`, and files and entries that do not exist or have another type as
+  `data/missing-reference` and `data/media-type`.
 - The start warns with `preset/reference-not-indexed` about a field that holds a file or an entry in a column the reference
   index does not read, such as a `text` field shown as `media` or as a declared field type that marks references with
   `x-kestrel-ref`: what it uses can be deleted, and the type of its file is not checked, as before. The way out is a `ref` to
@@ -3425,6 +3438,15 @@
   3.0.1, in projects that declare a repeater with a `richtext` or `link` field in `collectionsUi`. A page that renders the
   text through `useSanitizedHtml()` shows none of it, and from 3.0.0 on `useLinkHref()` returns no such address. In the same
   versions a `richtext` field of a collection itself is stored as it was sent (see "Changed").
+- The blocks in the `body` of a single collection and of the settings edited with `editor: "blocks"` are checked and
+  sanitized when they are saved or imported, as those of a page are. Before, the server stored the body as it was sent, so an
+  account with the right to write such a document could store unknown blocks, `<script>`, event handlers and `javascript:`
+  addresses over the API, and a file or an entry that only such a body uses could be deleted. Affected are all published
+  versions, 1.0.0 to 3.0.1, in projects that set `editor: "blocks"` for such a collection. The public layer renders no such body
+  by itself, only a page or component of the project does. The Prose block of the layer sanitizes its text when it renders, in
+  all these versions, and from 3.0.0 on `useLinkHref()` returns no such address. Exposed is what a block of the project writes
+  with `v-html`, and code that reads `GET /<name>` and outputs its texts itself. Look at what `kestrel upgrade data` lists
+  before the update: stored bodies stay as they are until they are saved.
 - A declared field type stored as `richtext` is sanitized in a block and in a row as well, and one whose schema marks
   `format: "html"` in `allOf`, `patternProperties`, `prefixItems` or a branch of `anyOf` or `oneOf` too, for every value the
   schema takes. Before, a block, a field and a row stored such HTML as it was sent. Affected are 2.0.0 to 3.0.1. A type stored
@@ -4615,6 +4637,9 @@
   other files `accept: "any"` in its `collectionsUi` override.
 - Add the new `validate.check:<collection>.<field>` steps to your own overrides of write pipelines: run `kestrel check`, which
   names each missing one as `preset/override-drops-guard`, before you deploy (see Breaking).
+- If a single collection or the settings set `editor: "blocks"`: look at what `kestrel upgrade data` lists for its
+  `body` as `data/block-body` and `data/stored-html`. The first stops the next save until it is corrected, the second is removed by
+  it (see Breaking and Security).
 - Look at what `kestrel upgrade data` lists as `data/missing-reference`: fields, rows and blocks whose file or entry does not
   exist. Choose another one or remove the reference in the admin. Only a `ref` field of the entry itself stops a save, and
   only one that carries it; every save of a single collection and of the settings does.

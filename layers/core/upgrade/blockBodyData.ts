@@ -6,6 +6,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockSchema } from "../block-schema";
+import { bodySchemaSourceOf } from "../body-schema";
 import { timeOfDayProps } from "../block-time-props";
 import { blockTimeMigrationId } from "../layer-migrations";
 import { stampBlockFieldTypes, type FieldTypes } from "../field-types";
@@ -14,8 +15,9 @@ import { loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { nuxtLayerRoots } from "./layerRoots";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
 import { kestrelAliases } from "./aliases";
-import { blockBodyColumns, checkStoredBodies, type BodyViolation } from "./blockBodies";
+import { bodyColumnsOf, checkStoredBodies, type BodyViolation } from "./blockBodies";
 import { docsAnchor } from "./ruleHelpers";
+import { modelTypes } from "./storedColumns";
 
 const RULE = "data/block-body";
 const SHOWN = 10;
@@ -36,6 +38,8 @@ function notChecked(reason: string): Finding {
     "pages.body",
   );
 }
+
+const collectionOf = (key: string): string => key.split(".")[0] ?? "";
 
 function reasonOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -59,18 +63,22 @@ function isStoredMilliseconds(violation: BodyViolation, timeProps: ReadonlySet<s
   return violation.kind === "other" && violation.stored !== undefined && path !== undefined && timeProps.has(path);
 }
 
-function groupKey(violation: BodyViolation, timeProps: ReadonlySet<string>): string {
+function groupKey(violation: BodyViolation, timeProps: ReadonlySet<string>, own: ReadonlySet<string>): string {
   const field = `${violation.collection}.body`;
+  if (own.has(violation.collection)) return `${field}:mismatch:${violation.at}:${violation.message}`;
   if (isStoredMilliseconds(violation, timeProps)) return `${field}:time-of-day:${propPath(violation)}`;
   if (violation.kind === "unknown-type") return `${field}:unknown-type:${violation.type ?? ""}`;
   if (violation.kind === "unexpected-prop") return `${field}:unexpected-prop:${violation.type ?? ""}.${violation.prop ?? ""}`;
   return `${field}:mismatch:${violation.type ?? ""}${violation.at}:${violation.message}`;
 }
 
-function groupFinding(key: string, first: BodyViolation, where: readonly string[], timeProps: ReadonlySet<string>): Finding {
+const CORRECT = "open each document in the admin and correct the value; the server refuses to save the document until then";
+
+function groupFinding(key: string, first: BodyViolation, where: readonly string[], timeProps: ReadonlySet<string>, own: ReadonlySet<string>): Finding {
   const field = `${first.collection}.body`;
   const type = JSON.stringify(first.type ?? "");
   const documents = `${where.length} stored document(s)`;
+  if (own.has(first.collection)) return finding(key, `${documents} do not match schemas/${field}.json in "${field}" at ${first.at} (${first.message}): ${listed(where)}`, CORRECT, field);
   if (isStoredMilliseconds(first, timeProps)) {
     const prop = (propPath(first) ?? "").split(":")[1] ?? "";
     const migration = blockTimeMigrationId(first.collection);
@@ -106,22 +114,22 @@ function groupFinding(key: string, first: BodyViolation, where: readonly string[
   return finding(
     key,
     `${documents} do not match the block schema in "${field}"${inside} at ${first.at} (${first.message}): ${listed(where)}`,
-    "open each document in the admin and correct the value; the server refuses to save the document until then",
+    CORRECT,
     field,
   );
 }
 
-/** Groups violations into one `data/block-body` warning per field, kind, block type and prop or mismatch, naming the documents and locales. */
-export function blockBodyViolationFindings(violations: readonly BodyViolation[], timeProps: ReadonlySet<string> = new Set()): Finding[] {
+/** Groups violations into one `data/block-body` warning per field, kind, block type and prop or mismatch, naming the documents and locales; `own` names the collections checked against a body schema of the project. */
+export function blockBodyViolationFindings(violations: readonly BodyViolation[], timeProps: ReadonlySet<string> = new Set(), own: ReadonlySet<string> = new Set()): Finding[] {
   const groups = new Map<string, { first: BodyViolation; where: string[] }>();
   for (const violation of violations) {
-    const key = groupKey(violation, timeProps);
+    const key = groupKey(violation, timeProps, own);
     const group = groups.get(key) ?? { first: violation, where: [] };
     const where = located(violation);
     if (!group.where.includes(where)) group.where.push(where);
     groups.set(key, group);
   }
-  return [...groups].map(([key, { first, where }]) => groupFinding(key, first, where, timeProps));
+  return [...groups].map(([key, { first, where }]) => groupFinding(key, first, where, timeProps, own));
 }
 
 /** The field types of `shared/field-types.ts` at `root`, loaded in place; empty without the file. */
@@ -142,26 +150,42 @@ export async function projectBlockSchema(root: string): Promise<Record<string, u
   return blockSchema(blocks, fieldTypes);
 }
 
+/** The schema per `<collection>.body` the server checks the body of a collection of `types` against: `blocks`, the block schema, or the path of the `schemas/<name>.body.json` below `root`. A body without a schema is left out. */
+export function bodySchemas<T>(root: string, types: ReturnType<typeof modelTypes>, collectionsUi: Readonly<Record<string, unknown>> | undefined, blocks: T): Record<string, T | string> {
+  const ownPath = (collection: string): string => join(root, "schemas", `${collection}.body.json`);
+  return Object.fromEntries(
+    Object.entries(types).flatMap(([name, type]): [string, T | string][] => {
+      const source = bodySchemaSourceOf(name, type, collectionsUi?.[name], (collection) => existsSync(ownPath(collection)));
+      if (source === "own") return existsSync(ownPath(name)) ? [[`${name}.body`, ownPath(name)]] : [];
+      return source === "blocks" ? [[`${name}.body`, blocks]] : [];
+    }),
+  );
+}
+
 /**
- * The `data/block-body` warnings for a project's stored content: the body of `pages` and of every mounted collection
- * without its own `schemas/<name>.body.json`, in every locale, validated against the block schema built from the
- * project's own blocks. When the schema cannot
- * be built or the check fails, a single `not-checked` warning names the reason; this never throws.
+ * The `data/block-body` warnings for a project's stored content: the body of `pages`, and of every mounted collection
+ * and every single one edited with `editor: "blocks"` without its own `schemas/<name>.body.json`, in every locale,
+ * validated against the block schema built from the project's own blocks, and the body of a single one with the block
+ * editor and such a file against that file. When a schema cannot be built or the check fails, a single `not-checked`
+ * warning names the reason; this never throws.
  */
-export async function blockBodyFindings(db: Persistence, root: string, model: unknown): Promise<Finding[]> {
+export async function blockBodyFindings(db: Persistence, root: string, model: unknown, collectionsUi: Record<string, unknown> | undefined): Promise<Finding[]> {
   let validator: Awaited<ReturnType<typeof createValidator>>;
   let timeProps: Set<string>;
+  const types = modelTypes(model);
+  let schemas: Record<string, string | Record<string, unknown>>;
   try {
     const schema = await projectBlockSchema(root);
     timeProps = timeOfDayProps(schema);
-    validator = await createValidator({ schemas: { "pages.body": schema }, ...LIMITS }, root, silentLogger);
+    schemas = Object.fromEntries(Object.entries(bodySchemas(root, types, collectionsUi, schema)).filter(([key, source]) => typeof source !== "string" || types[collectionOf(key)]?.kind === "single"));
+    validator = await createValidator({ schemas, ...LIMITS }, root, silentLogger);
   } catch (err) {
     return [notChecked(reasonOf(err))];
   }
   try {
-    const columns = blockBodyColumns(model, (collection) => existsSync(join(root, "schemas", `${collection}.body.json`)));
-    const { violations } = await checkStoredBodies(db, columns, (_collection, body) => validator.check("pages.body", body), { ensure: true });
-    return blockBodyViolationFindings(violations, timeProps);
+    const columns = Object.keys(schemas).flatMap((key) => bodyColumnsOf(model, collectionOf(key)));
+    const { violations } = await checkStoredBodies(db, columns, (collection, body) => validator.check(`${collection}.body`, body), { ensure: true });
+    return blockBodyViolationFindings(violations, timeProps, new Set(Object.keys(schemas).filter((key) => typeof schemas[key] === "string").map(collectionOf)));
   } catch (err) {
     return [notChecked(reasonOf(err))];
   } finally {

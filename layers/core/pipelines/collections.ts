@@ -1,4 +1,5 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
+import { hasBodySchema } from "../body-schema";
 import type { PresetStep } from "../module-registry";
 import { resolveWorkflow } from "../collections-ui/workflow";
 import type { WorkflowUi } from "../collections-ui/workflow";
@@ -116,10 +117,18 @@ export function pipelinesByName(pipelines: Partial<Record<CollectionVerb, Collec
   return result;
 }
 
-export function multiCollectionPipelines(name: string, model: CollectionModel, ui?: WorkflowUi, customFields?: Record<string, string>, html?: HtmlFields): Partial<Record<MultiVerb, CollectionPipeline>> {
+/** The parts of a `collectionsUi` entry the pipelines of a collection depend on. */
+export type CollectionPipelineUi = WorkflowUi & { editor?: string };
+
+/** The steps that check and sanitize the `body` of a collection before it is stored; none without a `body` or for one without a schema. */
+export function bodySteps(name: string, model: CollectionModel | undefined, ui: CollectionPipelineUi | undefined): PresetStep[] {
+  return model !== undefined && hasBodySchema(model, ui) ? [`validate.check:${name}.body`, `validate.sanitize:${name}.body`, `validate.check:${name}.body`] : [];
+}
+
+export function multiCollectionPipelines(name: string, model: CollectionModel, ui?: CollectionPipelineUi, customFields?: Record<string, string>, html?: HtmlFields): Partial<Record<MultiVerb, CollectionPipeline>> {
   const { plural, singular, event } = collectionNames(name);
   const statusQuery = statusQueryFor(name, model, ui);
-  const bodySteps: PresetStep[] = "body" in model.fields ? [`validate.check:${name}.body`, `validate.sanitize:${name}.body`, `validate.check:${name}.body`] : [];
+  const checkBody = bodySteps(name, model, ui);
   const htmlSteps = htmlSanitizeSteps(html);
   const slugSteps: PresetStep[] = hasSlugValueSchema(name, model) ? [`validate.check:${name}.slug`] : [];
   const customSteps = customFieldChecks(name, customFields, html);
@@ -137,7 +146,7 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
       steps: [
         "authn.requireUser",
         `authz.require:${name}.write`,
-        ...bodySteps,
+        ...checkBody,
         ...htmlSteps,
         ...slugSteps,
         ...customSteps,
@@ -150,7 +159,7 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
       steps: [
         "authn.requireUser",
         `authz.require:${name}.write`,
-        ...bodySteps,
+        ...checkBody,
         ...htmlSteps,
         ...slugSteps,
         ...customSteps,
@@ -188,14 +197,14 @@ export function multiCollectionPipelines(name: string, model: CollectionModel, u
   return pipelines;
 }
 
-export function singleCollectionPipelines(name: string, model: CollectionModel, ui?: WorkflowUi, customFields?: Record<string, string>, html?: HtmlFields): Partial<Record<SingleVerb, CollectionPipeline>> {
+export function singleCollectionPipelines(name: string, model: CollectionModel, ui?: CollectionPipelineUi, customFields?: Record<string, string>, html?: HtmlFields): Partial<Record<SingleVerb, CollectionPipeline>> {
   const { plural, event } = collectionNames(name);
   const statusQuery = statusQueryFor(name, model, ui);
   const pipelines: Partial<Record<SingleVerb, CollectionPipeline>> = {
     get: { name: `get${plural}`, steps: ["authn.identifyUser", `authz.require:${name}.read`, `content.get:${name}${statusQuery}`] },
     set: {
       name: `set${plural}`,
-      steps: ["authn.requireUser", `authz.require:${name}.write`, ...htmlSanitizeSteps(html), ...customFieldChecks(name, customFields, html), { atomic: [`content.set:${name}`] }, `events.emit:${event}.updated`],
+      steps: ["authn.requireUser", `authz.require:${name}.write`, ...bodySteps(name, model, ui), ...htmlSanitizeSteps(html), ...customFieldChecks(name, customFields, html), { atomic: [`content.set:${name}`] }, `events.emit:${event}.updated`],
     },
   };
   if (statusQuery !== "") pipelines.getAny = { name: `getAny${plural}`, steps: ["authn.requireUser", `authz.require:${name}.manage`, `content.get:${name}`] };
@@ -206,7 +215,7 @@ export function singleCollectionPipelines(name: string, model: CollectionModel, 
   return pipelines;
 }
 
-export function collectionPipelines(name: string, model: CollectionModel, ui?: WorkflowUi, customFields?: Record<string, string>, html?: HtmlFields): Partial<Record<CollectionVerb, CollectionPipeline>> {
+export function collectionPipelines(name: string, model: CollectionModel, ui?: CollectionPipelineUi, customFields?: Record<string, string>, html?: HtmlFields): Partial<Record<CollectionVerb, CollectionPipeline>> {
   return model.kind === "multi" ? multiCollectionPipelines(name, model, ui, customFields, html) : singleCollectionPipelines(name, model, ui, customFields, html);
 }
 

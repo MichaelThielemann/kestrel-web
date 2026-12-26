@@ -77,7 +77,7 @@ export function createLayerPlugin(): UpgradePlugin {
       const sources = await referenceSources(root);
       return [
         ...(await linkDataFindings(db, model)),
-        ...(await blockBodyFindings(db, root, model)),
+        ...(await blockBodyFindings(db, root, model, collectionsUi)),
         ...(await fieldBoundFindings(db, root, model, collectionsUi)),
         ...(await storedHtmlFindings(db, root, model, collectionsUi, sources)),
         ...(await mediaTypeFindings(db, root, model, collectionsUi)),

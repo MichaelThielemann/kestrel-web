@@ -56,7 +56,7 @@ export async function* storedReferences(db: Persistence, root: string, model: un
     }
   }
   if (blocks.size === 0) return;
-  for (const { collection, column, locale } of blockBodyColumns(model, (name) => existsSync(join(root, "schemas", `${name}.body.json`)))) {
+  for (const { collection, column, locale } of blockBodyColumns(model, collectionsUi, (name) => existsSync(join(root, "schemas", `${name}.body.json`)))) {
     for await (const { id, value } of storedValues(db, { collection, field: "body", column, locale }, "json")) {
       for (const reference of blockReferences(blocks, value, fieldTypes)) {
         yield { key: `${collection}.body (${reference.block}.${namesIn([...reference.prop, ...(reference.within ?? [])])})`, where: located(id, locale), reference, checked: true };
