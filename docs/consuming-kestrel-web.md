@@ -3502,7 +3502,7 @@ The start stops, naming the field, when the schema of your type holds a `$ref`: 
 declare the field as `json` in the content model.
 
 A save changes only the fields it carries, so text stored before a field was declared as rich text stays as it is until
-then. `kestrel upgrade data` names it as `data/stored-html`, with the markup the next save removes. `<KestrelRichtext>`
+then. `kestrel upgrade data` names it as `data/unclean-html`, with the markup the next save removes. `<KestrelRichtext>`
 sanitizes when it renders and shows none of it; a view that puts stored text into `v-html` shows it as stored.
 
 ### Field bounds and media types

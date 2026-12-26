@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createPersistenceSqlite } from "@michaelthielemann/kestrel-persistence-sqlite/impl";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { fieldBoundFindings } from "./fieldBoundData";
+import { linkDataFindings } from "./linkData";
 import { mediaTypeFindings } from "./mediaTypeData";
 import { docsAnchor } from "./ruleHelpers";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
@@ -192,6 +193,33 @@ describe("stored collection values checked against their declared bounds", () =>
     }
   });
 
+  it("names rows with a value their field does not take in every language, apart from a refused link address the rule of link targets names", async () => {
+    const root = project();
+    const fields = { text: { type: "richtext" }, target: { type: "link" } };
+    const rows = { type: "repeater", options: { max: 3, fields: { ...fields, steps: { type: "repeater", options: { fields } } } } };
+    const exhibits = { locales: ["de", "en"], types: { exhibits: { kind: "multi", fields: { panels: { type: "json" }, notes: { type: "json", localized: true } } } } };
+    const unsafe = { type: "external", url: "javascript:alert(1)" };
+    const db = createPersistenceSqlite({ file: join(root, "kestrel.db") }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("exhibits", { panels: "json", notes__de: "json", notes__en: "json" });
+      await db.createOne("exhibits", { id: "above", panels: [{}, {}, {}, {}] });
+      await db.createOne("exhibits", { id: "unsafe", panels: [{ target: unsafe }, { steps: [{ target: unsafe }] }] });
+      await db.createOne("exhibits", { id: "text", panels: [{ target: unsafe }, { steps: [{ text: ["Tide"] }] }] });
+      await db.createOne("exhibits", { id: "spaced", notes__de: [{ target: { type: "external", url: " https://example.org" } }] });
+      await db.createOne("exhibits", { id: "object", notes__en: { first: { text: "Tide" } } });
+      const findings = await fieldBoundFindings(db, root, exhibits, { exhibits: { fieldOverrides: { panels: rows, notes: rows } } });
+      expect(findings.map((finding) => [finding.id, finding.message])).toEqual([
+        ["data/field-bounds:exhibits.panels", '1 stored value(s) in "exhibits.panels" are outside what the field declares (must NOT have more than 3 items): above'],
+        ["data/field-bounds:exhibits.panels (steps.text)", '1 stored value(s) in "exhibits.panels (steps.text)" are outside what the field declares (must be string): text'],
+        ["data/field-bounds:exhibits.notes (target.url)", '1 stored value(s) in "exhibits.notes (target.url)" are outside what the field declares (must be an address that starts with http:, https:, mailto:, tel:, /, # or ?): spaced (de)'],
+        ["data/field-bounds:exhibits.notes", '1 stored value(s) in "exhibits.notes" are outside what the field declares (must be array): object (en)'],
+      ]);
+      expect((await linkDataFindings(db, exhibits)).map((finding) => finding.message)).toEqual(['3 stored link(s) in "exhibits.panels" point at a target other than http(s), mailto, tel or a site-relative path: text, unsafe']);
+    } finally {
+      db.close();
+    }
+  });
+
   it("names the reason in a not-checked warning when the field types cannot be read, and still checks the other fields", async () => {
     const root = project();
     mkdirSync(join(root, "shared"), { recursive: true });
@@ -215,9 +243,9 @@ describe("stored values of a field of a declared type that the admin shows as an
   it("are judged by that type as well, with the refused address no other rule lists", async () => {
     const root = project();
     mkdirSync(join(root, "shared"), { recursive: true });
-    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { list: { storage: "json", schema: { type: ["array", "null"] } }, target: { storage: "json", schema: {} } };\n');
+    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { list: { storage: "json", schema: { type: ["array", "null"] } }, target: { storage: "json", schema: {} }, snippet: { storage: "richtext", schema: { type: "string", maxLength: 9 } } };\n');
     const unsafe = { type: "external", url: "javascript:void(0)" };
-    const db = await seeded(root, [{ id: "p1", tags: [{ target: unsafe }], files: unsafe }, { id: "p2", tags: [{ target: null }], files: { type: "external", url: "/tides" } }]);
+    const db = await seeded(root, [{ id: "p1", tags: [{ target: unsafe }], files: unsafe }, { id: "p2", title__de: "<p>Tide</p>", tags: [{ target: null }], files: { type: "external", url: "/tides" } }]);
     const tags = { type: "repeater", options: { fields: { target: { type: "link" } } } };
     const typed = { ...model, types: { pages: { ...model.types.pages, fields: { ...model.types.pages.fields, tags: { type: "list" }, files: { type: "target" } } } } };
     try {
@@ -225,6 +253,7 @@ describe("stored values of a field of a declared type that the admin shows as an
       expect(findings.map(({ id }) => id)).toEqual(["data/field-bounds:pages.tags (target.url)", "data/field-bounds:pages.files (url)"]);
       expect(findings.every(({ message }) => message.endsWith(": p1"))).toBe(true);
       expect(await fieldBoundFindings(db, root, model, { pages: { fieldOverrides: { tags } } })).toEqual([]);
+      expect((await fieldBoundFindings(db, root, model, { pages: { fieldOverrides: { title: { type: "snippet" } } } })).map(({ id }) => id)).toEqual(["data/field-bounds:pages.title"]);
     } finally {
       db.close();
     }

@@ -8,8 +8,6 @@ import { linkDataFindings } from "./linkData";
 import { mediaTypeFindings } from "./mediaTypeData";
 import { missingReferenceFindings } from "./missingReferenceData";
 import { requiredGapFindings } from "./requiredData";
-import { storedHtmlFindings } from "./storedHtmlData";
-import { referenceSources } from "./storedReferences";
 import { detectLayerProject, layerProjectData, loadDataModel, loadLayerProject, loadSharedCollectionsUi, loadSharedContentModel, prepareLayerProject } from "./load";
 import { layerLocateModelFields, layerLocateSteps } from "./locators";
 import { layerMediaWiring } from "./mediaWiring";
@@ -50,7 +48,7 @@ export function layerHostChecks(project: LoadedProject, bootCheck: BootCheck): H
  * table, so it is declared known-safe here: its `setup()` only registers the `renderer@2` contract
  * kestrel-web itself provides at request time, nothing at boot. `dataModel` and `switchEdits` are hooks
  * the built-in `model/underscore-field` and `offer/event-queue` rules consult directly; this plugin does
- * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets, page bodies against the block schema, collection fields above their bounds or with a value the field does not take, rich text with markup the next save removes, empty required fields of live content, files of a type their field does not accept and references to files or entries that do not exist.
+ * not replace either rule. `dataFindings` adds the layer's own stored-value checks to `kestrel upgrade data`: link targets, page bodies against the block schema, collection fields above their bounds or with a value the field does not take, empty required fields of live content, files of a type their field does not accept and references to files or entries that do not exist.
  * `ops` (plugin API 6) answers {@link layerOpsFacts}: how a local copy starts, `instanceStateTables` (which the
  * automatic rollback of an update discards; it goes back only when the new release saved no stored content, and the
  * first update to a release that adds and fills a table at its first start is held when its verification fails), the
@@ -74,12 +72,10 @@ export function createLayerPlugin(): UpgradePlugin {
     async dataFindings(db, root) {
       const model = await loadSharedContentModel(root);
       const collectionsUi = await loadSharedCollectionsUi(root);
-      const sources = await referenceSources(root);
       return [
         ...(await linkDataFindings(db, model)),
         ...(await blockBodyFindings(db, root, model, collectionsUi)),
         ...(await fieldBoundFindings(db, root, model, collectionsUi)),
-        ...(await storedHtmlFindings(db, root, model, collectionsUi, sources)),
         ...(await mediaTypeFindings(db, root, model, collectionsUi)),
         ...(await missingReferenceFindings(db, root, model, collectionsUi)),
         ...(await requiredGapFindings(db, root, model, collectionsUi)),

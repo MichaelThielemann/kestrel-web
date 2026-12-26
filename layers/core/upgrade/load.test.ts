@@ -30,7 +30,7 @@ describe("loadDataModel", () => {
         starts: { localized: false, type: "number" },
         seats: { localized: false, type: "number" },
         open: { localized: false, type: "boolean" },
-        notes: { localized: true, type: "string" },
+        notes: { localized: true, type: "string", richtext: true },
         odd: { localized: false },
       });
     } finally {
@@ -64,6 +64,20 @@ describe("loadDataModel", () => {
       expect(model?.types.pages?.fields.short).toMatchObject({ slug: true });
       expect(model?.types.pages?.fields.handle).toMatchObject({ slug: true });
       expect(model?.types.pages?.fields.title).not.toHaveProperty("slug");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("marks every field stored as rich text as one, by shorthand or through a type of the project too", async () => {
+    const root = tempDir("kestrel-data-model-");
+    try {
+      mkdirSync(join(root, "shared"));
+      const types = { pages: { kind: "multi", fields: { intro: "richtext", quote: { type: "quote" }, title: { type: "text" } } } };
+      writeFileSync(join(root, "shared", "model.ts"), `export const contentModel = ${JSON.stringify({ locales: ["en"], defaultLocale: "en", types })};\n`);
+      writeFileSync(join(root, "shared", "field-types.ts"), `export default { quote: { storage: "richtext", schema: { type: "string" } } };\n`);
+      const fields = (await loadDataModel(root))?.types.pages?.fields ?? {};
+      expect(Object.keys(fields).filter((name) => fields[name]?.richtext === true)).toEqual(["intro", "quote"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

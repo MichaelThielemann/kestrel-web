@@ -480,6 +480,7 @@ function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<
         ...(stored === undefined ? {} : { type: stored }),
         ...(declared === "slug" ? { slug: true } : {}),
         ...(declared === "ref" ? { reference: true } : {}),
+        ...(declared === "richtext" ? { richtext: true } : {}),
       };
     }
     types[typeName] = { fields };

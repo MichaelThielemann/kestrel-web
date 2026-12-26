@@ -59,11 +59,6 @@ export async function* storedValues(db: Persistence, column: FieldColumn, type: 
   }
 }
 
-/** Calls `visit` with the id and stored value of every row of `column`, as {@link storedValues} reads them. */
-export async function eachStored(db: Persistence, column: FieldColumn, type: StorageType, visit: (id: string, value: unknown) => void): Promise<void> {
-  for await (const { id, value } of storedValues(db, column, type)) visit(id, value);
-}
-
 /** The document ids and locales as a short list: the first ten, then the count of the rest. */
 export function listed(where: readonly string[]): string {
   return `${where.slice(0, SHOWN).join(", ")}${where.length > SHOWN ? `, and ${where.length - SHOWN} more` : ""}`;

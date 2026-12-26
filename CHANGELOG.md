@@ -65,7 +65,7 @@
   `https:`, `mailto:`, `tel:`, `/`, `#` or `?`, also when a version or an entry from the trash is restored. An override of a
   write pipeline is refused with `preset/override-drops-guard` until it runs the new `validate.sanitize:<collection>.<field>`
   step. Fix: add the step the message names. Upgrade rules: `kestrel upgrade data` lists rows with a refused address as
-  `data/link-target`, and texts whose markup the next save removes as `data/stored-html`.
+  `data/link-target`, and texts whose markup the next save removes as `data/unclean-html`.
 - The bounds `collectionsUi` declares for `settings.navigation` and `redirects.rules`, also for the fields of their rows, reach the
   server, which checks them beside the schema of the layer or the file of your own. Before, only the admin did. Upgrade rule:
   `kestrel upgrade data` lists stored lists outside them as `data/field-bounds`.
@@ -874,7 +874,7 @@
   module list written by hand passes the same `collectionsUi` to `presetSchemas()`; without the schema the start stops with
   `preset/field-bounds-schema`. A `body` in a form without the block editor stays an unchecked `json` field. Upgrade rules:
   `kestrel upgrade data` lists what the check refuses as `data/block-body`, the markup the next save removes as
-  `data/stored-html`, empty required fields as `data/required-gaps`, and files and entries that do not exist or have another type as
+  `data/unclean-html`, empty required fields as `data/required-gaps`, and files and entries that do not exist or have another type as
   `data/missing-reference` and `data/media-type`.
 - The start warns with `preset/reference-not-indexed` about a field that holds a file or an entry in a column the reference
   index does not read, such as a `text` field shown as `media` or as a declared field type that marks references with
@@ -3443,9 +3443,9 @@
   account with the right to write such a document could store unknown blocks, `<script>`, event handlers and `javascript:`
   addresses over the API, and a file or an entry that only such a body uses could be deleted. Affected are all published
   versions, 1.0.0 to 3.0.1, in projects that set `editor: "blocks"` for such a collection. The public layer renders no such body
-  by itself, only a page or component of the project does. The Prose block of the layer sanitizes its text when it renders, in
-  all these versions, and from 3.0.0 on `useLinkHref()` returns no such address. Exposed is what a block of the project writes
-  with `v-html`, and code that reads `GET /<name>` and outputs its texts itself. Look at what `kestrel upgrade data` lists
+  by itself, only a page or component of the project does. The Prose block `create-kestrel` puts into a new project since 2.0.0
+  sanitizes its text when it renders, and from 3.0.0 on `useLinkHref()` returns no such address. Exposed is what a block of the
+  project writes with `v-html`, and code that reads `GET /<name>` and outputs its texts itself. Look at what `kestrel upgrade data` lists
   before the update: stored bodies stay as they are until they are saved.
 - A declared field type stored as `richtext` is sanitized in a block and in a row as well, and one whose schema marks
   `format: "html"` in `allOf`, `patternProperties`, `prefixItems` or a branch of `anyOf` or `oneOf` too, for every value the
@@ -3487,7 +3487,8 @@
   `references.index:<collection>` runs inside the atomic group of `set<Name>`, `setSettings` and `setRedirects` now, as in
   every other collection. An override of one of them keeps its own order: move the step into the group, behind
   `content.set:<collection>`.
-- `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
+- `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer, and reads every field
+  stored as `richtext` for `data/unclean-html`, a `body` as well.
 - An empty slug field that is not required no longer refuses the save of a block or a row: the server takes the empty text the
   admin writes for it. A required one is a gap, like every other required field.
 - What the server refuses in a row is marked in the repeater its answer names, not in the first one of the form: in page
@@ -4649,7 +4650,7 @@
 - Add the new `validate.check:<collection>.<field>` steps to your own overrides of write pipelines: run `kestrel check`, which
   names each missing one as `preset/override-drops-guard`, before you deploy (see Breaking).
 - If a single collection or the settings set `editor: "blocks"`: look at what `kestrel upgrade data` lists for its
-  `body` as `data/block-body` and `data/stored-html`. The first stops the next save until it is corrected, the second is removed by
+  `body` as `data/block-body` and `data/unclean-html`. The first stops the next save until it is corrected, the second is removed by
   it (see Breaking and Security).
 - Look at what `kestrel upgrade data` lists as `data/missing-reference`: fields, rows and blocks whose file or entry does not
   exist. Choose another one or remove the reference in the admin. Only a `ref` field of the entry itself stops a save, and

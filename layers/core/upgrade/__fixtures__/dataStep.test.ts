@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -22,9 +22,42 @@ function renameToUnderscore(dir: string): void {
   writeFileSync(file, patched);
 }
 
-async function prepare(options: { underscore?: boolean } = {}): Promise<string> {
+function inserted(dir: string, name: string, before: string, text: string): void {
+  const file = join(dir, name);
+  const source = readFileSync(file, "utf8");
+  const at = source.indexOf(before);
+  if (at === -1) throw new Error(`${name} of the fixture no longer has ${before}`);
+  writeFileSync(file, `${source.slice(0, at)}${text}${source.slice(at)}`);
+}
+
+function declareRichText(dir: string): void {
+  inserted(dir, "shared/model.ts", "} satisfies Record<string, ContentType>;", `
+  exhibits: { kind: "multi", fields: { title: { type: "text" }, intro: { type: "richtext", localized: true }, remark: { type: "remark" }, note: { type: "text" }, sign: { type: "text" }, body: { type: "richtext" }, panels: { type: "json" }, notes: { type: "json", localized: true } } },
+  welcome: { kind: "single", fields: { body: { type: "json", localized: true } } },
+  imprint: { kind: "single", fields: { body: { type: "json" } } },
+`);
+  inserted(dir, "shared/model.ts", '"text" | "richtext"', '"remark" | ');
+  const cells = '{ text: { type: "richtext" }, remark: { type: "remark" } }';
+  const rows = `{ type: "repeater", options: { fields: { ...${cells}, steps: { type: "repeater", options: { fields: ${cells} } } } } }`;
+  const label = '{ singular: { en: "Entry", de: "Eintrag" }, plural: { en: "Entries", de: "Einträge" } }';
+  inserted(dir, "shared/collections-ui.ts", "  pages: {", `  exhibits: { label: ${label}, icon: "file-text", fieldOverrides: { note: { type: "richtext" }, sign: { type: "snippet" }, panels: ${rows}, notes: ${rows} } },
+  welcome: { label: ${label}, icon: "file-text", editor: "blocks" },
+  imprint: { label: ${label}, icon: "file-text", editor: "blocks" },
+`);
+  const html = { type: "string", format: "html" };
+  writeFileSync(join(dir, "shared", "field-types.ts"), `export default ${JSON.stringify({ remark: { storage: "json", schema: { type: "object", properties: { html } } }, snippet: { storage: "richtext", schema: html } })};\n`);
+  inserted(dir, "kestrel.config.ts", 'import collectionsUi from', 'import fieldTypes from "./shared/field-types";\n');
+  inserted(dir, "kestrel.config.ts", "  collectionsUi,\n", "  fieldTypes,\n");
+  mkdirSync(join(dir, "schemas"));
+  writeFileSync(join(dir, "schemas", "exhibits.body.json"), JSON.stringify({ type: "string" }));
+  writeFileSync(join(dir, "schemas", "imprint.body.json"), JSON.stringify({ type: "array", items: { type: "object", properties: { html } } }));
+  writeFileSync(join(dir, "app", "blocks", "Panel.vue"), "<script setup lang=\"ts\">\ndefineProps({ text: richtextField(), rows: repeaterField({ fields: { text: richtextField() } }) })\ndefineBlock({ label: 'Panel', slots: ['main'] })\n</script>\n\n<template><p /></template>\n");
+}
+
+async function prepare(options: { underscore?: boolean; richText?: boolean } = {}): Promise<string> {
   const dir = materializeFixture("site-3.0");
   if (options.underscore === true) renameToUnderscore(dir);
+  if (options.richText === true) declareRichText(dir);
   const nuxtBin = join(dir, "node_modules", ".bin", "nuxt");
   await execFileAsync(nuxtBin, ["prepare", dir], { cwd: dir, env: { ...process.env, NUXT_TELEMETRY_DISABLED: "1" } });
   return dir;
@@ -114,5 +147,39 @@ describe("dataModel(), verified against a real data report", () => {
     const dbFile = await seedDb(dir, { titleSeparator: "string", title__en: "string", navigation__en: "json" });
     const report = await runData(dir, dbFile, join(dir, "report.json"));
     expect(report.findings.filter((f) => f.rule === "data/column-type")).toEqual([]);
+  }, 60_000);
+
+  it("data --db names every stored rich text that holds markup the next save removes, in a field, a declared type, rows and blocks", async () => {
+    const dirty = '<p>Tide</p><img src="buoy.png" onerror="alert(1)">';
+    const kept = "<p>High <strong>tide</strong></p>";
+    const panel = (text: string, slots?: Record<string, unknown>) => ({ id: "p1", type: "panel", props: { text: kept, rows: [{ text }] }, ...(slots === undefined ? {} : { slots }) });
+    const dir = await prepare({ richText: true });
+    const file = join(dir, "kestrel-rich-text.db");
+    const db = createPersistenceSqlite({ file }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("exhibits", { title: "string", intro__en: "string", intro__de: "string", remark: "json", note: "string", sign: "string", body: "string", panels: "json", notes__en: "json", notes__de: "json" });
+      await db.createOne("exhibits", { id: "a", title: dirty, intro__en: kept, intro__de: dirty, remark: { html: dirty }, note: dirty, sign: dirty, body: dirty, panels: [{ text: kept }, { steps: [{ text: dirty }] }], notes__en: [{ remark: { html: dirty } }] });
+      await db.createOne("exhibits", { id: "b", intro__en: kept, remark: { html: kept }, note: kept, sign: kept, body: kept, panels: [{ text: kept }] });
+      await db.ensureCollection("welcome", { body__en: "json", body__de: "json" });
+      await db.createOne("welcome", { id: "welcome", body__en: [panel(dirty)], body__de: [panel(kept), panel(kept, { main: [panel(dirty)] })] });
+      await db.ensureCollection("imprint", { body: "json" });
+      await db.createOne("imprint", { id: "imprint", body: [{ html: dirty }] });
+    } finally {
+      db.close();
+    }
+    const report = await runData(dir, file, join(dir, "report.json"));
+    const findings = report.findings.filter((f) => f.rule === "data/unclean-html");
+    const places = Object.fromEntries(findings.map((f) => [f.id, [...f.message.matchAll(/(\S+) \((\S+): onerror on <img>\)/g)].map(([, id, place]) => `${id} ${place}`)]));
+    expect(places).toEqual({
+      "data/unclean-html:exhibits.intro": ["a intro__de"],
+      "data/unclean-html:exhibits.remark": ["a remark/html"],
+      "data/unclean-html:exhibits.note": ["a note"],
+      "data/unclean-html:exhibits.sign": ["a sign"],
+      "data/unclean-html:exhibits.body": ["a body"],
+      "data/unclean-html:exhibits.panels": ["a panels/1/steps/0/text"],
+      "data/unclean-html:exhibits.notes": ["a notes__en/0/remark/html"],
+      "data/unclean-html:welcome.body": ["welcome body__en/0/props/rows/0/text", "welcome body__de/1/slots/main/0/props/rows/0/text"],
+      "data/unclean-html:imprint.body": ["imprint body/0/html"],
+    });
   }, 60_000);
 });
