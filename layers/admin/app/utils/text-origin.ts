@@ -56,11 +56,10 @@ export function originKind(
   stored: Readonly<MediaTextOrigin> | null | undefined,
   loaded: string | null,
 ): TextOriginKind | null {
-  const text = current.trim()
-  if (text === '') return null
-  if (taken) return text === taken.text ? 'ai' : 'mixed'
+  if (current.trim() === '') return null
+  if (taken) return current === taken.text ? 'ai' : 'mixed'
   if (!stored) return null
-  return text === (loaded ?? '').trim() ? stored.kind : 'mixed'
+  return current === (loaded ?? '') ? stored.kind : 'mixed'
 }
 
 /** The origin the server holds for each suggested text of `item`; `null` for a text without one, also when an older server leaves `textOrigin` out. */

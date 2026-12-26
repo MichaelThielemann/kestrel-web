@@ -182,5 +182,7 @@ export function useMediaDetail(opts: UseMediaDetailOptions) {
 
   if (opts.enabled && import.meta.client) useUnsavedGuard(() => dirty.value, () => fileQuestion(t, file.value?.filename ?? '', gone.value), { updateDrops: leavesContent, saving: () => saving.value })
 
-  return { file, selected, draft, dirty, diverged, gone, saving, error, errorTone, clearError, discard, save, forget, restored }
+  const editedName = () => (draft.value.filename === base.value.filename ? null : file.value?.id ?? null)
+
+  return { file, selected, draft, dirty, editedName, diverged, gone, saving, error, errorTone, clearError, discard, save, forget, restored }
 }

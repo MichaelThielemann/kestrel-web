@@ -16,6 +16,7 @@ import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useTextSuggestions, type SuggestionFocus } from '#kestrel-admin/composables/useTextSuggestions'
 import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
+import { useToolFields } from '#kestrel-admin/composables/useToolFields'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
@@ -62,6 +63,7 @@ const selectableOrigins = computed<ProvenanceOrigin[]>(() => (fileOrigin.value =
 const originOptions = computed(() => selectableOrigins.value.map((v) => ({ label: t(`media.provenance.${v}`), value: v })))
 const fileTool = computed(() => props.file?.provenance?.tool ?? '')
 const fileModel = computed(() => props.file?.provenance?.model ?? '')
+const { toolField, modelField, refused: toolRefused } = useToolFields(tool, model, () => ({ tool: fileTool.value, model: fileModel.value }))
 const originModel = computed<string | null>({
   get: () => origin.value,
   set: (v) => { if (v === 'human' || v === 'ai' || v === 'mixed' || v === 'unknown') origin.value = v },
@@ -178,8 +180,8 @@ const confirmDiscard = () => ask(fileLoss())
 
 const typedProvenance = (): Provenance => ({
   origin: origin.value,
-  ...(tool.value.trim() ? { tool: tool.value.trim() } : {}),
-  ...(model.value.trim() ? { model: model.value.trim() } : {}),
+  ...(tool.value === '' ? {} : { tool: tool.value }),
+  ...(model.value === '' ? {} : { model: model.value }),
 })
 const unsavedText = () => mediaInputLines(t, { texts: metaFields.value, ...(provenanceDirty.value ? { provenance: typedProvenance() } : {}) }).join('\n')
 const stopReporting = beforeAccountLeave(() => Promise.resolve(props.open && dirty.value && props.file
@@ -200,7 +202,7 @@ async function onOpenChange(value: boolean) {
 }
 
 function save() {
-  if (!dirty.value || props.busy || metaLoading.value || gone.value) return
+  if (!dirty.value || props.busy || metaLoading.value || gone.value || toolRefused()) return
   const payload: MediaViewerSave = {}
   if (provenanceDirty.value) payload.provenance = typedProvenance()
   if (metaDirty.value) {
@@ -287,16 +289,8 @@ function save() {
                 <KestrelUiSelect v-model="originModel" :options="originOptions" :disabled="busy || !editable" v-bind="f" />
               </template>
             </KestrelUiField>
-            <KestrelUiField :label="t('mediaViewer.tool')" :hint="t('mediaViewer.toolHint')">
-              <template #default="f">
-                <KestrelUiTextInput v-model="tool" :disabled="busy || !canSave" :readonly="gone" v-bind="{ ...f, ...unsaved(tool !== fileTool) }" @keydown.enter="save" />
-              </template>
-            </KestrelUiField>
-            <KestrelUiField :label="t('mediaViewer.model')">
-              <template #default="f">
-                <KestrelUiTextInput v-model="model" :disabled="busy || !canSave" :readonly="gone" v-bind="{ ...f, ...unsaved(model !== fileModel) }" @keydown.enter="save" />
-              </template>
-            </KestrelUiField>
+            <KestrelMediaToolField ref="toolField" v-model="tool" kind="tool" :held="fileTool" :disabled="busy || !canSave" :readonly="gone" v-bind="unsaved(tool !== fileTool)" @submit="save" />
+            <KestrelMediaToolField ref="modelField" v-model="model" kind="model" :held="fileModel" :disabled="busy || !canSave" :readonly="gone" v-bind="unsaved(model !== fileModel)" @submit="save" />
           </div>
           <div v-if="error && !gone" ref="errorBox"><KestrelUiAlert :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
         </aside>

@@ -1,3 +1,4 @@
+import type { Corrections } from '#kestrel-core/app/types/api'
 import type { ServerPause } from '../utils/server-pause'
 import type { UploadRef } from '../composables/useUploadOutcomes'
 import type { OutcomeWords } from '../utils/api-failure'
@@ -42,7 +43,7 @@ export type ApiClient = <T>(route: ApiRoute, options?: ApiRequestOptions) => Pro
 export type Translate = (key: string, params?: Record<string, unknown>) => string
 
 export interface ToastPort {
-  success: (message: DisplayText) => unknown
+  success: (message: DisplayText, timeout?: number) => unknown
   /** `timeout` in milliseconds overrides how long the toast stays. */
   error: (message: DisplayText, timeout?: number) => unknown
   info: (message: DisplayText, timeout?: number) => unknown
@@ -179,6 +180,8 @@ export interface EditFormPort {
   /** Whether the form marks a field, a repeater row, a block or a list above its maximum with the reason of the last refused save. */
   marksInput: () => boolean
   applySaved: (record: Document) => void
+  /** Shows what the server corrected in a save, until the next one; a form that gives way to another page after it leaves this out. */
+  sayCorrected?: (saved: SavedCorrections) => void
   loadDelivery: () => Promise<void>
   /** Reads the edited locale's delivery status right before a save, so that the follow of the save knows what changed. */
   snapshotDelivery: () => Promise<void>
@@ -318,4 +321,16 @@ export interface SaveOutcome {
   merged?: boolean
   /** The form notice already says what did not happen. */
   led?: true
+  /** What the server corrected in the sent values; `record` no longer holds it. */
+  corrected?: Corrections | null
+  /** The body the save sent. */
+  sent?: Record<string, unknown>
+}
+
+/** What the last save corrected: the notice for the form, and the places it was built from. */
+export interface SavedCorrections {
+  notice: DisplayText
+  corrections: Corrections
+  /** The corrected texts as they were sent, by the JSON Pointer of each. */
+  given: Readonly<Record<string, string>>
 }

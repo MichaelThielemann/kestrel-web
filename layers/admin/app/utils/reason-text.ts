@@ -1,11 +1,12 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
+import { lengthKindOf, tooLongText } from './length-limits'
 import { LONG_NAME_REASONS, serverReasonKeys, type ReasonArea, type ServerReasonKeys } from './server-reasons'
 
 /** What a failed answer states about its cause. */
 export interface ReasonSource {
   step?: string
-  details?: Pick<ApiErrorDetails, 'reason' | 'field' | 'path'>
+  details?: Pick<ApiErrorDetails, 'reason' | 'field' | 'path' | 'limit'>
   /** What of a failed render carries the name, for a reason about one that is too long. */
   target?: keyof typeof LONG_NAME_REASONS
 }
@@ -77,10 +78,15 @@ export function readerFailure(t: Translate, server: string | null, reason: strin
   return { cause: worded?.message ?? t('reason.unknownCause'), fix: worded?.fix ?? t('reason.details.editor'), server: null }
 }
 
+function lengthReason(t: Translate, { reason, field, limit }: NonNullable<ReasonSource['details']>): ReasonText | null {
+  return reason === 'too-long' && typeof limit === 'number' ? tooLongText(t, lengthKindOf(field ?? ''), limit) : null
+}
+
 /** Whether the catalog has a sentence of its own for the `details.reason` of a failed answer. */
 export function hasReasonText(source: ReasonSource): boolean {
   const reason = source.details?.reason
   if (reason === undefined || reason === '') return false
+  if (reason === 'too-long' && typeof source.details?.limit === 'number') return true
   const area = areaOf(reason, source.step ?? '')
   return area !== null && serverReasonKeys(area, reason).cause !== 'reason.unrecognised'
 }
@@ -94,6 +100,8 @@ export function reasonText(t: Translate, source: ReasonSource): ReasonText | nul
   const details = source.details
   const reason = details?.reason
   if (details === undefined || reason === undefined || reason === '') return null
+  const long = lengthReason(t, details)
+  if (long !== null) return long
   const step = source.step ?? ''
   const area = areaOf(reason, step)
   if (area === null) return null

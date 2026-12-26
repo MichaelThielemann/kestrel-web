@@ -11,6 +11,7 @@ import { useClipboardCopy } from '#kestrel-admin/composables/useClipboardCopy'
 import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
+import { visibleName } from '#kestrel-admin/utils/corrections'
 
 const props = defineProps<{ user: User | null; enrolled: boolean }>()
 const emit = defineEmits<{ 'update:user': [User | null], reset: [] }>()
@@ -32,7 +33,7 @@ const text = computed(() => resetsFactor.value
 
 const stopReporting = beforeAccountLeave(() => Promise.resolve(enrollmentCode.value === null
   ? []
-  : [{ kind: 'lost' as const, what: t('account.change.enrollmentCode', { name: props.user?.username ?? '' }), text: enrollmentCode.value }]))
+  : [{ kind: 'lost' as const, what: t('account.change.enrollmentCode', { name: visibleName(props.user?.username ?? '') }), text: enrollmentCode.value }]))
 onUnmounted(stopReporting)
 useUnsavedGuard(() => enrollmentCode.value !== null && !copied.value, () => enrollmentCodeQuestion(t))
 
@@ -70,14 +71,14 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t(enrollmentCode === null ? text.title : 'users.enrollmentCodeTitle', { name: user?.username ?? '' })" :persistent="enrollmentCode !== null" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
+  <KestrelUiDialog :open="open" :title="t(enrollmentCode === null ? text.title : 'users.enrollmentCodeTitle', { name: visibleName(user?.username ?? '') })" :persistent="enrollmentCode !== null" :locked="busy" @update:open="(v) => { if (!v) requestClose() }">
     <div class="ui-dialog__stack">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <template v-if="enrollmentCode === null">
-        <p>{{ t(text.confirm, { username: props.user?.username ?? '' }) }}</p>
+        <p>{{ t(text.confirm, { username: visibleName(props.user?.username ?? '') }) }}</p>
       </template>
       <template v-else>
-        <p>{{ t('users.enrollmentCodeHint', { username: props.user?.username ?? '' }) }}</p>
+        <p>{{ t('users.enrollmentCodeHint', { username: visibleName(props.user?.username ?? '') }) }}</p>
         <p class="user-reset-factor__code-row">
           <KestrelUiCode class="user-reset-factor__code" plain>{{ enrollmentCode }}</KestrelUiCode>
           <KestrelUiTooltip>

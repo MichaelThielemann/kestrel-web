@@ -15,8 +15,9 @@ const props = defineProps<{
   tone?: 'error' | 'warning'
   jumps: boolean
   unread?: DisplayText
+  corrected?: DisplayText
 }>()
-const emit = defineEmits<{ jump: [place: LimitPlace], lead: [pointer: string], reveal: [] }>()
+const emit = defineEmits<{ jump: [place: LimitPlace], lead: [pointer: string], reveal: [], dismissCorrected: [] }>()
 
 const { t } = useT()
 
@@ -49,6 +50,9 @@ function lead(pointer: string) {
       <template v-if="offersJump" #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" @click="emit('reveal')">{{ t('editor.blocksJumpToFirst') }}</KestrelUiButton></template>
     </KestrelUiAlert>
   </div>
+  <KestrelUiAlert v-if="corrected" variant="info" dismissible class="editor__error" data-test="editor-corrected" @dismiss="emit('dismissCorrected')">
+    <KestrelUiMessageLines class="editor__error-text" :text="corrected" link-places @place="emit('lead', $event)" />
+  </KestrelUiAlert>
   <KestrelUiAlert v-if="unread" variant="warning" class="editor__error">
     <KestrelUiMessageLines class="editor__error-text" :text="unread" />
     <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" data-test="editor-reload-page" @click="reloadPage">{{ t('editor.reloadPage') }}</KestrelUiButton></template>

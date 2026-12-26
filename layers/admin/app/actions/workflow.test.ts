@@ -33,6 +33,16 @@ describe('runTransition', () => {
     expect(toast.success).toHaveBeenCalledWith('workflow.moved:{"state":"Published"}')
   })
 
+  it('says what was corrected in the comment in the same toast, and alone where the step itself is said elsewhere', async () => {
+    const answer = { id: 'p 1', _corrected: { corrections: [{ path: '/comment', written: 'ready', changes: ['edge-white-space'] }], total: 1 } }
+    const lines = ['workflow.commentLabel: corrections.edgeWhiteSpace']
+    const { deps, toast } = fakeDeps([answer, answer])
+    for (const quiet of [false, true]) await runAction(runTransition, { deps, ...base, expectedUpdatedAt: 7, stateAfter: 'Published', comment: ' ready', quiet })
+
+    expect(toast.success.mock.calls).toEqual([[{ message: 'workflow.moved:{"state":"Published"}. corrections.alongLead', lines }, 0]])
+    expect(toast.info.mock.calls).toEqual([[{ message: 'corrections.lead', lines }, 0]])
+  })
+
   it('sends no comment when there is none and no version for an entry that is not stored', async () => {
     const { deps, calls } = fakeDeps([{}])
     await runAction(runTransition, { deps, ...base, expectedUpdatedAt: null, stateAfter: 'Published' })

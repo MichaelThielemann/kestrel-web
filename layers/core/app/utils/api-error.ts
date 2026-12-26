@@ -96,6 +96,19 @@ export function refuseAnswerFromFront(context: AnswerContext): void {
   throw new ApiError(response.status, UNREACHED_MESSAGE, "HTTP", false, undefined, undefined, undefined, { requestId, reached: false, write: writes(options) });
 }
 
+/** A `$fetch` `onResponseError` step: reads the JSON of a refusal whose request asked for a file, so that `toApiError` finds its code and its details. */
+export async function readRefusal({ response }: Pick<AnswerContext, "response">): Promise<void> {
+  if (!isBlob(response?._data) || !/\bjson\b/i.test(response.headers.get("content-type") ?? "")) return;
+  const text = await response._data.text();
+  try {
+    response._data = JSON.parse(text);
+  } catch {
+    return;
+  }
+}
+
+const isBlob = (data: unknown): data is Blob => Object.prototype.toString.call(data) === "[object Blob]";
+
 function writes(options: unknown): boolean {
   const method = typeof options === "object" && options !== null && "method" in options && typeof options.method === "string" ? options.method.toUpperCase() : "GET";
   return method !== "GET" && method !== "HEAD";

@@ -7,6 +7,8 @@ import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
+import { useToast } from '../composables/useToast'
+import { messageOf } from '../utils/display-text'
 import UserNewDialog from './UserNewDialog.vue'
 import { leaveAndStay, tabCloseWarns } from '../utils/__fixtures__/leave-page'
 import { replyToQuestion } from '../utils/__fixtures__/answer-question'
@@ -129,6 +131,129 @@ describe('UserNewDialog', () => {
 
     await vi.waitFor(() => expect(received).not.toBeNull())
     expect(received).toEqual({ username: 'carla', password: 'long-enough-phrase', roles: ['reviewer'] })
+  })
+
+  it('corrects a changed username when the field is left, says so at the field, and leaves it alone while typing', async () => {
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector('form.user-new')).not.toBeNull())
+    const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
+    const field = input.closest('.ui-field')!
+
+    setInputValue(input, ' carla')
+    await nextTick()
+    expect([input.value, field.querySelector('.note-line, .ui-note-line')]).toEqual([' carla', null])
+
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await vi.waitFor(() => expect(field.textContent).toContain(en['corrections.edgeWhiteSpace']))
+    expect(input.value).toBe('carla')
+    const described = input.getAttribute('aria-describedby')?.split(' ').map((id) => document.getElementById(id)?.textContent?.trim())
+    expect(described).toContain(en['corrections.edgeWhiteSpace'])
+    expect(field.querySelector('[aria-live]')?.textContent).toBe(`${en['users.colUsername']}: ${en['corrections.edgeWhiteSpace']}`)
+
+    setInputValue(input, 'carla2')
+    await vi.waitFor(() => expect(field.textContent).not.toContain(en['corrections.edgeWhiteSpace']))
+  })
+
+  it('keeps the dialog still until the pointer that left the field is up', async () => {
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector('form.user-new')).not.toBeNull())
+    const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
+    const field = input.closest('.ui-field')!
+    setInputValue(input, 'carla ')
+
+    document.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+    expect([input.value, field.textContent?.includes(en['corrections.edgeWhiteSpace'])]).toEqual(['carla', false])
+
+    document.dispatchEvent(new Event('pointerup', { bubbles: true }))
+    await vi.waitFor(() => expect(field.textContent).toContain(en['corrections.edgeWhiteSpace']))
+  })
+
+  it('keeps the dialog still on a touch, where the field is left after the pointer is up', async () => {
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector('form.user-new')).not.toBeNull())
+    const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
+    const field = input.closest('.ui-field')!
+    setInputValue(input, 'carla ')
+
+    for (const name of ['pointerdown', 'pointerup', 'mousedown']) document.dispatchEvent(new MouseEvent(name, { bubbles: true }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await nextTick()
+    expect(field.textContent).not.toContain(en['corrections.edgeWhiteSpace'])
+
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    await vi.waitFor(() => expect(field.textContent).toContain(en['corrections.edgeWhiteSpace']))
+  })
+
+  it('does not wait for a button that opens a menu', async () => {
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector('form.user-new')).not.toBeNull())
+    const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
+    setInputValue(input, 'carla ')
+    document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 2 }))
+    document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }))
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await vi.waitFor(() => expect(input.closest('.ui-field')!.textContent).toContain(en['corrections.edgeWhiteSpace']))
+  })
+
+  it.each([
+    ['the browser reports the change before the submit', true],
+    ['only the submit arrives', false],
+  ])('names the correction in a message that stays when Enter saves and closes the dialog: %s', async (_case, reported) => {
+    useToast().clear()
+    unregisterAll.push(registerEndpoint('/api/users', { method: 'POST', handler: () => ({ id: 'u9', username: 'carla', roles: [], active: true, createdAt: 1, updatedAt: 1 }) }))
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await fillNewUser('long-enough-phrase')
+    const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
+    setInputValue(input, ' carla')
+    if (reported) input.dispatchEvent(new Event('change', { bubbles: true }))
+    submit()
+
+    const said = `${en['users.createdNamed'].replace('{name}', 'carla')}. ${en['corrections.edgeWhiteSpace']}`
+    await vi.waitFor(() => expect(useToast().items.map(({ type, message }) => [type, messageOf(message)])).toEqual([['success', said]]))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(useToast().items).toHaveLength(1)
+  })
+
+  it('says only that the account is there when the field has shown the correction before', async () => {
+    useToast().clear()
+    unregisterAll.push(registerEndpoint('/api/users', { method: 'POST', handler: () => ({ id: 'u9', username: 'carla', roles: [], active: true, createdAt: 1, updatedAt: 1 }) }))
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await fillNewUser('long-enough-phrase')
+    const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
+    setInputValue(input, ' carla')
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(input.closest('.ui-field')!.textContent).toContain(en['corrections.edgeWhiteSpace'])
+    submit()
+
+    await vi.waitFor(() => expect(useToast().items.map(({ type, message }) => [type, messageOf(message)])).toEqual([['success', 'User created']]))
+  })
+
+  it('shows the note beside the refusal when Enter saves and the server refuses', async () => {
+    unregisterAll.push(registerEndpoint('/api/users', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 409)
+        return { error: 'taken', code: 'CONFLICT', retryable: false, details: { field: 'username', reason: 'username' } }
+      },
+    }))
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await fillNewUser('long-enough-phrase')
+    const input = document.body.querySelector<HTMLInputElement>('form.user-new input[autocomplete="username"]')!
+    setInputValue(input, ' carla')
+    submit()
+    const field = input.closest('.ui-field')!
+    await vi.waitFor(() => expect(field.getAttribute('data-invalid')).toBe('true'))
+    expect([input.value, field.textContent?.includes(en['corrections.edgeWhiteSpace'])]).toEqual(['carla', true])
   })
 
   it('keeps the browser from capitalizing, correcting or spell-checking the username', async () => {

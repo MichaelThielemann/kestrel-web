@@ -51,7 +51,6 @@ const REASONS = {
     'into-itself': { cause: 'reason.media.into-itself', fix: 'reason.media.into-itself.fix' },
     'not-empty': { cause: 'reason.media.not-empty', fix: 'reason.media.not-empty.fix' },
     unknown: { cause: 'reason.media.unknown' },
-    'too-long': { cause: 'reason.media.too-long', fix: 'reason.media.too-long.fix' },
   },
   transfer: {
     archive: { cause: 'transfer.refused.archive' },
@@ -80,7 +79,6 @@ const REASONS = {
     exists: { cause: 'reason.authn.exists', fix: 'reason.authn.exists.fix' },
     username: { cause: 'reason.authn.username', fix: 'reason.authn.username.fix' },
     unknown: { cause: 'reason.authn.unknown' },
-    'too-long': { cause: 'reason.authn.too-long', fix: 'reason.authn.too-long.fix' },
   },
   authz: {
     'unreadable-field': { cause: 'reason.authz.unreadable-field', fix: 'reason.authz.unreadable-field.fix' },
@@ -184,7 +182,6 @@ const REASONS = {
     'nothing-to-retry': { cause: 'reason.bulk.nothing-to-retry', fix: 'reason.bulk.nothing-to-retry.fix' },
     'removed-meanwhile': { cause: 'reason.bulk.removed-meanwhile', fix: 'reason.bulk.removed-meanwhile.fix' },
     'local-start': { cause: 'reason.bulk.local-start', adminFix: 'reason.bulk.local-start.adminFix' },
-    'too-long': { cause: 'reason.bulk.too-long', fix: 'reason.bulk.too-long.fix' },
   },
   bulkEntry: {
     'run-lost': { cause: 'reason.bulkEntry.run-lost', fix: 'reason.bulkEntry.run-lost.fix', adminFix: 'reason.bulkEntry.run-lost.adminFix' },

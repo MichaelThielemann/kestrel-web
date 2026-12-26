@@ -5,6 +5,7 @@ import { routeFrom } from '../utils/capabilities'
 import { answeredMessage, isOutcomeUnknown, outcomeWords } from '../utils/api-failure'
 import { isStaleConflict } from '../utils/save-conflict'
 import { apiRequest } from './steps/api'
+import { correctedIn } from './steps/corrected'
 import { toastFailure, toastSuccess } from './steps/notify'
 import type { WithDeps } from './types'
 import { withMessage } from '../utils/display-text'
@@ -64,6 +65,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
         if (capability === undefined) return ctx.fail('workflow.noCapability')
         return { route: routeFrom(capability, { id }), outcome: outcomeWords(ctx.input.deps.t, 'workflowRun', { action: ctx.input.action }), query: query(locale, expectedUpdatedAt), body: comment === undefined || comment === '' ? {} : { comment } }
       },
+      corrects: false,
       onSuccess: (ctx, document) => {
         ctx.result = document
       },
@@ -79,7 +81,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
         ctx.fail(err.message)
       },
     }),
-    toastSuccess<TransitionInput, Document>((ctx) => (ctx.input.quiet ? null : { key: 'workflow.moved', params: { state: ctx.input.stateAfter } })),
+    toastSuccess<TransitionInput, Document>((ctx) => (ctx.input.quiet ? null : { key: 'workflow.moved', params: { state: ctx.input.stateAfter } }), ({ input: { deps }, result }) => correctedIn(deps, [{ answer: result }], { '/comment': { label: deps.t('workflow.commentLabel') } })),
   ],
 })
 

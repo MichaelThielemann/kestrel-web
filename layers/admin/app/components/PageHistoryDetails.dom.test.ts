@@ -65,6 +65,20 @@ describe('PageHistoryDetails', () => {
     expect(wrapper.get('.history-details__actions .ui-button__icon').attributes('data-icon')).toBe('rotate-ccw')
   })
 
+  it('sends the name of a version as it was typed, and an emptied one as removed', async () => {
+    const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, summary: { ...summary, label: 'Before' }, canRestore: false } })
+    const field = wrapper.get<HTMLInputElement>('.history-details__label input')
+    const save = wrapper.get<HTMLButtonElement>(`[aria-label="${en['revisions.labelSaveLabel']}"]`)
+    expect(save.element.disabled).toBe(true)
+
+    await field.setValue('Before ')
+    await save.trigger('click')
+    await field.setValue('')
+    await save.trigger('click')
+
+    expect(wrapper.emitted('label')).toEqual([['Before '], [null]])
+  })
+
   it('hides the restore action entirely without the restoreRevision capability', async () => {
     const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false } })
 

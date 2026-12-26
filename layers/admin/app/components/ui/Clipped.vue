@@ -1,18 +1,21 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
+import { middleCut } from '../../utils/middle-cut'
 
 defineOptions({ inheritAttrs: false })
 
-const props = withDefaults(defineProps<{ text: string; limited?: boolean; wrap?: boolean; focusable?: boolean }>(), { focusable: true })
+const props = withDefaults(defineProps<{ text: string; limited?: boolean; wrap?: boolean; focusable?: boolean; longest?: number }>(), { focusable: true })
 
 const el = ref<HTMLElement | null>(null)
-const clipped = useTruncated(el, () => props.text)
+const shown = computed(() => (props.longest === undefined ? props.text : middleCut(props.text, props.longest)))
+const truncated = useTruncated(el, () => shown.value)
+const clipped = computed(() => truncated.value || shown.value !== props.text)
 </script>
 
 <template>
   <KestrelUiTooltip touch :disabled="!clipped">
-    <span ref="el" class="ui-clipped" :class="{ 'ui-clipped--limited': limited, 'ui-clipped--wrap': wrap }" v-bind="$attrs" :tabindex="focusable && clipped ? 0 : undefined"><slot>{{ text }}</slot></span>
+    <span ref="el" class="ui-clipped" :class="{ 'ui-clipped--limited': limited, 'ui-clipped--wrap': wrap }" v-bind="$attrs" :tabindex="focusable && clipped ? 0 : undefined"><slot :shown="shown">{{ shown }}</slot></span>
     <template #content>{{ text }}</template>
   </KestrelUiTooltip>
 </template>

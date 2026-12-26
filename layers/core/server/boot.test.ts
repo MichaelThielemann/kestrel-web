@@ -9,6 +9,7 @@ import { err } from "@michaelthielemann/kestrel/result";
 import { stepFactory } from "@michaelthielemann/kestrel/context";
 import { PERSISTENCE } from "@michaelthielemann/kestrel-contracts/persistence2";
 import { BLOBSTORE } from "@michaelthielemann/kestrel-contracts/blobstore";
+import { NOTES_CORRECTIONS, unmergedCorrections } from "@michaelthielemann/kestrel-contracts/helpers/corrections";
 import referencesDefault from "@michaelthielemann/kestrel-references-default";
 import insights from "@michaelthielemann/kestrel-insights";
 import persistenceSqlite from "@michaelthielemann/kestrel-persistence-sqlite";
@@ -270,6 +271,18 @@ describe("boot", () => {
         await kestrel.start();
       } finally {
         await kestrel.stop();
+      }
+    });
+
+    it("answers what a step corrected on every write that corrects, for every caller", async () => {
+      const booted = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer", "workflow", "mfa"], mfa: { secretKey: "5a".repeat(32) }, migrations: { migrations: [] } });
+      try {
+        const manifest = booted.kestrel.describe();
+        const correcting = manifest.pipelines.filter(({ steps }) => steps.some(({ description }) => description.writes?.includes(NOTES_CORRECTIONS))).map(({ name }) => name);
+        expect(correcting).toEqual(expect.arrayContaining(["createUser", "updateUser", "createPage", "updatePage", "setRedirects", "uploadMedia", "updateMedia", "createMediaFolder", "renameMediaFolder"]));
+        expect(unmergedCorrections(manifest)).toEqual([]);
+      } finally {
+        await booted.kestrel.stop();
       }
     });
 

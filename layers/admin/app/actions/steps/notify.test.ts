@@ -7,7 +7,7 @@ import { fakeDeps as sharedFakeDeps, serverFailure } from '../__fixtures__/fake-
 import { dialogConfirm } from './guard'
 import { catalogTranslate } from '../../i18n/__fixtures__/catalog-translate'
 import { messageOf } from '../../utils/display-text'
-import { FAILURE_TOAST_MS, itemReason, itemReasonDisplay, opsBusy, toastError, toastFailure, toastSuccess, toastSummary } from './notify'
+import { FAILURE_TOAST_MS, itemReason, itemReasonDisplay, opsBusy, toastDone, toastError, toastFailure, toastSuccess, toastSummary } from './notify'
 
 function fakeDeps(responses: Array<unknown | Error> = []) {
   const { deps, toast, t } = sharedFakeDeps(responses)
@@ -24,6 +24,27 @@ describe('notify steps', () => {
     await runAction(action, { deps })
 
     expect(toast.success).not.toHaveBeenCalled()
+  })
+
+  it('toast.success says what was corrected in the same toast, and alone where there is nothing else to say', async () => {
+    const corrected = { message: 'Adjusted while saving:', lines: ['Title: Spaces removed.'], places: [{ label: 'Title', pointer: '/title' }] }
+    const run = async (key: string | null) => {
+      const { deps, toast } = fakeDeps()
+      await runAction(defineAction<WithDeps>({ name: 'n', steps: [toastSuccess<WithDeps>(() => (key === null ? null : { key }), () => corrected)] }), { deps })
+      return [toast.success.mock.calls, toast.info.mock.calls]
+    }
+
+    expect(await run('restored')).toEqual([[[{ message: 'restored. corrections.alongLead', lines: ['Title: Spaces removed.'] }, FAILURE_TOAST_MS]], []])
+    expect(await run(null)).toEqual([[], [[{ message: 'Adjusted while saving:', lines: ['Title: Spaces removed.'] }, FAILURE_TOAST_MS]]])
+  })
+
+  it('toastDone keeps the tone of what was done, and says nothing where there is nothing', () => {
+    const { deps, toast } = fakeDeps()
+    toastDone(deps, null, null)
+    expect(toast.info).not.toHaveBeenCalled()
+    toastDone(deps, 'copied without', { message: 'Adjusted:', lines: ['Title: Spaces removed.'] }, 'info')
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(toast.info.mock.calls).toEqual([[{ message: 'copied without. corrections.alongLead', lines: ['Title: Spaces removed.'] }, FAILURE_TOAST_MS]])
   })
 
   it('toast.error prefers a raw message over a key', async () => {

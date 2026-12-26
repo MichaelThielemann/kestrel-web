@@ -149,6 +149,20 @@ describe('saveRecord', () => {
     expect(state.savingLog).toEqual([true, false])
   })
 
+  it('says what was corrected in a new entry in the same toast, and in the form of a stored one', async () => {
+    const answer = doc({ _corrected: { corrections: [{ path: '/title', written: 'A', changes: ['edge-white-space'] }], total: 1 } })
+    const sayCorrected = vi.fn()
+    const { deps, toast } = fakeDeps([answer, answer])
+    await runAction(saveRecord, { deps, form: fakeForm({ id: 'new', sayCorrected }).form })
+    expect(sayCorrected).not.toHaveBeenCalled()
+    expect(toast.success.mock.calls).toEqual([[{ message: 'toast.saved. corrections.alongLead', lines: [expect.stringContaining('corrections.edgeWhiteSpace')] }, 0]])
+
+    await runAction(saveRecord, { deps, form: fakeForm({ sayCorrected }).form })
+    expect(sayCorrected).toHaveBeenCalledOnce()
+    expect(toast.success).toHaveBeenLastCalledWith('toast.saved')
+    expect(toast.info).not.toHaveBeenCalled()
+  })
+
   it('raises no toast for a plain save when the editor shows the saved state itself', async () => {
     const { deps, toast } = fakeDeps([doc()])
     const { form } = fakeForm({ statusShown: true })
@@ -1275,6 +1289,14 @@ describe('duplicateRecord', () => {
     expect(navigate).toHaveBeenCalledWith({ kind: 'path', to: '/admin/pages/p2?locale=de' })
     expect(toast.success).toHaveBeenCalledWith('toast.duplicated')
     expect(ops.setBusy.mock.calls).toEqual([[true], [false]])
+  })
+
+  it('says what was corrected in the copy in the same toast', async () => {
+    const { deps, toast } = fakeDeps([source(), { id: 'p2', _corrected: { corrections: [{ path: '/title', written: 'A', changes: ['edge-white-space'] }], total: 1 } }])
+    await runAction(duplicateRecord, duplicateInput(deps).input)
+
+    expect(toast.success.mock.calls).toEqual([[{ message: 'toast.duplicated. corrections.alongLead', lines: [expect.stringContaining('corrections.edgeWhiteSpace')] }, 0]])
+    expect(toast.info).not.toHaveBeenCalled()
   })
 
   it('tries the next number while the server reports a path conflict', async () => {

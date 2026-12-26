@@ -563,8 +563,43 @@ describe('userCreate', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'POST', path: '/users' }, body: { username: 'bob', password: 'long-enough-phrase', roles: ['editor'] }, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('users.created')
+    expect(toast.success).toHaveBeenCalledWith('users.createdNamed:{"name":"bob"}. corrections.edgeWhiteSpace', 0)
     expect(refreshCalls.length).toBe(1)
+  })
+
+  it('says what the field corrected in the success message and what the server corrected apart from it', async () => {
+    const answer = { id: 'u1', _corrected: { corrections: [{ path: '/roles/0', written: 'editor', changes: ['unicode-form'] }], total: 1 } }
+    const { deps, calls, toast } = fakeDeps([answer])
+    const { ops } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    await runAction(userCreate, { deps, username: 'bob', corrected: 'Spaces removed.', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: ['editor'], ops, refresh })
+
+    expect(calls[0]?.body).toMatchObject({ username: 'bob' })
+    expect(toast.success).toHaveBeenCalledWith('users.createdNamed:{"name":"bob"}. Spaces removed.', 0)
+    expect(toast.info).toHaveBeenCalledWith({ message: 'corrections.lead', lines: ['users.colRoles: corrections.unicodeForm'] }, 0)
+  })
+
+  it('names nobody without a correction, and cuts a long username in its middle with one', async () => {
+    const { deps, toast } = fakeDeps([{ id: 'u1' }, { id: 'u2' }])
+    const { ops } = fakeOps()
+    const { refresh } = fakeRefresh()
+    const long = `${'a'.repeat(100)}${'z'.repeat(100)}`
+
+    for (const username of [long, ` ${long}`]) await runAction(userCreate, { deps, username, password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+
+    expect(toast.success.mock.calls).toEqual([['users.created'], [`users.createdNamed:{"name":"${'a'.repeat(40)}…${'z'.repeat(39)}"}. corrections.edgeWhiteSpace`, 0]])
+  })
+
+  it('removes a control character from the username before it sends it', async () => {
+    const { deps, calls, toast } = fakeDeps([{ id: 'u1' }])
+    const { ops } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    await runAction(userCreate, { deps, username: 'bo\u0007b', password: 'long-enough-phrase', passwordConfirm: 'long-enough-phrase', roles: [], ops, refresh })
+
+    expect(calls[0]?.body).toMatchObject({ username: 'bob' })
+    expect(toast.success).toHaveBeenCalledWith('users.createdNamed:{"name":"bob"}. corrections.controlCharacters_one:{"names":"U+0007"}', 0)
   })
 
   it('sets the inline error without a toast on failure and skips the reload', async () => {
@@ -790,8 +825,18 @@ describe('userUpdate', () => {
 
     expect(result.ok).toBe(true)
     expect(calls).toEqual([{ route: { method: 'PATCH', path: '/users/u1' }, body: { username: 'ada' }, query: undefined }])
-    expect(toast.success).toHaveBeenCalledWith('users.saved')
+    expect(toast.success).toHaveBeenCalledWith('users.savedNamed:{"name":"ada"}. corrections.edgeWhiteSpace', 0)
     expect(refreshCalls.length).toBe(1)
+  })
+
+  it.each([' bob ', 'bo\u0007b', 'Jo\u0308rg'])('does not rename an old account called %j that is only opened and saved', async (stored) => {
+    const { deps, calls } = fakeDeps([{ id: 'u1' }])
+    const { ops } = fakeOps()
+    const { refresh } = fakeRefresh()
+
+    await runAction(userUpdate, { deps, userId: 'u1', username: stored, roles: ['admin'], active: true, password: '', passwordConfirm: '', initial: { username: stored, roles: ['editor'], active: true }, ops, refresh })
+
+    expect(calls.map(({ body }) => body)).toEqual([{ roles: ['admin'] }])
   })
 
   it('sends roles, the deactivation and the new password in that order', async () => {

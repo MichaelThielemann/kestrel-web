@@ -74,6 +74,17 @@ describe('MediaUploadTile', () => {
     expect(wrapper.get('.media-upload-tile__failed').text()).toContain('boom')
   })
 
+  it.each(['skipped', 'failed', 'uploading'] as const)('cuts a long name in its middle and has the whole one in a tooltip (%s)', async (status) => {
+    const filename = `${'a'.repeat(100)}-${'z'.repeat(100)}.png`
+    const wrapper = await mountSuspended(MediaUploadTile, { props: { item: item({ status, filename, message: 'boom' }) }, attachTo: document.body })
+    const name = wrapper.get('.media-upload-name')
+    expect(name.text()).toBe(`${'a'.repeat(24)}…${'z'.repeat(19)}.png`)
+    expect(name.attributes('tabindex')).toBe('0')
+    await keyboardFocus(name)
+    await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain(filename))
+    wrapper.unmount()
+  })
+
   it('shows an indeterminate bar while the transport cannot compute a total', async () => {
     const wrapper = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'uploading', progress: 0, totalKnown: false }) } })
 

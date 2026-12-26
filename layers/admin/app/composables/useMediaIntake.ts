@@ -2,6 +2,7 @@ import { ref, type Ref } from 'vue'
 import type { Provenance } from '#kestrel-admin/types/api'
 import { createFolder } from '#kestrel-admin/actions/media'
 import type { ActionDeps, BusyPort, RefreshPort } from '#kestrel-admin/actions/types'
+import { sayFieldCorrected } from '#kestrel-admin/actions/steps/corrected'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { joinFolder } from '../utils/library'
 import { fixOf, messageOf, technicalOf, type DisplayText } from '../utils/display-text'
@@ -127,9 +128,11 @@ export function useMediaIntake(opts: UseMediaIntakeOptions) {
     if (failures.length) folderFailure.value = folderFailureOf(failures)
   }
 
-  async function onCreateFolder(name: string) {
+  async function onCreateFolder(name: string, corrected?: string) {
     if (opts.error.value || !opts.canCreateFolder()) return
-    if (await addFolder(joinFolder(opts.folder.value, name))) newFolderOpen.value = false
+    if (!await addFolder(joinFolder(opts.folder.value, name))) return
+    newFolderOpen.value = false
+    sayFieldCorrected(opts.deps, opts.deps.t('media.folderName'), name, corrected)
   }
 
   async function onDropResult({ uploads, folders, renamed, dirs }: DropResult) {

@@ -157,6 +157,19 @@ describe("the transfer feature", () => {
     expect(started.status, started.error).toBe(200);
   }, 60_000);
 
+  it("answers the report of an export only to the user who started it, with the reason the admin words", async () => {
+    preset = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer"] });
+    const { call } = preset;
+    const admin = await preset.login("admin", ADMIN_PASSWORD);
+    expect((await call("createUser", "POST /users", { headers: admin, body: { username: "second", password: "correct horse battery", roles: ["admin"] } })).status).toBe(200);
+    const second = await preset.login("second", "correct horse battery");
+    const id = job((await call("startTransferExport", "POST /admin/transfer/exports", { headers: admin, body: { content: ["pages"] } })).result).id;
+
+    const refused = await call("readTransferExportReport", "GET /admin/transfer/exports/:id/report", { headers: second, params: { id } });
+    expect([refused.status, refused.details]).toEqual([403, expect.objectContaining({ reason: "creator" })]);
+    expect((await call("readTransferExportReport", "GET /admin/transfer/exports/:id/report", { headers: admin, params: { id } })).status).toBe(200);
+  });
+
   it("answers an import route for an export job and an export route for an import job as for an unknown id", async () => {
     preset = await bootPlaygroundPreset(appRoot, undefined, { features: ["eventsQueue", "transfer"] });
     const { call } = preset;
@@ -169,6 +182,8 @@ describe("the transfer feature", () => {
     expect((await call("cancelTransferJob", "POST /admin/transfer/jobs/:id/cancel", { headers, params: { id: exportId } })).status).toBe(404);
     expect((await call("readTransferExport", "GET /admin/transfer/exports/:id", { headers, params: { id: importId } })).status).toBe(404);
     expect((await call("cancelTransferExport", "POST /admin/transfer/exports/:id/cancel", { headers, params: { id: importId } })).status).toBe(404);
+    expect((await call("readTransferExportReport", "GET /admin/transfer/exports/:id/report", { headers, params: { id: importId } })).status).toBe(404);
+    expect((await call("readTransferExportReport", "GET /admin/transfer/exports/:id/report", { headers, params: { id: exportId } })).status).toBe(200);
 
     expect(job((await call("readTransferExport", "GET /admin/transfer/exports/:id", { headers, params: { id: exportId } })).result).phase).not.toBe("cancelled");
     expect(job((await call("readTransferJob", "GET /admin/transfer/jobs/:id", { headers, params: { id: importId } })).result).phase).toBe("uploading");

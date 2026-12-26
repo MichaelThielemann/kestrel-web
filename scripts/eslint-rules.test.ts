@@ -164,6 +164,17 @@ describe("project-specific eslint rules have a violating fixture", () => {
     expectMessage(root, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
   });
 
+  it("kestrel/no-backend-in-ui-layers: allows the leaf modules that measure a name and correct a text or a file name, and not the pipeline helpers beside them", async () => {
+    for (const source of ["kestrel-contracts/helpers/field-bounds", "kestrel-contracts/helpers/length-limits", "kestrel-contracts/helpers/text-characters", "kestrel-media-default/names"]) {
+      const messages = await lintVirtual(`import * as leaf from "@michaelthielemann/${source}";\n`, "layers/admin/app/probe.ts");
+      expect(messages.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports"), source).toBe(false);
+    }
+    for (const source of ["kestrel-contracts/helpers/corrections", "kestrel-contracts/helpers/corrections.texts", "kestrel-media-default/impl"]) {
+      const messages = await lintVirtual(`import * as steps from "@michaelthielemann/${source}";\n`, "layers/admin/app/probe.ts");
+      expectMessage(messages, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
+    }
+  });
+
   it("kestrel/backend-types-only-in-core-app-types: bans a value import of a Kestrel backend package", async () => {
     const messages = await lintVirtual('import { x } from "@michaelthielemann/kestrel";\n', "layers/core/app/types/probe.ts");
     expectMessage(messages, "@typescript-eslint/no-restricted-imports", "layers/core/app/types may import Kestrel backend packages as types only.");

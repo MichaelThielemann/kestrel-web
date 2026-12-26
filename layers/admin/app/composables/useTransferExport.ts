@@ -47,6 +47,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
   const downloaded = ref(0)
   const saved = ref(false)
   const error = ref<DisplayText | null>(null)
+  const foreign = ref(false)
   const omittable = ref<TransferExportDescription['omittableBlockFields']>({})
   let timer: ReturnType<typeof setTimeout> | null = null
   let describeTimer: ReturnType<typeof setTimeout> | null = null
@@ -85,6 +86,7 @@ export function useTransferExport(areaOf: (area: string) => string) {
   function fail(e: unknown, lead: string, outcome: OutcomeWords | null) {
     const details = apiErrorDetails(e)
     const reason = details?.reason
+    foreign.value = reason === 'creator'
     if (typeof reason === 'string' && (reason !== 'phase' || details?.phase === 'cancelled')) {
       error.value = transferFailedDisplay(t, e, lead, transferRequestText(reason, t, areaOf, 'export', details))
     } else error.value = apiErrorDisplay(t, e, lead, outcome ?? undefined)
@@ -190,5 +192,5 @@ export function useTransferExport(areaOf: (area: string) => string) {
     described += 1
   })
 
-  return { job, busy, downloaded, saved, error, omittable, start, cancel, download, reset, describe, settled, saveBlob }
+  return { job, busy, downloaded, saved, error, foreign, omittable, start, cancel, download, reset, describe, settled, saveBlob }
 }

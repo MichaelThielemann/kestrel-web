@@ -6,6 +6,7 @@ import UiSortRow from '../ui/SortRow.vue'
 import { heldRowKey } from '../../utils/editor-form-context'
 import { REVEAL_EVENT } from '../../utils/reveal'
 import { rowPathKey } from '../../utils/row-memory'
+import type { RowNote } from '../../utils/row-notes'
 import type { RowPart } from '../../utils/row-title'
 import { useRowPartText } from '../../composables/useRowPartText'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -24,7 +25,7 @@ const props = defineProps<{
   error?: boolean
   problem?: string
   gapText?: string
-  note?: string
+  notes?: readonly RowNote[]
   disabled?: boolean
   duplicateBlocked?: boolean
   readonly?: boolean
@@ -71,7 +72,7 @@ provide(heldRowKey, (token, holds) => {
 const invalid = computed(() => props.error || held.size > 0)
 const marked = computed(() => invalid.value || !!props.gapText)
 const mark = computed(() => (props.open ? undefined : invalid.value ? 'error' : props.gapText ? 'warning' : undefined))
-const closedNote = computed(() => (props.open || invalid.value ? undefined : props.note))
+const closedNotes = computed(() => (props.open || invalid.value || !props.notes?.length ? undefined : props.notes))
 const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled: props.disabled, duplicateBlocked: props.duplicateBlocked }))
 </script>
 
@@ -96,7 +97,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
     :drop-before="dropBefore"
     :drop-after="dropAfter"
     :mark="mark"
-    :note="closedNote"
+    :notes="closedNotes"
     :note-id="noteId"
     :up-label="t('field.repeater.move_up', named)"
     :down-label="t('field.repeater.move_down', named)"
@@ -114,7 +115,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
         :index="index"
         :heading="heading"
         :summary="summaryText"
-        :describedby="closedNote ? noteId : undefined"
+        :describedby="closedNotes ? noteId : undefined"
         :open="open"
         :controls="bodyId"
         :invalid="invalid"

@@ -1520,8 +1520,9 @@ nothing. Turn `sanitizeSvg` on, or add `image/svg+xml` to `media.deniedTypes`. `
 `stageTransfer`, `readTransferJob`, `checkTransferJob`, `confirmTransferJob` (also a recent password check),
 `cancelTransferJob`, `retryTransferJob` and `readTransferReport` under `/admin/transfer/jobs/:id` for an import
 (`transfer.import`), and `startTransferExport` (`POST /admin/transfer/exports`), `readTransferExport`,
-`downloadTransferExport` (`GET /admin/transfer/exports/:id/parts?part=n`) and `cancelTransferExport` for an export
-(`transfer.export`). `readRunningTransferJobs` (`GET /admin/transfer/jobs/running`) and `readRunningTransferExports`
+`downloadTransferExport` (`GET /admin/transfer/exports/:id/parts?part=n`), `cancelTransferExport` and
+`readTransferExportReport` (`GET /admin/transfer/exports/:id/report`), which names the entries a failed export was
+refused for, for an export (`transfer.export`). `readRunningTransferJobs` (`GET /admin/transfer/jobs/running`) and `readRunningTransferExports`
 (`GET /admin/transfer/exports/running`) list the imports or exports that have not ended yet, with their phase, their start and whether the caller started
 them (`mine`), to every account with the right; both run after `authn.requireUser`, since the step reads the caller.
 The admin shows that an import or export runs or waits and its phase. The roles the
@@ -1558,8 +1559,9 @@ the override and warns with `preset/transfer-settings-read-override`; override `
 
 Each job route reads only jobs of its own kind: `readTransferJob`, `readRunningTransferJobs`, `cancelTransferJob` and
 `readTransferReport` run `transfer.readJob:import`, `transfer.readRunning:import`, `transfer.cancelJob:import` and
-`transfer.readReport:import`, and `readTransferExport`, `readRunningTransferExports` and `cancelTransferExport` run
-`transfer.readJob:export`, `transfer.readRunning:export` and `transfer.cancelJob:export`. An export id on an import route
+`transfer.readReport:import`, and `readTransferExport`, `readRunningTransferExports`, `cancelTransferExport` and
+`readTransferExportReport` run `transfer.readJob:export`, `transfer.readRunning:export`, `transfer.cancelJob:export` and
+`transfer.readReport:export`. An export id on an import route
 answers 404, and so does an import id on an export route. An override of one of these pipelines keeps the scoped
 step; `checkPreset()` refuses one that runs the unscoped step with `preset/transfer-unscoped-step`.
 

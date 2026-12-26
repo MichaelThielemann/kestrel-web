@@ -8,6 +8,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { formatCount } from '../utils/count-format'
 import type { SelectionAction, SelectionFacts } from '../utils/selection-facts'
 import { leavesContent } from '../utils/route-update'
+import { commentProblemOf } from '../utils/workflow-transitions'
 import KestrelCollectionLeftOut from './CollectionLeftOut.vue'
 import KestrelCollectionOfflineWarning from './CollectionOfflineWarning.vue'
 import { runSummary, type BulkVerb } from '../utils/bulk-outcome'
@@ -39,15 +40,15 @@ const emit = defineEmits<{ confirm: [comment: string]; 'update:open': [boolean] 
 const comment = ref('')
 const attempted = ref(false)
 const commentEl = ref<HTMLElement | null>(null)
-const commentProblem = computed(() => (attempted.value && props.step?.comment === 'required' && comment.value.trim() === '' ? t('workflow.commentMissing') : null))
+const commentProblem = computed(() => (attempted.value && props.step?.comment === 'required' ? commentProblemOf(t, comment.value) : null))
 watch(() => props.open, (value) => { if (value) { comment.value = ''; attempted.value = false } })
 function confirm(): void {
   attempted.value = true
-  if (props.step?.comment === 'required' && comment.value.trim() === '') {
+  if (commentProblem.value !== null) {
     commentEl.value?.querySelector('textarea')?.focus()
     return
   }
-  emit('confirm', comment.value.trim())
+  emit('confirm', comment.value)
 }
 
 const { t, lang } = useT()
@@ -119,7 +120,7 @@ const lead = computed(() => {
 })
 const factsAction = computed((): SelectionAction => (goesLive.value ? 'publish' : (props.step?.offLive ?? !props.live) ? 'unpublish' : 'step'))
 
-const mayClose = useUnsavedInput(() => props.open && comment.value.trim() !== '', { guard: true, updateDrops: leavesContent })
+const mayClose = useUnsavedInput(() => props.open && comment.value !== '', { guard: true, updateDrops: leavesContent })
 async function close(): Promise<void> {
   if (await mayClose()) emit('update:open', false)
 }

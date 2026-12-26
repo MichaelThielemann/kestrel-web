@@ -8,15 +8,17 @@ import { type ImportOptions, contentArea, incompleteLine, lostItsRun, lostWhileL
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 import { withServerTextForManagers } from '#kestrel-admin/utils/api-failure'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
+import { saidName } from '#kestrel-admin/utils/upload-names'
+import { importedCorrections, isCorrectedNote } from '#kestrel-admin/utils/reported-corrections'
 
-const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean, choice?: ImportOptions }>()
+const props = defineProps<{ items: readonly TransferReportItem[], total: number, areaOf: (area: string) => string, replacing?: boolean, choice?: ImportOptions, all?: boolean, correctedOnly?: boolean, linkTo?: (item: TransferReportItem) => string | undefined }>()
 
 const { t, lang } = useT()
 const { blocks } = useBlocks()
 const { collections } = useCollections()
 const SHOWN = 50
 
-const shown = computed(() => props.items.slice(0, SHOWN))
+const shown = computed(() => (props.all ? props.items : props.items.slice(0, SHOWN)))
 
 function areaKey(item: TransferReportItem): string {
   return item.area === 'content' && item.collection !== null ? contentArea(item.collection) : item.area
@@ -27,7 +29,7 @@ function single(item: TransferReportItem): boolean {
 }
 
 function title(item: TransferReportItem): string {
-  const label = item.label ?? (single(item) ? props.areaOf(areaKey(item)) : t('transfer.entry.untitled'))
+  const label = (item.label === null ? null : saidName(item.label)) ?? (single(item) ? props.areaOf(areaKey(item)) : t('transfer.entry.untitled'))
   return item.locale === null ? label : `${label} (${item.locale.toUpperCase()})`
 }
 
@@ -69,11 +71,14 @@ function hiddenBlocks(item: TransferReportItem): string | null {
   return t(n === 1 ? 'transfer.entry.hiddenBlocks_one' : 'transfer.entry.hiddenBlocks_other', { n })
 }
 
-const isCorrected = (note: TransferNote) => note.reason === 'corrected' || note.reason === 'corrected-more'
+function corrected(item: TransferReportItem): DisplayText | null {
+  const fields = collections.value.find((entry) => entry.name === item.collection)?.fields ?? {}
+  return importedCorrections(t, lang.value, item, { fields, blocks: blocks.value }, props.correctedOnly ? '' : undefined)
+}
 
 function shownNotes(item: TransferReportItem): readonly TransferNote[] {
-  const firstCorrected = item.notes.find(isCorrected)
-  return item.notes.filter((note) => (isCorrected(note) ? note === firstCorrected : note.reason !== 'incomplete' || incomplete(item) === null))
+  const worded = item.notes.filter((note) => !isCorrectedNote(note))
+  return incomplete(item) === null ? worded : worded.filter((note) => note.reason !== 'incomplete')
 }
 
 const MEDIA_TEXTS: Record<string, string> = { alt: 'mediaViewer.alt', title: 'mediaViewer.titleLabel', description: 'mediaViewer.descriptionLabel' }
@@ -82,7 +87,6 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
   const mediaText = MEDIA_TEXTS[note.field ?? '']
   if (note.reason === 'text-kept' && mediaText !== undefined) return t('transfer.note.textKept', { field: t(mediaText), value: note.value ?? '', written: note.written ?? '' })
   if (note.reason === 'framing-kept') return t('transfer.reason.framing-kept')
-  if (isCorrected(note)) return t('transfer.note.corrected')
   if (note.reason !== 'state-not-kept' && note.reason !== 'incomplete') return t('transfer.note.other')
   const name = (value: string | undefined) => (value === undefined ? t('transfer.entry.unknownState') : statusName(item, value))
   return t(note.reason === 'incomplete' ? 'transfer.note.incomplete' : 'transfer.note.stateNotKept', { value: name(note.value), written: name(note.written) })
@@ -93,7 +97,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
   <KestrelUiRowList class="transfer-entries">
     <li v-for="item in shown" :key="item.entry" class="transfer-entries__item">
       <span class="transfer-entries__head">
-        <span class="transfer-entries__title" :lang="item.locale ?? undefined">{{ title(item) }}</span>
+        <span class="transfer-entries__title" :lang="item.locale ?? undefined"><KestrelUiPlaceLink v-if="linkTo?.(item)" :href="linkTo(item)">{{ title(item) }}</KestrelUiPlaceLink><template v-else>{{ title(item) }}</template></span>
         <span class="transfer-entries__area">{{ areaOf(areaKey(item)) }}</span>
       </span>
       <div v-if="hasReason(item)" class="transfer-entries__reason"><KestrelUiMessageLines :text="reasonOf(item)" :subject="title(item)" /></div>
@@ -102,11 +106,12 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
       <span v-if="incomplete(item)" class="transfer-entries__reason">{{ incomplete(item) }}</span>
       <span v-for="(note, i) in shownNotes(item)" :key="i" class="transfer-entries__reason">{{ noteText(item, note) }}</span>
+      <div v-if="corrected(item)" class="transfer-entries__reason"><KestrelUiMessageLines :text="corrected(item)!" /></div>
       <KestrelUiFixLine v-if="item.notes.some((note) => note.reason === 'text-kept')" :fix="t('transfer.note.textKept.fix')" as="span" />
       <KestrelUiFixLine v-if="item.notes.some((note) => note.reason === 'framing-kept')" :fix="t('transfer.note.framingKept.fix')" as="span" />
     </li>
   </KestrelUiRowList>
-  <p v-if="total > shown.length" class="transfer-entries__more">{{ t('transfer.entry.more', { n: total - shown.length }) }}</p>
+  <p v-if="total > shown.length" class="transfer-entries__more"><slot name="more">{{ t('transfer.entry.more', { n: total - shown.length }) }}</slot></p>
 </template>
 
 <style lang="scss">
@@ -118,6 +123,13 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
     flex-direction: column;
     border: var(--k-line) solid var(--k-border);
     border-radius: var(--k-radius-md);
+
+    &__heading {
+      margin: var(--k-space-4) 0 0;
+      font-size: var(--k-text-md);
+      line-height: var(--k-leading-md);
+      font-weight: var(--k-weight-semibold);
+    }
 
     &__item {
       display: flex;

@@ -17,7 +17,7 @@ const { collections } = useCollections()
 const features = useFeatures()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const transfer = useTransferImport(areaOf)
-const { job, file, sent, uploading, repeat, stopped, kept, keptName, comparing, replacing, openUploads, limited, discarding, busy, error, stale, items, problems, reportTotal, step, refusal, unreachable, reading, refused } = transfer
+const { job, file, sent, uploading, repeat, stopped, kept, keptName, comparing, replacing, openUploads, limited, discarding, busy, error, stale, items, problems, corrected, reportTotal, step, refusal, unreachable, reading, refused } = transfer
 
 const mode = ref<TransferMode>('migration')
 const omitHiddenBlocks = ref(false)
@@ -73,11 +73,12 @@ async function readAgain() {
 const cancelKind = computed(() => (step.value === 'importing' ? 'import' : step.value === 'checking' ? 'check' : 'discard'))
 const cancelKey = (key: string) => (cancelKind.value === 'import' ? `transfer.cancel.${key}` : `transfer.cancel.${cancelKind.value}.${key}`)
 const discarded = computed(() => step.value === 'cancelled' && job.value?.conflictMode === null)
-const outcomeVariant = computed(() => (step.value === 'cancelled' ? 'info' : failedCount.value > 0 ? 'warning' : problems.value.length > 0 ? 'info' : 'success'))
+const outcomeVariant = computed(() => (step.value === 'cancelled' ? 'info' : failedCount.value > 0 ? 'warning' : problems.value.length + corrected.value.length > 0 ? 'info' : 'success'))
 const outcomeTitle = computed(() => {
   if (step.value === 'cancelled') return t('transfer.report.cancelled')
   if (failedCount.value > 0) return t('transfer.report.partial')
-  return problems.value.length > 0 ? t('transfer.report.doneWithNotes') : t('transfer.report.done')
+  if (problems.value.length > 0) return t('transfer.report.doneWithNotes')
+  return t(corrected.value.length > 0 ? 'transfer.report.doneCorrected' : 'transfer.report.done')
 })
 const refusedVariant = computed(() => (job.value?.failure && isExpectedRefusal(job.value.failure) ? 'warning' : 'error'))
 const uploadPercent = computed(() => (file.value === null || file.value.size === 0 ? 0 : (sent.value / file.value.size) * 100))
@@ -243,7 +244,7 @@ async function downloadReport() {
       <p class="transfer-import__lead">{{ t(`transfer.checked.lead.${job?.mode ?? 'migration'}`) }}</p>
       <KestrelTransferImportSummary :summary="job?.summary ?? null" :columns="['new', 'unchanged', 'changed', 'conflict', 'invalid']" :area-of="areaOf" :label="t('transfer.checked.summary')" />
       <template v-if="problems.length">
-        <h3 class="transfer-import__heading">{{ t('transfer.checked.problems') }}</h3>
+        <h3 class="transfer-entries__heading">{{ t('transfer.checked.problems') }}</h3>
         <KestrelTransferEntryList :items="problems" :total="cut ? 0 : problems.length" :area-of="areaOf" :choice="choice" />
         <p v-if="cut" class="transfer-import__muted">{{ t('transfer.report.partialList', { n: reportTotal }) }}</p>
       </template>
@@ -278,11 +279,15 @@ async function downloadReport() {
       </KestrelUiAlert>
       <KestrelTransferImportSummary :summary="job?.summary ?? null" :columns="reportColumns" :area-of="areaOf" :label="t('transfer.report.summary')" />
       <template v-if="problems.length">
-        <h3 class="transfer-import__heading">{{ t('transfer.report.problems') }}</h3>
+        <h3 class="transfer-entries__heading">{{ t('transfer.report.problems') }}</h3>
         <KestrelUiFixLine v-if="gapsFix" :fix="gapsFix" />
         <KestrelTransferEntryList :items="problems" :total="cut ? 0 : problems.length" :area-of="areaOf" />
-        <p v-if="cut" class="transfer-import__muted">{{ t('transfer.report.partialList', { n: reportTotal }) }}</p>
       </template>
+      <template v-if="corrected.length">
+        <h3 class="transfer-entries__heading">{{ t('transfer.report.corrected') }}</h3>
+        <KestrelTransferEntryList :items="corrected" :total="cut ? 0 : corrected.length" :area-of="areaOf" corrected-only />
+      </template>
+      <p v-if="cut && problems.length + corrected.length > 0" class="transfer-import__muted">{{ t('transfer.report.partialList', { n: reportTotal }) }}</p>
       <div class="transfer-import__actions">
         <KestrelUiButton v-if="step === 'finished' && failedCount > 0" variant="primary" icon="refresh" :loading="busy" @click="transfer.retry">{{ t('transfer.report.retry') }}</KestrelUiButton>
         <KestrelUiButton variant="secondary" icon="download" :disabled="busy" @click="downloadReport">{{ t('transfer.report.download') }}</KestrelUiButton>
@@ -333,13 +338,6 @@ async function downloadReport() {
 
     &__name {
       overflow-wrap: anywhere;
-    }
-
-    &__heading {
-      margin: var(--k-space-4) 0 0;
-      font-size: var(--k-text-md);
-      line-height: var(--k-leading-md);
-      font-weight: var(--k-weight-semibold);
     }
 
     &__check {

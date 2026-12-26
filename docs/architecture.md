@@ -2097,6 +2097,7 @@ listed name is never registered.
 | `form.restoreStatus` | `steps/form.ts` | In `always` of `setStatus`: when nothing was saved, puts the status the form held before (`previousStatus`) back through `form.writeField`, without an undo entry, so the next save does not send the status that failed, and leads the form notice with what failed and whether the entry is still live (`editor.publishFailedLead`, `editor.unpublishFailedLead`, `editor.statusFailedLead`), its error id kept. Skipped when `guard.status` stopped the action and while a conflict dialog holds the change as a version to choose. |
 | `form.saving` | `steps/form.ts` | `form.saving:on` / `form.saving:off` around the request. |
 | `form.rebaseline` | `steps/form.ts` | Hands the saved document to `applySaved`. |
+| `form.corrected` | `steps/form.ts` | Shows what the server corrected in the saved values, from `_corrected` of the answer, above the fields with a way to each; a new entry, whose page opens next, says it in a toast. `api.write` takes the member out of the document, so no form holds it. |
 | `form.rebase` | `steps/rebase.ts` | After a write refused as stale (`409` with `details.reason: "stale"`) or a `404` on an update, reads the record again and carries the form's own edits over onto it; see "Saving a record changed meanwhile" below. |
 | `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error; an expired session (`UNAUTHENTICATED`) sets the expired-session notice instead and leaves the form error empty, and any other outcome clears that notice. |
 | `form.revealError` | `steps/form.ts` | Leaves a notice that links to places to the editor, which goes to the first of them: it shows the block (on a phone its fields), opens the rows around the field, focuses it and scrolls it, with its message, above any toast (`utils/go-to-place.ts`, `utils/reveal-above-toasts.ts`). Without a link it selects the first flagged block, and the editor focuses the first invalid input. |
@@ -2241,7 +2242,7 @@ These writes carry no token:
 ### Actions
 | action | file | steps | called from |
 |---|---|---|---|
-| `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `guard.removal`, `form.saving:on`, `delivery.snapshot`, `api.write`, `form.rebase`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
+| `saveRecord` | `actions/editor.ts` | `form.reset`, `form.validate`, `guard.removal`, `form.saving:on`, `delivery.snapshot`, `api.write`, `form.rebase`, `delivery.refresh`, `delivery.toast`, `form.rebaseline`, `form.corrected`, `form.mapErrors`, `form.outcome`, `toast.success`; always `form.saving:off`, `form.revealError`, `toast.error` | `useEditForm.submit` |
 | `setStatus` | `actions/editor.ts` | `guard.status`, `form.setStatus`, then `saveRecord`'s steps; always `form.restoreStatus`, then `saveRecord`'s | `useEditForm.setStatus`, reached from `CollectionEditor.vue` |
 | `discardRecord` | `actions/editor.ts` | `guard.unsaved`, `route.navigate` | `pages/admin/[collection]/[id].vue` cancel |
 | `leaveEditor` | `actions/editor.ts` | `guard.bypass`, `route.navigate` | the post-create redirect in `pages/admin/[collection]/[id].vue` |

@@ -151,7 +151,7 @@ describe('the file detail column of the media library', () => {
     expect(wrapper.find('.media-detail .ui-field__warning').exists()).toBe(false)
   })
 
-  it('saves only the changed alt text in the default language', async () => {
+  it('saves only the changed alt text in the default language, as it was typed', async () => {
     const wrapper = await mountLibrary()
     await wrapper.get('[data-test="file-f2"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
@@ -162,8 +162,8 @@ describe('the file detail column of the media library', () => {
     expect(save().element.disabled).toBe(false)
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(patches).toEqual([{ locale: 'en', alt: 'A blue door' }]))
-    await vi.waitFor(() => expect(altField(wrapper).element.value).toBe('A blue door'))
+    await vi.waitFor(() => expect(patches).toEqual([{ locale: 'en', alt: '  A blue door  ' }]))
+    await vi.waitFor(() => expect(altField(wrapper).element.value).toBe('  A blue door  '))
     await vi.waitFor(() => expect(save().element.disabled).toBe(true))
   })
 
@@ -190,8 +190,10 @@ describe('the file detail column of the media library', () => {
     await wrapper.get('[data-test="file-f1"]').trigger('click')
     await vi.waitFor(() => expect(wrapper.find('.media-detail').exists()).toBe(true))
     await nameField(wrapper).setValue('')
-    expect(wrapper.get<HTMLButtonElement>('[data-test="media-detail-save"]').element.disabled).toBe(true)
     expect(wrapper.get('.media-detail .ui-field__error').text()).toContain(en['mediaDetail.nameEmpty'])
+    await wrapper.get('[data-test="media-detail-save"]').trigger('click')
+    await wrapper.get('.media-detail__form').trigger('submit')
+    expect(patches).toEqual([])
   })
 
   it('opens the viewer from all details and offers the delete of the shown file', async () => {

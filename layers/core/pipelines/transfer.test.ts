@@ -204,6 +204,7 @@ describe("checkPreset with the transfer feature", () => {
     expect(steps("cancelTransferJob")).toContain("transfer.cancelJob:import");
     expect(steps("readTransferExport")).toContain("transfer.readJob:export");
     expect(steps("cancelTransferExport")).toContain("transfer.cancelJob:export");
+    expect(steps("readTransferExportReport")).toEqual(expect.arrayContaining(["authn.requireUser", "authz.require:transfer.export", "transfer.readReport:export"]));
     expect(steps("readRunningTransferJobs")).toEqual(expect.arrayContaining(["authz.require:transfer.import", "transfer.readRunning:import"]));
     expect(steps("readRunningTransferExports")).toEqual(expect.arrayContaining(["authz.require:transfer.export", "transfer.readRunning:export"]));
     expect(steps("describeTransferExport")).toEqual(expect.arrayContaining(["authz.require:transfer.export", "transfer.describeExport"]));

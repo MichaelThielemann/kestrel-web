@@ -2,7 +2,7 @@
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { leavesContent } from '../utils/route-update'
 import { getLocalTimeZone, parseDateTime } from '@internationalized/date'
-import type { ScheduleReason, WorkflowDialogRequest } from '../utils/workflow-transitions'
+import { commentProblemOf, type ScheduleReason, type WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 
@@ -52,7 +52,7 @@ const whenProblem = computed(() => {
   if (at.value === null) return t('workflow.scheduleEmpty')
   return past.value ? t('workflow.schedulePast') : null
 })
-const commentProblem = computed(() => (attempted.value && props.request?.comment === 'required' && comment.value.trim() === '' ? t('workflow.commentMissing') : null))
+const commentProblem = computed(() => (attempted.value && props.request?.comment === 'required' ? commentProblemOf(t, comment.value) : null))
 
 const result = computed(() => (at.value === null || past.value || incomplete.value ? '' : t('workflow.scheduleResult', { when: formatMoment(at.value) })))
 const existingWords = computed(() => (props.request?.existingAt === undefined ? '' : formatMoment(props.request.existingAt)))
@@ -74,7 +74,7 @@ watch(() => props.request, (next, previous) => {
 })
 
 function commentMissing(): boolean {
-  if (props.request?.comment !== 'required' || comment.value.trim() !== '') return false
+  if (props.request?.comment !== 'required' || commentProblemOf(t, comment.value) === null) return false
   body.value?.querySelector('textarea')?.focus()
   return true
 }
@@ -82,7 +82,7 @@ function commentMissing(): boolean {
 function confirmWithoutInput(): void {
   attempted.value = true
   if (commentMissing()) return
-  emit('withoutInput', comment.value.trim())
+  emit('withoutInput', comment.value)
 }
 
 function confirm(): void {
@@ -93,11 +93,11 @@ function confirm(): void {
     return
   }
   if (commentMissing()) return
-  emit('run', comment.value.trim())
+  emit('run', comment.value)
 }
 
 
-const mayClose = useUnsavedInput(() => open.value && (comment.value.trim() !== '' || when.value !== null || incomplete.value), { guard: true, updateDrops: leavesContent })
+const mayClose = useUnsavedInput(() => open.value && (comment.value !== '' || when.value !== null || incomplete.value), { guard: true, updateDrops: leavesContent })
 async function close(): Promise<void> {
   if (!props.busy && await mayClose()) emit('cancel')
 }

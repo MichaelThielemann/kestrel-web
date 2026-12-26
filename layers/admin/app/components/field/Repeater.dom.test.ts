@@ -314,12 +314,12 @@ describe('Repeater row notes', () => {
   it('describes the noted field by the row note and says it once, politely, after a pause', async () => {
     vi.useFakeTimers()
     try {
-      const notes = ref<Record<string, Record<number, { text: string, field: string }>>>({})
+      const notes = ref<Record<string, Record<number, { text: string, field: string }[]>>>({})
       const wrapper = await mountSuspended(Repeater, {
         props: { field: noteField, name: 'Rules', fieldKey: 'rules', locale: 'en', modelValue: [{ from: '/a' }, { from: '/b' }] },
         global: { provide: { [rowNotesKey as symbol]: notes } },
       })
-      notes.value = { rules: { 1: { text: 'Matches a live page', field: 'from' } } }
+      notes.value = { rules: { 1: [{ text: 'Matches a live page', field: 'from' }] } }
       await vi.advanceTimersByTimeAsync(1000)
       await nextTick()
       const note = wrapper.get('.redirect-note')

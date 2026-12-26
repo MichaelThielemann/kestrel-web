@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed } from 'vue'
 import type { VueWrapper } from '@vue/test-utils'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
@@ -9,6 +9,8 @@ import { interpolate } from '#kestrel-admin/composables/useT'
 import type { ApiRoute } from '../../utils/capabilities'
 import type { BusyRetry } from '../../utils/busy-retry'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { useToast } from '../../composables/useToast'
+import { linesOf, messageOf } from '../../utils/display-text'
 import FieldMedia from './Media.vue'
 import { leaveAndStay, tabCloseWarns } from '../../utils/__fixtures__/leave-page'
 import { mountOnPage } from '../../utils/__fixtures__/mount-on-page'
@@ -104,6 +106,23 @@ describe('field/Media direct upload', () => {
     await vi.waitFor(() => expect(uploads.resolve).not.toBeNull())
     uploads.resolve?.(stored('n1', 'one.png'))
     await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toEqual([[['n1']]]))
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['says that the name of an uploaded file was shortened, in the words of the upload bar', { path: '/files/0/filename', changes: ['address-form', 'shortened'] }, [[en['corrections.uploadLead'], `File name “a.png”: ${en['corrections.shortenedLetters']}`]]],
+    ['says what cleaning took out of an uploaded file', { path: '/files/0', changes: ['disallowed-markup'], markup: { removed: [{ element: 'script', count: 1 }], total: 1 } }, [[en['corrections.uploadLead'], 'File “a.png”: Disallowed code removed: <script>.']]],
+    ['says nothing about a name that only changed its form', { path: '/files/0/filename', changes: ['address-form'] }, []],
+  ])('%s', async (_case, correction, said) => {
+    const wrapper = await mountSuspended(FieldMedia, { props: { field: single, name: 'Image', locale: 'en', modelValue: null }, attachTo: document.body })
+    onTestFinished(() => useToast().clear())
+    await drop(wrapper, [png('фото a.png')])
+    await vi.waitFor(() => expect(dialog()).toBeTruthy())
+    confirmButton()?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await vi.waitFor(() => expect(uploads.resolve).not.toBeNull())
+    uploads.resolve?.({ ...stored('n1', 'a.png'), _corrected: { corrections: [{ written: 'a.png', ...correction }], total: 1 } })
+    await vi.waitFor(() => expect(wrapper.emitted('update:modelValue')).toEqual([['n1']]))
+    expect(useToast().items.map(({ message }) => [messageOf(message), ...linesOf(message)])).toEqual(said)
     wrapper.unmount()
   })
 

@@ -10,9 +10,10 @@ import { translationSourceValues } from '../utils/translation-copy'
 import type { StartPage } from '../utils/edit-form'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
 import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
+import { correctedIn, placesOf } from './steps/corrected'
 import { deliveryOwed, deliveryRefresh, deliverySnapshot, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formRebase } from './steps/rebase'
-import { formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, sentAs, statusFailedLead } from './steps/form'
+import { correctedForm, formCorrected, formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, saysCorrections, sentAs, statusFailedLead } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardRemoval, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
 import { FAILURE_TOAST_MS, hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
@@ -139,6 +140,7 @@ function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): Act
     deliveryRefresh<I>(),
     deliveryToast<I>(),
     formRebaseline<I>(),
+    formCorrected<I>(),
     formMapErrors<I>(),
     formOutcome<I>(),
     defineUiStep<I, SaveOutcome>('toast.uploadsLeft', (ctx) => {
@@ -150,7 +152,7 @@ function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): Act
       if (ctx.input.recreate) return { key: 'toast.recreated' }
       if (ctx.result?.merged) return { key: 'toast.savedMerged' }
       return ctx.input.form.statusShown ? null : { key: 'toast.saved' }
-    }),
+    }, ({ input: { deps, form }, result }) => (saysCorrections(form) ? null : correctedForm(deps, form, result?.corrected))),
   ]
 }
 
@@ -422,7 +424,7 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
     toastSuccess<DuplicateRecordInput, DuplicateOutcome>((ctx) => {
       const skipped = ctx.result?.skipped ?? []
       return skipped.length > 0 ? { key: 'toast.duplicatedWithout', params: { fields: skipped.join(', ') }, tone: 'info' } : { key: 'toast.duplicated' }
-    }),
+    }, ({ input: { deps, fields }, result }) => correctedIn(deps, [{ answer: result?.copy }], placesOf(deps, { fields, blocks: [] }))),
   ],
   always: [opsBusy<DuplicateRecordInput, DuplicateOutcome>(false)],
 })

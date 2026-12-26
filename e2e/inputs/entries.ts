@@ -18,6 +18,8 @@ export interface TextEntry {
   read(sent: unknown, entered: string, way: InputWay): unknown;
   /** The same for what the control itself holds, where that is not the entered text. */
   readShown?(shown: string, entered: string, way: InputWay): string;
+  /** The form in which the server stores a text. A field that sends another text than the entered one has to say so. */
+  stores?(entered: string): string;
   /** The admin's own code changes the text while it is entered, so the control does not show what the browser delivered. */
   rewrites?: true;
   /** Opens a text control the field shows only on demand. */
@@ -225,7 +227,7 @@ export const ROW_TEXT: TextEntry = {
 export const BLANK_TEXTS = ["empty", "spaces", "tab and line break only", "no-break space only"];
 
 /** A text that a form of its own enters: every probe once, by keys where keys can enter it and otherwise pasted. `refuses` names the probes it must refuse. */
-export function formText(kind: string, more: Pick<TextEntry, "multiline" | "refuses" | "rewrites"> = {}): TextEntry {
+export function formText(kind: string, more: Pick<TextEntry, "multiline" | "refuses" | "stores"> = {}): TextEntry {
   return text(kind, { ...more, probes: [...TEXT_PROBES.filter(({ name }) => name !== "one over the limit"), ...CLIPBOARD_PROBES] });
 }
 
@@ -241,7 +243,7 @@ export function probesFor(entry: TextEntry, way: InputWay): InputProbe[] {
   }));
 }
 
-/** The value a probe should come to in the request: the text as entered, or a refusal where it is no value of the field. */
+/** The value a probe should come to in the request: the text as entered, the corrected one where the server stores another form, or a refusal where it is no value of the field. */
 export function expectedOf(entry: TextEntry, way: InputWay): InputField["expected"] {
   return (probe) => {
     if (entry.refuses?.includes(probe.name) === true) return { refused: true };
@@ -250,6 +252,8 @@ export function expectedOf(entry: TextEntry, way: InputWay): InputField["expecte
     if (pasted !== undefined && pasted.formed === undefined) return undefined;
     const { kind, sample, maxLength } = entry;
     const built = probe.build({ id: kind, source: "", kind, required: false, sample, ...(maxLength === undefined ? {} : { maxLength }) });
-    return "value" in built ? { value: built.value } : undefined;
+    if (!("value" in built)) return undefined;
+    const stored = typeof built.value === "string" ? (entry.stores?.(built.value) ?? built.value) : built.value;
+    return { value: stored, corrected: stored !== built.value };
   };
 }

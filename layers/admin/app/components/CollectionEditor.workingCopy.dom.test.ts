@@ -205,6 +205,20 @@ describe('CollectionEditor when a working copy could not be published', () => {
 
   const copyChanged = refusal(409, 'CONFLICT', { reason: 'stale', copy: {}, updatedAt: 31 })
 
+  it('says what the server corrected in the values it published, and keeps the entry free of it', async () => {
+    const applied = record({ title: 'Copy title', updatedAt: 40 })
+    const { wrapper, editor } = await mountCopy({
+      page: { method: 'GET', handler: () => applied },
+      apply: answering(200, { ...applied, _corrected: { corrections: [{ path: '/title', written: 'Copy title', changes: ['control-characters'], removed: ['U+0000'] }], total: 1 } }),
+    })
+
+    await editor.applyWorkingCopy()
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="editor-corrected"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="editor-corrected"]').text()).toContain('Title: Control character removed: null character.')
+    expect(editor.dirty).toBe(false)
+  })
+
   it('says that the copy no longer exists, not that the previous version stays live', async () => {
     const state = { gone: false }
     const { wrapper, editor } = await mountCopy({

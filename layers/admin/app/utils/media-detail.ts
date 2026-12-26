@@ -1,4 +1,5 @@
 import type { MediaItem } from '#kestrel-admin/types/api'
+import { correctTypedFileName } from './typed-names'
 
 /** What the file detail column saves: only the fields the editor changed. */
 export interface MediaDetailSave {
@@ -15,17 +16,18 @@ export const emptyDraft = (): MediaDetailDraft => ({ filename: '', alt: '' })
 
 export const draftOf = (file: Pick<MediaItem, 'filename' | 'alt'>): MediaDetailDraft => ({ filename: file.filename, alt: file.alt ?? '' })
 
+const sentName = (base: MediaDetailDraft, draft: MediaDetailDraft): string => correctTypedFileName(draft.filename, base.filename).value
+
 export function draftChanged(base: MediaDetailDraft, draft: MediaDetailDraft): boolean {
-  return draft.filename.trim() !== base.filename || draft.alt.trim() !== base.alt.trim()
+  return sentName(base, draft) !== base.filename || draft.alt !== base.alt
 }
 
 /** The changed fields of a draft against its base; an emptied alt text is saved as removed. */
 export function draftSave(base: MediaDetailDraft, draft: MediaDetailDraft): MediaDetailSave {
   const save: MediaDetailSave = {}
-  const filename = draft.filename.trim()
+  const filename = sentName(base, draft)
   if (filename !== base.filename) save.filename = filename
-  const alt = draft.alt.trim()
-  if (alt !== base.alt.trim()) save.alt = alt === '' ? null : alt
+  if (draft.alt !== base.alt) save.alt = draft.alt === '' ? null : draft.alt
   return save
 }
 
@@ -35,9 +37,7 @@ export function draftSave(base: MediaDetailDraft, draft: MediaDetailDraft): Medi
  * somebody else changed it.
  */
 export function followStored<T extends MediaDetailDraft>(base: T, draft: MediaDetailDraft, stored: T): { base: T, draft: MediaDetailDraft } {
-  const filename = draft.filename.trim() === base.filename ? stored.filename : draft.filename
-  const typed = draft.alt.trim()
-  if (typed === base.alt.trim()) return { base: stored, draft: { filename, alt: stored.alt } }
-  const same = stored.alt.trim()
-  return { base: same === base.alt.trim() || same === typed ? stored : { ...base, filename: stored.filename }, draft: { filename, alt: draft.alt } }
+  const filename = sentName(base, draft) === base.filename ? stored.filename : draft.filename
+  if (draft.alt === base.alt) return { base: stored, draft: { filename, alt: stored.alt } }
+  return { base: stored.alt === base.alt || stored.alt === draft.alt ? stored : { ...base, filename: stored.filename }, draft: { filename, alt: draft.alt } }
 }

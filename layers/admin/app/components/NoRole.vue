@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useT } from '#kestrel-admin/composables/useT'
+import { visibleName } from '#kestrel-admin/utils/corrections'
 
 const { t } = useT()
 const { username, logout } = useAuth()
@@ -22,7 +23,7 @@ async function signOut() {
       <section class="no-role__panel" aria-labelledby="no-role-title">
         <KestrelUiBrand />
         <h1 id="no-role-title" class="no-role__title">{{ t('noRole.title') }}</h1>
-        <p class="no-role__message">{{ t('noRole.message', { username }) }}</p>
+        <p class="no-role__message">{{ t('noRole.message', { username: visibleName(username) }) }}</p>
         <KestrelUiButton variant="primary" :loading="busy" @click="signOut">{{ t('nav.signOut') }}</KestrelUiButton>
       </section>
     </main>

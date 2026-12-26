@@ -3,7 +3,8 @@ import type { MediaVariantCounts } from '#kestrel-admin/types/api'
 import { busyRetryText } from './busy-retry'
 import type { ProgressRowProgress, ProgressRowStatus, ProgressRowTone, ProgressTone } from './progress-row'
 import type { QueueEntry, UploadSummary } from './upload-queue'
-import type { DisplayText } from './display-text'
+import { linesOf, partsOf, type DisplayText } from './display-text'
+import { cleanedText, isShortened, shortenedText, uploadName } from './upload-names'
 import { variantTotal } from './variant-state'
 
 /** Where the image variants of one upload stand; `pending` carries counts once the server reported them, and `generating` once the server is at work on them. */
@@ -70,7 +71,7 @@ export interface UploadStateVariants {
   canRetry?: boolean
 }
 
-type Entry = Pick<QueueEntry, 'status' | 'progress' | 'message' | 'code' | 'retry' | 'noAnswer'> & { filename: string; totalKnown?: boolean }
+type Entry = Pick<QueueEntry, 'status' | 'progress' | 'message' | 'code' | 'retry' | 'noAnswer'> & { filename: string; totalKnown?: boolean; result?: { filename: string } }
 
 function full(label: string, valueText: string, tone: ProgressTone = 'default'): ProgressRowProgress {
   return { value: 100, label, valueText, tone }
@@ -104,13 +105,17 @@ function variantsView(phase: UploadVariantPhase, label: string, canRetry: boolea
   }
 }
 
+const beside = (message: DisplayText | undefined, said: DisplayText): DisplayText => (message === undefined ? said : { ...partsOf(message), lines: [...linesOf(message), partsOf(said).message, ...linesOf(said)] })
+
 export function uploadStateView(item: Entry, t: Translate, variants?: UploadStateVariants): UploadStateView {
   const view = stateView(item, t, variants)
-  return item.retry === undefined ? view : { ...view, message: busyRetryText(t, item.retry) }
+  if (item.retry !== undefined) return { ...view, message: busyRetryText(t, item.retry) }
+  const said = [...(isShortened(item) ? [shortenedText(t, item)] : []), cleanedText(t, item)].filter((text) => text !== undefined)
+  return said.length === 0 ? view : { ...view, message: said.reduce<DisplayText | undefined>(beside, view.message) }
 }
 
 function stateView(item: Entry, t: Translate, variants: UploadStateVariants | undefined): UploadStateView {
-  const label = t('media.upload.progressLabel', { name: item.filename })
+  const label = t('media.upload.progressLabel', { name: uploadName(item) })
   if (variants && (item.status === 'processing' || item.status === 'done')) {
     const view = variantsView(variants.phase, label, variants.canRetry === true, t)
     if (view) return view
@@ -157,7 +162,7 @@ export interface UploadRunView {
   countText: string
   /** What the header shows after a finished run's status: the full count while variants are pending or when uploads failed or were cancelled, else only the skipped part. */
   trail?: string
-  /** Files whose variants failed or were delayed, once no file's variants are pending. */
+  /** Files whose variants failed or were delayed, once no file's variants are pending, and files whose names were shortened. */
   detail?: string
   /** What screen readers hear: the count and the phase, never the per-file variant progress; and once, that an upload the server had no room for is repeated. */
   liveText: string
@@ -224,8 +229,19 @@ function variantDetail(variants: VariantTally, t: Translate): string | undefined
   return parts.length ? parts.join('. ') : undefined
 }
 
+type RunEntry = Pick<QueueEntry, 'status' | 'progress' | 'code' | 'retry' | 'noAnswer'> & Partial<Pick<Entry, 'filename' | 'result'>>
+
+function correctedDetail(items: readonly RunEntry[], t: Translate): string[] {
+  const shortened = items.filter(isShortened).length
+  const cleaned = items.filter((item) => cleanedText(t, item) !== undefined).length
+  return [
+    ...(shortened === 0 ? [] : [t(shortened === 1 ? 'media.upload.shortenedNames_one' : 'media.upload.shortenedNames_other', { n: shortened })]),
+    ...(cleaned === 0 ? [] : [t(cleaned === 1 ? 'media.upload.cleanedFiles_one' : 'media.upload.cleanedFiles_other', { n: cleaned })]),
+  ]
+}
+
 /** The header of a run; `phases` are the variant phases of its uploads, in any order. */
-export function uploadRunView(summary: UploadSummary, t: Translate, items: readonly Pick<QueueEntry, 'status' | 'progress' | 'code' | 'retry' | 'noAnswer'>[], phases: readonly UploadVariantPhase[] = []): UploadRunView {
+export function uploadRunView(summary: UploadSummary, t: Translate, items: readonly RunEntry[], phases: readonly UploadVariantPhase[] = []): UploadRunView {
   const { done, total, cancelled, skipped } = summary
   const parts = [t('media.upload.summary', { done, total })]
   const noAnswer = items.filter((item) => item.status === 'failed' && item.noAnswer).length
@@ -246,9 +262,9 @@ export function uploadRunView(summary: UploadSummary, t: Translate, items: reado
 
   const status = finishedStatus(summary, variants, items.some((item) => item.status === 'skipped' && item.code === 'NAME_TAKEN'), noAnswer, t)
   const trail = variants.pending ? countText : undefined
-  const detail = variantDetail(variants, t)
+  const detail = [variantDetail(variants, t), ...correctedDetail(items, t)].filter(Boolean).join('. ') || undefined
   const liveText = variants.pending
-    ? `${countText}. ${t('media.upload.processing')}`
+    ? [countText, detail, t('media.upload.processing')].filter(Boolean).join('. ')
     : [status.text, trail, detail].filter(Boolean).join('. ')
   return { status, countText, trail, detail, liveText, bar: finishedBar(summary, variants, overall) }
 }

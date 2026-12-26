@@ -1,9 +1,12 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { setResponseStatus } from 'h3'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { useRouter } from '#imports'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
+import { useToast } from '../composables/useToast'
+import { messageOf } from '../utils/display-text'
 import SystemUsers from './SystemUsers.vue'
 
 const schema: AdminSchema = {
@@ -44,6 +47,42 @@ describe('SystemUsers status columns', () => {
     expect(pills(rows[1]!)).toEqual([[en['users.inactive'], 'muted'], [en['users.secondFactorOff'], 'muted']])
     expect(pills(rows[2]!)).toEqual([[en['users.active'], 'success'], [en['users.secondFactorOn'], 'success']])
     expect(wrapper.findAll('tbody .ui-badge__dot')).toHaveLength(6)
+    wrapper.unmount()
+  })
+
+  it('opens the account a link names and leaves the address at the list', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, updateUser: { method: 'PATCH', path: '/users/:id' } } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers, { route: '/?tab=users&account=u2', attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector<HTMLInputElement>('form.user-edit input')?.value).toBe('grace'))
+    await vi.waitFor(() => expect(useRouter().currentRoute.value.fullPath).toBe('/?tab=users'))
+  })
+
+  it('says that the account a link names is gone', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, updateUser: { method: 'PATCH', path: '/users/:id' } } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers, { route: '/?account=u9', attachTo: document.body })
+    onTestFinished(() => { wrapper.unmount(); useToast().clear() })
+    await vi.waitFor(() => expect(useToast().items.map(({ message }) => messageOf(message))).toEqual([en['users.notFound']]))
+    expect(document.body.querySelector('form.user-edit')).toBeNull()
+  })
+
+  it('names the control characters of an account name, which show nothing', async () => {
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, updateUser: { method: 'PATCH', path: '/users/:id' } } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => [{ ...users[0], username: 'a\u0007da' }] }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers)
+    expect(wrapper.get('tbody tr td').text()).toBe('a[U+0007]da')
+    expect(wrapper.get('tbody button').attributes('aria-label')).toBe(en['users.rowActions'].replace('{username}', 'a[U+0007]da'))
     wrapper.unmount()
   })
 

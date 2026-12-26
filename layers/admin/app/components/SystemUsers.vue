@@ -11,7 +11,9 @@ import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useQueryLink } from '#kestrel-admin/composables/useQueryLink'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
+import { visibleName } from '#kestrel-admin/utils/corrections'
 
 const { t } = useT()
 const deps = useActionDeps()
@@ -75,6 +77,12 @@ onMounted(() => { if (createSlot) createSlot.value = createPanel })
 onUnmounted(() => { if (createSlot?.value === createPanel) createSlot.value = null })
 const editUser = ref<User | null>(null)
 const deleteUser = ref<User | null>(null)
+function openLinked(id: string) {
+  if (loadError.value !== null) return
+  editUser.value = users.value.find((u) => u.id === id) ?? null
+  if (editUser.value === null) deps.toast.warning?.(t('users.notFound'))
+}
+if (deps.capabilities.has('updateUser')) useQueryLink('account', openLinked)
 const resetFactorUser = ref<User | null>(null)
 
 function isSelf(u: User) { return identity.value?.id === u.id }
@@ -133,7 +141,7 @@ const { formatDateTime } = useAdminFormat()
           </template>
           <template #body>
             <tr v-for="u in users" :key="u.id">
-              <td><KestrelRecordName :name="u.username" file /></td>
+              <td><KestrelRecordName :name="visibleName(u.username)" file /></td>
               <td><KestrelUiEmptyText as="span" :value="u.roles.join(', ')" /></td>
               <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
               <td v-if="factors !== null">
@@ -145,7 +153,7 @@ const { formatDateTime } = useAdminFormat()
                 <div class="ui-table__actions">
                   <KestrelUiActionMenu
                     :items="rowMenu(u)"
-                    :label="t('users.rowActions', { username: u.username })"
+                    :label="t('users.rowActions', { username: visibleName(u.username) })"
                     :disabled="busyId === u.id"
                     @select="(action) => onSelect(u, action)"
                   />

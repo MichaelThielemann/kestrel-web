@@ -21,7 +21,7 @@ const props = defineProps<{
   warning?: boolean
   warningLabel?: string
   mark?: 'error' | 'warning'
-  note?: string
+  notes?: readonly { text: string, tone?: 'info' }[]
   noteId?: string
   as?: 'li' | 'div'
   upLabel?: string
@@ -58,7 +58,7 @@ function step(dir: -1 | 1) {
   <component
     :is="as ?? 'li'"
     class="ui-sort-row"
-    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'ui-sort-row--expandable': !!slots.body || !!note, 'is-invalid': mark === 'error', 'is-warning': mark === 'warning', 'is-dragging': dragging || lifted }"
+    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'ui-sort-row--expandable': !!slots.body || !!notes?.length, 'is-invalid': mark === 'error', 'is-warning': mark === 'warning', 'is-dragging': dragging || lifted }"
   >
     <div v-if="dropBefore" class="ui-sort-row__drop is-drop-target" aria-hidden="true"></div>
     <div class="ui-sort-row__head">
@@ -146,7 +146,9 @@ function step(dir: -1 | 1) {
       <template #content>{{ t('sortList.remove', { label }) }}</template>
     </KestrelUiTooltip>
     </div>
-    <KestrelUiNoteLine v-if="note" :id="noteId" tone="warning" size="sm" class="ui-sort-row__note">{{ note }}</KestrelUiNoteLine>
+    <div v-if="notes?.length" :id="noteId">
+      <KestrelUiNoteLine v-for="(note, at) in notes" :key="at" :tone="note.tone ?? 'warning'" size="sm" class="ui-sort-row__note">{{ note.text }}</KestrelUiNoteLine>
+    </div>
     <slot name="body" />
     <div v-if="dropAfter" class="ui-sort-row__drop ui-sort-row__drop--after is-drop-target" aria-hidden="true"></div>
   </component>

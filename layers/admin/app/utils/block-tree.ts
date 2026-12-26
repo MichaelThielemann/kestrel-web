@@ -159,10 +159,9 @@ export function updatePropById(blocks: BlockRow[], id: string, key: string, valu
 
 export function updateAliasById(blocks: BlockRow[], id: string, alias: string): BlockRow[] {
   return updateBlock(blocks, id, (b) => {
-    const trimmed = alias.trim()
     const next = keepHidden(b, { id: b.id, type: b.type, props: b.props })
     if (b.slots) next.slots = b.slots
-    if (trimmed) next.alias = trimmed
+    if (alias !== '') next.alias = alias
     return next
   })
 }

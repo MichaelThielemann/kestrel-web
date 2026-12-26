@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { followStored } from './media-detail'
+import { draftChanged, draftSave, followStored } from './media-detail'
 
 const base = { filename: 'a.jpg', alt: 'Hafen', updatedAt: 1 }
+
+describe('draftSave', () => {
+  it('saves an alt text as it was typed and an emptied one as removed', () => {
+    expect(draftSave(base, { filename: 'a.jpg', alt: ' Hafen\n' })).toEqual({ alt: ' Hafen\n' })
+    expect(draftSave(base, { filename: 'a.jpg', alt: '  ' })).toEqual({ alt: '  ' })
+    expect(draftSave(base, { filename: 'a.jpg', alt: '' })).toEqual({ alt: null })
+  })
+
+  it('counts white space at the edges of an alt text as a change, and a stored one as none', () => {
+    expect(draftChanged(base, { filename: 'a.jpg', alt: 'Hafen ' })).toBe(true)
+    expect(draftChanged({ filename: 'a.jpg', alt: 'Hafen ' }, { filename: 'a.jpg', alt: 'Hafen ' })).toBe(false)
+  })
+})
 
 describe('followStored', () => {
   it('takes over what the input leaves alone, with its version', () => {

@@ -68,7 +68,7 @@ describe('the fields of the input tests', () => {
 
 describe('the forms of the input tests', () => {
   const ADMIN_APP = 'layers/admin/app'
-  const TEXT_CONTROL = /<(?:Kestrel)?(?:Ui)?(?:TextInput|Textarea|NumberInput|TimeInput|DatePicker|DateRangePicker|Combobox|Richtext)\b|<(?:input|textarea)\b/g
+  const TEXT_CONTROL = /<(?:Kestrel)?(?:Ui)?(?:TextInput|Textarea|NumberInput|TimeInput|DatePicker|DateRangePicker|Combobox|Richtext|MediaToolField)\b|<(?:input|textarea)\b/g
 
   it('hold every text control of the admin outside its field components', () => {
     const files = readdirSync(join(process.cwd(), ADMIN_APP), { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.vue') && !/^components\/(?:ui|field)\//.test(file))

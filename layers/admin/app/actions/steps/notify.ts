@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
 import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
-import { compactText, fixOf, messageOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
+import { compactText, fixOf, messageOf, partsOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
 import { passesByItself, pauseOf } from '../../utils/server-pause'
 import { defineUiStep } from '../define'
@@ -21,7 +21,7 @@ export interface ToastErrorPick {
   note?: string
 }
 
-/** The timeout of a toast that stays until it is dismissed: 0, for a failure to be read and its error id to be copied. A message with a `fix` stays without it. */
+/** The timeout of a toast that stays until it is dismissed: 0, for what has to be read, such as a failure whose error id is copied or what a write corrected. A message with a `fix` stays without it. */
 export const FAILURE_TOAST_MS = 0
 
 /** Toasts `text`, which already names its request; a toast that shows the error id stays until it is dismissed. */
@@ -137,13 +137,23 @@ export function toastFailure(deps: ToastDeps, message: DisplayText, trace: Failu
   toastOutcome(deps, withDisplayNote(withFix(failureDisplay(deps.t, message, trace), fix), note), trace)
 }
 
-export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, tone?: 'info' } | null): ActionStep<I, R> {
+/**
+ * Toasts `done` and what was `corrected` in the process as one toast, or either of them alone; `null` stands for nothing
+ * to say. A correction stays until it is dismissed, since nothing else says it.
+ */
+export function toastDone({ t, toast }: { t: Translate, toast: Pick<ToastPort, 'success' | 'info'> }, done: string | null, corrected: DisplayText | null, tone: 'success' | 'info' = 'success'): unknown {
+  if (corrected === null) return done === null ? undefined : toast[tone](done)
+  const { places: _places, ...said } = partsOf(corrected)
+  if (done === null) return toast.info(compactText(said), FAILURE_TOAST_MS)
+  return toast[tone]({ ...said, message: withNote(done, t('corrections.alongLead')) }, FAILURE_TOAST_MS)
+}
+
+/** Toasts the message `pick` names, together with what `corrected` answers, see `toastDone`. */
+export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, tone?: 'info' } | null, corrected?: (ctx: ActionContext<I, R>) => DisplayText | null): ActionStep<I, R> {
   return defineUiStep<I, R>('toast.success', (ctx) => {
     const message = pick(ctx)
-    if (!message) return
-    const { t, toast } = ctx.input.deps
-    if (message.tone === 'info') toast.info(t(message.key, message.params))
-    else toast.success(t(message.key, message.params))
+    const { deps } = ctx.input
+    toastDone(deps, message && deps.t(message.key, message.params), corrected?.(ctx) ?? null, message?.tone)
   })
 }
 

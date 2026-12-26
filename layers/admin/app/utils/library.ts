@@ -1,4 +1,5 @@
 import type { MediaFolder, MediaItem } from '#kestrel-admin/types/api'
+import { correctFolder } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
 import { transliterate } from '@michaelthielemann/kestrel-media-default/transliterate'
 
 export interface LibraryFolder { path: string; name: string; count: number }
@@ -157,7 +158,7 @@ export function safeFolderSegment(name: string, emptyName = 'folder'): string {
 
 /** A valid folder name derived from an invalid one (umlauts spelled out, spaces as dashes), or null when none results or the name is valid already. */
 export function suggestFolderName(name: string): string | null {
-  const suggestion = transliterate(name.trim()).replace(/\s+/g, '-')
+  const suggestion = transliterate(correctFolder(name).value).replace(/\s+/g, '-')
   return suggestion !== name && isValidFolderName(suggestion) ? suggestion : null
 }
 

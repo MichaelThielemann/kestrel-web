@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PageTreeNode, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
-import { livePages, ruleNotes } from './redirect-hints'
+import { livePages, ruleNotes, withCorrectedRules } from './redirect-hints'
 import { causeAndFix } from './validation-text'
 
 const t = (key: string, params?: Record<string, unknown>) => `${key}:${JSON.stringify(params ?? {})}`
@@ -67,5 +67,23 @@ describe('redirect rule hints', () => {
 
   it('words nothing when no rule covers a page', () => {
     expect(ruleNotes(t, livePages(tree, 'en'), answer([{ path: '/about', rule: null }]))).toEqual({})
+  })
+})
+
+describe('the corrections of saved redirects', () => {
+  const text = (key: string) => key
+  const given = { '/moves/0/from': ' /old', '/moves/0/to': 'new' }
+  const corrections = { total: 2, corrections: [{ path: '/moves/0/from', written: '/old', changes: ['edge-white-space' as const] }, { path: '/moves/0/to', written: '/new', changes: ['address-form' as const] }] }
+
+  it('stand at the row beside its other note, one per address', () => {
+    const found = { 0: { field: 'from' as const, text: 'covers pages' }, 1: { field: 'from' as const, text: 'unchecked' } }
+    expect(withCorrectedRules(text, 'en', 'moves', [{ from: '/old', to: '/new' }, { from: '/a' }], { corrections, given }, found)).toEqual({
+      0: [found[0], { field: 'from', text: 'corrections.edgeWhiteSpace', tone: 'info' }, { field: 'to', text: 'corrections.slashAdded', tone: 'info' }],
+      1: [found[1]],
+    })
+  })
+
+  it('go once the address is typed over', () => {
+    expect(withCorrectedRules(text, 'en', 'moves', [{ from: '/other', to: '/new' }], { corrections, given }, {})).toEqual({ 0: [expect.objectContaining({ field: 'to' })] })
   })
 })

@@ -6,6 +6,7 @@ import { useMediaUpload, type UploadItem } from './useMediaUpload'
 import { useUploadPreview } from './useUploadPreview'
 import { useUploadTiles } from './useUploadTiles'
 import { useVariantWatch } from './useVariantWatch'
+import { uploadName } from '../utils/upload-names'
 import { variantAnnouncement, type VariantResult } from '../utils/variant-announcement'
 
 export interface UseMediaLibraryUploadsOptions {
@@ -48,8 +49,8 @@ export function useMediaLibraryUploads(options: UseMediaLibraryUploadsOptions) {
   function onReady(item: UploadItem) {
     if (!item.result?.contentType?.startsWith('image/')) return
     variantWatch.track(item.result.id, {
-      onReady: () => announce({ name: item.filename, failed: false }),
-      onFailed: () => announce({ name: item.filename, failed: true }),
+      onReady: () => announce({ name: uploadName(item), failed: false }),
+      onFailed: () => announce({ name: uploadName(item), failed: true }),
     })
   }
 

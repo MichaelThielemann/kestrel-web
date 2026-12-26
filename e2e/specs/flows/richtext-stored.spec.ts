@@ -128,6 +128,32 @@ test("a repeater row and an entry of a collection keep what is stored until thei
   expect(await bio()).toBe(`${HOURS_AS_TEXT}<p>Danach neu</p>`);
 });
 
+test("a save that asks before it removes content says afterwards, once, what the server corrected in it", async ({ page, adminApi }) => {
+  const person = idOf(await adminApi.call("POST", "/team", { locale: "de", name: "Ida Beispiel", status: "draft", bio: HOURS }));
+  const stored = () => adminApi.call("GET", `/admin/team/${person}?locale=de`);
+  await page.goto(`/admin/team/${person}?locale=de`);
+  const name = page.getByRole("textbox", { name: "Name", exact: true });
+  await name.evaluate((input: HTMLInputElement) => {
+    input.value = "Ida \u0000Muster";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await addWord(page, editorIn(field(page, "bio")));
+  const said = page.locator('[data-test="editor-corrected"]');
+
+  await saveButton(page).click();
+  await question(page).getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(question(page)).toBeHidden();
+  await expect(said).toHaveCount(0);
+  expect(await stored()).toMatchObject({ name: "Ida Beispiel", bio: HOURS });
+
+  await saveButton(page).click();
+  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await expect(said).toContainText("Steuerzeichen entfernt: Nullzeichen.");
+  await expect(page.getByText("Steuerzeichen entfernt: Nullzeichen.")).toHaveCount(1);
+  await expect(name).toHaveValue("Ida Muster");
+  expect(await stored()).toMatchObject({ name: "Ida Muster", bio: `${HOURS_AS_TEXT.slice(0, -4)} neu</p>` });
+});
+
 test("saving from the full screen asks above it and leaves it open when the content is to stay", async ({ page, adminApi }) => {
   const id = await createTexts(adminApi, "bestand-vollbild", { first: HOURS });
   await openTexts(page, id);

@@ -10,7 +10,7 @@ import { bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, o
 import { seesServerDetail } from '../../utils/reason-text'
 import { isStaleConflict } from '../../utils/save-conflict'
 import { pauseOf } from '../../utils/server-pause'
-import { redirectRuleError, redirectRulePlace } from '../../utils/redirect-rule-errors'
+import { redirectRuleError, redirectRuleList, redirectRulePlace } from '../../utils/redirect-rule-errors'
 import { besides, insert, schemaRowErrorsOf, type LostPlace, type RowErrorMap } from '../../utils/row-errors'
 import { schemaProblemsOf, withoutNullBranch } from '../../utils/schema-problems'
 import { BLOCK_ALIASES_FIELD } from '../../utils/block-fields'
@@ -19,11 +19,14 @@ import { boundaryCast } from '#kestrel/cast'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../../utils/schema-messages'
 import { mediaTypeFieldText, fixApart } from '../../utils/media-type-text'
 import { gapMarks } from '../../utils/gap-marks'
-import { countOf, gapGroups, listedPlaces, placeLines, type ListedPlaces, type MarkedPlace } from '../../utils/gap-places'
+import { countOf, gapGroups, listedPlaces, placeLines, placeName, type ListedPlaces, type MarkedPlace } from '../../utils/gap-places'
 import { placesElsewhere, answeredList, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { causeAndFix, pluralRule } from '../../utils/validation-text'
 import { needsOtherAddress } from '../../utils/taken-address'
 import { humanizeFieldName } from '../../utils/humanize'
+import type { Corrections } from '#kestrel-core/app/types/api'
+import { correctionsNotice, givenIn } from '../../utils/corrections'
+import { ruleAddressAt } from '../../utils/redirect-hints'
 import { defineUiStep } from '../define'
 import { localizedPathProblems, type PathProblems } from '../path-problems'
 import { blockMark, hasRow, isList, lostPlaces, placeIn } from '../refused-places'
@@ -700,6 +703,29 @@ function showSaveFailure(
   }
   const hint = [retry ?? t('editor.saveFailedRetryHint'), ...(hasId ? [t('editor.errorIdHint')] : [])].join(' ')
   form.setFormError(withOwnFix(failureDisplay(t, detail, failure), failure, hint))
+}
+
+/** Whether `form` shows what the server corrected; a new entry gives way to the page of the stored one. */
+export const saysCorrections = (form: EditFormPort): form is EditFormPort & Required<Pick<EditFormPort, 'sayCorrected'>> => form.sayCorrected !== undefined && form.id !== 'new'
+
+/** What the server corrected in the values of `form` as it stored them, with a way to each place. The addresses of redirects say it themselves. */
+export function correctedForm(deps: ActionDeps, form: EditFormPort, corrections: Corrections | null | undefined): DisplayText | null {
+  if (!corrections) return null
+  const lang = deps.lang?.()
+  const document = form.values?.() ?? null
+  const schema = form.gapSchema?.() ?? { fields: {}, blocks: [] }
+  const rules = form.collection === 'redirects' ? redirectRuleList(schema.fields) : undefined
+  return correctionsNotice(deps.t, lang, corrections, ({ path }) => ({ label: placeName(path, document, schema, lang ?? 'en', deps.t), pointer: path, saidThere: ruleAddressAt(rules, path) !== null }))
+}
+
+/** Shows `correctedForm` in the form, where it has a place for it; `sent` is the body that was corrected. */
+export function showCorrections(deps: ActionDeps, form: EditFormPort, corrections: Corrections | null | undefined, sent?: Record<string, unknown>): void {
+  const notice = correctedForm(deps, form, corrections)
+  if (notice !== null && corrections && saysCorrections(form)) form.sayCorrected({ notice, corrections, given: givenIn(sent, corrections) })
+}
+
+export function formCorrected<I extends WithDeps & { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
+  return defineUiStep<I, SaveOutcome>('form.corrected', (ctx) => { showCorrections(ctx.input.deps, ctx.input.form, ctx.result?.corrected, ctx.result?.sent) })
 }
 
 export function formMapErrors<I extends WithDeps & { form: EditFormPort, status?: string, previousStatus?: string }>(): ActionStep<I, SaveOutcome> {

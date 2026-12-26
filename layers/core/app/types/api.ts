@@ -1,3 +1,4 @@
+import type { Correction, Corrections } from '@michaelthielemann/kestrel-contracts/helpers/corrections'
 import type { ApplyResult, Migrations } from '@michaelthielemann/kestrel-contracts/migrations'
 import type { Document as PersistedDocument } from '@michaelthielemann/kestrel-contracts/persistence2'
 import type { Ok } from '@michaelthielemann/kestrel/result'
@@ -6,6 +7,7 @@ import type { Feature } from '#kestrel/pipelines'
 import type { components, operations } from './openapi.generated'
 import type { AdminCollection, Capability } from './kestrel'
 
+export type { Correction, Corrections }
 export type { RestoreReport, Revision, RevisionAuthor, RevisionKind, RevisionPage, RevisionSummary }
 
 type ResponseOf<Operation extends keyof operations, Status extends keyof operations[Operation]['responses']> =
@@ -44,6 +46,8 @@ export interface ApiFieldError {
   affected?: { type: string; locale: string }[]
   /** How many pages below the saved one are concerned, for the page tree reasons. */
   count?: number
+  /** The most characters the value may have, for one that has more. */
+  limit?: number
   /** The most levels the page tree may have, for reason `tooDeep`. */
   maxDepth?: number
   /** The mounted collection, for reason `homeHoldsMount`. */
@@ -121,8 +125,11 @@ export interface ApiErrorDetails {
   /** The member of a transfer file a refusal names, and the line in it. */
   member?: string
   line?: number
-  /** The setting whose limit refused a transfer, beside `reason: "limit"`. */
-  limit?: string
+  /** The setting whose limit refused a transfer, beside `reason: "limit"`; the most characters of the value in `field`, beside `reason: "too-long"`. */
+  limit?: string | number
+  /** The name the file would have been stored under, beside `reason: "name-taken"`; `shortened` when a part of the name that was sent is not in it. */
+  filename?: string
+  shortened?: boolean
   /** The open uploads of the account, beside `reason: "too-many-uploads"`. */
   uploads?: OpenTransferUpload[]
   /** The phase of the transfer job that does not allow the request, beside `reason: "phase"`. */

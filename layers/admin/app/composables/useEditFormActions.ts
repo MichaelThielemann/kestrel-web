@@ -11,7 +11,7 @@ import { blocksOf, snapshotValues, startPageAt, toSubmitResult, type StartPage, 
 import { copyTranslation as copyTranslationAction, saveRecord, setStatus as setStatusAction } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
-import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
+import type { ActionDeps, EditFormPort, SavedCorrections, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
 import { pointersOf, type DisplayText } from '../utils/display-text'
 import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
@@ -42,6 +42,7 @@ export interface UseEditFormActionsOptions {
   placeSchema: () => GapSchema
   formError: Ref<DisplayText>
   formErrorTone: Ref<'error' | 'warning'>
+  corrected: Ref<SavedCorrections | null>
   /** Set once a save found the record deleted meanwhile, until it is created again. */
   gone: Ref<boolean>
   sessionExpired: Ref<boolean>
@@ -187,6 +188,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       writeField,
       clearErrors: () => {
         formError.value = ''
+        opts.corrected.value = null
         for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
         for (const k of Object.keys(errorReasons)) Reflect.deleteProperty(errorReasons, k)
         for (const k of Object.keys(rowErrors)) Reflect.deleteProperty(rowErrors, k)
@@ -223,6 +225,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       limitsBlock: () => limitBlocked.value,
       marksInput: () => limitBlocked.value || Object.values(errors).some(Boolean) || Object.values(rowErrors).some((rows) => Object.keys(rows).length > 0) || blockErrors.value.size > 0,
       applySaved,
+      sayCorrected: (saved) => { opts.corrected.value = saved },
       loadDelivery,
       snapshotDelivery,
       trackDelivery,

@@ -173,9 +173,9 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
     const filled: SuggestedField[] = []
     const offered: SuggestedField[] = []
     for (const field of SUGGESTED_FIELDS) {
-      const text = answer[field]?.trim() ?? ''
-      const current = options.texts[field].value.trim()
-      if (text === '' || text === current) continue
+      const text = answer[field] ?? ''
+      const current = options.texts[field].value
+      if (text.trim() === '' || text === current) continue
       if (current === '') {
         options.texts[field].value = text
         taken[field] = { text, ...source }
@@ -229,7 +229,7 @@ export function useTextSuggestions(options: TextSuggestionOptions) {
   }
 
   const stops = [
-    ...SUGGESTED_FIELDS.map((field) => watch(options.texts[field], (value) => { if (value.trim() === '') Reflect.deleteProperty(taken, field) })),
+    ...SUGGESTED_FIELDS.map((field) => watch(options.texts[field], (value) => { if (value === '') Reflect.deleteProperty(taken, field) })),
     watch(() => [options.locale(), options.file()?.id, options.active()] as const, reset),
   ]
   onUnmounted(() => { for (const stopWatching of stops) stopWatching(); stop() })

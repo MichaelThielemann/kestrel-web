@@ -76,9 +76,8 @@ export interface MediaViewerSave { provenance?: Provenance; meta?: MediaMetaSave
 export function changedMetaFields(loaded: MediaMetaLoaded, current: MediaMetaCurrent): MediaMetaFields {
   const fields: MediaMetaFields = {}
   for (const key of MEDIA_TEXTS) {
-    const before = (loaded[key] ?? '').trim()
-    const after = current[key].trim()
-    if (after === before) continue
+    const after = current[key]
+    if (after === (loaded[key] ?? '')) continue
     fields[key] = after === '' ? null : after
   }
   return fields

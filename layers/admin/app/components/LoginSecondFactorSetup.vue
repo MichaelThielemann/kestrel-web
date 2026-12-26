@@ -3,17 +3,18 @@ import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import type { SecondFactorSetup } from '../composables/useAuth'
 import { compactCode } from '#kestrel-admin/utils/login-code'
 import { groupedSecret, qrPath } from '#kestrel-admin/utils/qr'
+import { useLoginCode } from '#kestrel-admin/composables/useLoginCode'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{ setup: SecondFactorSetup; busy: boolean; error: DisplayText | null }>()
 const emit = defineEmits<{ submit: [code: string]; cancel: [] }>()
 const { t } = useT()
-const code = ref('')
+const { code, field: codeField, error: codeError, counter, submit } = useLoginCode(compactCode, (sent) => emit('submit', sent))
 const qr = computed(() => qrPath(props.setup.uri))
 </script>
 
 <template>
-  <form class="login-factor" @submit.prevent="emit('submit', compactCode(code))">
+  <form class="login-factor" @submit.prevent="submit">
     <h1 class="login__title" tabindex="-1">{{ t('secondFactor.setupTitle') }}</h1>
     <p class="login-factor__hint">{{ t('secondFactor.setupHint') }}</p>
     <svg class="login-factor__qr" :viewBox="`0 0 ${qr.size} ${qr.size}`" role="img" :aria-label="t('secondFactor.qrLabel')" shape-rendering="crispEdges">
@@ -23,7 +24,7 @@ const qr = computed(() => qrPath(props.setup.uri))
     <p class="login-factor__hint">{{ t('secondFactor.manualHint') }}</p>
     <KestrelUiCode class="login-factor__secret" plain>{{ groupedSecret(props.setup.secret) }}</KestrelUiCode>
     <KestrelUiAlert v-if="props.error" variant="error"><KestrelUiMessageLines :text="props.error" /></KestrelUiAlert>
-    <KestrelUiField :label="t('secondFactor.code')">
+    <KestrelUiField ref="codeField" :label="t('secondFactor.code')" :error="codeError" :counter="counter" counter-warning>
       <template #default="f">
         <KestrelUiTextInput v-model="code" type="text" inputmode="numeric" autocomplete="one-time-code" v-bind="f" />
       </template>

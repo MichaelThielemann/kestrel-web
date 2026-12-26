@@ -9,7 +9,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useTransferExport, type ExportChoice } from '#kestrel-admin/composables/useTransferExport'
 import { exportQuestion } from '../utils/questions'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
-import { contentArea, isExpectedRefusal, isTransferRunning, transferAreaLabel, transferFailureDisplay, transferFailureText } from '#kestrel-admin/utils/transfer'
+import { contentArea, isExpectedRefusal, isTransferRunning, listsRefusedEntries, transferAreaLabel, transferFailureDisplay, transferFailureText } from '#kestrel-admin/utils/transfer'
 
 const { t, lang } = useT()
 const { formatSize, formatDateMinute } = useAdminFormat()
@@ -18,7 +18,7 @@ const { collections } = useCollections()
 const { locales } = useContentLocales()
 const areaOf = (area: string) => transferAreaLabel(area, collections.value, t, lang.value)
 const exporter = useTransferExport(areaOf)
-const { job, busy, downloaded, saved, error, omittable } = exporter
+const { job, busy, downloaded, saved, error, foreign, omittable } = exporter
 
 const content = ref<string[]>(collections.value.map((entry) => entry.name))
 const media = ref(capabilities.has('listMedia'))
@@ -110,11 +110,12 @@ useUnsavedInput(() => JSON.stringify(choice(false)) !== offered || omitHiddenBlo
         <KestrelUiMessageLines :text="refusal ?? t('transfer.refused.other')" />
       </KestrelUiAlert>
       <KestrelUiAlert v-else variant="info">{{ t('transfer.export.cancelled') }}</KestrelUiAlert>
+      <KestrelTransferExportRefused v-if="job.phase === 'failed' && listsRefusedEntries(job.failure?.reason)" :job-id="job.id" :area-of="areaOf" />
       <template v-if="busy && job.parts > 1">
         <KestrelUiProgress :value="(downloaded / job.parts) * 100" :label="t('transfer.export.downloadLabel')" :value-text="t('transfer.export.downloadText', { done: downloaded, total: job.parts })" />
         <p class="transfer-export__status" aria-hidden="true">{{ t('transfer.export.downloadText', { done: downloaded, total: job.parts }) }}</p>
       </template>
-      <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
+      <KestrelUiAlert v-if="error" :variant="foreign ? 'warning' : 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
       <div class="transfer-export__actions">
         <KestrelUiButton v-if="job.phase === 'finished'" variant="primary" icon="download" :loading="busy" @click="exporter.download">{{ t('transfer.export.download') }}</KestrelUiButton>
         <KestrelUiButton variant="secondary" :disabled="busy" @click="again">{{ t('transfer.export.again') }}</KestrelUiButton>

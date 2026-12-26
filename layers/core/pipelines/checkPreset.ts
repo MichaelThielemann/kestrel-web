@@ -131,7 +131,7 @@ export const staticPipelineNames = [
   "reassignRevisionAuthor", "retryReassignRevisionAuthor",
   "previewPagePath", "pageTree", "rebuildPaths", "resumePaths", "rebuildPathsAfterMigrations", "rebuildIndexesAfterMigrations", "pathsMovedRedirects", "refreshRedirects", "pathsMovedDelivery", "listAutoRedirects", "removeAutoRedirect",
   "createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport",
-  "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
+  "startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "readTransferExportReport", "advanceTransfers", "sweepTransfers", "getAnySettings", "auditTransfers", "auditFinishedTransfers",
   "inboxMessages", "inboxUnread", "markInboxRead", "removeInboxMessages", "removeUserInbox", "pruneInbox", "inboxPasswordSet", "inboxAccountUpdated", "inboxSecondFactorReset", "inboxTransferFinished", "inboxTransferFailed", "inboxBulkFinished",
   "listBulkJobs", "readBulkJob", "cancelBulkJob", "retryBulkJob", "removeBulkJob", "advanceBulkJobs", "removeUserBulkJobs", "startBulkMediaMove", "startBulkMediaDelete", "startBulkPagePublish", "startBulkPageUnpublish", "startBulkPageDelete", "startBulkPageRestore",
 ] as const;

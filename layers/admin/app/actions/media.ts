@@ -9,6 +9,7 @@ import type { UploadItem } from '../composables/useMediaUpload'
 import type { UploadProgress, UploadTransport } from '../composables/useUploadTransport'
 import { deleteFailure, isNotEmpty } from '../utils/bulk-files'
 import { isServerBusy, type BusyRetry } from '../utils/busy-retry'
+import { saidName } from '../utils/upload-names'
 import { bySort } from '../utils/count-message'
 import { UploadTransportError } from '../utils/upload-transport-error'
 import { humanizeSize, joinFolder, parentFolder } from '../utils/library'
@@ -19,6 +20,7 @@ import type { MediaTextOrigins } from '../utils/text-origin'
 import { isStaleConflict } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import { apiEach, apiRequest } from './steps/api'
+import { mediaFields, sayCorrections } from './steps/corrected'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload, reloadWhen } from './steps/route'
@@ -107,6 +109,7 @@ export const createFolder = defineAction<CreateFolderInput, MediaFolder>({
     opsBusy<CreateFolderInput, MediaFolder>(true),
     apiRequest<CreateFolderInput, MediaFolder, MediaFolder>('api.request', {
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('createMediaFolder'), outcome: outcomeWords(ctx.input.deps.t, 'folderCreate'), body: { path: ctx.input.path } }),
+      corrects: mediaFields,
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
@@ -171,9 +174,11 @@ const applyRename = defineUiStep<RenameInput, RenameResult>('media.rename', asyn
   const { deps, target, ops } = ctx.input
   try {
     if (target.kind === 'file-rename') {
-      ctx.result = { item: await deps.api<MediaItem>(deps.capabilities.route('updateMedia', { id: target.id }), { body: { filename: target.filename }, query: expecting(target.expectedUpdatedAt) }) }
+      const item = await deps.api<MediaItem>(deps.capabilities.route('updateMedia', { id: target.id }), { body: { filename: target.filename }, query: expecting(target.expectedUpdatedAt) })
+      sayCorrections(deps, [{ answer: item, fileName: target.filename }], mediaFields(deps.t))
+      ctx.result = { item }
     } else {
-      await patchFolder(deps, target.path, joinFolder(parentFolder(target.path) ?? '', target.name))
+      sayCorrections(deps, [{ answer: await patchFolder(deps, target.path, joinFolder(parentFolder(target.path) ?? '', target.name)) }], mediaFields(deps.t))
       ctx.result = {}
     }
   } catch (e) {
@@ -340,12 +345,17 @@ export function refusedByServer(e: unknown, code: string): boolean {
 
 const unknownRefusal = (t: Translate): FailureParts => ({ message: t('reason.unknownCause'), fix: t('reason.details.editor'), unworded: 'all' })
 
+function takenMessage(t: Translate, { details }: ApiError): string {
+  const stored = details?.shortened === true ? details.filename : undefined
+  return stored === undefined ? t('media.upload.exists') : t('media.upload.existsShortened', { name: saidName(stored) })
+}
+
 function kestrelMessage(t: Translate, e: ApiError, file: File, lang?: string): string | FailureParts {
   const pixels = pixelDetails(e)
   if (pixels) return pixelRefusal(t, lang, pixels, pixels.maxPixels).message
   if (e.code === 'PAYLOAD_TOO_LARGE') return tooLargeMessage(t, e.message, file, lang)
   if (e.code === 'UNSUPPORTED') return unsupportedMessage(t, e, file)
-  if (isNameTaken(e)) return { message: t('media.upload.exists'), fix: t('media.upload.exists.fix') }
+  if (isNameTaken(e)) return { message: takenMessage(t, e), fix: t('media.upload.exists.fix') }
   if (isServerBusy(e)) return { message: t('media.upload.busyFailed'), fix: t('upload.busy.fix') }
   const worded = wordedRefusal(t, e)
   if (worded !== undefined) return worded
@@ -471,6 +481,7 @@ export const setMediaMeta = defineAction<SetMediaMetaInput, MediaItem>({
     opsBusy<SetMediaMetaInput, MediaItem>(true),
     apiRequest<SetMediaMetaInput, MediaItem, MediaItem>('api.request', {
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { locale: ctx.input.locale, ...ctx.input.fields, ...(ctx.input.origins !== undefined && Object.keys(ctx.input.origins).length > 0 ? { textOrigin: ctx.input.origins } : {}) }, outcome: outcomeWords(ctx.input.deps.t, 'fileTexts'), query: expecting(ctx.input.expectedUpdatedAt) }),
+      corrects: mediaFields,
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
@@ -490,6 +501,7 @@ export const setMediaProvenance = defineAction<SetMediaProvenanceInput, MediaIte
     opsBusy<SetMediaProvenanceInput, MediaItem>(true),
     apiRequest<SetMediaProvenanceInput, MediaItem, MediaItem>('api.request', {
       call: (ctx) => ({ route: ctx.input.deps.capabilities.route('updateMedia', { id: ctx.input.id }), body: { provenance: ctx.input.provenance }, outcome: outcomeWords(ctx.input.deps.t, 'fileProvenance'), query: expecting(ctx.input.expectedUpdatedAt) }),
+      corrects: mediaFields,
       onSuccess: (ctx, value) => { ctx.result = value },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps

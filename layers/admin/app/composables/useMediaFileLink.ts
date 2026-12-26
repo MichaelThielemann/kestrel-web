@@ -1,11 +1,10 @@
-import { onUnmounted, watch, type WatchStopHandle } from 'vue'
-import { useRoute, useRouter } from '#imports'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { lookUpMedia } from '../utils/media-lookup'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useQueryLink } from '#kestrel-admin/composables/useQueryLink'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
@@ -16,12 +15,8 @@ export function useMediaFileLink(open: (file: MediaItem) => void) {
   const { primary } = useContentLocales()
   const { t } = useT()
   const toast = useToast()
-  const route = useRoute()
-  const router = useRouter()
 
   async function openLinked(id: string) {
-    const rest = Object.fromEntries(Object.entries(route.query).filter(([key]) => key !== 'file'))
-    await router.replace({ query: rest })
     if (!capabilities.has('listMedia')) return
     try {
       const [item] = await lookUpMedia(api, capabilities.route('listMedia'), [id], primary.value)
@@ -32,11 +27,5 @@ export function useMediaFileLink(open: (file: MediaItem) => void) {
     }
   }
 
-  function check(value: unknown) {
-    if (typeof value === 'string' && value) void openLinked(value)
-  }
-
-  check(route.query.file)
-  const stop: WatchStopHandle = watch(() => route.query.file, check)
-  onUnmounted(stop)
+  useQueryLink('file', openLinked)
 }

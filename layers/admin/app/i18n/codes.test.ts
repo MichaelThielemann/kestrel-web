@@ -4,6 +4,8 @@ import { DELETE_STARTED_FIXES, PURGE_KEYS, SKIP_REASON_KEYS } from '../utils/med
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { CORRECTION_CHANGES } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
+import type { LengthKind } from '../utils/length-limits'
 import { imageFailureKeys } from '../utils/image-failures'
 import { MISSING_DATA_CAUSE_KEYS } from '../utils/render-failure'
 import { redirectRuleError } from '../utils/redirect-rule-errors'
@@ -26,6 +28,8 @@ const refusalKeys = (code: string) => [
   ...(code === 'forbidden' ? ['transfer.refused.forbidden.fix.area'] : []),
 ]
 const FIXED_REFUSALS = new Set(['limit', 'forbidden', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference'])
+const CORRECTED_KEYS: Readonly<Record<string, string[]>> = { corrected: ['corrections.importLead'], 'corrected-more': ['corrections.counts', ...CORRECTION_CHANGES.map((change) => `corrections.count.${change}`)] }
+const ENTRY_FAILURES: Readonly<Record<string, string[]>> = { 'invalid-entry': ['transfer.failure.VALIDATION', 'transfer.failure.VALIDATION.fields'] }
 const ENTRY_ALIASES: Record<string, string> = { differs: 'changed', unknown: 'unknownCheck' }
 
 interface Wording {
@@ -39,8 +43,12 @@ const limitKeys = (code: string) => (TRANSFER_LIMIT_NAMES.has(code)
 const purgeKeys = (reason: string): string[] => Object.values(PURGE_KEYS[PURGE_REASON_CODES[reason] ?? ''] ?? {})
 const skipKeys = (reason: string): string[] => [SKIP_REASON_KEYS[reason], ...(reason === 'delete_started' ? Object.values(DELETE_STARTED_FIXES) : [])].filter((key) => key !== undefined)
 
+const TOO_LONG_KEYS: Partial<Record<ReasonArea, LengthKind[]>> = { media: ['folder', 'subfolder', 'fileName', 'tool', 'model'], authn: ['username', 'role', 'code'], bulk: ['folder'] }
+const tooLongKeys = (area: ReasonArea) => [...TOO_LONG_KEYS[area] ?? [], 'other'].flatMap((kind) => [`tooLong.${kind}`, `tooLong.${kind}.fix`])
+
 const reasons = (area: ReasonArea): Wording => ({
   keysOf: (code) => {
+    if (code === 'too-long') return tooLongKeys(area)
     const { cause, fix, adminFix, named } = serverReasonKeys(area, code)
     if (cause !== `reason.${area}.${code}`) return []
     return [cause, fix, adminFix, named?.cause].filter((key) => key !== undefined)
@@ -72,7 +80,7 @@ const wordings: Record<string, Wording> = {
     belongs: () => false,
   },
   TRANSFER_ENTRY_REASONS: {
-    keysOf: (code) => code.startsWith('corrected') ? ['transfer.note.corrected'] : [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`, ...(code === 'no-outcome' ? ['transfer.reason.no-outcome.check', 'transfer.reason.no-outcome.fix'] : []), ...(code === 'links-no-outcome' ? ['transfer.reason.links-no-outcome.fix'] : [])],
+    keysOf: (code) => CORRECTED_KEYS[code] ?? ENTRY_FAILURES[code] ?? [`transfer.reason.${ENTRY_ALIASES[code] ?? code}`, ...(code === 'no-outcome' ? ['transfer.reason.no-outcome.check', 'transfer.reason.no-outcome.fix'] : []), ...(code === 'links-no-outcome' ? ['transfer.reason.links-no-outcome.fix'] : [])],
     belongs: (key) => key.startsWith('transfer.reason.') && key !== 'transfer.reason.other' && key !== 'transfer.reason.replacing' && key !== 'transfer.reason.matches',
   },
   TRANSFER_LIMITS: {

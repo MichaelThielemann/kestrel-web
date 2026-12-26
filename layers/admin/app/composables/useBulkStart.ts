@@ -10,6 +10,8 @@ import { randomId } from '../utils/random-id'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBulkJobs, type JobOrigin } from '#kestrel-admin/composables/useBulkJobs'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useToast } from '#kestrel-admin/composables/useToast'
+import { sayCorrections, startFields } from '../actions/steps/corrected'
 
 /** An action on the entries of a selection, each with the `updatedAt` it was listed with. */
 export interface BulkStart {
@@ -55,7 +57,8 @@ export function useBulkStart(): {
 } {
   const api = useAdminApi()
   const jobs = useBulkJobs()
-  const { t } = useT()
+  const { t, lang } = useT()
+  const toast = useToast()
   const threshold = useRuntimeConfig().public.kestrelBulkThreshold
   const starting = ref(false)
   const failure = ref<StartFailure | null>(null)
@@ -86,6 +89,7 @@ export function useBulkStart(): {
     try {
       const job = await api<BulkJob>(routeFrom(route), { body: { requestKey: key, selection, ...(body === undefined ? {} : { body }), ...(query === undefined ? {} : { query }) } })
       unanswered = null
+      sayCorrections({ t, lang: () => lang.value, toast }, [{ answer: job }], startFields(t))
       jobs.note(job, origin)
       return true
     } catch (e) {

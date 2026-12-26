@@ -175,7 +175,7 @@ const ask = useConfirmQuestion()
 const { onSave, saveBeforeStep, setStatus, applyWorkingCopy, onResolveConflict, onSaveMine, onRecreate } = useEditorWrites({ form: f, id: props.id, ask, saved: (record) => emit('saved', record), leaveForRefusal, focusFirstInvalid: () => focusFirstInvalid() })
 
 defineExpose({
-  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, setStatus, save: onSave, saveBeforeStep,
+  dirty, canSave, canWrite, saving, undo, redo, canUndo, canRedo, workflow, status, savedStatus, savedValues, corrected: f.corrected, setStatus, save: onSave, saveBeforeStep,
   recordTitle: heading,
   missingTranslation: f.missingTranslation, primaryTitle: f.primaryTitle, primaryLocale,
   locale: f.locale, translations: f.translations,
@@ -239,7 +239,7 @@ async function onCopyTranslation(source: string) {
   <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave">
     <div class="editor__notices">
       <div class="editor__refusals">
-        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :unread="unreadView" :jumps="blockErrors.size > 0 && revealMoves" @jump="showLimit" @lead="leadTo" @reveal="revealError" />
+        <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :unread="unreadView" :jumps="blockErrors.size > 0 && revealMoves" :corrected="f.corrected.value?.notice" @jump="showLimit" @lead="leadTo" @reveal="revealError" @dismiss-corrected="f.corrected.value = null" />
       </div>
       <div class="editor__rest">
         <KestrelPresenceNotice :names="present" />

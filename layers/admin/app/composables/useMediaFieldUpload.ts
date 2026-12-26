@@ -1,11 +1,15 @@
 import { computed, ref } from 'vue'
 import type { MediaItem, Provenance } from '#kestrel-admin/types/api'
 import type { PendingUpload } from '../utils/dnd'
+import { toastDone } from '../actions/steps/notify'
+import { correctionsNotice } from '../utils/corrections'
 import { fixOf, messageOf } from '../utils/display-text'
 import { acceptLabel } from '../utils/media-accept'
 import type { UploadRefusal } from './useMediaIntake'
+import { lostIn, saidName } from '../utils/upload-names'
 import { useMediaUpload, type UploadItem } from './useMediaUpload'
 import { matchesMediaAccept, mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/media-accept'
+import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
 
 export interface UseMediaFieldUploadOptions {
@@ -29,23 +33,34 @@ export interface UseMediaFieldUploadOptions {
 
 /** Uploads straight into a media field: the files are checked against the field's types, confirmed in the upload dialog, sent through the upload queue, and handed over once stored. A failed upload stays in the queue with its retry, a cancelled one leaves it. */
 export function useMediaFieldUpload(options: UseMediaFieldUploadOptions) {
+  const deps = useActionDeps()
   const { t } = useT()
   const dialogOpen = ref(false)
   const pending = ref<PendingUpload[]>([])
   const refusal = ref<UploadRefusal | null>(null)
   const problem = ref('')
-  const stored: { id: string, item: MediaItem }[] = []
+  const stored: { id: string, fileName: string, item: MediaItem }[] = []
   let refusals = 0
   let startedWith = ''
 
+  function sayLost(batch: typeof stored): void {
+    const places = new Map(batch.flatMap(({ item, fileName }) => lostIn({ result: item }).map((lost) => {
+      const label = t(lost.path.endsWith('/filename') ? 'mediaDetail.name' : 'media.typeFile')
+      return [lost, { label: t('corrections.placeNamed', { label, name: saidName(item.filename) }), given: fileName }] as const
+    })))
+    if (places.size === 0) return
+    toastDone(deps, null, correctionsNotice(t, deps.lang?.(), { corrections: [...places.keys()], total: places.size }, (lost) => places.get(lost) ?? { label: '' }, t('corrections.uploadLead')))
+  }
+
   const upload = useMediaUpload({
     onQueued: (item) => options.onStarted?.(item),
-    onReady: (item) => { if (item.result) stored.push({ id: item.id, item: item.result }) },
+    onReady: (item) => { if (item.result) stored.push({ id: item.id, fileName: item.filename, item: item.result }) },
     onError: (item) => options.onFailed?.(item),
     onRefused: (item) => options.onRefused?.(item),
     onSettled: ({ stopped }) => {
       if (stopped || !stored.length) return
       const batch = stored.splice(0)
+      sayLost(batch)
       options.onUploaded(batch.map((entry) => entry.item), options.snapshot() === startedWith, batch.map((entry) => entry.id))
     },
   })

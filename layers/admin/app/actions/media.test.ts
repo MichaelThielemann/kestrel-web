@@ -630,6 +630,16 @@ describe('upload', () => {
     expect(item.runId).toBeUndefined()
   })
 
+  it('says that the name was shortened to one the folder already has', async () => {
+    const { deps } = fakeDeps()
+    const { transport } = fakeTransport([apiError(409, 'media/default: nnn.jpg already exists, and the name that was sent is shortened to it', { field: 'location', reason: 'name-taken', filename: 'nnn.jpg', shortened: true })])
+    const item = uploadItem()
+
+    await runAction(upload, { deps, item, transport })
+
+    expect(item.message).toEqual({ message: 'media.upload.existsShortened:{"name":"nnn.jpg"}', fix: 'media.upload.exists.fix' })
+  })
+
   it('keeps every other conflict on the error path with its sentence and error id', async () => {
     const { deps } = fakeDeps()
     const { transport } = fakeTransport([apiError(409, 'media/default: the folder is being renamed', { reason: 'busy' })])

@@ -3,6 +3,7 @@ import { apiErrorCode, apiErrorDetails, apiErrorStatus } from '#kestrel-core/app
 import { apiErrorDisplay, outcomeWords, type OutcomeWords } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import type { TransferConflictMode, TransferJob, TransferMode, TransferReportItem, TransferReportPage } from '../types/api'
+import { isCorrectedNote } from '../utils/reported-corrections'
 import { isTransferProblem, isTransferRunning, transferFailedDisplay, transferFailureDisplay, transferFailureText, transferRequestText } from '../utils/transfer'
 import { compactText, withMessage } from '../utils/display-text'
 import { isServerBusy } from '../utils/busy-retry'
@@ -40,6 +41,7 @@ export function useTransferImport(areaOf: (area: string) => string) {
   let failures = 0
   const items = ref<TransferReportItem[]>([])
   const problems = computed(() => items.value.filter(isTransferProblem))
+  const corrected = computed(() => items.value.filter((item) => item.notes.some(isCorrectedNote) && !isTransferProblem(item)))
   const reportTotal = ref(0)
   let timer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
@@ -285,5 +287,5 @@ export function useTransferImport(areaOf: (area: string) => string) {
     stopPolling()
   })
 
-  return { ...uploads, job, busy, error, stale, unreachable, reading, refused, items, problems, reportTotal, step, refusal, check, confirm, cancel, retry, readNow, reset, reportFile }
+  return { ...uploads, job, busy, error, stale, unreachable, reading, refused, items, problems, corrected, reportTotal, step, refusal, check, confirm, cancel, retry, readNow, reset, reportFile }
 }

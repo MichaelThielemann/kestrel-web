@@ -18,6 +18,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useTheme } from '#kestrel-admin/composables/useTheme'
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
+import { visibleName } from '#kestrel-admin/utils/corrections'
 
 const { t, lang } = useT()
 const { logout, username } = useAuth()
@@ -31,7 +32,7 @@ const triggerElement = computed(() => {
   return el instanceof HTMLElement ? el : undefined
 })
 
-const displayName = computed(() => username.value || t('account.name'))
+const displayName = computed(() => visibleName(username.value) || t('account.name'))
 const headName = ref<HTMLElement | null>(null)
 const headTruncated = useTruncated(headName, () => displayName.value)
 const initials = computed(() => avatarInitials(username.value))

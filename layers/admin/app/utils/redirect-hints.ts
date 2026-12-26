@@ -1,4 +1,6 @@
 import type { PageTreeNode, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
+import type { SavedCorrections } from '../actions/types'
+import { correctionText } from './corrections'
 import { redirectRuleError } from './redirect-rule-errors'
 import type { RowNote } from './row-notes'
 import { causeAndFix } from './validation-text'
@@ -72,5 +74,24 @@ export function uncheckedNotes(t: Translate, rules: readonly { from?: string }[]
   rules.forEach((rule, row) => {
     if (rule.from) notes[row] ??= { field: 'from', text: t('redirects.rule.unchecked') }
   })
+  return notes
+}
+
+/** The row (0-based) and the address of a redirect rule that the JSON Pointer `path` names in the field `list`, which holds the rules; `null` for another value. */
+export function ruleAddressAt(list: string | undefined, path: string): { row: number, field: 'from' | 'to' } | null {
+  const [, name, row = '', field, ...deeper] = path.split('/')
+  return name === list && /^\d+$/.test(row) && (field === 'from' || field === 'to') && deeper.length === 0 ? { row: Number(row), field } : null
+}
+
+/** `found` with a note at each address of a rule in the field `list` that the last save corrected, as long as it holds what was stored. */
+export function withCorrectedRules(t: Translate, lang: string | undefined, list: string, rules: readonly { from?: string, to?: string }[], saved: Pick<SavedCorrections, 'corrections' | 'given'> | null, found: Readonly<Record<number, RowNote>>): Record<number, readonly RowNote[]> {
+  const notes: Record<number, RowNote[]> = {}
+  for (const [row, note] of Object.entries(found)) notes[Number(row)] = [note]
+  for (const correction of saved?.corrections.corrections ?? []) {
+    const { row, field } = ruleAddressAt(list, correction.path) ?? {}
+    if (row === undefined || field === undefined || correction.written === undefined || rules[row]?.[field] !== correction.written) continue
+    const text = correctionText(t, lang, correction, { kind: field, given: saved?.given[correction.path], stored: correction.written })
+    if (text !== null) (notes[row] ??= []).push({ field, text, tone: 'info' })
+  }
   return notes
 }

@@ -96,7 +96,8 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
     for (let attempt = 1; attempt <= attempts; attempt++) {
       const attemptBody = { ...body, ...Object.fromEntries([...bases].map(([name, base]) => [name, numberedAddress(base, attempt + 1)])) }
       try {
-        ctx.result = { ...ctx.result, skipped, copy: await deps.api<Document>(route, { body: attemptBody }) }
+        const copy = await deps.api<Document>(route, { body: attemptBody })
+        ctx.result = { ...ctx.result, skipped, copy }
         return
       } catch (e) {
         const failure = toApiError(e)

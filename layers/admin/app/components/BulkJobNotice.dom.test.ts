@@ -8,6 +8,7 @@ import { clearBulkJobs, useBulkJobs } from '../composables/useBulkJobs'
 import { useSchema } from '../composables/useSchema'
 import { useToast } from '../composables/useToast'
 import { replyToQuestion } from '../utils/__fixtures__/answer-question'
+import { messageOf } from '../utils/display-text'
 import BulkJobNotice from './BulkJobNotice.vue'
 
 const { api, collections } = vi.hoisted(() => ({
@@ -30,7 +31,8 @@ const failure = (id: string, over: Partial<BulkJobFailure> = {}): BulkJobFailure
 
 const server: { jobs: BulkJob[] | ApiError, failures: BulkJobFailure[], left: string[] } = { jobs: [], failures: [], left: [] }
 const countsFailures = (options: unknown) => boundaryCast<{ query?: { limit?: number } } | undefined>(options, 'host')?.query?.limit === 100
-const sent = () => api.mock.calls.filter(([, options]) => !countsFailures(options)).map(([route]) => route.path).filter((path) => !path.startsWith('pages/') && path !== 'listBulkJobs')
+const jobPaths = (calls: typeof api.mock.calls) => calls.map(([route]) => route.path).filter((path) => !path.startsWith('pages/') && path !== 'listBulkJobs')
+const sent = () => jobPaths(api.mock.calls.filter(([, options]) => !countsFailures(options)))
 
 function answer(path: string, options: unknown): unknown {
   if (path === 'listBulkJobs') {
@@ -122,6 +124,37 @@ describe('the notice of a job', () => {
     expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', '200 published']])
     expect(sent()).toEqual(['removeBulkJob/j1'])
     expect(notice()).toBeNull()
+  })
+
+  it('says that a restore went through while what it corrected is still being read, and once when that read fails', async () => {
+    server.jobs = [job({ action: 'restore', state: 'finished', total: 2, done: 2, open: 0, expiresAt: 5 }), job({ id: 'j2' })]
+    const own = api.getMockImplementation()!
+    api.mockImplementation((route, options) => (route.path.startsWith('readBulkJob') ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : own(route, options)))
+    await page()
+    await later(0)
+    await later(2000)
+    expect(jobPaths(api.mock.calls).filter((path) => path.startsWith('readBulkJob')).length).toBeGreaterThan(1)
+    expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', '2 entries in “Pages” restored']])
+    expect(notice()).not.toBeNull()
+    expect(document.body.textContent).not.toContain('restored')
+  })
+
+  it('says what a restore that went through corrected in the same message, before the job is removed', async () => {
+    server.jobs = [job({ action: 'restore', state: 'finished', total: 2, done: 2, open: 0, expiresAt: 5 })]
+    const own = api.getMockImplementation()!
+    api.mockImplementation(async (route, options) => {
+      const said = await own(route, options)
+      if (!route.path.startsWith('readBulkJob')) return said
+      const _corrected = { corrections: [{ path: '/title', changes: ['control-characters'], removed: ['U+0000'] }], total: 1 }
+      return { ...boundaryCast<object>(said, 'host'), corrected: { items: [{ id: 't1', _corrected }], total: 1 } }
+    })
+    await page()
+    await later(0)
+    expect(useToast().items.map((toast) => [toast.type, typeof toast.message === 'string' ? toast.message : toast.message.lines])).toEqual([
+      ['success', ['Title: Control character removed: null character.']],
+    ])
+    expect(messageOf(useToast().items[0]!.message)).toBe('2 entries in “Pages” restored. Adjusted in the process:')
+    expect(jobPaths(api.mock.calls)).toEqual(['readBulkJob/j1', 'removeBulkJob/j1'])
   })
 
   it('cancels on request and keeps the focus on the button while the entry under way ends', async () => {

@@ -87,14 +87,14 @@ describe('normalizeClipboardBlocks', () => {
     ])
   })
 
-  it('keeps an alias that is free in the target, nested ones included, and trims it', () => {
+  it('keeps an alias that is free in the target, nested ones included, as it stands there', () => {
     const nodes: ClipboardBlockNode[] = [
       { type: 'hero', alias: 'Intro Teaser', props: {}, slots: { default: [{ type: 'quote', alias: ' Pull quote ', props: {} }, { type: 'quote', props: {} }] } },
       { type: 'quote', alias: '  ', props: {} },
     ]
     const { blocks, droppedAliases } = normalizeClipboardBlocks(nodes, schemas, genId())
     expect(droppedAliases).toEqual([])
-    expect(collectAliasedBlocks(blocks).map((entry) => entry.alias)).toEqual(['Intro Teaser', 'Pull quote'])
+    expect(collectAliasedBlocks(blocks).map((entry) => entry.alias)).toEqual(['Intro Teaser', ' Pull quote ', '  '])
   })
 
   it('drops and reports an alias the target already carries or an earlier pasted block took', () => {

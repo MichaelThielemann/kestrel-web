@@ -29,6 +29,12 @@ export interface StatusOption {
 /** Why the input of an editor could not be saved, in the words and the tone of the notice above its form. */
 export interface SaveRefusal { text: DisplayText, tone: 'error' | 'warning' }
 
+/** What is wrong with `comment` for a step that needs one, or `null`. */
+export function commentProblemOf(t: Translate, comment: string): DisplayText | null {
+  if (comment === '') return t('workflow.commentMissing')
+  return comment.trim() === '' ? { message: t('workflow.commentBlank'), fix: t('workflow.commentBlank.fix') } : null
+}
+
 /** What the workflow dialog is asked for. */
 export interface WorkflowDialogRequest {
   kind: 'run' | 'schedule'

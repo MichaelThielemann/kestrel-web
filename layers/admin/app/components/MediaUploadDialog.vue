@@ -12,6 +12,7 @@ import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
 import { exceedsPixelLimit, imageDimensions, pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useToolFields } from '#kestrel-admin/composables/useToolFields'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
@@ -88,10 +89,14 @@ const originModel = computed<string | null>({
   set: (v) => { if (v === 'human' || v === 'ai' || v === 'mixed') origin.value = v },
 })
 
+const { toolField, modelField, refused: toolRefused } = useToolFields(tool, model)
+
 function confirm() {
+  const made = origin.value !== 'human'
+  if (made && toolRefused()) return
   const p: Provenance = { origin: origin.value }
-  if (tool.value.trim()) p.tool = tool.value.trim()
-  if (model.value.trim()) p.model = model.value.trim()
+  if (made && tool.value !== '') p.tool = tool.value
+  if (made && model.value !== '') p.model = model.value
   emit('confirm', p)
 }
 
@@ -99,7 +104,7 @@ useUnsavedInput(() => props.open && props.uploads.length > 0, { guard: true, upd
 
 const ask = useConfirmQuestion()
 async function close(): Promise<void> {
-  if (`${tool.value}${model.value}`.trim() !== '' && !await ask(inputQuestion(t))) return
+  if (`${tool.value}${model.value}` !== '' && !await ask(inputQuestion(t))) return
   emit('update:open', false)
 }
 </script>
@@ -143,16 +148,8 @@ async function close(): Promise<void> {
       </template>
     </KestrelUiField>
     <template v-if="origin !== 'human'">
-      <KestrelUiField :label="t('mediaViewer.tool')" :hint="t('mediaViewer.toolHint')">
-        <template #default="f">
-          <KestrelUiTextInput v-model="tool" v-bind="f" />
-        </template>
-      </KestrelUiField>
-      <KestrelUiField :label="t('mediaViewer.model')">
-        <template #default="f">
-          <KestrelUiTextInput v-model="model" v-bind="f" />
-        </template>
-      </KestrelUiField>
+      <KestrelMediaToolField ref="toolField" v-model="tool" kind="tool" />
+      <KestrelMediaToolField ref="modelField" v-model="model" kind="model" />
     </template>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="close" />

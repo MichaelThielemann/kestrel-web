@@ -8,12 +8,17 @@ import { humanizeSize } from '../utils/library'
 import { pluralRule } from '../utils/validation-text'
 import { staleCountText } from '../utils/stale-messages'
 import { DEFAULT_MIN_PASSWORD_LENGTH } from '../utils/password-length'
+import { correctName } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
+import { correctionText } from '../utils/corrections'
+import { isTooLong, tooLongText } from '../utils/length-limits'
+import { saidName } from '../utils/upload-names'
 import { isNameTaken, unknownRolesMessage, userErrorMessage } from '../utils/user-errors'
 import type { UserOperation } from '../utils/user-errors'
 import { defineUiStep } from './define'
 import { apiRequest } from './steps/api'
 import { dialogConfirm, guardSelection } from './steps/guard'
-import { FAILURE_TOAST_MS, opsBusy, toastFailure } from './steps/notify'
+import { accountFields, sayCorrections } from './steps/corrected'
+import { FAILURE_TOAST_MS, opsBusy, toastFailure, withNote } from './steps/notify'
 import { dataReload } from './steps/route'
 import type { ApiCall, BusyPort, RefreshPort, WithDeps, Translate } from './types'
 
@@ -76,7 +81,12 @@ export interface UsernameFieldPort {
   fieldError?: (field: 'username', message: string) => void
 }
 
-export interface UserCreateInput extends WithDeps, UsernameFieldPort {
+/** What the field of the username corrects in it before the form is sent, for the success message; the action corrects a username that comes without. */
+export interface CorrectedUsername {
+  corrected?: string
+}
+
+export interface UserCreateInput extends WithDeps, UsernameFieldPort, CorrectedUsername {
   username: string
   password: string
   passwordConfirm: string
@@ -100,7 +110,7 @@ export interface UserSnapshot {
   active: boolean
 }
 
-export interface UserUpdateInput extends WithDeps, UsernameFieldPort {
+export interface UserUpdateInput extends WithDeps, UsernameFieldPort, CorrectedUsername {
   userId: string
   username: string
   roles: readonly string[]
@@ -386,9 +396,39 @@ export const migrationsApply = defineAction<MigrationsApplyInput, MigrationsAppl
   always: [opsBusy<MigrationsApplyInput, MigrationsApplyResult>(false)],
 })
 
+interface SentUsername extends WithDeps, CorrectedUsername { username: string, initial?: UserSnapshot }
+
+function sentUsername({ username, initial, corrected, deps }: SentUsername): { name: string, corrected?: string } {
+  if (username === initial?.username) return { name: username }
+  const name = correctName(username)
+  const said = corrected ?? correctionText(deps.t, deps.lang?.(), name)
+  return { name: name.value, ...(said === null ? {} : { corrected: said }) }
+}
+
+const ACCOUNT_DONE = {
+  created: { plain: 'users.created', named: 'users.createdNamed' },
+  saved: { plain: 'users.saved', named: 'users.savedNamed' },
+} as const
+
+function toastAccount(input: SentUsername, done: keyof typeof ACCOUNT_DONE): void {
+  const { t, toast } = input.deps
+  const { name, corrected } = sentUsername(input)
+  if (corrected === undefined) toast.success(t(ACCOUNT_DONE[done].plain))
+  else toast.success(withNote(t(ACCOUNT_DONE[done].named, { name: saidName(name) }), corrected), FAILURE_TOAST_MS)
+}
+
+function checkUsername(ctx: ActionContext<SentUsername & UsernameFieldPort & { ops: BusyPort }, undefined>): void {
+  const { initial, deps: { t } } = ctx.input
+  const { name } = sentUsername(ctx.input)
+  const refused = name === '' ? { key: 'users.usernameRequired', message: t('users.usernameRequired') } : isTooLong('username', name, initial?.username) ? { key: 'tooLong.username', message: tooLongText(t, 'username').message } : null
+  if (refused === null) return
+  showUsernameError(ctx.input, refused.message)
+  ctx.fail(refused.key)
+}
+
 const userCreateValidate: ActionStep<UserCreateInput, undefined> = defineUiStep('user.validate', (ctx) => {
-  const { username, password, passwordConfirm, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, ops, deps } = ctx.input
-  if (!username.trim()) { showUsernameError(ctx.input, deps.t('users.usernameRequired')); ctx.fail('users.usernameRequired') }
+  const { password, passwordConfirm, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, ops, deps } = ctx.input
+  checkUsername(ctx)
   if (password.length < minPasswordLength) { ops.setError?.(deps.t('users.passwordTooShort', { n: minPasswordLength })); ctx.fail('users.passwordTooShort') }
   if (password !== passwordConfirm) { ops.setError?.(deps.t('password.mismatch')); ctx.fail('password.mismatch') }
 })
@@ -401,9 +441,10 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
     apiRequest<UserCreateInput, undefined, unknown>('api.request', {
       call: (ctx) => ({
         route: ctx.input.deps.capabilities.route('createUser'), outcome: outcomeWords(ctx.input.deps.t, 'userCreate'),
-        body: { username: ctx.input.username.trim(), password: ctx.input.password, roles: ctx.input.roles },
+        body: { username: sentUsername(ctx.input).name, password: ctx.input.password, roles: ctx.input.roles },
       }),
-      onSuccess: (ctx) => { ctx.input.deps.toast.success(ctx.input.deps.t('users.created')) },
+      corrects: accountFields,
+      onSuccess: (ctx) => { toastAccount(ctx.input, 'created') },
       onError: (ctx, err) => {
         const { t } = ctx.input.deps
         if (isNameTaken(err)) {
@@ -444,7 +485,8 @@ function showUsernameError(input: UsernameFieldPort & { ops: BusyPort }, message
 
 async function callUser<I extends WithDeps & UsernameFieldPort & { ops: BusyPort }>(ctx: ActionContext<I, undefined>, operation: UserOperation, call: ApiCall): Promise<void> {
   try {
-    await ctx.input.deps.api(call.route, { ...(call.body === undefined ? {} : { body: call.body }) })
+    const answer = await ctx.input.deps.api(call.route, { ...(call.body === undefined ? {} : { body: call.body }) })
+    sayCorrections(ctx.input.deps, [{ answer }], accountFields(ctx.input.deps.t))
   } catch (e) {
     const err = toApiError(e)
     const message = userErrorMessage(ctx.input.deps.t, operation, err, ctx.input.deps.lang?.())
@@ -459,15 +501,15 @@ function rolesChanged(a: readonly string[], b: readonly string[]): boolean {
 }
 
 const userUpdateValidate: ActionStep<UserUpdateInput, undefined> = defineUiStep('user.validate', (ctx) => {
-  const { username, password, passwordConfirm, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, ops, deps } = ctx.input
-  if (!username.trim()) { showUsernameError(ctx.input, deps.t('users.usernameRequired')); ctx.fail('users.usernameRequired') }
+  const { password, passwordConfirm, minPasswordLength = DEFAULT_MIN_PASSWORD_LENGTH, ops, deps } = ctx.input
+  checkUsername(ctx)
   if (password.length > 0 && password.length < minPasswordLength) { ops.setError?.(deps.t('users.passwordTooShort', { n: minPasswordLength })); ctx.fail('users.passwordTooShort') }
   if (password !== passwordConfirm) { ops.setError?.(deps.t('password.mismatch')); ctx.fail('password.mismatch') }
 })
 
 const userUpdatePatch: ActionStep<UserUpdateInput, undefined> = defineUiStep('user.patch', async (ctx) => {
-  const { userId, username, roles, initial, deps } = ctx.input
-  const name = username.trim()
+  const { userId, roles, initial, deps } = ctx.input
+  const { name } = sentUsername(ctx.input)
   const renamed = name !== initial.username
   const rerolled = rolesChanged(roles, initial.roles)
   if (!renamed && !rerolled) return
@@ -495,7 +537,7 @@ export const userUpdate = defineAction<UserUpdateInput, undefined>({
     userUpdatePatch,
     userUpdateActive,
     userUpdatePassword,
-    defineUiStep<UserUpdateInput, undefined>('toast.success', (ctx) => { ctx.input.deps.toast.success(ctx.input.deps.t('users.saved')) }),
+    defineUiStep<UserUpdateInput, undefined>('toast.success', (ctx) => { toastAccount(ctx.input, 'saved') }),
     dataReload<UserUpdateInput, undefined>(),
   ],
   always: [opsBusy<UserUpdateInput, undefined>(false)],

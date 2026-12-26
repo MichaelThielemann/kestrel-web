@@ -71,7 +71,7 @@ describe('restoreRevision', () => {
     const refresh = vi.fn()
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh })
 
-    expect(result).toEqual({ ok: true, result: null })
+    expect(result).toEqual({ ok: true, result: { id: 'p1' } })
     expect(calls[0]).toEqual({ route: { method: 'POST', path: '/admin/pages/p%201/revisions/r1/restore' }, body: undefined, query: { locale: 'de', expectedUpdatedAt: 5 } })
     expect(refresh).toHaveBeenCalledOnce()
     expect(toast.success).toHaveBeenCalledWith('revisions.restored')
@@ -83,8 +83,16 @@ describe('restoreRevision', () => {
     const { ops } = fakeOps()
     const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
 
-    expect(result).toEqual({ ok: true, result: restore })
+    expect(result).toEqual({ ok: true, result: { id: 'p1', restore } })
     expect(toast.success).toHaveBeenCalledWith('revisions.restoredWithoutFields:{"fields":"Teaser, Byline"}')
+  })
+
+  it('says what the restore corrected in the same toast', async () => {
+    const { deps, toast } = fakeDeps([{ id: 'p1', _corrected: { corrections: [{ path: '/title', written: 'A', changes: ['edge-white-space'] }], total: 1 } }])
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops: fakeOps().ops, refresh: vi.fn() })
+
+    expect(toast.success.mock.calls).toEqual([[{ message: 'revisions.restored. corrections.alongLead', lines: ['Title: corrections.edgeWhiteSpace'] }, 0]])
+    expect(toast.info).not.toHaveBeenCalled()
   })
 
   it('does nothing without a confirmation', async () => {
@@ -320,6 +328,14 @@ describe('labelRevision', () => {
     expect(result).toEqual({ ok: true, result: { id: 'r1', label: 'Before the relaunch' } })
     expect(calls[0]).toEqual({ route: { method: 'PATCH', path: '/admin/pages/p%201/revisions/r1' }, body: { label: 'Before the relaunch' }, query: undefined })
     expect(toast.success).toHaveBeenCalledWith('revisions.labelSaved')
+  })
+
+  it('says what was corrected in the label in the same toast', async () => {
+    const { deps, toast } = fakeDeps([{ id: 'r1', label: 'A', _corrected: { corrections: [{ path: '/label', written: 'A', changes: ['edge-white-space'] }], total: 1 } }])
+    await runAction(labelRevision, { deps, ...scope, revisionId: 'r1', label: ' A', ops: fakeOps().ops })
+
+    expect(toast.success.mock.calls).toEqual([[{ message: 'revisions.labelSaved. corrections.alongLead', lines: ['revisions.labelField: corrections.edgeWhiteSpace'] }, 0]])
+    expect(toast.info).not.toHaveBeenCalled()
   })
 
   it('clears the label with null and says so', async () => {

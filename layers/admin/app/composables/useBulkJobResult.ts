@@ -4,6 +4,7 @@ import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { failureDisplay } from '../utils/api-failure'
 import { isUnderWay, jobRequestFailure } from '../utils/bulk-jobs'
 import type { DisplayText } from '../utils/display-text'
+import { correctedEntriesOf, type CorrectedEntries } from '../utils/reported-corrections'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -15,6 +16,8 @@ export interface JobResult {
   failures: readonly BulkJobFailure[]
   /** The ids of the entries the job did not reach; empty while it is under way. */
   left: readonly string[]
+  /** The entries a restore stored with a corrected text. */
+  corrected: CorrectedEntries['items']
   /** How many the server has besides. */
   unloaded: number
 }
@@ -45,14 +48,17 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
   async function read(current: BulkJob, mine: number, background: boolean): Promise<JobResult & { job: BulkJob } | null> {
     const failures: BulkJobFailure[] = []
     const left: string[] = []
+    const corrected: JobResult['corrected'][number][] = []
     for (let offset = 0; ; offset += PAGE) {
       const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: current.id }), { query: { limit: PAGE, offset }, background })
       if (mine !== latest) return null
+      const { items, total } = correctedEntriesOf(page)
       failures.push(...page.failures.items)
+      corrected.push(...items)
       if (!isUnderWay(page)) left.push(...page.left.items)
       const end = offset + PAGE
-      const unloaded = Math.max(0, page.failures.total - end) + (isUnderWay(page) ? 0 : Math.max(0, page.left.total - end))
-      if (unloaded === 0 || end >= wanted) return { failures, left, unloaded, job: page }
+      const unloaded = Math.max(0, page.failures.total - end) + Math.max(0, total - end) + (isUnderWay(page) ? 0 : Math.max(0, page.left.total - end))
+      if (unloaded === 0 || end >= wanted) return { failures, left, corrected, unloaded, job: page }
     }
   }
 

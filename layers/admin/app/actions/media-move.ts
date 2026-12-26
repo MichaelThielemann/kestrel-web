@@ -4,6 +4,7 @@ import { stopsRun } from '../utils/bulk-result'
 import { joinFolder } from '../utils/library'
 import { opItemKey, type OpItem } from '../utils/ops'
 import { apiEach } from './steps/api'
+import { mediaFields } from './steps/corrected'
 import { opsBusy } from './steps/notify'
 import { reloadWhen } from './steps/route'
 import type { BusyPort, EachReport, RefreshPort, WithDeps } from './types'
@@ -38,6 +39,7 @@ export const moveItems = defineAction<MoveItemsInput, EachReport<unknown>>({
         return item.type === 'file' ? { route: capabilities.route('updateMedia', { id: item.id }), outcome: outcomeWords(input.deps.t, 'fileMove'), body: { folder: input.dest } } : { route: capabilities.route('renameMediaFolder', { path: item.path }), outcome: outcomeWords(input.deps.t, 'folderMove'), body: { path: pathIn(input.dest, item.path) } }
       },
       policy: 'continue',
+      corrects: mediaFields,
       stops: stopsRun,
       onDone: (ctx, report) => { ctx.result = report },
     }),

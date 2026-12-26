@@ -82,6 +82,7 @@ const READS_OR_CHANGES_NOTHING = [
   'composables/useEditForm.ts: editor.storedChangeFailed',
   'composables/useEditForm.ts: workingCopy.loadFailed',
   'composables/useEditFormLocale.ts: editor.translationSourceFailed',
+  'composables/useExportRefusals.ts: transfer.error.report',
   'composables/useInbox.ts: inbox.loadError',
   'composables/useInbox.ts: inbox.loadError',
   'composables/useInsights.ts: insights.load.loadError',

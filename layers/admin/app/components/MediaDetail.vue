@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, onUnmounted, useId, watch } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { draftChanged, draftOf, type MediaDetailDraft } from '../utils/media-detail'
 import { dimensionsLabel } from '../utils/media-crop'
 import { typeLabel } from '../utils/library'
+import { typedFileName } from '../utils/typed-names'
 import { metaOf, versionUnknownText } from '../utils/media-meta'
 import { originKind, storedOriginsOf } from '../utils/text-origin'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { judgeFileName } from '@michaelthielemann/kestrel-media-default/names'
+import { useCorrectedInput } from '#kestrel-admin/composables/useCorrectedInput'
+import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
+import { useLengthLimit } from '#kestrel-admin/composables/useLengthLimit'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
@@ -31,6 +36,9 @@ const { t } = useT()
 const { formatSize, formatDateTime } = useAdminFormat()
 
 const filename = computed({ get: () => draft.value.filename, set: (filename: string) => { draft.value = { ...draft.value, filename } } })
+const { note: nameNote, leave: leaveName, settle: settleName, clear: clearNameNote } = useCorrectedInput(filename, typedFileName(() => props.file.filename))
+onUnmounted(watch(() => props.file.id, clearNameNote))
+const { counter: nameCounter, over: nameOver, error: nameTooLong } = useLengthLimit({ kind: 'fileName', value: () => judgeFileName(filename.value.trim(), props.file.filename).counted, held: () => props.file.filename })
 const alt = computed({ get: () => draft.value.alt, set: (value: string) => { draft.value = { ...draft.value, alt: value } } })
 const altOrigin = computed(() => originKind(draft.value.alt, undefined, storedOriginsOf(props.file).alt, props.file.alt))
 const nameEmpty = computed(() => draft.value.filename.trim() === '')
@@ -45,11 +53,15 @@ function unsaved(name: keyof MediaDetailDraft): Record<string, string> {
   const stored = draftOf(props.file)
   return props.gone && draftChanged(stored, { ...stored, [name]: draft.value[name] }) ? { 'data-unsaved': '' } : {}
 }
-const canSubmit = computed(() => editable.value && props.dirty && !nameEmpty.value && !props.busy)
+const canSubmit = computed(() => editable.value && props.dirty && !props.busy)
+const { field: nameField, focus: focusName } = useFieldFocus()
 const showDelete = computed(() => props.canDelete && (props.gone || !props.diverged))
 
 function submit() {
-  if (canSubmit.value) emit('save')
+  settleName()
+  if (!canSubmit.value) return
+  if (nameEmpty.value || nameOver.value) focusName()
+  else emit('save')
 }
 </script>
 
@@ -84,9 +96,9 @@ function submit() {
         <div><dt>{{ t('media.colUploaded') }}</dt><dd><KestrelUiEmptyText as="span" :value="uploaded" /></dd></div>
       </KestrelUiFactList>
       <form class="media-detail__form" novalidate @submit.prevent="submit">
-        <KestrelUiField :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : null">
+        <KestrelUiField ref="nameField" :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : nameTooLong" :note="nameNote" :counter="nameCounter" :counter-warning="nameOver">
           <template #default="f">
-            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!editable" v-bind="{ ...f, ...unsaved('filename') }" />
+            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!editable" v-bind="{ ...f, ...unsaved('filename') }" @change="leaveName" />
           </template>
         </KestrelUiField>
         <KestrelMediaVersionLocked v-if="versionUnknown" :id="lockId" :reason="versionUnknownText(t)" data-test="media-texts-locked" />

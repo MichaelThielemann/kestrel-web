@@ -26,6 +26,7 @@ export default function transfer(_context: PresetContext): FeatureModule {
       readRunningTransferExports: [...EXPORT, "transfer.readRunning:export"],
       downloadTransferExport: [...EXPORT, "transfer.exportPart"],
       cancelTransferExport: [...EXPORT, "transfer.cancelJob:export", `events.emit:${TRANSFER_CANCELLED_EVENT}`],
+      readTransferExportReport: [...EXPORT, "transfer.readReport:export"],
       advanceTransfers: ["transfer.advance"],
       sweepTransfers: ["transfer.sweep"],
       [TRANSFER_SETTINGS_READ]: ["authn.requireUser", "authz.require:settings.manage", "content.get:settings"],

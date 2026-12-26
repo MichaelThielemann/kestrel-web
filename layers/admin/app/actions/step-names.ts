@@ -38,6 +38,7 @@ export const uiStepNames = [
   'form.saving:on',
   'form.saving:off',
   'form.rebaseline',
+  'form.corrected',
   'form.rebase',
   'form.mapErrors',
   'form.revealError',

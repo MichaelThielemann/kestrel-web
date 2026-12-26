@@ -32,6 +32,7 @@ const NOTHING_TO_LOSE: Readonly<Record<string, string>> = {
   'components/MediaMoveToDialog.vue': 'it only confirms an action',
   'components/MediaPathBar.vue': 'a search, filter, selection or view switch',
   'components/MediaTable.vue': 'a search, filter, selection or view switch',
+  'components/MediaToolField.vue': 'the dialog around it holds it and registers',
   'components/MediaToolbar.vue': 'a search, filter, selection or view switch',
   'components/MediaTrashTable.vue': 'a search, filter, selection or view switch',
   'components/PageFields.vue': 'the record\'s form holds it and registers',

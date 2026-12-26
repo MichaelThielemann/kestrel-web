@@ -23,6 +23,7 @@ import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import { localizedPathProblems } from './path-problems'
 import { inBlocks } from '../utils/in-blocks'
+import { placesOf, sayCorrections, type NamedAnswer } from './steps/corrected'
 import { dataReload } from './steps/route'
 import type { ActionDeps, RefreshPort, WithDeps } from './types'
 
@@ -282,7 +283,7 @@ function questionOf(item: CollectionTrashItem, details: Record<string, unknown>)
   }
 }
 
-async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, names: Pick<Refused, 'fields' | 'definitions'>, workflow: Workflow | undefined): Promise<TrashRestoreOutcome> {
+async function restoreRow(deps: ActionDeps, collection: string, item: CollectionTrashItem, confirmed: boolean, names: Pick<Refused, 'fields' | 'definitions'>, workflow: Workflow | undefined, answers: NamedAnswer[]): Promise<TrashRestoreOutcome> {
   const outcome: TrashRestoreOutcome = { id: item.id, kind: item.kind, restored: false, locales: [], kept: [], lines: [] }
   const { capabilities } = deps
   let updatedAt: number
@@ -304,7 +305,9 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()
   const unoffered = new Map<string, GapGroup>()
+  const name = trashName(item, deps.t('common.untitled'), names.fields)
   const note = (answer: Document, locale: string | null) => {
+    answers.push({ answer, name: locale === null ? name : `${name} (${locale.toUpperCase()})` })
     noteGroups(gaps, gapGroups(answer._incomplete?.gaps), answer, locale)
     noteGroups(unoffered, unofferedGroups(answer), answer, locale)
   }
@@ -345,7 +348,10 @@ export const restoreTrash = defineAction<TrashRestoreInput, TrashRestoreReport>(
       const { deps, collection, items, confirmed, fields = {}, workflow } = ctx.input
       const report: TrashRestoreReport = { outcomes: [] }
       ctx.result = report
-      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed, { fields, definitions: ctx.input.blockDefinitions ?? [] }, workflow))
+      const definitions = ctx.input.blockDefinitions ?? []
+      const answers: NamedAnswer[] = []
+      for (const item of items) report.outcomes.push(await restoreRow(deps, collection, item, confirmed, { fields, definitions }, workflow, answers))
+      sayCorrections(deps, answers, placesOf(deps, { fields, blocks: definitions }))
       ctx.input.report?.(report)
     }),
     dataReload<TrashRestoreInput, TrashRestoreReport>(),

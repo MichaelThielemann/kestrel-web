@@ -247,13 +247,13 @@ describe('Repeater rows that collapse', () => {
   })
 
   it('says under the header of a closed row what its note says, and leaves that to the field once open', async () => {
-    const notes = ref({ items: { 1: { text: 'Matches a live page', field: 'label' } } })
+    const notes = ref({ items: { 1: [{ text: 'Matches a live page', field: 'label' }] } })
     const wrapper = await mount(rowsOf(...FOUR), { provide: { [rowNotesKey as symbol]: notes } })
     const rows = () => wrapper.findAll('.ui-repeater__row')
     const note = rows()[1]!.get('.ui-sort-row__note')
     expect(note.text()).toBe('Matches a live page')
     expect(toggles(wrapper)[1]!.find('.ui-sort-row__note').exists()).toBe(false)
-    expect(toggles(wrapper)[1]!.attributes('aria-describedby')).toBe(note.element.id)
+    expect(toggles(wrapper)[1]!.attributes('aria-describedby')).toBe(note.element.parentElement!.id)
     expect(rows()[0]!.find('.ui-sort-row__note').exists()).toBe(false)
     await toggles(wrapper)[1]!.trigger('click')
     expect(rows()[1]!.find('.ui-sort-row__note').exists()).toBe(false)

@@ -2,7 +2,8 @@ import { onUnmounted, ref, watch, type Ref } from 'vue'
 
 /**
  * Whether the scrolling element `target` holds more below what it shows. `scroll-fade` of
- * `assets/scss/_scroll-fade.scss` paints the hint from the `data-more` attribute bound to it.
+ * `assets/scss/_scroll-fade.scss` paints the hint from the `data-more` attribute bound to it. What gets the focus is
+ * scrolled out from under it, a refused field with its message, also when that appears while the field has the focus.
  */
 export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>): Ref<boolean> {
   const more = ref(false)
@@ -16,23 +17,33 @@ export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>): Ref<boo
       for (const node of [el, ...el.children]) sizes?.observe(node)
       measure()
     }
-    const changes = typeof MutationObserver === 'undefined' ? null : new MutationObserver(watchSizes)
-    changes?.observe(el, { childList: true, subtree: true, characterData: true })
     el.addEventListener('scroll', measure, { passive: true })
     let pressed = false
     const press = () => { pressed = true }
     const release = () => { pressed = false }
-    const reveal = ({ target }: FocusEvent) => {
-      if (pressed || !more.value || !(target instanceof HTMLElement) || target === el) return
+    const refusedField = (control: Element) => control.closest('.ui-field[data-invalid]')
+    const reveal = (control: EventTarget | null) => {
+      if (pressed || !more.value || !(control instanceof HTMLElement) || control === el) return
       const frame = el.getBoundingClientRect()
-      const field = target.getBoundingClientRect()
       const fade = Number.parseFloat(getComputedStyle(el).scrollPaddingBottom) || 0
-      if (field.bottom > frame.bottom - fade && field.height < frame.height - fade) target.scrollIntoView({ block: 'nearest' })
+      const fits = (part: Element) => part.getBoundingClientRect().height < frame.height - fade
+      const field = refusedField(control)
+      const shown = field !== null && el.contains(field) && fits(field) ? field : control
+      if (shown.getBoundingClientRect().bottom > frame.bottom - fade && fits(shown)) shown.scrollIntoView({ block: 'nearest' })
     }
+    const revealFocused = ({ target }: FocusEvent) => { reveal(target) }
+    const changed = (records: MutationRecord[]) => {
+      watchSizes()
+      const focused = document.activeElement
+      const field = focused !== null && el.contains(focused) ? refusedField(focused) : null
+      if (field !== null && records.some(({ type, target }) => type === 'childList' && field.contains(target))) reveal(focused)
+    }
+    const changes = typeof MutationObserver === 'undefined' ? null : new MutationObserver(changed)
+    changes?.observe(el, { childList: true, subtree: true, characterData: true })
     el.addEventListener('pointerdown', press, true)
     window.addEventListener('pointerup', release, true)
     window.addEventListener('pointercancel', release, true)
-    el.addEventListener('focusin', reveal)
+    el.addEventListener('focusin', revealFocused)
     watchSizes()
     return () => {
       sizes?.disconnect()
@@ -41,7 +52,7 @@ export function useMoreBelow(target: Readonly<Ref<HTMLElement | null>>): Ref<boo
       el.removeEventListener('pointerdown', press, true)
       window.removeEventListener('pointerup', release, true)
       window.removeEventListener('pointercancel', release, true)
-      el.removeEventListener('focusin', reveal)
+      el.removeEventListener('focusin', revealFocused)
     }
   }
 

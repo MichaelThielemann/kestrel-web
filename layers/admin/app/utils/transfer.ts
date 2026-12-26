@@ -1,6 +1,6 @@
 import { reasonText, seesServerDetail } from './reason-text'
 import type { Translate } from '../actions/types'
-import { compactText, type DisplayText, type FailureParts } from './display-text'
+import { compactText, partsOf, stackTexts, type DisplayText, type FailureParts } from './display-text'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { failureParts, withDetail } from './api-failure'
 import { isLanguageRefusal, languageRefusal } from './language-refusal'
@@ -8,6 +8,8 @@ import type { ApiFieldError, TransferConflictMode, TransferOverwriteCounts, Tran
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { gapPlaces, type GapSchema } from './gap-places'
 import { humanizeFieldName } from './humanize'
+import { lengthKindOf, tooLongText } from './length-limits'
+import { isCorrectedNote } from './reported-corrections'
 import { resolveLocalized } from './localized'
 import { humanizeSchemaMessage } from './schema-messages'
 import { unwordedEntries } from './unworded-entries'
@@ -78,7 +80,7 @@ export function isTransferProblem(item: TransferReportItem): boolean {
   if (item.outcome === 'failed' || lostItsRun(item)) return true
   if (item.outcome === 'skipped' && item.reason !== 'changed' && item.reason !== 'conflict') return true
   if (item.outcome === null && (item.check === 'invalid' || item.check === 'conflict')) return true
-  return item.notes.length > 0 || leavesGaps(item) || ((item.problems.broken?.length ?? 0) > 0 && concerns(item, 'broken-reference'))
+  return item.notes.some((note) => !isCorrectedNote(note)) || leavesGaps(item) || ((item.problems.broken?.length ?? 0) > 0 && concerns(item, 'broken-reference'))
 }
 
 /** The options of an overwrite import that decide which entries it replaces. */
@@ -159,12 +161,28 @@ function fieldEntries(fields: unknown): ApiFieldError[] {
     if (typeof field !== 'string' || typeof message !== 'string') return []
     const reason: unknown = Reflect.get(entry, 'reason')
     const locale: unknown = Reflect.get(entry, 'locale')
-    return [{ field, message, ...(typeof reason === 'string' ? { reason } : {}), ...(typeof locale === 'string' ? { locale } : {}) }]
+    const limit: unknown = Reflect.get(entry, 'limit')
+    return [{ field, message, ...(typeof limit === 'number' ? { limit } : {}), ...(typeof reason === 'string' ? { reason } : {}), ...(typeof locale === 'string' ? { locale } : {}) }]
   })
 }
 
+function lengthRefusal(fields: unknown, t: Translate, labelOf: (field: string) => string | undefined): FailureParts | null {
+  const entries = fieldEntries(fields)
+  const long = entries.flatMap(({ field, limit }) => (limit === undefined ? [] : [tooLongText(t, lengthKindOf(field), limit)]))
+  if (long.length === 0) return null
+  const others = refusedFields(entries.filter(({ limit }) => limit === undefined), t, labelOf)
+  const causes = long.filter(({ message }, at) => long.findIndex((other) => other.message === message) === at)
+  return partsOf(stackTexts([...causes, ...(others.length === 0 ? [] : [t('transfer.failure.VALIDATION.fields', { fields: others.join('; ') })])]))
+}
+
+function fieldLabel(field: string, labelOf: (field: string) => string | undefined): string {
+  const [, locale, name = field] = /^locales\.([^.]+)\.([^.]+)/.exec(field) ?? []
+  const label = labelOf(name) ?? humanizeFieldName(name)
+  return locale === undefined ? label : `${label} (${locale.toUpperCase()})`
+}
+
 function refusedFields(fields: unknown, t: Translate, labelOf: (field: string) => string | undefined): string[] {
-  return fieldEntries(fields).map(({ field, message }) => `${labelOf(field) ?? humanizeFieldName(field)}: ${validationParts(t, humanizeSchemaMessage(t, undefined, message)).cause}`)
+  return fieldEntries(fields).map(({ field, message }) => `${fieldLabel(field, labelOf)}: ${validationParts(t, humanizeSchemaMessage(t, undefined, message)).cause}`)
 }
 
 /** The field messages of an entry's failure the admin has no words for, as the server wrote them; empty without one. */
@@ -200,8 +218,11 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   if (item.failure !== null && (item.outcome === 'failed' || item.reason === 'check-failed' || item.reason === null)) {
     const code = FAILURE_CODES.has(item.failure.code) ? item.failure.code : 'OTHER'
     const { reason, fields: refused } = item.failure
+    if (reason === 'not-a-reference') return { message: t('transfer.reason.not-a-reference'), lines: fieldEntries(refused).map(({ field }) => fieldLabel(field, labelOf)) }
     const language = code === 'VALIDATION' ? languageRefusal(t, { fields: fieldEntries(refused), ...(reason === undefined ? {} : { reason }) }) : undefined
     if (language !== undefined) return { message: withDetail(t, t('transfer.failure.VALIDATION'), language.message), fix: language.fix }
+    const long = code === 'VALIDATION' ? lengthRefusal(refused, t, labelOf) : null
+    if (long !== null) return long
     const fields = code === 'VALIDATION' ? refusedFields(refused, t, labelOf) : []
     if (fields.length > 0) return t('transfer.failure.VALIDATION.fields', { fields: fields.join('; ') })
     const message = t(`transfer.failure.${code}`, { area: areaLabel })
@@ -249,7 +270,7 @@ export function exportRefusalFix(refusal: Pick<TransferRefusal, 'reason' | 'memb
 /** The limits a refused transfer names that the admin words as such; `maxOpenUploads` reads as the reason `too-many-uploads`. */
 export const TRANSFER_LIMIT_NAMES: ReadonlySet<string> = new Set(['maxArchiveBytes', 'maxImportEntries', 'maxParts', 'maxEntryBytes', 'maxJsonBytes', 'maxEntries', 'maxUncompressedBytes'])
 
-interface LimitedEntry { limit?: string, member?: string, line?: number }
+interface LimitedEntry { limit?: string | number, member?: string, line?: number }
 
 function limitMessage(t: Translate, { limit, member, line }: LimitedEntry, areaOf: (area: string) => string): string {
   if (limit !== 'maxEntryBytes' || member === undefined) return t(`transfer.limit.${limit}`)
@@ -259,9 +280,12 @@ function limitMessage(t: Translate, { limit, member, line }: LimitedEntry, areaO
 
 function limitText(t: Translate, refusal: LimitedEntry, areaOf: (area: string) => string): { message: string, fix: string } | null {
   const { limit } = refusal
-  if (limit === undefined || !TRANSFER_LIMIT_NAMES.has(limit)) return null
+  if (typeof limit !== 'string' || !TRANSFER_LIMIT_NAMES.has(limit)) return null
   return { message: limitMessage(t, refusal, areaOf), fix: t(`transfer.limit.${limit}.${seesServerDetail() ? 'adminFix' : 'fix'}`) }
 }
+
+/** Whether the report of an export that ended for `reason` lists the entries it was refused for. */
+export const listsRefusedEntries = (reason: string | undefined): boolean => reason === 'invalid-entry' || reason === 'not-a-reference'
 
 /** Why a job ended and what to do, with the limit, the cause of a failed read and the last progress where the server names them. */
 export function transferFailureText(
@@ -273,6 +297,7 @@ export function transferFailureText(
 ): { message: string, fix?: string } {
   const limit = refusal.reason === 'limit' ? limitText(t, refusal, areaOf) : null
   if (limit !== null) return limit
+  if (kind === 'export' && refusal.reason === 'invalid-entry') return { message: t('transfer.export.unreadable'), fix: t('transfer.export.unreadable.fix') }
   if (refusal.reason === 'file-missing') return { message: t('transfer.refused.file-missing'), fix: t('transfer.refused.file-missing.fix') }
   const cause = refusal.cause === 'scope-timeout'
     ? { message: t('transfer.cause.scopeTimeout'), fix: t('transfer.cause.scopeTimeout.fix') }
@@ -285,8 +310,9 @@ export function transferFailureText(
 }
 
 /** The cause and fix of a refused transfer request: a refusal of the file or of a job as `transferRefusalText` words it, any other as the reason catalog does. */
-export function transferRequestText(reason: string, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export', details: { limit?: string, phase?: string, member?: string, line?: number } = {}): { message: string, fix?: string } {
+export function transferRequestText(reason: string, t: Translate, areaOf: (area: string) => string, kind: 'import' | 'export', details: { limit?: string | number, phase?: string, member?: string, line?: number } = {}): { message: string, fix?: string } {
   if (reason === 'phase' && details.phase === 'cancelled') return { message: t('transfer.phase.cancelled'), fix: t(`transfer.phase.cancelled.fix.${kind}`) }
+  if (reason === 'creator' && kind === 'export') return { message: t('transfer.export.foreign'), fix: t('transfer.export.foreign.fix') }
   const limit = reason === 'limit' ? limitText(t, details, areaOf) : null
   if (limit !== null) return limit
   const worded = JOB_REFUSALS.includes(reason) ? null : reasonText(t, { step: 'transfer', details: { reason } })

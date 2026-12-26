@@ -2049,6 +2049,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/transfer/exports/{id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.export → One page of the report of job params.id of kind export, as transfer.report answers it; a job of the other kind answers like an unknown id */
+        get: operations["readTransferExportReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/transfer/exports/describe": {
         parameters: {
             query?: never;
@@ -20010,6 +20027,195 @@ export interface operations {
                 };
             };
             /** @description the session belongs to another account than the one the request names; the export is not finished (`details.reason` `phase`, with `details.phase`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    readTransferExportReport: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                outcome?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** @enum {string} */
+                            area: "content" | "media" | "framing" | "users" | "details" | "flag";
+                            attempts: number;
+                            /** @enum {string|null} */
+                            check: "new" | "unchanged" | "changed" | "conflict" | "invalid" | null;
+                            collection: string | null;
+                            entry: number;
+                            failure: {
+                                code: string;
+                                /** @description What the failing step names per field; for an entry an export failed at, a list of field, message and, for a value that is too long, limit */
+                                fields?: unknown;
+                                message?: string;
+                                reason?: string;
+                                step?: string;
+                            } | null;
+                            label: string | null;
+                            locale: string | null;
+                            notes: {
+                                changes?: string[];
+                                counts?: {
+                                    [key: string]: number;
+                                };
+                                document: string;
+                                field?: string;
+                                locale?: string;
+                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                                markup?: {
+                                    /** @description the first 16 names, in the order they stand */
+                                    removed: {
+                                        /** @description absent when the element itself was taken out */
+                                        attribute?: string;
+                                        count: number;
+                                        element: string;
+                                    }[];
+                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
+                                    total: number;
+                                };
+                                path?: string;
+                                reason: string;
+                                removed?: string[];
+                                total?: number;
+                                value?: string;
+                                written?: string;
+                            }[];
+                            /** @enum {string|null} */
+                            outcome: "created" | "updated" | "unchanged" | "skipped" | "failed" | "cancelled" | "deferred" | null;
+                            /** @description After the check pass of an import: what an import with conflictMode overwrite does with the entry. With every option of requires on, action replace writes over the stored entry, write writes one not stored yet, unchanged and skip (with reason) leave it alone; without one of requires it is skipped instead */
+                            overwrite: {
+                                /** @enum {string} */
+                                action: "replace" | "write" | "unchanged" | "skip";
+                                reason: string | null;
+                                requires: ("includeBroken" | "removeHiddenBlocks")[];
+                            } | null;
+                            passes: ("check" | "import" | "relink")[];
+                            problems: {
+                                broken?: {
+                                    field: string;
+                                    id: string;
+                                    target: string;
+                                    /** @enum {string} */
+                                    via: "field" | "body";
+                                }[];
+                                cycle?: string[];
+                                defer?: string[];
+                                hiddenBlocks?: {
+                                    count: number | null;
+                                    field: string;
+                                }[];
+                                /** @description The empty required fields the entry would bring into live content. action offline: it is written in the initial state; skip: it is not written, since a live document would get the gaps or the type has no state that is not live. shared: the languages of the document share the state, so the whole document stays offline */
+                                incomplete?: {
+                                    /** @enum {string} */
+                                    action: "offline" | "skip";
+                                    gaps: {
+                                        locale?: string;
+                                        paths: string[];
+                                        total: number;
+                                    }[];
+                                    shared?: boolean;
+                                    total: number;
+                                };
+                                /** @description The ids of the stored documents an entry matches when its unique values lead to different ones: it is a conflict in every language, and nothing is written */
+                                matches?: string[];
+                                missing?: {
+                                    field: string;
+                                    id: string;
+                                    target: string;
+                                    /** @enum {string} */
+                                    via: "field" | "body";
+                                }[];
+                                path?: Record<string, never>;
+                            };
+                            reason: string | null;
+                            sourceId: string | null;
+                            targetId: string | null;
+                        }[];
+                        total: number;
+                    };
+                };
+            };
+            /** @description missing id, or an invalid limit or offset */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission transfer.export; the job is an export the caller did not start (`details.reason` `creator`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description no such job, or a job that is not of kind export */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
             409: {
                 headers: {
                     [name: string]: unknown;

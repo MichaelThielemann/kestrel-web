@@ -165,6 +165,22 @@ describe('MediaViewer replace entry', () => {
     wrapper.unmount()
   })
 
+  it.each([['success', {}], ['warning', { framingRefit: { limited: ['1:1'], removed: [] } }]])('says what was corrected in the name in the same toast (%s)', async (type, over) => {
+    transport.answer = () => Promise.resolve({ ...photo({ updatedAt: 2 }), ...over, _corrected: { corrections: [{ path: '/filename', written: 'new.png', changes: ['edge-white-space'] }], total: 1 } })
+    const { items, dismiss } = useToast()
+    for (const { id } of [...items]) dismiss(id)
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: photo(), canSave: true, canDelete: false }, attachTo: document.body })
+    openReplace()
+    await nextTick()
+    await choose('new.png ')
+    confirmButton().click()
+    await vi.waitFor(() => expect(items.map((toast) => toast.type)).toEqual([type]))
+    const said = JSON.stringify(items[0]?.message)
+    expect(said).toContain(en['corrections.alongLead'])
+    expect(said).toContain(en['corrections.edgeWhiteSpace'])
+    wrapper.unmount()
+  })
+
   it('keeps the dialog open and names the stored type when the new file is of another type', async () => {
     transport.answer = () => Promise.reject(new ApiError(415, 'type', 'UNSUPPORTED', false, undefined, undefined, { reason: 'type-mismatch' }))
     const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file: photo(), canSave: true, canDelete: false }, attachTo: document.body })

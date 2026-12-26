@@ -185,7 +185,7 @@ export async function saveValid(page: Page, tap: WriteTap, marks: Locator, corre
   throw new Error("the form still refuses although every field with an error was filled again");
 }
 
-/** Enters every probe into a form of its own, one at a time, and reads the text from the request. */
+/** Enters every probe into a form of its own, one at a time, leaves the field, and reads the text from the request. */
 export async function runInForm(page: Page, api: Api, tap: WriteTap, id: FormId, form: TextForm): Promise<InputObservation[]> {
   const { kind, sample, probes, multiline } = form.entry;
   const field: InputField = { id, source: "form", kind, required: false, types: ["string"], sample, expected: expectedOf(form.entry, "pasted") };
@@ -194,7 +194,9 @@ export async function runInForm(page: Page, api: Api, tap: WriteTap, id: FormId,
     const control = await form.open(page, api);
     if (text === "") await enterText(page, control, "typed", sample);
     await enterText(page, control, hasKeys(text, multiline === true) ? "typed" : "pasted", text);
-    const arrival = { corrected: await saysSo(control), ...(form.entry.rewrites ? {} : { arrived: { value: await shownIn(control), by: "the browser" } }) };
+    const shown = await shownIn(control);
+    await page.keyboard.press("Tab");
+    const arrival = { corrected: await saysSo(control), arrived: { value: shown, by: "the browser" } };
     const button = form.button(page);
     if (await button.isDisabled()) return form.disabled === "refused" ? { refused: true } : { value: "", ...arrival };
     const write = await tap.next(() => button.click(), page.locator(ERROR_MARK));

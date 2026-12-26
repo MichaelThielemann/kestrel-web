@@ -1,14 +1,16 @@
 import { boundaryCast } from '#kestrel/cast'
 import { BLOCKS_FIELD } from '../utils/block-fields'
-import type { RestoreReport, RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
+import type { RevisionDetail, RevisionPage, RevisionRestoreResponse, RevisionSummary } from '#kestrel-admin/types/api'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { answeredMessage, failureDisplay, withDetail, withUnworded, outcomeWords } from '../utils/api-failure'
 import { messageOf, withFix, type DisplayText, compactText, fixOf, linesOf, partsOf } from '../utils/display-text'
 import { apiRequest } from './steps/api'
+import { correctedIn } from './steps/corrected'
 import { dialogConfirm } from './steps/guard'
 import { opsBusy, toastSuccess } from './steps/notify'
 import { dataReload } from './steps/route'
 import { gapGroups } from '../utils/gap-places'
+import { humanizeFieldName } from '../utils/humanize'
 import { incompleteNotice } from '../utils/gap-notice'
 import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } from '../utils/revision-restore'
 import { unwordedEntries } from '../utils/unworded-entries'
@@ -118,20 +120,21 @@ const withoutFix = (text: DisplayText): DisplayText => {
   return compactText(said)
 }
 
-export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport | null>({
+export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestoreResponse>({
   name: 'restoreRevision',
   exclusive: true,
   steps: [
-    dialogConfirm<RestoreRevisionInput, RestoreReport | null>((ctx) => ctx.input.confirmed),
-    opsBusy<RestoreRevisionInput, RestoreReport | null>(true),
-    apiRequest<RestoreRevisionInput, RestoreReport | null, RevisionRestoreResponse>('api.request:restore', {
+    dialogConfirm<RestoreRevisionInput, RevisionRestoreResponse>((ctx) => ctx.input.confirmed),
+    opsBusy<RestoreRevisionInput, RevisionRestoreResponse>(true),
+    apiRequest<RestoreRevisionInput, RevisionRestoreResponse, RevisionRestoreResponse>('api.request:restore', {
       call: (ctx) => ({
         route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'restoreRevision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
         outcome: outcomeWords(ctx.input.deps.t, 'revisionRestore'),
         query: withExpectedUpdatedAt({ locale: ctx.input.locale }, ctx.input.expectedUpdatedAt),
       }),
+      corrects: false,
       onSuccess: (ctx, response) => {
-        ctx.result = response.restore ?? null
+        ctx.result = response
       },
       onError: (ctx, err) => {
         const { deps } = ctx.input
@@ -199,14 +202,14 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
         ctx.fail([messageOf(message), ...linesOf(message)].join(' '))
       },
     }),
-    dataReload<RestoreRevisionInput, RestoreReport | null>(),
-    toastSuccess<RestoreRevisionInput, RestoreReport | null>((ctx) => {
-      const dropped = ctx.result?.dropped ?? []
+    dataReload<RestoreRevisionInput, RevisionRestoreResponse>(),
+    toastSuccess<RestoreRevisionInput, RevisionRestoreResponse>((ctx) => {
+      const dropped = ctx.result?.restore?.dropped ?? []
       if (dropped.length === 0) return { key: 'revisions.restored' }
       return { key: 'revisions.restoredWithoutFields', params: { fields: fieldNames(dropped, ctx.input.fieldLabels).join(', ') } }
-    }),
+    }, ({ input: { deps, placeName, fieldLabels }, result }) => correctedIn(deps, [{ answer: result }], ({ path }) => ({ label: placeName?.(path) ?? fieldLabels[path.split('/')[1] ?? ''] ?? humanizeFieldName(path.split('/')[1] ?? path) }))),
   ],
-  always: [opsBusy<RestoreRevisionInput, RestoreReport | null>(false)],
+  always: [opsBusy<RestoreRevisionInput, RevisionRestoreResponse>(false)],
 })
 
 export const labelRevision = defineAction<LabelRevisionInput, RevisionSummary>({
@@ -219,6 +222,7 @@ export const labelRevision = defineAction<LabelRevisionInput, RevisionSummary>({
         outcome: outcomeWords(ctx.input.deps.t, 'revisionLabel'),
         body: { label: ctx.input.label },
       }),
+      corrects: false,
       onSuccess: (ctx, summary) => {
         ctx.result = summary
       },
@@ -228,7 +232,7 @@ export const labelRevision = defineAction<LabelRevisionInput, RevisionSummary>({
         ctx.fail(err.message || 'revisions.labelFailed')
       },
     }),
-    toastSuccess<LabelRevisionInput, RevisionSummary>((ctx) => ({ key: ctx.input.label === null ? 'revisions.labelCleared' : 'revisions.labelSaved' })),
+    toastSuccess<LabelRevisionInput, RevisionSummary>((ctx) => ({ key: ctx.input.label === null ? 'revisions.labelCleared' : 'revisions.labelSaved' }), ({ input: { deps }, result }) => correctedIn(deps, [{ answer: result }], { '/label': { label: deps.t('revisions.labelField') } })),
   ],
   always: [opsBusy<LabelRevisionInput, RevisionSummary>(false)],
 })

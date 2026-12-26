@@ -17,7 +17,9 @@ import type { WorkingCopyView } from '../utils/working-copy'
 import { withoutLinks, type DisplayText } from '../utils/display-text'
 import { resolveLocalized } from '../utils/localized'
 import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
-import { showApplyFailure } from '../actions/steps/form'
+import type { SavedCorrections } from '../actions/types'
+import { showApplyFailure, showCorrections } from '../actions/steps/form'
+import { correctionsOf, withoutCorrections } from '../utils/corrections'
 import { toApiFailure } from '../actions/steps/api'
 import { fieldLabel } from '../utils/field-label'
 import { humanizeFieldName } from '../utils/humanize'
@@ -98,6 +100,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const savedVersions = shallowRef<ValueVersions>({})
   const formError = ref<DisplayText>('')
   const formErrorTone = ref<'error' | 'warning'>('error')
+  const corrected = shallowRef<SavedCorrections | null>(null)
   const gone = ref(false)
   const sessionExpired = ref(false)
   const saving = ref(false)
@@ -216,13 +219,15 @@ export function useEditForm(opts: UseEditFormOptions) {
     reload: () => discardAndReload(),
     applying: () => snapshotDelivery(),
     applied: async (answer) => {
+      const stored = withoutCorrections(answer)
       try {
         await sync()
       } catch {
         workingCopy.drop()
-        if (answer._translations !== undefined) setTranslations(answer)
-        takeRow(answer, unsavedValues())
+        if (stored._translations !== undefined) setTranslations(stored)
+        takeRow(stored, unsavedValues())
       }
+      showCorrections(deps, actions.port(), correctionsOf(answer))
       await followDelivery(answer)
     },
     sync: () => sync(),
@@ -644,6 +649,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     placeSchema,
     formError,
     formErrorTone,
+    corrected,
     gone,
     sessionExpired,
     errors,
@@ -1104,6 +1110,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     following,
     formError,
     formErrorTone,
+    corrected,
     unreadView,
     sessionNotice,
     dirty,

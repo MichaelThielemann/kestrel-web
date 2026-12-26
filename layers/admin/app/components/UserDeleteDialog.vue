@@ -7,6 +7,7 @@ import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
+import { visibleName } from '#kestrel-admin/utils/corrections'
 
 const props = withDefaults(defineProps<{ user: User | null, users?: User[], self?: boolean }>(), { users: () => [], self: false })
 const emit = defineEmits<{ 'update:user': [User | null], deleted: [] }>()
@@ -28,7 +29,7 @@ function focusCancel(event: Event) {
 }
 
 const candidates = computed(() => props.users.filter((u) => u.active && u.id !== props.user?.id))
-const targetOptions = computed(() => candidates.value.map((u) => ({ label: u.username, value: u.id })))
+const targetOptions = computed(() => candidates.value.map((u) => ({ label: visibleName(u.username), value: u.id })))
 
 const modeOptions = computed(() => [
   { label: t('users.deleteAnonymize'), value: 'anonymize' },
@@ -70,9 +71,9 @@ async function confirm() {
 </script>
 
 <template>
-  <KestrelUiDialog :open="open" :title="t('users.deleteTitle', { name: user?.username ?? '' })" :locked="busy" @update:open="(v) => { if (!v) close() }" @open-auto-focus="focusCancel">
+  <KestrelUiDialog :open="open" :title="t('users.deleteTitle', { name: visibleName(user?.username ?? '') })" :locked="busy" @update:open="(v) => { if (!v) close() }" @open-auto-focus="focusCancel">
     <div class="user-delete">
-      <p>{{ t('users.deleteConfirm', { username: user?.username ?? '' }) }}</p>
+      <p>{{ t('users.deleteConfirm', { username: visibleName(user?.username ?? '') }) }}</p>
       <p class="user-delete__note">{{ t('users.deleteKeepsContent') }}</p>
 
       <KestrelUiAlert v-if="self" variant="warning">{{ t('users.selfDelete') }}</KestrelUiAlert>

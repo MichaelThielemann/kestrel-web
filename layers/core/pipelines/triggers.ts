@@ -124,6 +124,7 @@ export const canonicalTriggers: readonly TriggerEntry[] = [
   { trigger: { http: "GET /admin/transfer/exports/:id", pipeline: "readTransferExport" }, feature: "transfer" },
   { trigger: { http: "GET /admin/transfer/exports/:id/parts", pipeline: "downloadTransferExport" }, feature: "transfer" },
   { trigger: { http: "POST /admin/transfer/exports/:id/cancel", pipeline: "cancelTransferExport" }, feature: "transfer" },
+  { trigger: { http: "GET /admin/transfer/exports/:id/report", pipeline: "readTransferExportReport" }, feature: "transfer" },
   { trigger: { cron: "5 4 * * *", pipeline: "scanReferences" }, feature: "references" },
   { trigger: { cron: "0 4 * * *", pipeline: "checkLinks" }, feature: "links" },
   { trigger: { cron: "0 * * * *", pipeline: "cleanupSessions" } },

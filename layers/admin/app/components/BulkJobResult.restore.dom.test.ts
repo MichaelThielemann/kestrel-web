@@ -156,3 +156,19 @@ describe('the result of a restore job', () => {
     expect(textOf(wrapper)).not.toContain('vanished')
   })
 })
+
+it('names what the restore corrected, with the entry, the field and the language', async () => {
+  failures = [failure('market', { details: { reason: 'path', path: '/market' } })]
+  const own = api.getMockImplementation()!
+  api.mockImplementation(async (route, options) => {
+    const answer = await own(route, options)
+    if (!route.path.startsWith('/admin/bulk-jobs/')) return answer
+    const _corrected = { corrections: [{ path: '/title', changes: ['control-characters'], removed: ['U+0000'], locale: 'de' }], total: 1 }
+    return { ...boundaryCast<object>(answer, 'json'), corrected: { items: [{ id: 'harbour', _corrected }], total: 1 } }
+  })
+  const wrapper = await show({ names: { harbour: 'Harbour' }, documents: {} })
+  const notice = wrapper.get('[data-test="bulk-corrected"]')
+  expect(notice.classes()).toContain('ui-alert--info')
+  expect(notice.text()).toContain(en['corrections.restoreLead'])
+  expect(notice.text()).toContain('Harbour › Title (DE): Control character removed: null character.')
+})

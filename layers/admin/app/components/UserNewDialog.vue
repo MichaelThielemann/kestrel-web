@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import { correctName } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
 import { useUnsavedInput } from '#kestrel-admin/composables/useUnsavedInput'
 import { userCreate } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAssignableRoles } from '#kestrel-admin/composables/useAssignableRoles'
+import { useCorrectedInput } from '#kestrel-admin/composables/useCorrectedInput'
 import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
+import { useLengthLimit } from '#kestrel-admin/composables/useLengthLimit'
 import { useMinPasswordLength } from '#kestrel-admin/composables/useMinPasswordLength'
 import { useSubmitGuard } from '#kestrel-admin/composables/useSubmitGuard'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -24,6 +27,8 @@ const roles = ref<string[]>([])
 const error = ref<DisplayText | null>(null)
 const usernameError = ref<string | null>(null)
 const { field: usernameField, focus: focusUsername } = useFieldFocus()
+const { note: usernameNote, leave: leaveUsername, settle: settleUsername, clear: clearUsernameNote } = useCorrectedInput(username, { correct: correctName })
+const { counter: usernameCounter, error: usernameTooLong } = useLengthLimit({ kind: 'username', value: () => correctName(username.value).value })
 const confirmError = ref<string | null>(null)
 const busy = ref(false)
 
@@ -39,6 +44,7 @@ function reset() {
   error.value = null
   usernameError.value = null
   confirmError.value = null
+  clearUsernameNote()
 }
 watch(open, (v) => {
   if (!v) { reset(); return }
@@ -54,11 +60,13 @@ watch(username, () => { usernameError.value = null })
 const submit = guard(async () => {
   confirmError.value = null
   usernameError.value = null
+  const corrected = settleUsername()
   await ensureMinPasswordLength()
   if (password.value !== passwordConfirm.value) { confirmError.value = t('password.mismatch'); return }
   const r = await runAction(userCreate, {
     deps,
     username: username.value,
+    ...(corrected === undefined ? {} : { corrected }),
     password: password.value,
     passwordConfirm: passwordConfirm.value,
     roles: roles.value,
@@ -81,9 +89,9 @@ async function close(): Promise<void> {
   <KestrelUiDialog :open="open" :title="t('users.new')" :locked="busy" @update:open="(v) => (v ? (open = v) : close())">
     <form :id="formId" class="user-new" novalidate @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-      <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameError" required>
+      <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameTooLong ?? usernameError" :note="usernameNote" :counter="usernameCounter" :counter-warning="usernameTooLong !== null" required>
         <template #default="f">
-          <KestrelUiTextInput v-model="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" v-bind="f" />
+          <KestrelUiTextInput v-model="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" v-bind="f" @change="leaveUsername" />
         </template>
       </KestrelUiField>
       <KestrelUiField :label="t('login.password')" required hint-visible :hint="limitsSettled ? t('users.passwordHint', { n: minPasswordLength }) : t('users.passwordHintPending')">

@@ -10,14 +10,14 @@ describe('useRowNoteAnnouncer', () => {
   it('says a note that several rows carry once', async () => {
     vi.useFakeTimers()
     const said: string[] = []
-    const notes = ref<Record<number, RowNote>>({})
+    const notes = ref<Record<number, RowNote[]>>({})
     await mountSuspended(defineComponent({
       setup() {
         useRowNoteAnnouncer(() => notes.value, (message) => said.push(message))
         return () => h('div')
       },
     }))
-    notes.value = { 0: { field: 'from', text: 'not checked' }, 1: { field: 'from', text: 'not checked' } }
+    notes.value = { 0: [{ field: 'from', text: 'not checked' }], 1: [{ field: 'from', text: 'not checked' }, { field: 'to', text: 'White space removed.', tone: 'info' }] }
     await vi.advanceTimersByTimeAsync(900)
     expect(said).toEqual(['not checked'])
   })

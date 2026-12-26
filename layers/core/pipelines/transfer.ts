@@ -40,8 +40,8 @@ export const TRANSFER_AUDITED_EVENTS = [TRANSFER_STARTED_EVENT, TRANSFER_CONFIRM
 
 /** The routes of the `transfer` feature behind `transfer.import`; they read, list, report and cancel jobs through the `:import` steps. */
 export const TRANSFER_IMPORT_ROUTES = ["createTransferUpload", "uploadTransferPart", "stageTransfer", "readTransferJob", "readRunningTransferJobs", "checkTransferJob", "confirmTransferJob", "cancelTransferJob", "retryTransferJob", "readTransferReport"] as const;
-/** The routes of the `transfer` feature behind `transfer.export`; they read, list and cancel exports through the `:export` steps. */
-export const TRANSFER_EXPORT_ROUTES = ["startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport"] as const;
+/** The routes of the `transfer` feature behind `transfer.export`; they read, list, report and cancel exports through the `:export` steps. */
+export const TRANSFER_EXPORT_ROUTES = ["startTransferExport", "describeTransferExport", "readTransferExport", "readRunningTransferExports", "downloadTransferExport", "cancelTransferExport", "readTransferExportReport"] as const;
 const UNSCOPED_STEPS: Readonly<Record<string, string>> = { "transfer.job": "transfer.readJob", "transfer.report": "transfer.readReport", "transfer.cancel": "transfer.cancelJob", "transfer.running": "transfer.readRunning" };
 
 const EVENTS_QUEUE_MODULE = "@michaelthielemann/kestrel-events-queue";

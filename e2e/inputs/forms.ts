@@ -1,4 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { correctFolder, correctName } from "@michaelthielemann/kestrel-contracts/helpers/identifiers";
+import { withoutUnstorableCharacters } from "@michaelthielemann/kestrel-contracts/helpers/text-characters";
+import { correctFileName } from "@michaelthielemann/kestrel-media-default/names";
 import type { Locator, Page } from "@playwright/test";
 import { idOf, isRecord, type Api } from "../support/api.ts";
 import { SAVE_BUTTON } from "../support/editor.ts";
@@ -21,9 +24,12 @@ export interface TextForm {
 }
 
 const NO_FOLDER_NAME = [
-  ...BLANK_TEXTS, "tab", "line break", "CRLF", "CR", "blank lines", "inner spaces", "HTML", "script", "special characters", "decomposed character",
-  "zero-width space", "unpaired surrogate", "U+0000", "U+0007", "U+000B", "U+007F", "U+0085", "U+2028",
+  ...BLANK_TEXTS, "line break", "CRLF", "CR", "blank lines", "inner spaces", "HTML", "script", "special characters", "decomposed character", "zero-width space", "U+2028",
 ];
+
+const storedName = (entered: string): string => correctName(entered).value;
+const storedFolder = (entered: string): string => correctFolder(entered).value;
+const storedFileName = (entered: string): string => correctFileName(entered.trim()).value;
 
 const at = (...path: Array<string | number>) => (body: unknown): unknown => path.reduce<unknown>((value, key) => (Array.isArray(value) ? value[Number(key)] : isRecord(value) ? value[key] : undefined), body);
 const dialog = (page: Page): Locator => page.getByRole("dialog");
@@ -55,10 +61,15 @@ async function chooseLast(page: Page, form: Locator): Promise<void> {
   await page.getByRole("option").last().click();
 }
 
+async function menuGaveFocusBack(page: Page): Promise<void> {
+  await page.getByRole("menu").waitFor({ state: "detached" });
+  await page.evaluate(() => new Promise<void>((done) => { setTimeout(done, 0); }));
+}
+
 /** Every form with a text of its own that the test site has. The files that hold them are in `FORM_FILES`. */
 export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, TextForm>> = {
   "alias of a block": {
-    entry: formText("name", { rewrites: true }),
+    entry: formText("text of a block"),
     async open(page, api) {
       await openPage(page, api);
       await page.locator('[data-block-id="b0"] .block-tree__node-label').click();
@@ -71,7 +82,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
   "meta title": { entry: formText("text of a page"), async open(page, api) { await openPage(page, api); return page.locator(".seo-fields__title input"); }, button: saveRecord, disabled: "no text", sent: at("seo", "title") },
   "meta description": { entry: formText("text of a page", { multiline: true }), async open(page, api) { await openPage(page, api); return page.locator(".seo-fields__desc textarea"); }, button: saveRecord, disabled: "no text", sent: at("seo", "description") },
   "name of a version": {
-    entry: formText("name"),
+    entry: formText("name of a version", { stores: withoutUnstorableCharacters }),
     async open(page, api) {
       await openPage(page, api);
       await headerAction(page, "Versionen");
@@ -82,7 +93,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     sent: at("label"),
   },
   "name of a new user": {
-    entry: formText("name", { refuses: BLANK_TEXTS }),
+    entry: formText("name", { refuses: BLANK_TEXTS, stores: storedName }),
     async open(page) {
       await page.goto("/admin/system?tab=users");
       await page.getByRole("button", { name: "Benutzer anlegen" }).first().click();
@@ -95,7 +106,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     sent: at("username"),
   },
   "new name of a user": {
-    entry: formText("name", { refuses: BLANK_TEXTS }),
+    entry: formText("name", { refuses: BLANK_TEXTS, stores: storedName }),
     async open(page, api) {
       const username = unique("user");
       await api.call("POST", "/users", { username, password: "a-long-passphrase-1", roles: ["editor"] });
@@ -109,7 +120,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     sent: at("username"),
   },
   "new folder": {
-    entry: formText("folder", { refuses: NO_FOLDER_NAME }),
+    entry: formText("folder", { refuses: NO_FOLDER_NAME, stores: storedFolder }),
     async open(page) {
       await page.goto("/admin/media");
       await page.locator('[data-test="media-new-folder"]').click();
@@ -120,13 +131,14 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     sent: at("path"),
   },
   "new name of a folder": {
-    entry: formText("folder", { refuses: NO_FOLDER_NAME }),
+    entry: formText("folder", { refuses: NO_FOLDER_NAME, stores: storedFolder }),
     async open(page, api) {
       const path = unique("folder");
       await api.call("POST", "/media/folders", { path });
       await page.goto("/admin/media");
       await page.locator(".media-grid__tile--folder").filter({ hasText: path }).click({ button: "right" });
       await page.getByRole("menuitem", { name: "Umbenennen", exact: true }).click();
+      await menuGaveFocusBack(page);
       return dialog(page).getByRole("textbox");
     },
     button: confirm,
@@ -134,7 +146,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     sent: at("path"),
   },
   "name of a file": {
-    entry: formText("name", { refuses: BLANK_TEXTS }),
+    entry: formText("name", { refuses: BLANK_TEXTS, stores: storedFileName }),
     async open(page, api) {
       await (await openFile(page, api)).click();
       return page.locator(".media-detail__form input").first();
@@ -174,7 +186,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     sent: at("description"),
   },
   "tool of a file": {
-    entry: formText("text of a file"),
+    entry: formText("text of a file", { stores: withoutUnstorableCharacters }),
     async open(page, api) {
       await openViewer(page, api);
       await chooseLast(page, dialog(page).locator(".media-viewer__provenance"));
@@ -185,7 +197,7 @@ export const TEXT_FORMS: Readonly<Record<Exclude<FormId, "comment on a step">, T
     sent: at("provenance", "tool"),
   },
   "model of a file": {
-    entry: formText("text of a file"),
+    entry: formText("text of a file", { stores: withoutUnstorableCharacters }),
     async open(page, api) {
       await openViewer(page, api);
       await chooseLast(page, dialog(page).locator(".media-viewer__provenance"));

@@ -34,11 +34,13 @@ describe('originKind', () => {
   it('marks a taken suggestion as ai until its text differs, then as mixed', () => {
     expect(originKind('A boat', taken, null, null)).toBe('ai')
     expect(originKind('A red boat', taken, null, null)).toBe('mixed')
+    expect(originKind('A boat ', taken, null, null)).toBe('mixed')
   })
 
   it('keeps the stored kind for a text left as it was loaded and turns an edited one mixed', () => {
     expect(originKind('A boat', undefined, stored, 'A boat')).toBe('ai')
     expect(originKind('A red boat', undefined, stored, 'A boat')).toBe('mixed')
+    expect(originKind(' A boat', undefined, stored, 'A boat')).toBe('mixed')
   })
 
   it('has no mark for an empty text or one without an origin', () => {

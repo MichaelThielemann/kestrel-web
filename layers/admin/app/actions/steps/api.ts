@@ -5,13 +5,15 @@ import { inBlocks } from '../../utils/in-blocks'
 import { routeFrom } from '../../utils/capabilities'
 import { apiErrorCode, apiErrorDetails, apiErrorMessage, apiErrorReached, apiErrorWrite, apiErrorRequestId, apiErrorRetryable, apiErrorRunId, apiErrorStatus, apiErrorStep } from '#kestrel-core/app/utils/api-error'
 import { defineUiStep } from '../define'
+import { sayCorrections, type CorrectedNames } from './corrected'
 import { saveOutcome } from './form'
 import type { UiStepName } from '../step-names'
-import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, WithDeps } from '../types'
+import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, Translate, WithDeps } from '../types'
 import { isOutcomeUnknown } from '../../utils/api-failure'
 import { NEVER_STORED, withExpectedUpdatedAt } from '../../utils/save-conflict'
 import { sentKeys } from '../../utils/edit-form'
 import { pauseOf, type ServerPause } from '../../utils/server-pause'
+import { correctionsOf, withoutCorrections } from '../../utils/corrections'
 
 type WriteResponse = Document & { _events?: EventRelayStatus }
 
@@ -52,7 +54,9 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
 
   try {
     const res = await deps.api<WriteResponse>(route, sent === undefined ? { body } : { body, query: sent })
-    out.record = res
+    out.record = withoutCorrections(res)
+    out.corrected = correctionsOf(res)
+    out.sent = body
     out.events = res._events ?? null
     out.failure = null
     out.failed = false
@@ -69,15 +73,18 @@ export function apiWrite<I extends WithDeps & { form: EditFormPort }>(): ActionS
   })
 }
 
+/** Sends one request; what the server corrected in the values it sent is said in a toast, with the names `corrects` has for them. `false` leaves it to a later step, see `toastSuccess`. */
 export function apiRequest<I extends WithDeps, R = unknown, T = unknown>(name: UiStepName, opts: {
   call: (ctx: ActionContext<I, R>) => ApiCall
   onSuccess: (ctx: ActionContext<I, R>, value: T) => void
   onError?: (ctx: ActionContext<I, R>, err: ApiFailure) => void
+  corrects?: ((t: Translate, ctx: ActionContext<I, R>) => CorrectedNames) | false
 }): ActionStep<I, R> {
   return defineUiStep<I, R>(name, async (ctx) => {
     const call = opts.call(ctx)
     try {
       const value = await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query, ...(call.changesNothing ? { changesNothing: true } : {}) })
+      if (opts.corrects !== false) sayCorrections(ctx.input.deps, [{ answer: value }], opts.corrects?.(ctx.input.deps.t, ctx))
       opts.onSuccess(ctx, value)
     } catch (e) {
       if (!opts.onError) throw e
@@ -86,6 +93,7 @@ export function apiRequest<I extends WithDeps, R = unknown, T = unknown>(name: U
   })
 }
 
+/** Sends one request per item; what the server corrected in the value all of them carry is said once in a toast. */
 export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiStepName, opts: {
   items: (ctx: ActionContext<I, R>) => readonly string[]
   call: (ctx: ActionContext<I, R>, id: string) => ApiCall
@@ -102,6 +110,7 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
   onProgress?: (ctx: ActionContext<I, R>, done: number, total: number) => void
   /** Once aborted, the remaining items are not sent; the report says `cancelled`. */
   signal?: (ctx: ActionContext<I, R>) => AbortSignal | undefined
+  corrects?: (t: Translate, ctx: ActionContext<I, R>) => CorrectedNames
 }): ActionStep<I, R> {
   return defineUiStep<I, R>(name, async (ctx) => {
     const results: EachItemResult<T>[] = []
@@ -154,6 +163,7 @@ export function apiEach<I extends WithDeps, R = unknown, T = unknown>(name: UiSt
       }
     }
 
+    sayCorrections(ctx.input.deps, results.map(({ value }) => ({ answer: value })), opts.corrects?.(ctx.input.deps.t, ctx))
     opts.onDone(ctx, { results, succeeded, failed, lastMessage, firstFailure, ...(cancelled ? { cancelled } : {}), ...(left.length > 0 ? { left } : {}) })
   })
 }

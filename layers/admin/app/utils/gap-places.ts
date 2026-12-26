@@ -270,18 +270,18 @@ export interface MarkedPlace {
   locale?: string
 }
 
-/** `places` as the lines of a notice; those that read alike, cause included, are named once. */
-export function listedPlaces(places: readonly MarkedPlace[]): ListedPlaces {
+/** `places` as the lines of a notice; those that read alike, cause included, are named once. `unnamed` counts more places that are not known by name. */
+export function listedPlaces(places: readonly MarkedPlace[], unnamed = 0): ListedPlaces {
   const lines = new Map<string, MarkedPlace>()
   for (const place of places) {
     const line = place.cause === undefined ? place.label : `${place.label}: ${place.cause}`
     if (!lines.has(line)) lines.set(line, place)
   }
-  const shown = [...lines].slice(0, listedOf(lines.size))
+  const shown = [...lines].slice(0, listedOf(lines.size, unnamed))
   return {
     lines: shown.map(([line]) => line),
     links: shown.map(([, { label, pointer, place, locale }]) => ({ label, ...(pointer === undefined ? {} : { pointer }), ...(place === undefined ? {} : { place }), ...(locale === undefined ? {} : { locale }) })),
-    rest: lines.size - shown.length,
+    rest: lines.size - shown.length + unnamed,
   }
 }
 

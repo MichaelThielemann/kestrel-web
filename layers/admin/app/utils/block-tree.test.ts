@@ -38,14 +38,14 @@ describe('moveToIndex', () => {
 })
 
 describe('updateAliasById', () => {
-  it('sets a trimmed alias on the matching block', () => {
+  it('sets the alias on the matching block as it was typed', () => {
     const blocks = [block('a')]
-    expect(findInTree(updateAliasById(blocks, 'a', '  Intro teaser  '), 'a')?.block.alias).toBe('Intro teaser')
+    expect(findInTree(updateAliasById(blocks, 'a', '  Intro teaser  '), 'a')?.block.alias).toBe('  Intro teaser  ')
   })
 
   it('removes the alias when set to an empty string', () => {
     const blocks = [{ ...block('a'), alias: 'Intro teaser' }]
-    expect(findInTree(updateAliasById(blocks, 'a', '   '), 'a')?.block.alias).toBeUndefined()
+    expect(findInTree(updateAliasById(blocks, 'a', ''), 'a')?.block.alias).toBeUndefined()
   })
 
   it('sets the alias on a block nested in a slot', () => {

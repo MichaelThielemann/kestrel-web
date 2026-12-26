@@ -12,7 +12,8 @@ const DEBOUNCE_MS = 600
 
 interface RuleDraft { from?: unknown, to?: unknown, status?: unknown }
 
-function draftRules(value: unknown): { from?: string, to?: string, status?: string | number }[] {
+/** The rules of the redirects form as far as they are typed. */
+export function draftRules(value: unknown): { from?: string, to?: string, status?: string | number }[] {
   if (!Array.isArray(value)) return []
   return value.map((entry) => {
     const rule = boundaryCast<RuleDraft>(entry ?? {}, 'json')

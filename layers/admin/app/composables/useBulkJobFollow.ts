@@ -1,5 +1,6 @@
-import { onMounted, onUnmounted, readonly, ref, watch, type Ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, readonly, ref, watch, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
+import { toastDone } from '../actions/steps/notify'
 import { createJobPoll, type JobTrouble } from '../utils/bulk-job-poll'
 import { bulkJobText, hasOutcomeToShow, isUnderWay, troubleText, verbOf } from '../utils/bulk-jobs'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
@@ -7,6 +8,7 @@ import { findCollection } from '../utils/collections'
 import { plainText } from '../utils/display-text'
 import { useBulkJobs, type BulkJobs } from '#kestrel-admin/composables/useBulkJobs'
 import { useBulkUndo, type BulkUndo } from '#kestrel-admin/composables/useBulkUndo'
+import { useRestoredCorrections } from '#kestrel-admin/composables/useRestoredCorrections'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
@@ -22,7 +24,8 @@ export interface FollowedJobs extends BulkJobs {
 
 /**
  * Follows the jobs of the account while the component is there: asks for them on mount, on every change of the page and
- * while one is under way. A job that ended with every entry done is told in a toast and removed, unless it can be undone. `announcement` says
+ * while one is under way. A job that ended with every entry done is told in a toast and removed, unless it can be undone.
+ * One that restored entries leaves the notice with its toast, and stays until it is read what it corrected in them, which the toast then says too. `announcement` says
  * the start, the first failure, every other change of state and a server that is away, but nothing about what the first
  * answer already holds.
  */
@@ -42,12 +45,16 @@ export function useBulkJobFollow(): FollowedJobs {
     else void jobs.count(job, true).catch(() => undefined).then(() => say(job))
   }
 
+  const restored = useRestoredCorrections()
+  const reading = new Set<string>()
+  const told = reactive(new Map<string, number>())
   let answered = false
   let known = new Map<string, BulkJob>()
   const remember = () => { known = new Map(jobs.jobs.value.map((job) => [job.id, job])) }
 
   function announce(): void {
     for (const job of jobs.jobs.value) {
+      if (told.has(job.id)) continue
       const before = known.get(job.id)
       if (before === undefined ? isUnderWay(job) : before.state !== job.state) sayCounted(job)
       else if (before?.failed === 0 && job.failed > 0) announcement.value = t('bulkJob.failedCount', { n: job.failed })
@@ -55,12 +62,36 @@ export function useBulkJobFollow(): FollowedJobs {
     remember()
   }
 
+  function tellDone(job: BulkJob): void {
+    toast.success(doneText(t, verb(job), job.done))
+    void jobs.remove(job)
+  }
+
+  async function tellRestored(job: BulkJob): Promise<void> {
+    if (reading.has(job.id)) return
+    reading.add(job.id)
+    const done = doneText(t, verb(job), job.done)
+    const shown = told.get(job.id) ?? toast.success(done)
+    told.set(job.id, shown)
+    try {
+      const corrected = restored.noticeOf(job, await restored.read(job), jobs.origin(job.id))
+      void jobs.remove(job)
+      if (corrected === null) return
+      toast.dismiss(shown)
+      toastDone({ t, toast }, done, corrected)
+    } catch {
+      return
+    } finally {
+      reading.delete(job.id)
+    }
+  }
+
   function apply(listed: readonly BulkJob[]): void {
     jobs.apply(listed)
     for (const job of jobs.jobs.value) {
       if (isUnderWay(job) || hasOutcomeToShow(job) || undo.offered(job)) continue
-      toast.success(doneText(t, verb(job), job.done))
-      void jobs.remove(job)
+      if (verb(job).kind === 'restore') void tellRestored(job)
+      else tellDone(job)
     }
     if (answered) announce()
     else remember()
@@ -93,5 +124,5 @@ export function useBulkJobFollow(): FollowedJobs {
     poll.stop()
   })
 
-  return { ...jobs, announcement: readonly(announcement), verb, undo }
+  return { ...jobs, shown: computed(() => jobs.shown.value.filter(({ id }) => !told.has(id))), announcement: readonly(announcement), verb, undo }
 }

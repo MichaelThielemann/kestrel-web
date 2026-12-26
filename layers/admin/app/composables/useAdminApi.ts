@@ -5,7 +5,7 @@ import type { ApiClient, ApiRequestOptions } from '../actions/types'
 import type { ApiRoute } from '../utils/capabilities'
 import { makeReauthInterceptor } from '../utils/reauth'
 import { setRequestId } from '#kestrel-core/app/utils/request-id'
-import { ApiError, refuseAnswerFromFront, toApiError } from '#kestrel-core/app/utils/api-error'
+import { ApiError, readRefusal, refuseAnswerFromFront, toApiError, type AnswerContext } from '#kestrel-core/app/utils/api-error'
 import { retryAfterReauth, useReauth } from './useReauth'
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { idleMinutesReached, useIdleLimit } from './useIdleLimit'
@@ -31,8 +31,9 @@ export function useAdminApi(): ApiClient {
     hasUnsavedChanges,
     idleMinutes: () => idleMinutesReached(idleLimit.value, Date.now()),
   })
-  const onResponseError = (ctx: Parameters<typeof onReauth>[0]) => {
+  const onResponseError = async (ctx: Parameters<typeof onReauth>[0] & Pick<AnswerContext, 'response'>) => {
     if (ctx.response?.status === 401) suspectAccount()
+    await readRefusal(ctx)
     return onReauth(ctx)
   }
   const base = { baseURL: MOUNT_PATH, retry: 0, credentials: 'same-origin', onRequest: setRequestId, onResponse: refuseAnswerFromFront } as const

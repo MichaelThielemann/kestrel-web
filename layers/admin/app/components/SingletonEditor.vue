@@ -5,7 +5,9 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { usePresence } from '#kestrel-admin/composables/usePresence'
 import { useActionDeps } from '../composables/useActionDeps'
-import { useRedirectRuleHints } from '../composables/useRedirectRuleHints'
+import { draftRules, useRedirectRuleHints } from '../composables/useRedirectRuleHints'
+import { fieldCorrectionKey, redirectCorrection } from '../utils/field-correction'
+import { withCorrectedRules } from '../utils/redirect-hints'
 import { rowNotesKey } from '../utils/row-notes'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -21,7 +23,7 @@ const props = withDefaults(defineProps<{
   bar?: boolean
 }>(), { localeParam: undefined, heading: true, bar: true })
 
-const { t } = useT()
+const { t, lang } = useT()
 
 const EDITOR_FORM_ID = 'singleton-editor'
 const editorRef = ref<EditorExpose | null>(null)
@@ -32,7 +34,10 @@ if (props.collection === 'redirects') {
   const { primary } = useContentLocales()
   const { schema } = useSchema()
   const field = computed(() => redirectRuleList(findCollection(schema.value, props.collection)?.fields))
-  provide(rowNotesKey, useRedirectRuleHints(useActionDeps(), { field: () => field.value, rules: () => editorRef.value?.values[field.value ?? ''], primary: () => primary.value }))
+  const rules = () => editorRef.value?.values[field.value ?? '']
+  const hints = useRedirectRuleHints(useActionDeps(), { field: () => field.value, rules, primary: () => primary.value })
+  provide(rowNotesKey, computed(() => (field.value === undefined ? {} : { [field.value]: withCorrectedRules(t, lang.value, field.value, draftRules(rules()), editorRef.value?.corrected ?? null, hints.value[field.value] ?? {}) })))
+  provide(fieldCorrectionKey, redirectCorrection)
 }
 
 defineExpose({ editor: editorRef })

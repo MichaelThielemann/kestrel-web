@@ -81,7 +81,7 @@ describe('Repeater row marks', () => {
   })
 
   it('leaves out the note of a field that carries its own error', async () => {
-    const notes = ref({ rules: { 1: { text: 'Not applied', field: 'to' } } })
+    const notes = ref({ rules: { 1: [{ text: 'Not applied', field: 'to' }] } })
     const wrapper = await mountRepeater({ 1: { fields: { to: required } } }, { [rowNotesKey as symbol]: notes })
 
     expect(wrapper.find('.redirect-note').exists()).toBe(false)

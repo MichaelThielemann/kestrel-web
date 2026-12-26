@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { nameParts } from '../utils/name-parts'
 import { computed, nextTick, ref } from 'vue'
 import type { UploadItem } from '../composables/useMediaUpload'
+import { uploadName } from '../utils/upload-names'
 import { uploadStateView, uploadVariantPhase } from '../utils/upload-state'
 import { messageOf } from '../utils/display-text'
 import { useFeatures } from '#kestrel-admin/composables/useFeatures'
@@ -21,6 +21,7 @@ const props = defineProps<{
 const emit = defineEmits<{ dismiss: [id: string]; retry: [id: string] }>()
 const { t } = useT()
 
+const name = computed(() => uploadName(props.item))
 const ready = computed(() => props.item.status === 'done')
 const skipped = computed(() => props.item.status === 'skipped')
 const failed = computed(() => props.item.status === 'failed' || props.item.status === 'cancelled' || props.item.status === 'skipped')
@@ -54,10 +55,10 @@ function retry() {
         </span>
         <template #content><KestrelUiMessageLines :text="state.message ?? ''" :copy-id="false" /></template>
       </KestrelUiTooltip>
-      <p class="media-upload-tile__name">{{ item.filename }}</p>
+      <p class="media-upload-tile__name"><KestrelMediaUploadName :name="name" /></p>
       <KestrelUiDismissButton
         class="media-upload-tile__dismiss"
-        :label="t('media.upload.dismiss', { name: item.filename })"
+        :label="t('media.upload.dismiss', { name })"
         @dismiss="emit('dismiss', item.id)"
       />
     </div>
@@ -65,8 +66,8 @@ function retry() {
       <span class="media-upload-tile__thumb-wrap">
         <span class="media-upload-tile__badge" aria-hidden="true"><KestrelUiIcon :name="state.status.icon ?? 'circle-x'" :size="24" /></span>
       </span>
-      <p class="media-upload-tile__name"><template v-for="(part, n) in nameParts(item.filename)" :key="n">{{ part }}<wbr></template></p>
-      <div class="media-upload-tile__message"><KestrelUiMessageLines :text="item.shortMessage ?? state.message ?? state.status.text" :copy-id="false" :subject="item.filename" /></div>
+      <p class="media-upload-tile__name"><KestrelMediaUploadName :name="name" /></p>
+      <div class="media-upload-tile__message"><KestrelUiMessageLines :text="item.shortMessage ?? state.message ?? state.status.text" :copy-id="false" :subject="name" /></div>
       <div class="media-upload-tile__actions">
         <KestrelErrorIdCopy v-if="errorId" :id="errorId" variant="ghost" size="sm" />
         <KestrelUiTooltip v-if="retryable">
@@ -74,13 +75,13 @@ function retry() {
             variant="ghost"
             size="sm"
             icon="rotate-cw"
-            :aria-label="t('media.upload.retryName', { name: item.filename })"
+            :aria-label="t('media.upload.retryName', { name })"
             @click="retry"
           />
           <template #content>{{ t('common.retry') }}</template>
         </KestrelUiTooltip>
         <KestrelUiDismissButton
-          :label="t('media.upload.dismiss', { name: item.filename })"
+          :label="t('media.upload.dismiss', { name })"
           @dismiss="emit('dismiss', item.id)"
         />
       </div>
@@ -102,10 +103,10 @@ function retry() {
       <KestrelUiProgress
         v-if="!ready"
         :value="progressValue"
-        :label="t('media.upload.progressLabel', { name: item.filename })"
+        :label="t('media.upload.progressLabel', { name })"
         :value-text="progressValueText"
       />
-      <span class="media-upload-tile__name"><template v-for="(part, n) in nameParts(item.filename)" :key="n">{{ part }}<wbr></template></span>
+      <span class="media-upload-tile__name"><KestrelMediaUploadName :name="name" /></span>
       <span v-if="!ready" class="media-upload-tile__status" aria-hidden="true"><KestrelUiMark v-if="state.status.busy" :size="16" busy /> {{ progressText }}</span>
       <span v-if="item.retry" class="media-upload-tile__message media-upload-tile__repeat">{{ t('upload.busy.tile') }}</span>
     </template>

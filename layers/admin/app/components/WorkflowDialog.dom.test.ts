@@ -34,7 +34,7 @@ describe('WorkflowDialog', () => {
     expect(document.querySelector('.ui-dialog__content')?.textContent?.includes(en['workflow.goesOffline'])).toBe(takesOffline)
   })
 
-  it('asks for a comment before it runs a step and sends it trimmed', async () => {
+  it('asks for a comment before it runs a step and sends it as it was typed', async () => {
     const wrapper = await open({ kind: 'run', action: 'Approve', comment: 'optional' })
 
     expect(document.body.textContent).toContain(en['workflow.commentOptional'])
@@ -46,7 +46,7 @@ describe('WorkflowDialog', () => {
     }
     button('Approve')?.click()
     await nextTick()
-    expect(wrapper.emitted('run')).toEqual([['ready']])
+    expect(wrapper.emitted('run')).toEqual([['  ready  ']])
   })
 
   it('does not run a step that needs a comment while it is empty and says why', async () => {
@@ -56,6 +56,20 @@ describe('WorkflowDialog', () => {
     await nextTick()
     expect(wrapper.emitted('run')).toBeUndefined()
     expect(document.body.textContent).toContain(en['workflow.commentMissing'])
+  })
+
+  it('says that a required comment of white space only holds nothing', async () => {
+    const wrapper = await open({ kind: 'run', action: 'Reject', comment: 'required' })
+    const area = document.querySelector<HTMLTextAreaElement>('.ui-dialog__content textarea')!
+    area.value = ' \n '
+    area.dispatchEvent(new Event('input'))
+
+    button('Reject')?.click()
+    await nextTick()
+    expect(wrapper.emitted('run')).toBeUndefined()
+    expect(document.body.textContent).toContain(en['workflow.commentBlank'])
+    expect(document.body.textContent).toContain(en['workflow.commentBlank.fix'])
+    expect(document.body.textContent).not.toContain(en['workflow.commentMissing'])
   })
 
   it('takes the focus to the comment that is missing', async () => {

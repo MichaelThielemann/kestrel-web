@@ -6,6 +6,8 @@ import { useRevisionComparison, type ComparisonTarget } from '../composables/use
 import { revisionAuthorName } from '../utils/revision-author'
 import { statusLabel, type StatusChoice } from '../utils/workflow-status'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { typedText } from '../utils/typed-names'
+import { useCorrectedInput } from '#kestrel-admin/composables/useCorrectedInput'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 
@@ -45,9 +47,10 @@ const { formatSize } = useAdminFormat()
 const { formatDateTime } = useAdminFormat()
 
 const labelDraft = ref('')
-watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?? '' }, { immediate: true })
+const { note: labelNote, leave: leaveLabel, settle: settleLabel, clear: clearLabelNote } = useCorrectedInput(labelDraft, typedText)
+watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?? ''; clearLabelNote() }, { immediate: true })
 
-const labelDirty = computed(() => labelDraft.value.trim() !== (props.summary?.label ?? ''))
+const labelDirty = computed(() => labelDraft.value !== (props.summary?.label ?? ''))
 
 const { diff, changedFields, absentFields, equalButAbsent, blockEntries, aliasEntries } = useRevisionComparison({
   snapshot: () => props.detail?.snapshot ?? null,
@@ -71,8 +74,8 @@ const chosen = computed({
 const busyCompare = computed(() => props.loading || !!props.compareLoading)
 
 function onLabel(): void {
-  const next = labelDraft.value.trim()
-  emit('label', next === '' ? null : next)
+  settleLabel()
+  emit('label', labelDraft.value === '' ? null : labelDraft.value)
 }
 
 useUnsavedInput(() => labelDirty.value)
@@ -155,9 +158,9 @@ defineExpose({ focusTitle: () => title.value?.focus() })
       </section>
 
       <section v-if="canLabel" class="history-details__section">
-        <KestrelUiField class="history-details__label" :label="t('revisions.labelField')" :hint="t('revisions.labelHint')">
+        <KestrelUiField class="history-details__label" :label="t('revisions.labelField')" :hint="t('revisions.labelHint')" :note="labelNote">
           <template #default="f">
-            <KestrelUiTextInput v-model="labelDraft" :disabled="busy" maxlength="200" v-bind="f" />
+            <KestrelUiTextInput v-model="labelDraft" :disabled="busy" maxlength="200" v-bind="f" @change="leaveLabel" />
           </template>
         </KestrelUiField>
         <KestrelUiButton variant="secondary" size="sm" icon="save" :disabled="busy || !labelDirty" :aria-label="t('revisions.labelSaveLabel')" @click="onLabel">{{ t('revisions.labelSave') }}</KestrelUiButton>

@@ -149,6 +149,15 @@ describe('CollectionPublishDialog', () => {
 })
 
 describe('CollectionPublishDialog and leaving', () => {
+  it('sends a comment as it was typed', async () => {
+    const wrapper = await open({ step, live: false })
+    await type(' Done.\n')
+
+    button('Unpublish 2 entries')!.click()
+    await nextTick()
+    expect(wrapper.emitted('confirm')).toEqual([[' Done.\n']])
+  })
+
   it('asks before a navigation drops a typed comment', async () => {
     const wrapper = await mountOnPage(CollectionPublishDialog, { open: true, entries: [entry('a'), entry('b')], step, live: false })
     await vi.waitFor(() => expect(document.querySelector('.ui-dialog__content textarea')).not.toBeNull())

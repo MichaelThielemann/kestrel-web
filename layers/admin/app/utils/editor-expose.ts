@@ -2,6 +2,7 @@ import type { FieldUploads } from '../composables/useFieldUploads'
 import type { DeliveryWait } from '../composables/useEditFormDelivery'
 import type { EditedDelivery } from './kept-address'
 import type { SaveRefusal } from './workflow-transitions'
+import type { SavedCorrections } from '../actions/types'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { WorkingCopyState } from '../utils/working-copy'
@@ -30,6 +31,9 @@ export interface EditorExpose {
 
   /** The saved record in the editor's form: what `values` is compared with to tell what is unsaved. */
   savedValues: Record<string, unknown>
+
+  /** What the last save corrected, until the next one or until it is dismissed. */
+  corrected: SavedCorrections | null
 
   setStatus: (next: string) => Promise<void>
 

@@ -3,6 +3,7 @@ import { collectLeaveItems, heldAccount, heldAccountName, isAccountChanged, mark
 import { hasUnsavedChanges } from './useUnsavedGuard'
 import { useReauth } from './useReauth'
 import { useT } from '#kestrel-admin/composables/useT'
+import { visibleName } from '#kestrel-admin/utils/corrections'
 
 export interface AccountChange {
   /** The username now signed in. */
@@ -43,7 +44,7 @@ export function useAccountChange() {
     useReauth().settle(false)
     const found = await items()
     if (!isAccountChanged() || (quiet && pending.value !== null)) return
-    pending.value = { name: me.claims.username ?? me.id, previous: heldAccountName.value, items: found, open: true }
+    pending.value = { name: visibleName(me.claims.username ?? me.id), previous: visibleName(heldAccountName.value), items: found, open: true }
   }
 
   function returned(): void {

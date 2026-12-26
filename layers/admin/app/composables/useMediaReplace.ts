@@ -3,13 +3,14 @@ import { beforeAccountLeave } from '../utils/account-state'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { replaceMedia } from '#kestrel-admin/actions/mediaReplace'
 import type { BusyPort } from '#kestrel-admin/actions/types'
-import { FAILURE_TOAST_MS, toastUnexpected } from '#kestrel-admin/actions/steps/notify'
+import { correctedIn, mediaFields } from '#kestrel-admin/actions/steps/corrected'
+import { FAILURE_TOAST_MS, toastDone, toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from './useAuth'
 import { useUploadTransport } from './useUploadTransport'
 import type { BusyRetry } from '../utils/busy-retry'
-import { withFix, type DisplayText } from '../utils/display-text'
+import { linesOf, withFix, type DisplayText } from '../utils/display-text'
 import { certainlyOtherType } from '../utils/media-replace-type'
 import { refitLines } from '../utils/media-refit'
 
@@ -135,8 +136,10 @@ export function useMediaReplace(item: Ref<MediaItem | null>, open: Ref<boolean>,
     if (!result.ok || !result.result) return
     const done = deps.t(result.result.contentType.startsWith('image/') ? 'mediaReplace.doneImage' : 'mediaReplace.done')
     const refit = refitLines(deps.t, result.result.framingRefit)
-    if (refit.length) deps.toast.warning?.(withFix({ message: done, lines: refit }, deps.t('mediaReplace.refitFix')), FAILURE_TOAST_MS)
-    else deps.toast.success(done)
+    const corrected = correctedIn(deps, [{ answer: result.result, fileName: file.name }], mediaFields(deps.t))
+    const along = corrected === null ? [] : [deps.t('corrections.alongLead'), ...linesOf(corrected)]
+    if (refit.length) deps.toast.warning?.(withFix({ message: done, lines: [...refit, ...along] }, deps.t('mediaReplace.refitFix')), FAILURE_TOAST_MS)
+    else toastDone(deps, done, corrected)
     onReplaced(result.result)
   }
 

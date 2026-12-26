@@ -254,7 +254,7 @@ function insertRowAt(at: number) {
           :error="!!rowErrors?.[i]"
           :problem="rowGapText(rowErrors?.[i], subFields, t, lang)"
           :gap-text="rowGapText(rowGaps?.[i], subFields, t, lang) || undefined"
-          :note="scopeNotes[i]?.text"
+          :notes="scopeNotes[i]"
           :disabled="disabled"
           :duplicate-blocked="atLimit"
           :readonly="viewOnly"
@@ -280,7 +280,7 @@ function insertRowAt(at: number) {
             <KestrelUiAlert v-if="rowAlert(i)" variant="error" class="ui-repeater__row-error">
               {{ rowAlert(i) }}
             </KestrelUiAlert>
-            <RepeaterRowNote :note="scopeNotes[i]">
+            <RepeaterRowNote :notes="scopeNotes[i]">
               <FieldLayout
                 :layout="subLayout"
                 :fields="renderedSubFields"

@@ -962,7 +962,7 @@
   `insights.graph.config` and `insights.graph.errors`. Gone: `account.label`, `editorStatus.delivery.queued`,
   `field.media.itemAt`, `field.slug.reason.invalid`, `insights.graph.legendContract`, `insights.graph.legendOptional`,
   `insights.graph.legendPipeline`, `insights.graph.legendTrigger`, `media.remove.inUse`, `media.remove.notRemoved`,
-  `media.remove.title.partial`, `media.rootFolder` and `media.upload.failedDetail`. Other placeholders:
+  `media.folderNameInvalid`, `media.remove.title.partial`, `media.rootFolder` and `media.upload.failedDetail`. Other placeholders:
   `editorStatus.delivery.staleFailed` has no `{error}`; `field.repeater.moved` takes `{row}`, `{n}` and `{total}`,
   `field.repeater.removed` only `{n}`, and `field.repeater.duplicated`, `field.repeater.move_down`,
   `field.repeater.duplicate_label` and `field.repeater.remove_label` take `{row}` in place of `{n}`;
@@ -974,6 +974,31 @@
 - `defineBlock({ offered: false })` keeps a block type but no longer offers it in the admin: the "Add block" dialog leaves it out, also in
   its search, its favorites and the recently used, while the blocks of it that pages hold stay editable and are delivered.
   The editor says so at such a block (`blocks.notOfferedNote`). The server accepts the type as before. See section 5 of `docs/consuming-kestrel-web.md`.
+- The admin says what it or the server changes in a name or an address, and changes nothing silently. A user name, a file or
+  folder name and the address of a redirect take the form the server stores as soon as the field is left, with a line under
+  the field: "Spaces removed.", or the characters it cannot store. A field nobody changed keeps what it holds. A message
+  after the save repeats a correction only when the form closed before the field could show it. After a write, the admin
+  names what the answer lists in `_corrected`, with the first places, what was changed there and how many more there are:
+  in the editor above the fields, with a way to each field, else in the message that says what was
+  done, which then stays until it is dismissed. The address of a redirect says it itself. What cleaning took out of a text or an SVG is named by its elements and attributes.
+  That covers entries, working copies, workflow steps, versions, accounts, folders, files, the start and the end
+  of a job over many entries, and the report of an import. A form never sends the corrections back.
+- The media library shows an uploaded file under the name it is stored under, and says so where a part of the name is
+  missing or cleaning took something out of it, per file, and with the number of files. An upload refused because its
+  shortened name exists says that.
+- Control characters in the name of an account, which show nothing, are shown by their code: `max[U+0007]`.
+- The admin says before a save that a name is too long, at the field, with the limit, a counter and what to do, and cuts
+  nothing: 200 characters for a user name, for the tool and for the model of a file, 255 for the name of a file, 1024 for a
+  folder with the folders above it, 64 for a sign-in code. A name that is stored already stays until it is changed. A refusal of the
+  server for its length names the field and the limit as well. The button stays usable, and a click leads to the field. Of a
+  file name, 200 characters are stored, which is what its counter names: a longer one is cut to that when the field is left,
+  with a line that says so.
+- The name of a folder that is refused names the characters that are not allowed, such as a slash, and what is.
+- An export the server refuses, because an import could not read an entry back or a reference field holds no reference,
+  lists the entries with the cause, the fix and a link to the account, the file or the page, 50 at a time. `/admin/system?tab=users&account=<id>` opens an account. The new route
+  `readTransferExportReport` (`GET /admin/transfer/exports/:id/report`, `transfer.export`) answers the report of an export.
+  The report and the file of an export somebody else created say so, with what to do instead. Any other refused download
+  names its cause as well.
 - Admin: the address field counts its characters and refuses more than an address can have (255) before the save,
   with the bound and the step; a stored longer address is only warned about while the save does not send it (a live
   entry with a working copy sends it, so there it is an error). `error` and
@@ -998,9 +1023,6 @@
   entry of a run counts as not run, also one a job gave up on for it. **Paths** and **Publish all** say what to do
   where they are refused because the addresses are not ready or changed meanwhile
   (`reason.site.rebuild-outdated`, `reason.delivery.paths-*`), as a warning where the refusal passes by itself.
-- The admin words the refusals of a name, a role, a folder or a file name that is longer than allowed
-  (`reason.authn.too-long`, `reason.media.too-long`, `reason.bulk.too-long`) and of an import entry that does not match the
-  format (`transfer.reason.invalid-entry`).
 - New preset feature `bulk` (off by default): publishing, withdrawing, a workflow step or deleting many entries as one job
   the server runs, one entry after the other, also after the browser was closed and after a restart. Each entry runs the
   pipeline of the single action, a project's own version included, with the rights the person who started the job has at
@@ -2302,6 +2324,11 @@
   `docs/consuming-kestrel-web.md` §8). Replace a copy of the script the guide printed before: nginx refuses its file inside
   a `server` block and with a wildcard rule, and it writes `"`, `;` and `$` of a rule unescaped, so a rule could change
   the nginx configuration.
+- An upload whose origin is "Human-made" is sent without a tool and a model typed before. The dialog hides them and keeps
+  them until it is closed, for an origin that is chosen again.
+- The admin sends the texts of a file, the origin of a text, block texts, the comment of a workflow step and the name of a
+  version as they were typed, with spaces at their edges. Before, it cut them silently. A comment the workflow requires has to
+  hold more than spaces.
 - Admin: an address derived from a title, numbered for a duplicate or copied into a translation is shortened to 255
   characters, at a hyphen in the second half where there is one. An address you type is never shortened.
 - Admin: a reserved or language-code address names its step apart (`field.slug.reserved.fix`, `field.slug.locale.fix`);

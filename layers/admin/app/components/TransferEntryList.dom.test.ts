@@ -1,6 +1,7 @@
 import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { AdminSchema, TransferReportItem } from '#kestrel-admin/types/api'
+import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import { useSchema } from '../composables/useSchema'
 import { holdSystemManager } from '../utils/reason-text'
@@ -77,14 +78,6 @@ describe('TransferEntryList', () => {
     const wrapper = await mountSuspended(TransferEntryList, { props: { items: [skipped], total: 1, areaOf } })
     const reasons = wrapper.findAll('.transfer-entries__reason').map((line) => line.text())
     expect(reasons).toEqual([en['transfer.entry.hiddenBlocksKept_other'].replace('{n}', '3')])
-    wrapper.unmount()
-  })
-
-  it('says once that values of an entry were adjusted, however many there were', async () => {
-    const corrected = (path: string) => ({ document: 'c', reason: 'corrected', path, changes: ['edge-white-space'] })
-    const imported = item({ outcome: 'created', notes: [corrected('/title'), corrected('/slug'), { document: 'c', reason: 'corrected-more', total: 9 }] })
-    const wrapper = await mountSuspended(TransferEntryList, { props: { items: [imported], total: 1, areaOf } })
-    expect(wrapper.findAll('.transfer-entries__reason').map((line) => line.text())).toEqual([en['transfer.note.corrected']])
     wrapper.unmount()
   })
 
@@ -264,4 +257,16 @@ describe('TransferEntryList for entries with empty required fields', () => {
     expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'changed', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteSkippedKept', { places })])
     expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'new', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteSkipped', { places })])
   })
+})
+
+it('names what an import corrected in an entry, with how many more there are', async () => {
+  const note = (over: object) => boundaryCast<TransferReportItem['notes'][number]>({ reason: 'corrected', document: 'd1', changes: ['edge-white-space'], ...over }, 'json')
+  const account = item({ area: 'users', collection: null, locale: null, label: 'carla', outcome: 'created', check: 'new', notes: [note({ path: '/username' }), note({ reason: 'corrected-more', total: 9, counts: { 'edge-white-space': 9 } })] })
+  const wrapper = await mountSuspended(TransferEntryList, { props: { items: [account], total: 1, areaOf } })
+  const lines = wrapper.findAll('.transfer-entries__reason .ui-message-lines > span').map((line) => line.text())
+  expect(lines).toEqual([en['corrections.importLead'], `${en['users.colUsername']}: ${en['corrections.edgeWhiteSpace']}`, 'and 8 more', 'All together: spaces ×9.'])
+  expect(wrapper.text()).not.toContain(en['transfer.note.other'])
+  await wrapper.setProps({ correctedOnly: true })
+  expect(wrapper.findAll('.transfer-entries__reason .ui-message-lines > span').map((line) => line.text())).toEqual(lines.slice(1))
+  wrapper.unmount()
 })

@@ -212,6 +212,56 @@ describe('MediaUploadDialog, dropped folders that already exist', () => {
   })
 })
 
+describe('MediaUploadDialog and the origin of the files', () => {
+  it('sends no tool once the origin says that people made the files, which hides the field', async () => {
+    const wrapper = await mountDialog([sized('a.jpg', 1024)], null)
+    await wrapper.findComponent(UiSelect).setValue('ai')
+    await vi.waitFor(() => expect(dialog().querySelector('input[type="text"]')).not.toBeNull())
+    const tool = dialog().querySelector<HTMLInputElement>('input[type="text"]')!
+    tool.value = 'n'.repeat(500)
+    tool.dispatchEvent(new Event('input', { bubbles: true }))
+    await wrapper.findComponent(UiSelect).setValue('human')
+    await nextTick()
+    confirmButton()!.click()
+    expect(wrapper.emitted('confirm')).toEqual([[{ origin: 'human' }]])
+  })
+
+  it('keeps what was typed until it is closed, for an origin that is chosen again', async () => {
+    const wrapper = await mountDialog([sized('a.jpg', 1024)], null)
+    const typed = () => [...dialog().querySelectorAll<HTMLInputElement>('input[type="text"]')].map((input) => input.value)
+    await wrapper.findComponent(UiSelect).setValue('ai')
+    await vi.waitFor(() => expect(typed()).toHaveLength(2))
+    for (const [at, value] of ['Tool', 'm-1'].entries()) {
+      const input = dialog().querySelectorAll<HTMLInputElement>('input[type="text"]')[at]!
+      input.value = value
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    await wrapper.findComponent(UiSelect).setValue('human')
+    await vi.waitFor(() => expect(typed()).toEqual([]))
+    await wrapper.findComponent(UiSelect).setValue('mixed')
+    await vi.waitFor(() => expect(typed()).toEqual(['Tool', 'm-1']))
+    confirmButton()!.click()
+    expect(wrapper.emitted('confirm')).toEqual([[{ origin: 'mixed', tool: 'Tool', model: 'm-1' }]])
+  })
+
+  it('sends the tool and the model as they were typed, and an empty one not at all', async () => {
+    const wrapper = await mountDialog([sized('a.jpg', 1024)], null)
+    await wrapper.findComponent(UiSelect).setValue('ai')
+    const [tool, model] = dialog().querySelectorAll<HTMLInputElement>('input[type="text"]')
+    tool!.value = ' Midjourney '
+    tool!.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+
+    confirmButton()!.click()
+    model!.value = 'v7 '
+    model!.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    confirmButton()!.click()
+
+    expect(wrapper.emitted('confirm')).toEqual([[{ origin: 'ai', tool: ' Midjourney ' }], [{ origin: 'ai', tool: ' Midjourney ', model: 'v7 ' }]])
+  })
+})
+
 describe('MediaUploadDialog and leaving', () => {
   const cancel = () => Array.from(dialog().querySelectorAll('button')).find((b) => b.textContent?.trim() === en['common.cancel'])!
 
