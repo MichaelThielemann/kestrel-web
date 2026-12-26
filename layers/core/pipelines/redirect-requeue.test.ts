@@ -2,7 +2,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
 import { describe, expect, it } from "vitest";
 import { checkPreset, definePreset } from "./index";
-import type { PresetStep } from "./index";
+import type { Feature, PresetStep } from "./index";
 import { presetModuleConfig } from "./config";
 import { allFeatures, allModules, fieldTypes, queuedFeatures, queuedModules } from "./__fixtures__/golden-cases";
 import { contentTypes } from "../../../playground/shared/model";
@@ -70,7 +70,7 @@ describe("definePreset writing redirects.json", () => {
       expect(steps.indexOf("redirects.export"), name).toBeGreaterThan(written);
     }
     expect(preset.steps("pathsMovedRedirects")).toEqual(["redirects.recordMoves", "redirects.requestRefresh"]);
-    expect(preset.listening("refreshRedirects")).toEqual(["", "redirects.stale"]);
+    expect(preset.listening("refreshRedirects")).toEqual(["", "redirects.stale", "delivery.pathsChanged"]);
   });
 
   it("raises the event before it writes the file, so a run that ended in between raises it again", () => {
@@ -82,6 +82,40 @@ describe("definePreset writing redirects.json", () => {
   it("takes another cron for the pipeline that makes up for a failed write", () => {
     const preset = definePreset({ modules: allModules, features: allFeatures, collections: contentTypes, fieldTypes, schedules: { refreshRedirects: "*/10 * * * *" } });
     expect(preset.triggers).toContainEqual({ cron: "*/10 * * * *", pipeline: "refreshRedirects" });
+  });
+});
+
+describe("definePreset publishing the redirect of a moved page after its delivery", () => {
+  const ASKING = "delivery.deliveredPaths";
+  const LISTING = new Set(["redirects.export", "redirects.skipCurrent", "redirects.render"]);
+  const WAITING = ["publishAllPages", "refreshRedirects", "removeAutoRedirect", "renderRedirects", "setRedirects"];
+  const listings = (features: readonly Feature[], modules: readonly { use: string; config?: unknown }[]) =>
+    definePreset({ modules, features, collections: contentTypes, fieldTypes })
+      .pipelines.map(({ name, steps }) => ({ name, steps: pipelineSteps(steps) }))
+      .filter(({ steps }) => steps.some((step) => LISTING.has(step)))
+      .map(({ name, steps }) => ({ name, asksAt: steps.indexOf(ASKING), listsAt: steps.findIndex((step) => LISTING.has(step)) }));
+  const notWaiting = (modules: readonly { use: string; config?: unknown }[]) => modules.map((entry) => (entry.use === "@michaelthielemann/kestrel-redirects-default" ? { use: entry.use } : entry));
+
+  it.each([
+    ["with events delivered in the request", allFeatures, allModules],
+    ["with the events queue", queuedFeatures, queuedModules],
+  ])("asks what is delivered in front of every list of redirects, %s", (_name, features, modules) => {
+    const found = listings(features, modules);
+    expect(found.map(({ name }) => name).sort()).toEqual(WAITING);
+    for (const { name, asksAt, listsAt } of found) {
+      expect(asksAt, name).toBeGreaterThan(-1);
+      expect(asksAt, name).toBeLessThan(listsAt);
+    }
+  });
+
+  it.each([
+    ["a module list that does not switch it on", allFeatures, notWaiting(allModules)],
+    ["a site without delivery", ["redirects"] satisfies Feature[], allModules],
+  ])("composes neither the step nor its trigger for %s", (_name, features, modules) => {
+    const found = listings(features, modules);
+    expect(found.length).toBeGreaterThan(0);
+    for (const { name, asksAt } of found) expect(asksAt, name).toBe(-1);
+    expect(compose(features, modules).listening("refreshRedirects")).toEqual(["", "redirects.stale"]);
   });
 });
 

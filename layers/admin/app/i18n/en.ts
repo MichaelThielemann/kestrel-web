@@ -1532,7 +1532,7 @@ export const en = {
   'editorStatus.live.referenceCopied': 'Error ID copied',
   'editorStatus.live.referenceCopyFailed': "The error ID couldn't be copied.",
   'editorStatus.live.keepsPrevious': 'The previous version stays online.',
-  'editorStatus.live.keepsPreviousAt': 'The previous version stays online at {path}.',
+  'editorStatus.live.keepsPreviousAt': 'In static delivery, the previous version stays at {path}.',
   'editorStatus.live.notOnlineYet': 'The page is not online yet.',
   'editorStatus.live.draft': 'Draft – not rendered. It stays off the live site until published.',
   'editorStatus.live.updatedAt': 'Last published {time}',

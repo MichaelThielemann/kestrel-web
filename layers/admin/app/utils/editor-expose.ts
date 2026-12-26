@@ -1,7 +1,8 @@
 import type { FieldUploads } from '../composables/useFieldUploads'
 import type { DeliveryWait } from '../composables/useEditFormDelivery'
 import type { DisplayText } from './display-text'
-import type { DeliveryEntry, Document, EventRelayStatus } from '#kestrel-admin/types/api'
+import type { EditedDelivery } from './kept-address'
+import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { WorkingCopyState } from '../utils/working-copy'
 
@@ -48,7 +49,7 @@ export interface EditorExpose {
 
   hasDelivery: boolean
 
-  delivery: DeliveryEntry[] | null
+  delivery: EditedDelivery[] | null
 
   deliveryLoading: boolean
 

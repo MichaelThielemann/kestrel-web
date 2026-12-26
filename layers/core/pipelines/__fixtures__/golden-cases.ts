@@ -29,7 +29,7 @@ export const allModules = [
   { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "x", "redirects.rules": "y", "departments.floor": "z" } } },
   { use: "@michaelthielemann/kestrel-renderer-nuxt" },
   { use: "@michaelthielemann/kestrel-delivery-static" },
-  { use: "@michaelthielemann/kestrel-redirects-default" },
+  { use: "@michaelthielemann/kestrel-redirects-default", config: { waitForDelivery: true } },
   { use: "@michaelthielemann/kestrel-audit-persistence", config: { retentionDays: 365 } },
   { use: "@michaelthielemann/kestrel-events-inmemory" },
   { use: "@michaelthielemann/kestrel-events-direct" },

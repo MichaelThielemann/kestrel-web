@@ -247,6 +247,16 @@
   hand needs `refreshRedirects: 1000`, as `delaysFor(features)` answers it (`preset/index-export-delays`). See
   `docs/consuming-kestrel-web.md` §11.
   Upgrade rule: `preset/problem` for the anchor and the delay, `preset/override-drift` for the override.
+- With `redirects` and `delivery`, a pipeline of your own that lists the redirects needs `delivery.deliveredPaths` in front
+  of `redirects.export`, `redirects.skipCurrent` and `redirects.render`, or Kestrel refuses to start and names the
+  pipeline: an override of `setRedirects`, `removeAutoRedirect`, `renderRedirects`, `publishAllPages` or
+  `pathsMovedRedirects` that has one of these steps, a `patches` entry that adds one, and a pipeline of the project.
+  `presetModuleConfig()` sets `waitForDelivery: true` for `redirects-default`, so that the redirect of a moved page is
+  published once the page is delivered at its new address. A module list written by hand sets it too, or the redirect is
+  published at the move as before, with the warning `redirects-before-delivery` at the start. Triggers written by hand
+  need `{ event: "delivery.pathsChanged", pipeline: "refreshRedirects" }`, or Kestrel refuses to start. See
+  `docs/consuming-kestrel-web.md` §11. Upgrade rule: `preset/override-drift` for the overrides,
+  `redirects/before-delivery` (Kestrel) for the module list.
 - `update.localBoot` of the environment is required for `kestrel update prepare` and `kestrel update deploy`, since
   Kestrel 7: both start the built site through it on a throw-away copy of the data to check what is stored against what
   the release declares, and refuse with exit 2 naming the setting without it. The server writes the warnings of its boot
@@ -3365,6 +3375,9 @@
 
 ### Fixed
 
+- A page that got a new address no longer becomes unreachable on a static host while its render there waits or fails.
+  In 3.0.0 and 3.0.1 `redirects.json` redirected the old address as soon as the page was saved, to one without a page,
+  although the previous version still lay at the old one.
 - `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
 - An empty slug field that is not required no longer refuses the save of a block or a row: the server takes the empty text the
   admin writes for it. A required one is a gap, like every other required field.
@@ -3419,7 +3432,7 @@
 - A save refused because a file or an entry does not exist any more is an expected refusal, as every other one: the notice
   lists the fields with a link to each and says the same as the field, with one way out. While it stands, the notice about
   missing files and entries leaves these places to it.
-- A page whose address is too long for the storage says so in the delivery status, the message after publishing and the system view, instead of the server's raw error text: with the address that failed, the address that stays online where that is another one, and a button to the address field. A file of the page with a too long name is named as such, not as the address.
+- A page whose address is too long for the storage says so in the delivery status, the message after publishing and the system view, instead of the server's raw error text: with the address that failed, the address where static delivery keeps the previous version, and a button to the address field. A file of the page with a too long name is named as such, not as the address.
 - A link address the server refuses in a row is named as that: the sentence says that the address is not allowed and, on a line
   of its own, which ones are, at the link field of the row and at every other link field. The trash says to create an entry
   with such an address again (`trash.refusal.link.fix`), since nobody can loosen that rule.

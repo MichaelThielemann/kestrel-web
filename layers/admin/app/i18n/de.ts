@@ -1534,7 +1534,7 @@ export const de: Record<CatalogKey, string> = {
   'editorStatus.live.referenceCopied': 'Fehler-ID kopiert',
   'editorStatus.live.referenceCopyFailed': 'Die Fehler-ID konnte nicht kopiert werden.',
   'editorStatus.live.keepsPrevious': 'Die bisherige Fassung bleibt online.',
-  'editorStatus.live.keepsPreviousAt': 'Die bisherige Fassung bleibt unter {path} online.',
+  'editorStatus.live.keepsPreviousAt': 'In der statischen Auslieferung bleibt die bisherige Fassung unter {path}.',
   'editorStatus.live.notOnlineYet': 'Die Seite ist noch nicht online.',
   'editorStatus.live.draft': 'Entwurf – nicht gerendert. Erscheint erst nach Veröffentlichung auf der Live-Seite.',
   'editorStatus.live.updatedAt': 'Zuletzt veröffentlicht {time}',

@@ -5,6 +5,7 @@ import type { RefusedWrite } from '../utils/gap-notice'
 import type { GapGroup, GapSchema, MarkedPlace } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
+import type { Feature } from '#kestrel/pipelines'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { ToastAction } from '../composables/useToast'
 import type { ApiRoute, CapabilityResolver } from '../utils/capabilities'
@@ -76,6 +77,8 @@ export interface ActionDeps {
   lang?: () => string
   /** The name an editor reads for a collection. */
   collectionLabel?: (name: string) => string
+  /** Whether the site has a feature, also one whose pipelines the caller may not reach. */
+  hasFeature?: (feature: Feature) => boolean
 }
 
 export interface WithDeps { deps: ActionDeps }

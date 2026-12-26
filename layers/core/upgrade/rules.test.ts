@@ -116,6 +116,14 @@ describe("overrideDriftRule", () => {
     expect(findings.map((finding) => finding.message)).toEqual(['override for "setRedirects" lacks "redirects.validate", "redirects.export", which the preset\'s default runs']);
   });
 
+  it("names the step that asks what is delivered in an override that lists the redirects", async () => {
+    const ctx = contextFor({ refreshRedirects: ["redirects.skipCurrent", "events.emit:redirects.autoRecorded", "redirects.export", "events.relay"] });
+    const data = boundaryCast<{ presetOptions: { modules: unknown[]; features: string[] } }>(ctx.project.data, "json");
+    data.presetOptions = { ...data.presetOptions, modules: [...data.presetOptions.modules, { use: "@michaelthielemann/kestrel-redirects-default", config: { waitForDelivery: true } }], features: [...data.presetOptions.features, "redirects", "delivery"] };
+    const findings = await overrideDriftRule.check(ctx);
+    expect(findings.map((finding) => finding.message)).toEqual(['override for "refreshRedirects" lacks "delivery.deliveredPaths", which the preset\'s default runs']);
+  });
+
   it("leaves the guard steps an override drops to the preset's own warning and names only the others", async () => {
     expect(await overrideDriftRule.check(contextFor({ listUsers: ["authz.requireRole", "authn.listUsers"] }))).toEqual([]);
     const findings = await overrideDriftRule.check(contextFor({ setPassword: ["authz.requireRole", "authn.setPassword"] }));

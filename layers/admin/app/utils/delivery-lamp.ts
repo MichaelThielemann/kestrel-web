@@ -3,6 +3,7 @@ import type { IconName } from '#kestrel-admin/utils/icons'
 import { nextStepText } from '../actions/steps/delivery'
 import type { Translate } from '../actions/types'
 import { deliveryReference } from './delivery-reference'
+import type { EditedDelivery } from './kept-address'
 import { failureTarget, offersRender, recordedCause, renderFailureView, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
 
 /** The colour a delivery status is shown in. */
@@ -64,21 +65,26 @@ function causeLines(t: Translate, entry: DeliveryEntry, rendersByHand: boolean, 
   return { cause: worded.message, ...(offered && fix !== undefined ? { fix } : {}), ...(address ? { address } : {}) }
 }
 
+function noteOf(t: Translate, entry: EditedDelivery): Pick<DeliveryLamp, 'note'> {
+  const note = visitorsNote(t, entry)
+  return note === undefined ? {} : { note }
+}
+
 /** The lamp of a page whose failed render is tried again by itself. */
-export function retryingLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure, rights: RenderRights): DeliveryLamp {
+export function retryingLamp(t: Translate, entry: EditedDelivery, known: KnownFailure, rights: RenderRights): DeliveryLamp {
   const detail = t(failedReason(entry) === 'storage-name-too-long' ? 'editorStatus.live.error' : 'editorStatus.delivery.retrying')
-  return { tone: 'red', word: t('editorStatus.word.error'), detail, note: visitorsNote(t, entry), ...causeLines(t, entry, false, rights), ...known }
+  return { tone: 'red', word: t('editorStatus.word.error'), detail, ...noteOf(t, entry), ...causeLines(t, entry, false, rights), ...known }
 }
 
 /** The lamp of a page whose failed render is not tried again. */
-export function givenUpLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure, rights: RenderRights): DeliveryLamp {
+export function givenUpLamp(t: Translate, entry: EditedDelivery, known: KnownFailure, rights: RenderRights): DeliveryLamp {
   const retry = offersRender(entry, rights.retry)
   const named = known.failure !== undefined && (known.failure.fix !== undefined || known.failure.rows.some((row) => row.fix !== undefined))
   return {
     tone: 'red',
     word: t(entry.staleFailed ? 'editorStatus.word.staleFailed' : 'editorStatus.word.error'),
     detail: t(entry.staleFailed ? 'editorStatus.delivery.staleFailed' : 'editorStatus.live.error'),
-    note: visitorsNote(t, entry),
+    ...noteOf(t, entry),
     ...(retry || named ? {} : { fix: nextStepText(t, rights.publishAll) }),
     retry,
     ...causeLines(t, entry, rights.retry || rights.publishAll, rights),

@@ -1041,6 +1041,7 @@
       "authz.require:pages.manage",
       "delivery.markAll:pages",
       "delivery.requestIndexes",
+      "delivery.deliveredPaths",
       "redirects.export"
     ],
     "publishBlog": [
@@ -1303,6 +1304,7 @@
       "images.refresh"
     ],
     "refreshRedirects": [
+      "delivery.deliveredPaths",
       "redirects.skipCurrent",
       "events.emit:redirects.autoRecorded",
       "events.relay",
@@ -1322,6 +1324,7 @@
       "authz.requireRole",
       "authz.require:redirects.write",
       "redirects.removeAuto",
+      "delivery.deliveredPaths",
       "redirects.export",
       "events.emit:redirects.autoRemoved",
       "events.relay"
@@ -1349,6 +1352,7 @@
       "media.renameFolder"
     ],
     "renderRedirects": [
+      "delivery.deliveredPaths",
       "redirects.render",
       "authz.fields:redirectRules?shape=array"
     ],
@@ -1934,6 +1938,7 @@
           "content.set:redirects?expectedUpdatedAt=required"
         ]
       },
+      "delivery.deliveredPaths",
       "references.index:redirects",
       "redirects.export",
       "events.emit:redirects.updated",
@@ -3347,6 +3352,10 @@
     },
     {
       "event": "redirects.stale",
+      "pipeline": "refreshRedirects"
+    },
+    {
+      "event": "delivery.pathsChanged",
       "pipeline": "refreshRedirects"
     },
     {

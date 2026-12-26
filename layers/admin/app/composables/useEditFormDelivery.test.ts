@@ -259,6 +259,21 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
     expect(toast.error).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['names the previous address static delivery keeps', null, 'editorStatus.live.error editorStatus.live.keepsPreviousAt'],
+    ['leaves the previous address out when a redirect rule covers it', { from: '/a', to: '/team', status: 301, row: 1 }, 'editorStatus.live.error'],
+  ])('%s once a moved page fails to render', async (_case, rule, text) => {
+    const statuses = [entry(), entry({ state: 'error', error: 'boom', failedPath: '/b', updatedAt: 6 })]
+    const api = vi.fn((route: { path: string }) => Promise.resolve(route.path === '/pipeline' ? { matches: [{ path: '/a', rule }], skippedRules: [] } : [statuses.length > 1 ? statuses.shift() : statuses[0]]))
+    const base = deps({ api: boundaryCast<ActionDeps['api']>(api, 'host') })
+    const { loadDelivery, trackDelivery, snapshotDelivery } = useEditFormDelivery({ deps: base, collection: 'pages', id: 'p1', locale: () => 'de' })
+    await snapshotDelivery()
+    await loadDelivery()
+    trackDelivery(SAVED_AT, true)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(base.toast.error).toHaveBeenCalledExactlyOnceWith(text, 10_000)
+  })
+
   it('says a render that gave up has failed once its entry changed', async () => {
     const { deliveryWait, toast } = await followed([entry(), entry({ updatedAt: 6, staleFailed: true, stale: true })])
     await vi.advanceTimersByTimeAsync(1000)

@@ -76,9 +76,9 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     return text === "" ? undefined : JSON.parse(text);
   }
 
-  async function start(build: string, fetchPage: NuxtTarget["fetch"]): Promise<void> {
+  async function start(build: string, fetchPage: NuxtTarget["fetch"], added: readonly Feature[] = []): Promise<void> {
     setNuxtRenderer({ fetch: fetchPage, dev: false, baseURL: "/" });
-    const features: Feature[] = ["delivery", "sanitizeSvg", ...(queued ? ["eventsQueue" as const] : [])];
+    const features: Feature[] = ["delivery", "sanitizeSvg", ...added, ...(queued ? ["eventsQueue" as const] : [])];
     const modules = presetModuleConfig({
       dataDir: appRoot,
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: resolve(appRoot, "blobs") } },
@@ -139,6 +139,17 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
 
   const inState = (id: string, state: string) => until(async () => objectField(await delivery(id), "state") === state, `${id} in state ${state}`);
   const failedPages = async () => objectField(await call("GET", "/admin/publish-status/pages"), "failed");
+
+  async function rename(id: string, slug: string): Promise<void> {
+    const updatedAt = objectField(await call("GET", `/admin/pages/${id}?locale=de`), "updatedAt");
+    await call("PATCH", `/pages/${id}?locale=de&expectedUpdatedAt=${String(updatedAt)}`, { slug });
+  }
+
+  const redirects = (list: unknown) => (Array.isArray(list) ? list.map((entry) => `${String(objectField(entry, "from"))} -> ${String(objectField(entry, "target"))}`) : []);
+  const redirectFile = () => join(appRoot, "blobs", "site", "redirects.json");
+  const inFile = () => (existsSync(redirectFile()) ? redirects(JSON.parse(readFileSync(redirectFile(), "utf8"))) : []);
+  const inAnswer = async () => redirects(await call("GET", "/redirects.json"));
+  const nodeLeadsTo = async (path: string) => objectField(objectField(await (await fetch(`${base}/api/site${path}`)).json(), "redirect"), "to");
 
   beforeEach(() => {
     appRoot = tempDir("kestrel-web-failed-render-");
@@ -212,6 +223,55 @@ describe.each(["in the request", "through the events queue"] as const)("pages wh
     expect(await failedPages()).toBe(1);
     await expect(call("POST", "/admin/rerender/pages/unknown")).rejects.toThrow("answered 404");
     expect(await call("GET", "/admin/publish-status/pages/unknown")).toEqual([]);
+  }, 60_000);
+
+  it("publishes the redirect of a moved page once the page is online at its new address", async () => {
+    let open = (): void => undefined;
+    const gate = new Promise<void>((done) => { open = done; });
+    await start("one", async (path, onProblem) => {
+      if (path.endsWith("/neu")) await gate;
+      return working("first")(path, onProblem);
+    }, ["redirects"]);
+    const id = await publish("alt");
+    await until(() => exported("alt").includes("first"), "the first export");
+
+    const moved = rename(id, "neu");
+    await until(async () => (await nodeLeadsTo("/alt")) === "/neu", "the redirect on the Node server");
+    await call("PUT", "/redirects?expectedUpdatedAt=0", { rules: [{ from: "/kontakt", to: "/team", status: "301" }] });
+    expect(inFile()).toEqual(["/kontakt -> /team"]);
+    expect(await inAnswer()).toEqual(["/kontakt -> /team"]);
+    expect(exported("alt")).toContain("first");
+    expect(existsSync(file("neu"))).toBe(false);
+
+    open();
+    await moved;
+    await until(() => inFile().includes("/alt -> /neu"), "the redirect in redirects.json");
+    expect(await inAnswer()).toContain("/alt -> /neu");
+    expect(exported("neu")).toContain("first");
+  }, 60_000);
+
+  it("keeps the redirect of a moved page back while the page fails to render at its new address", async () => {
+    let target = working("first");
+    await start("one", (path, onProblem) => target(path, onProblem), ["redirects"]);
+    const id = await publish("alt");
+    await until(() => exported("alt").includes("first"), "the first export");
+
+    target = failing;
+    await rename(id, "neu");
+    await inState(id, "error");
+    await until(async () => (await nodeLeadsTo("/alt")) === "/neu" && openPageJobs() === 0, "the redirect on the Node server");
+    await call("POST", "/admin/publish-all/pages");
+    await until(() => openPageJobs() === 0, "the re-render of every page");
+    expect(inFile()).toEqual([]);
+    expect(await inAnswer()).toEqual([]);
+    expect(exported("alt")).toContain("first");
+
+    target = working("repaired");
+    await call("POST", `/admin/rerender/pages/${id}`);
+    await until(() => inFile().includes("/alt -> /neu"), "the redirect in redirects.json");
+    expect(await inAnswer()).toEqual(["/alt -> /neu"]);
+    expect(exported("neu")).toContain("repaired");
+    expect(existsSync(file("alt"))).toBe(false);
   }, 60_000);
 
   it("renders a page again only for a caller who may both write the page and read its publish status", async () => {

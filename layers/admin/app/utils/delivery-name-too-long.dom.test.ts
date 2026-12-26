@@ -89,13 +89,22 @@ describe('a name too long for the storage', () => {
     expect(settledCounts(status, [output('storage-name-too-long', 2), output('storage-name-too-long', 0), output('storage-busy', 2)])).toMatchObject({ stale: 2, failed: 2 })
   })
 
-  it('says which address stays online and which one failed', () => {
-    const kept = entry({ path: '/alt', publishedAt: 1 })
+  it('says where static delivery keeps the previous version and which address failed', () => {
+    const kept = { ...entry({ path: '/alt', publishedAt: 1 }), keepsPrevious: true as const }
 
-    expect(retryingLamp(t, { ...kept, staleFailed: false }, {}, rights).note).toBe('Die bisherige Fassung bleibt unter /alt online.')
+    expect(retryingLamp(t, { ...kept, staleFailed: false }, {}, rights).note).toBe('In der statischen Auslieferung bleibt die bisherige Fassung unter /alt.')
     expect(givenUpLamp(t, kept, {}, rights).cause).toContain(LONG)
-    expect(renderFailedText(t, kept)).toContain('unter /alt online')
+    expect(renderFailedText(t, kept)).toContain('bleibt die bisherige Fassung unter /alt.')
     expect(renderFailedText(t, kept)).toContain(LONG)
+  })
+
+  it('says nothing about the previous version when its address may show something else', () => {
+    const moved = entry({ path: '/alt', publishedAt: 1 })
+
+    expect(retryingLamp(t, { ...moved, staleFailed: false }, {}, rights)).not.toHaveProperty('note')
+    expect(givenUpLamp(t, moved, {}, rights)).not.toHaveProperty('note')
+    expect(renderFailedText(t, moved)).not.toContain('Fassung')
+    expect(renderFailedText(t, moved)).toContain(LONG)
   })
 
   it('speaks of a file of the page, without its key and without leading to the address', () => {

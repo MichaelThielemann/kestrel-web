@@ -1490,7 +1490,7 @@ or a retry actually runs.
 | `references` | kestrel-references-default | `brokenReferences`, `pageReferrers(Many)`, `mediaReferrers(Many)`, `<name>Referrers(Many)` per generic multi collection, `rebuildReferences`, `scanReferences` (cron); check/index/guard/unindex steps in the create/update/delete pipelines of `pages` and every generic multi collection, `deleteMedia`, `deleteMediaFolder`, `references.dropReferenced:media` before `media.purge` in the trash's purge pipelines, a re-index step in each `delete…Translation`, and a re-index step after the write of `setSettings`, `setRedirects` and each generic single |
 | `links` | kestrel-links-default | `brokenLinks`, `rebuildLinks`, `checkLinks` (cron); extract/unextract steps in `createPage`, `updatePage`, `deletePage`, and a re-extract step in `deletePageTranslation` when it exists |
 | `delivery` | kestrel-delivery-static + kestrel-renderer-nuxt | `pagePublishStatus`, `publishAllPages`, `pagesStaleStatus`, `retryStalePages`, `rerenderPage` and `rerender<Name>` per mounted collection, `resumeStalePages` (cron), `deliveryBuildCheck` (run at start), two event pipelines that publish the saved page: `publishPage` (triggered by `page.created`, `page.updated`, `page.restored` with `revisions`, `page.restoredFromTrash` with `trash`, and `page.translationRemoved` when the model is translatable) and `unpublishPage` (triggered by `page.deleted`), the same per mounted collection on `publish<Name>` and `unpublish<Name>`, and the dependents pipelines that re-render the pages showing a change: `pageDependents`, one `<name>Dependents` per collection, `settingsDependents`, `mediaDependents`, with `eventsQueue` also `republishOutput`, `refreshIndexes` and `refreshLlms`, and `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` at `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` (§8, "Index files"), with the `search` option `serveSearchIndex` at `GET /_search/:file` and, with `eventsQueue`, `refreshSearch`, with the `data` option `serveData` at `GET /_data/:collection/:file` and, with `eventsQueue`, `refreshData`, and with `redirects` `requeueRedirectCoverage` — see the notes below the table |
-| `redirects` | kestrel-redirects-default | `getRedirects`, `setRedirects`, `renderRedirects`; redirect-lookup step in `resolvePage`; export step at the end of `publishAllPages` (only when `delivery` is also on); `pathsMovedRedirects` records automatic redirects and `refreshRedirects` (on `redirects.stale` and every five minutes) writes `redirects.json` after them; with `delivery`, `setRedirects`, `removeAutoRedirect` and `refreshRedirects` emit `redirects.updated`, `redirects.autoRemoved` and `redirects.autoRecorded`, on which `requeueRedirectCoverage` re-renders the pages a rule covers and those withheld as redirected; the editor refuses a source under `/api`, `/admin`, `/media`, the build assets path (`/_nuxt` unless the site moves it, see `buildAssetsPath`), `/__nuxt_island`, `/__nuxt_error`, `/_ipx` or `/_preview` (the list the preset hands to redirects-default as `reservedPaths`) |
+| `redirects` | kestrel-redirects-default | `getRedirects`, `setRedirects`, `renderRedirects`; redirect-lookup step in `resolvePage`; export step at the end of `publishAllPages` (only when `delivery` is also on); `pathsMovedRedirects` records automatic redirects and `refreshRedirects` (on `redirects.stale`, with `delivery` also on `delivery.pathsChanged`, and every five minutes) writes `redirects.json` after them; with `delivery`, `delivery.deliveredPaths` stands in front of every step that lists the redirects, so the redirect of a moved page is published once the page is delivered at its new address (`waitForDelivery` of `redirects-default`, §8, "Redirects at the edge"), and `setRedirects`, `removeAutoRedirect` and `refreshRedirects` emit `redirects.updated`, `redirects.autoRemoved` and `redirects.autoRecorded`, on which `requeueRedirectCoverage` re-renders the pages a rule covers and those withheld as redirected; the editor refuses a source under `/api`, `/admin`, `/media`, the build assets path (`/_nuxt` unless the site moves it, see `buildAssetsPath`), `/__nuxt_island`, `/__nuxt_error`, `/_ipx` or `/_preview` (the list the preset hands to redirects-default as `reservedPaths`) |
 | `images` | kestrel-images-default | Routes, an event and a cron job for image variants, plus boot-time size registration — see the list below the table |
 | `replication` | kestrel-replication-sqlite | `replicate` (cron), `replicationStatus`, `replicationPoints`, `replicationSnapshot`, `replicationRestore` |
 | `migrations` | kestrel-migrations-default | `listMigrations`, `applyMigrations` (`GET /admin/migrations`, `POST /admin/migrations/apply`), and on `migrations.applied` `rebuildPathsAfterMigrations` (with a `pages` collection) and `rebuildIndexesAfterMigrations` (`references.rebuild` and `references.scan` with `references`, `links.rebuild` with `links`; composed only with one of the two) |
@@ -1682,7 +1682,8 @@ it like this:
   lane, after the renders queued before it. Without it, delivery-static's background loop writes them.
   §8, "Index files", has the timings. Neither a save response nor the settings response carries `_llms`.
 - **Publish all** (`publishAllPages`: `authn.requireUser`, `authz.require:pages.manage`,
-  `delivery.markAll:pages`, `delivery.requestIndexes`, plus `redirects.export` with `redirects`) marks every page and answers at once
+  `delivery.markAll:pages`, `delivery.requestIndexes`, plus `delivery.deliveredPaths` and `redirects.export` with
+  `redirects`) marks every page and answers at once
   with `{ marked }`; the pages render in the background. It no longer repairs media copies; that is
   `repairPublicMedia` and the nightly `syncPublicMedia`.
 - `resumeStalePages` (`delivery.resumeStale`, cron `*/5 * * * *`) is a recovery net: it releases claims a
@@ -4651,8 +4652,17 @@ Features that need data or a service after the page has loaded, such as a search
 With the `redirects` feature (§9), `redirects.json` lies next to the pages: written when a rule is saved or an
 automatic redirect removed, before the answer, at the end of a publish-all, and after a moved page. With `eventsQueue`
 that last write is a job of its own, once for all pages moved within a second: about a second later in an idle queue,
-up to five minutes later behind a backlog (`docs/deployment.md` §10, "How long a moved page can answer 404"). The file
-is an array of
+up to five minutes later behind a backlog (`docs/deployment.md` §10, "How long a moved page can answer 404").
+
+With `delivery`, the file and the answer of `GET /redirects.json` redirect a moved page only to an address it is
+delivered at. While its render is waiting or fails, the static host goes on showing the previous version where it lies,
+and redirects the addresses the page had before that one to it. The preset sets `waitForDelivery: true` for
+`redirects-default`, and `delivery.deliveredPaths` asks what is delivered in front of `redirects.export`,
+`redirects.skipCurrent` and `redirects.render`; Kestrel refuses to start when a pipeline with one of them lacks it,
+naming the pipeline. The rules an editor writes do not wait, and the Node server redirects as soon as the page has moved,
+since it renders the new address from the content.
+
+The file is an array of
 `{ from, pattern, target, status }`: `from` the rule's wildcard path (`*` one segment, `**` one or
 more), `pattern` the same rule as an anchored regex, and `target` its replacement with `$1`, `$2`, … for
 the wildcards. A static host serves files; nothing there reads this list unless
@@ -5457,6 +5467,21 @@ a project changed around the export moves along:
 - Code that reads `redirects.json` right after a page moved has to wait for the write: about a second in an idle queue,
   up to five minutes behind a backlog. The Node server answers the redirect from the database as soon as the move is
   recorded.
+
+With `redirects` and `delivery`, the redirect of a moved page is published once the page is delivered at its new address
+(§8, "Redirects at the edge"). `presetModuleConfig()` switches that on, and the pipelines the preset composes carry the
+step it needs. Kestrel refuses to start a project with a pipeline of its own that lists the redirects without
+`delivery.deliveredPaths`, with a message that names the pipeline. Look for these places:
+
+- An override of `setRedirects`, `removeAutoRedirect`, `renderRedirects`, `refreshRedirects` or `publishAllPages`, or of
+  `pathsMovedRedirects` that still ends with `redirects.export`: put `"delivery.deliveredPaths"` directly in front of the
+  first of `redirects.skipCurrent`, `redirects.export` and `redirects.render`.
+- A pipeline of your own, or a `patches` entry that adds one of the three steps to another pipeline: the same.
+- A module list written by hand: give the `kestrel-redirects-default` entry `waitForDelivery: true`. Without it the
+  preset leaves the step out, the redirect is published at the move, and the start warns with
+  `redirects-before-delivery`.
+- Triggers written by hand: add `{ event: "delivery.pathsChanged", pipeline: "refreshRedirects" }`. Kestrel refuses to
+  start without it.
 
 A module of your own that requires or optionally uses `persistence@1` fails the start, with a message that names the
 `persistence@2` provider: rebuild it against `@michaelthielemann/kestrel-contracts` 7 and import

@@ -277,6 +277,7 @@
       "authz.require:pages.manage",
       "delivery.markAll:pages",
       "delivery.requestIndexes",
+      "delivery.deliveredPaths",
       "redirects.export"
     ],
     "references": [
@@ -286,6 +287,7 @@
           "authz.requireRole",
           "authz.require:pages.manage",
           "delivery.publishAll:pages",
+          "delivery.deliveredPaths",
           "redirects.export",
           "delivery.requestIndexes"
         ]
@@ -445,6 +447,7 @@
       "redirects.validate",
       "content.complete:redirects",
       "content.set:redirects?expectedUpdatedAt=required",
+      "delivery.deliveredPaths",
       "references.index:redirects",
       "redirects.export",
       "events.emit:redirects.updated",
@@ -459,6 +462,7 @@
           "validate.check:redirects.rules",
           "redirects.validate",
           "content.set:redirects",
+          "delivery.deliveredPaths",
           "redirects.export"
         ]
       }
@@ -598,6 +602,7 @@
       "authz.requireRole",
       "authz.require:redirects.write",
       "redirects.removeAuto",
+      "delivery.deliveredPaths",
       "redirects.export",
       "events.emit:redirects.autoRemoved",
       "events.relay"
@@ -609,6 +614,7 @@
           "authz.requireRole",
           "authz.require:redirects.write",
           "redirects.removeAuto",
+          "delivery.deliveredPaths",
           "redirects.export"
         ]
       }
@@ -617,6 +623,7 @@
   "refreshRedirects": {
     "reason": "the preset re-renders the pages a changed redirect covers, on redirects.autoRecorded",
     "preset": [
+      "delivery.deliveredPaths",
       "redirects.skipCurrent",
       "events.emit:redirects.autoRecorded",
       "events.relay",
@@ -625,6 +632,7 @@
     "references": [
       {
         "steps": [
+          "delivery.deliveredPaths",
           "redirects.skipCurrent",
           "redirects.export"
         ]

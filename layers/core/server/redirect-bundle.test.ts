@@ -131,7 +131,7 @@ describe("redirects.json after moved pages, with the events queue", () => {
       deliver,
       file,
       run: (pipeline: string, input?: Input) => run(pipeline, input, headers),
-      refreshes: async () => expectOk(await queue.findMany("events_queue", { pipeline: "refreshRedirects" })).items.length,
+      refreshes: async () => boundaryCast<QueueRow[]>(expectOk(await queue.findMany("events_queue", { pipeline: "refreshRedirects" })).items, "host").map((row) => row.name),
       publish: (slug: string, title: string) => run("createPage", { body: { locale: "de", slug, title, status: "published", body: [], accent: "#123456" } }, headers),
     };
   }
@@ -177,7 +177,7 @@ describe("redirects.json after moved pages, with the events queue", () => {
       await run("confirmTransferJob", { params: { id: String(id) }, body: { conflictMode: "overwrite" } });
       await finish("readTransferJob", id, "finished");
       await deliver((pipeline) => pipeline !== "refreshRedirects");
-      expect(await refreshes() - before).toBe(1);
+      expect((await refreshes()).slice(before.length).sort()).toEqual(["delivery.pathsChanged", "redirects.stale"]);
 
       await deliver();
       expect(list()).toEqual(["/kurse-archiv -> /kurse", "/termine-archiv -> /termine"]);

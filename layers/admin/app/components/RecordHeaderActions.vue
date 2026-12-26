@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import type { EditedDelivery } from '../utils/kept-address'
 import { repairStep, type FailedBlockName } from '../utils/render-failure'
-import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import type { TransitionView } from '../utils/workflow-transitions'
 import { useRecordMenus } from '../composables/useRecordMenus'
@@ -38,7 +38,7 @@ const props = defineProps<{
   neverSaved?: boolean
   notStored?: boolean
   deliveryEnabled: boolean
-  delivery: DeliveryEntry[] | null
+  delivery: EditedDelivery[] | null
   deliveryLoading: boolean
   redirected?: string | null
   deliveryWait: 'pending' | 'overdue' | 'retrying' | null

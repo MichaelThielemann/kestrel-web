@@ -978,7 +978,7 @@ export function presetModuleConfig(options: PresetModuleConfigOptions): ModuleEn
   }
 
   if (workflowEntry !== undefined) modules.push(workflowEntry);
-  if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: [...servedPathPrefixes(buildAssetsPath), ...exportPaths] }));
+  if (enabled.has("redirects")) modules.push(preset("@michaelthielemann/kestrel-redirects-default", { prefix: SITE_PREFIX, reservedPaths: [...servedPathPrefixes(buildAssetsPath), ...exportPaths], ...(enabled.has("delivery") ? { waitForDelivery: true } : {}) }));
   for (const key of ["recordChanges", "recordTransferFailures"]) {
     if (options.audit !== undefined && Object.hasOwn(options.audit, key)) {
       throw new Error(`presetModuleConfig: audit.${key} is not a module setting – pass audit: { ${key} } to definePreset()`);

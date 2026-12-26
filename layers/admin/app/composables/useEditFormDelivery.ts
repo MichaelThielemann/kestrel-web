@@ -4,6 +4,7 @@ import { deliveryFailedText, overdueText, RETRY_TOAST_MS } from '../actions/step
 import type { ActionDeps } from '../actions/types'
 import type { DisplayText } from '../utils/display-text'
 import { isOnline, isRetrying } from '../utils/delivery-retry'
+import { withKeptAddress, type EditedDelivery } from '../utils/kept-address'
 import { renderFailedMessage } from '../utils/render-failure'
 
 export interface UseEditFormDeliveryOptions {
@@ -47,7 +48,7 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
   const giveUpAfterMs = opts.giveUpAfterMs ?? GIVE_UP_AFTER_MS
   const overduePollMs = opts.overduePollMs ?? OVERDUE_POLL_MS
 
-  const delivery = ref<PublishStatusEntry[] | null>(null)
+  const delivery = ref<(PublishStatusEntry & EditedDelivery)[] | null>(null)
   const deliveryLoading = ref(false)
   const deliveryWait = ref<DeliveryWait>(null)
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -71,7 +72,9 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
     const controller = new AbortController()
     reading = controller
     if (!quiet) deliveryLoading.value = true
-    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet, signal: controller.signal }).catch(() => null)
+    const answer = await api<PublishStatusEntry[]>(capabilities.verbRoute(collection, 'publishStatus', { id }), { background: quiet, signal: controller.signal })
+      .then((entries) => withKeptAddress(deps, entries))
+      .catch(() => null)
     if (controller.signal.aborted || mine < shown) return
     shown = mine
     if (answer !== null) delivery.value = answer
@@ -86,9 +89,9 @@ export function useEditFormDelivery(opts: UseEditFormDeliveryOptions) {
 
   const loadDelivery = (): Promise<void> => readFor(false)
 
-  const entryIn = (entries: PublishStatusEntry[] | null, locale: string): PublishStatusEntry | null => entries?.find((entry) => entry.locale === locale) ?? null
+  const entryIn = <T extends PublishStatusEntry>(entries: T[] | null, locale: string): T | null => entries?.find((entry) => entry.locale === locale) ?? null
 
-  const deliveryEntry = (): PublishStatusEntry | null => entryIn(delivery.value, opts.locale?.() ?? '')
+  const deliveryEntry = (): (PublishStatusEntry & EditedDelivery) | null => entryIn(delivery.value, opts.locale?.() ?? '')
 
   async function snapshotDelivery(): Promise<void> {
     before = undefined

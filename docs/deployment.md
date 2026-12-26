@@ -2457,20 +2457,25 @@ needs no edge handler.
 | host | answers a new rule |
 |---|---|
 | the Node origin | at once |
-| nginx with the njs handler | after its next poll of `redirects.json`, which holds a saved rule at once and the redirect of a moved page a little later (below) |
+| nginx with the njs handler | after its next poll of `redirects.json`, which holds a saved rule at once and the redirect of a moved page once the page is delivered at its new address (below) |
 | nginx with a `map` generated at deploy time, or HTML stubs | after the next deploy |
 | a plain static host or an object storage website | never |
 
-**How long a moved page can answer 404.** The re-render removes the page file at the old address, and the edge answers
-the redirect once it has read it in `redirects.json`. With `eventsQueue` three waits add up:
+**What a moved page answers until it is delivered again.** The old address keeps the previous version until the page is
+rendered at its new address. As long as that render waits or fails, `redirects.json` leaves the redirect out, and leads
+the addresses the page had before that one to it, so no visitor is sent to an address without a page. The Node origin renders the new address from the content, and redirects
+to it as soon as `pathsMovedRedirects` has recorded the move.
 
-1. `pathsMovedRedirects` records the redirect as a job of the main lane, after every job that was due before it.
-2. `refreshRedirects` writes the file. In an idle queue this is about a second later; behind a backlog it waits its turn
-   in the main lane, but at most five minutes, because the pipeline also runs every five minutes outside the queue.
-3. The edge reads the file with its next poll, 60 s apart by default (`REDIRECTS_INTERVAL_MS` of the njs example).
+**How long a moved page can answer 404.** The render that stores the page at its new address removes the file at the old
+one, and the edge answers the redirect once it has read it in `redirects.json`. With `eventsQueue` two waits add up:
 
-So the old address can answer 404 for the wait of the first job plus up to five minutes plus one poll, and longer while
-the blob store cannot be reached. The Node origin answers the redirect as soon as the first job has run.
+1. `refreshRedirects` writes the file once the page is delivered and `pathsMovedRedirects` has recorded the redirect, both
+   jobs of the queue. In an idle queue this is about a second later; behind a backlog it waits its turn in the main lane,
+   but at most five minutes after both, because the pipeline also runs every five minutes outside the queue.
+2. The edge reads the file with its next poll, 60 s apart by default (`REDIRECTS_INTERVAL_MS` of the njs example).
+
+So the old address can answer 404 for up to five minutes plus one poll, and longer while `pathsMovedRedirects` waits
+behind other jobs or the blob store cannot be reached.
 
 **What happens to the static page of a redirected address.** When a redirect rule covers the address of a delivered
 page, static delivery records the page as redirected instead of failed: it is not retried, `sitemap.xml`, `llms.txt`

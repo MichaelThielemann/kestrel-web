@@ -53,5 +53,23 @@ test("an earlier version stays linked at the address it is served at", async ({ 
   await expect(page.locator(".editor-status-pill")).toHaveAttribute("data-variant", "success");
   await expect(page.locator(".editor-status-open")).toHaveAttribute("href", new RegExp(`/${slug}$`));
   await page.locator(".editor-status").click();
-  await expect(page.locator(".editor-status-details")).toContainText(`bleibt unter /${slug} online`);
+  await expect(page.locator(".editor-status-details")).toContainText(`In der statischen Auslieferung bleibt die bisherige Fassung unter /${slug}.`);
+});
+
+test("no earlier version is named at an address a redirect rule covers", async ({ page, adminApi }) => {
+  const slug = `kurz-${Date.now()}`;
+  const id = await publishedPage(adminApi, slug);
+  storeAddress(id, tooLong());
+  await change(adminApi, id, { title: "Alte Adresse neu" });
+  await adminApi.write("PUT", "/redirects", { rules: [{ from: `/${slug}`, to: "/ziel", status: "301" }] });
+  try {
+    await page.goto(`/admin/pages/${id}?locale=de`);
+    await page.locator(".editor-status").click();
+
+    const details = page.locator(".editor-status-details");
+    await expect(details).toContainText("Zum Adressfeld");
+    await expect(details).not.toContainText("bisherige Fassung");
+  } finally {
+    await adminApi.write("PUT", "/redirects", { rules: [] });
+  }
 });

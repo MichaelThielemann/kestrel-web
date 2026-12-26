@@ -376,7 +376,7 @@ const PUBLISH_PAGE_PIPELINE = "publishPage";
 export const MODULE_EMITS: Readonly<Record<string, readonly string[]>> = {
   "@michaelthielemann/kestrel-authn-multi": ["user.passwordSet"],
   "@michaelthielemann/kestrel-bulk-default": ["bulk.finished"],
-  "@michaelthielemann/kestrel-delivery-static": ["delivery.outputStale", "delivery.indexesStale", "delivery.llmsStale", "delivery.searchStale", "delivery.dataStale"],
+  "@michaelthielemann/kestrel-delivery-static": ["delivery.outputStale", "delivery.indexesStale", "delivery.llmsStale", "delivery.searchStale", "delivery.dataStale", "delivery.pathsChanged"],
   "@michaelthielemann/kestrel-images-default": ["images.variantsChanged"],
   "@michaelthielemann/kestrel-mfa-totp": ["user.secondFactorReset"],
   "@michaelthielemann/kestrel-migrations-default": ["migrations.applied"],

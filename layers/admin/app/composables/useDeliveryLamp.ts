@@ -6,6 +6,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useRenderRights } from './useRenderRights'
 import { offersRender, type FailedBlockName, type RepairStep } from '../utils/render-failure'
 import { withheldStatus } from '../utils/withheld-messages'
+import type { EditedDelivery } from '../utils/kept-address'
 import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -18,7 +19,7 @@ export interface DeliveryLampSource {
   workflow?: Workflow
   status?: string
   deliveryEnabled?: boolean
-  delivery?: DeliveryEntry[] | null
+  delivery?: EditedDelivery[] | null
   deliveryLoading?: boolean
   redirected?: string | null
   deliveryWait?: 'pending' | 'overdue' | 'retrying' | null
@@ -42,7 +43,7 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
   const capabilities = useCapabilities()
   const { formatDateTime } = useAdminFormat()
 
-  const entry = computed<DeliveryEntry | null>(() => source().delivery?.find((d) => d.locale === source().locale) ?? null)
+  const entry = computed<EditedDelivery | null>(() => source().delivery?.find((d) => d.locale === source().locale) ?? null)
   const online = computed(() => deliveredOnline(entry.value))
 
   const rights = useRenderRights(() => ({ collection: source().collection, id: source().recordId, step: source().repairStep ?? 'save' }))
