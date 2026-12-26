@@ -14,6 +14,12 @@ const cases: [shape: string, schema: Record<string, unknown>, path: string, held
   ["a member of every entry of a list", { type: "array", items: closed({ from: text }) }, "from", true],
   ["a member of one branch", { anyOf: [closed({ from: text }), closed({ to: text }), { type: "null" }] }, "to", true],
   ["a member one of several schemas closes off", { allOf: [{ type: "object" }, closed({ from: text })] }, "to", false],
+  [
+    "a member behind a reference inside a part with an id of its own",
+    closed({ a: closed({ b: { $ref: "#/$defs/slot" } }, { $id: "https://example.test/a", $defs: { slot: closed({ from: text }) } }) }, { $defs: { slot: closed({ to: text }) } }),
+    "a.b.from",
+    true,
+  ],
   ["a list that holds itself", { type: "array", items: { $ref: "#" } }, "from", true],
 ];
 

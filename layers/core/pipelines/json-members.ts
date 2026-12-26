@@ -40,5 +40,7 @@ function schemaHas(walk: SchemaWalk, schema: unknown, names: readonly string[], 
 export function holdsMember(declared: { override: unknown; schema: unknown }, path: string): boolean {
   const names = path.split(".");
   if (repeaterFields(declared.override) !== undefined) return repeaterHas(declared.override, names);
-  return !isRecord(declared.schema) || schemaHas(schemaWalk(declared.schema, matchesPattern), declared.schema, names);
+  if (!isRecord(declared.schema)) return true;
+  const walk = schemaWalk(declared.schema, matchesPattern);
+  return schemaHas(walk, walk.nodes()[0]?.node, names);
 }

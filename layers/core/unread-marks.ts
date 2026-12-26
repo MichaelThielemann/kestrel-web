@@ -6,7 +6,8 @@ import { matchesPattern } from "./schema-pattern";
 /**
  * Throws for a declared field type with a mark at a place the server does not read. Every declared type is checked,
  * so this also refuses what the server starts with because it never compiles that schema: a type no field uses,
- * `x-kestrel-ref` with the `references` feature off, `x-kestrel-filled` in a type that only a `json` field is shown as.
+ * `x-kestrel-ref` with the `references` feature off, and `x-kestrel-filled`, `x-kestrel-address` or `x-kestrel-ref` in
+ * a type that only a `json` field is shown as.
  */
 export function assertReadMarks(fieldTypes: FieldTypes): void {
   const problems = Object.entries(fieldTypes).flatMap(([type, { schema }]) => {
