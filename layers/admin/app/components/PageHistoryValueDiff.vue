@@ -1,20 +1,24 @@
 <script setup lang="ts">
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
-import { conflictValueText } from '../utils/conflict-values'
+import { conflictValuePair, type ValueContext } from '../utils/conflict-values'
 import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '../utils/localized'
 import { removedItems } from '../utils/richtext/stored-note'
 import { pluralRule } from '../utils/validation-text'
+import CompareItems from './CompareItems.vue'
 import type { ValueDiff } from '../utils/revision-value-diff'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = withDefaults(defineProps<{ diff: ValueDiff; field?: SerializedField; path?: readonly string[] }>(), { path: () => [] })
+const props = withDefaults(defineProps<{ diff: ValueDiff; field?: SerializedField; path?: readonly string[]; context?: ValueContext }>(), { path: () => [], context: () => ({}) })
 const { t, lang } = useT()
 
 const subFields = computed<Record<string, SerializedField>>(() => {
   const raw = props.field?.options?.fields
   return typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => typeof entry[1] === 'object' && entry[1] !== null)) : {}
 })
+
+const sides = computed(() => (props.diff.kind === 'value' ? conflictValuePair(t, lang.value, props.field, props.diff.before, props.diff.after, props.context) : null))
+const unshown = computed(() => (props.diff.kind === 'value' && !props.diff.notStored && sides.value?.stored === sides.value?.mine ? sides.value?.difference : null))
 
 const labelOf = (name: string): string => resolveLocalized(subFields.value[name]?.label, lang.value) ?? humanizeFieldName(name)
 const ROW_KEYS = { added: 'revisions.diffRowAdded', removed: 'revisions.diffRowRemoved', changed: 'revisions.diffRowChanged' } as const
@@ -35,11 +39,23 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
       <p v-if="diff.formattingOnly" class="value-diff__note">{{ t(diff.numberingOnly ? 'revisions.diffNumberingOnly' : 'revisions.diffFormattingOnly') }}</p>
     </template>
 
+    <template v-else-if="diff.kind === 'value' && sides?.items.length && !diff.notStored">
+      <KestrelUiFactList v-if="sides.difference" labels="secondary">
+        <dt>{{ t('editor.conflictDiffersLabel') }}</dt>
+        <dd>{{ sides.difference }}</dd>
+      </KestrelUiFactList>
+      <CompareItems :items="sides.items" :stored-label="t('revisions.diffBefore')" :mine-label="t('revisions.diffAfter')" />
+    </template>
+
     <KestrelUiFactList v-else-if="diff.kind === 'value'" labels="secondary">
       <dt>{{ t('revisions.diffBefore') }}</dt>
-      <dd>{{ diff.notStored === 'before' ? t('revisions.valueNotStored') : conflictValueText(t, lang, field, diff.before) }}</dd>
+      <dd class="value-diff__text">{{ diff.notStored === 'before' ? t('revisions.valueNotStored') : sides?.stored }}</dd>
       <dt>{{ t('revisions.diffAfter') }}</dt>
-      <dd>{{ diff.notStored === 'after' ? t('revisions.valueNotStored') : conflictValueText(t, lang, field, diff.after) }}</dd>
+      <dd class="value-diff__text">{{ diff.notStored === 'after' ? t('revisions.valueNotStored') : sides?.mine }}</dd>
+      <template v-if="unshown">
+        <dt>{{ t('editor.conflictDiffersLabel') }}</dt>
+        <dd>{{ unshown }}</dd>
+      </template>
     </KestrelUiFactList>
 
     <template v-else>
@@ -50,7 +66,7 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
           <ul class="value-diff__fields">
             <li v-for="entry in row.fields" :key="entry.name" class="value-diff__field">
               <span class="value-diff__field-label">{{ labelOf(entry.name) }}</span>
-              <PageHistoryValueDiff :diff="entry.diff" :field="subFields[entry.name]" :path="[...path, itemLabel(row.position), labelOf(entry.name)]" />
+              <PageHistoryValueDiff :diff="entry.diff" :field="subFields[entry.name]" :path="[...path, itemLabel(row.position), labelOf(entry.name)]" :context="{ lookUp: context.lookUp }" />
             </li>
           </ul>
         </li>
@@ -66,6 +82,9 @@ const itemLabel = (n: number): string => t('field.repeater.item_label', { n })
   flex-direction: column;
   gap: var(--k-space-4);
   min-width: 0;
+}
+.value-diff__text {
+  white-space: pre-line;
 }
 .value-diff__note {
   margin: 0;

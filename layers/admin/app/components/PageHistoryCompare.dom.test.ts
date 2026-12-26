@@ -295,3 +295,11 @@ describe('PageHistory comparing and previewing', () => {
     expect(wrapper.emitted('restored')).toBeUndefined()
   })
 })
+
+describe('a list of files in the value of a version', () => {
+  it('shows each differing entry and not only how many there are', async () => {
+    const wrapper = await mountSuspended(PageHistoryValueDiff, { props: { diff: { kind: 'value', before: ['a'], after: ['b'] }, field: field('media', { multiple: true }) } })
+    expect(wrapper.text()).toContain(en['editor.conflictItem'].replace('{n}', '1'))
+    expect(wrapper.findAll('dd').map((dd) => dd.text())).toEqual([en['editor.conflictDiffersEntries_one'].replace('{n}', '1').replace('{total}', '1'), en['account.change.reference'], en['account.change.reference']])
+  })
+})

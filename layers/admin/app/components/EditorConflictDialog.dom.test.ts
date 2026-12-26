@@ -90,9 +90,9 @@ describe('EditorConflictDialog', () => {
     const wrapper = await mountSuspended(EditorConflictDialog, { props, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
-    const item = dialog().querySelector('.conflict__items li')
-    expect(item?.querySelector('.conflict__item-label')?.textContent).toBe(en['editor.conflictRow'].replace('{n}', '1'))
-    expect([...(item?.querySelectorAll('dd') ?? [])].map((dd) => dd.textContent)).toEqual(['From: /a; To: /theirs', 'From: /a; To: /mine'])
+    const item = dialog().querySelector('.compare-items li')
+    expect(item?.querySelector('.compare-items__label')?.textContent).toBe(en['editor.conflictRow'].replace('{n}', '1'))
+    expect([...(item?.querySelectorAll('dd') ?? [])].map((dd) => dd.textContent)).toEqual(['From: /a\nTo: /theirs', 'From: /a\nTo: /mine'])
     expect([...dialog().querySelectorAll('.conflict__field > .conflict__values > dt')].map((dt) => dt.textContent)).toEqual([en['editor.conflictDiffersLabel']])
     expect(dialog().textContent).toContain(en['editor.conflictDiffersRows_one'].replace('{n}', '1').replace('{total}', '1'))
   })
@@ -306,5 +306,35 @@ describe('EditorConflictDialog', () => {
     button(en['editor.conflictRecreate']).click()
 
     expect(wrapper.emitted('recreate')).toHaveLength(1)
+  })
+})
+
+describe('links and the SEO area in the conflict dialog', () => {
+  it('shows their values in words, each changed SEO part on its own line', async () => {
+    const fields: Record<string, SerializedField> = {
+      cta: { type: 'link', label: 'Button', required: false, unique: false },
+      seo: { type: 'json', label: 'SEO', required: false, unique: false },
+    }
+    const stored = { row: { id: 'p1', createdAt: 1, updatedAt: 9 }, values: { cta: { type: 'external', url: 'https://example.org/a' }, seo: { title: 'Old', description: 'Same' } }, updatedAt: 9 }
+    const mine = { cta: { type: 'external', url: 'https://example.org/b', label: 'More' }, seo: { title: 'New', description: 'Same', noindex: true } }
+    const conflict: SaveConflict = { kind: 'overlap', stored, keep: {}, fields: ['cta', 'seo'], blocks: false }
+    const props = { conflict, fields, values: mine, blocksField: 'body', busy: false, canRecreate: true, hasRevisions: true }
+    const wrapper = await mountSuspended(EditorConflictDialog, { props, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    const values = [...dialog().querySelectorAll('dd')].map((el) => el.textContent?.trim())
+    expect(values).toEqual(['https://example.org/a', 'https://example.org/b; Link text: More', 'Meta title: Old\nHide from search engines: No', 'Meta title: New\nHide from search engines: Yes'])
+  })
+})
+
+describe('the heading of the SEO area in the conflict dialog', () => {
+  it('heads the SEO field as the form does', async () => {
+    const fields: Record<string, SerializedField> = { seo: { type: 'json', label: 'SEO', required: false, unique: false } }
+    const stored = { row: { id: 'p1', createdAt: 1, updatedAt: 9 }, values: { seo: { title: 'Old' } }, updatedAt: 9 }
+    const conflict: SaveConflict = { kind: 'overlap', stored, keep: {}, fields: ['seo'], blocks: false }
+    const wrapper = await mountSuspended(EditorConflictDialog, { props: { conflict, fields, values: { seo: { title: 'New' } }, blocksField: 'body', busy: false, canRecreate: true, hasRevisions: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+    expect(dialog().querySelector('.conflict__label')?.textContent).toBe(en['seo.sectionLabel'])
   })
 })

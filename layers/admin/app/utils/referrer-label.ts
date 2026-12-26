@@ -5,6 +5,7 @@ import { MOUNTS_FIELD } from '#kestrel-core/mount-path'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { recordTitle } from './record-title'
+import { SEO_LABELS } from './value-parts'
 
 /** A stored record, with the content language its title is read in; without one the title is that of the main language. */
 export interface RecordRef extends ReferenceTo {
@@ -84,7 +85,6 @@ export function isTechnicalId(value: string): boolean {
 }
 
 
-const SEO_KEYS: Readonly<Record<string, string>> = { title: 'seo.metaTitle', description: 'seo.metaDescription', noindex: 'seo.noindexLabel' }
 
 /** What `fieldPathLabel` reads a path against. */
 export interface FieldPathContext {
@@ -137,7 +137,7 @@ export function fieldPathLabel(path: string, context: FieldPathContext): string 
     }
     if (block !== undefined && segment === 'props') continue
     const sub = block?.fields[segment] ?? inner?.[segment]
-    const seoKey = head === 'seo' ? SEO_KEYS[segment] : undefined
+    const seoKey = head === 'seo' ? SEO_LABELS[segment] : undefined
     parts.push(resolveLocalized(sub?.label, context.lang) ?? (seoKey === undefined ? humanizeFieldName(segment) : context.t(seoKey)))
     value = asRecord(value)?.[segment] ?? asRecord(asRecord(value)?.props)?.[segment]
     inner = nestedFields(sub)

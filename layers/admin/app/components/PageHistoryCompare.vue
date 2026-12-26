@@ -6,6 +6,8 @@ import { humanizeFieldName } from '../utils/humanize'
 import { resolveLocalized } from '../utils/localized'
 import { diffValue } from '../utils/revision-value-diff'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useValueNames } from '#kestrel-admin/composables/useValueNames'
 
 const props = defineProps<{
   snapshot: Record<string, unknown> | null
@@ -34,6 +36,10 @@ const { diff, absentFields, equalButAbsent, fieldChanges, blockEntries, aliasEnt
   locale: () => props.locale,
 })
 
+const { schema } = useSchema()
+const lookUp = useValueNames()
+const contextOf = (name: string) => ({ name, lookUp, searched: schema.value?.search === true })
+
 const aliasLabel = computed(() => (aliasEntries.value.length ? fieldChanges.value.find((entry) => entry.name === BLOCK_ALIASES_FIELD)?.label : undefined))
 const fieldDiffs = computed(() => fieldChanges.value.flatMap((entry) => {
   if (entry.name === BLOCK_ALIASES_FIELD && aliasLabel.value !== undefined) return []
@@ -59,7 +65,7 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
         <ul class="history-compare__list">
           <li v-for="entry in fieldDiffs" :key="entry.name" class="history-compare__item">
             <span class="history-compare__label">{{ entry.label }}</span>
-            <KestrelPageHistoryValueDiff :diff="entry.value" :field="entry.field" :path="[entry.label]" />
+            <KestrelPageHistoryValueDiff :diff="entry.value" :field="entry.field" :path="[entry.label]" :context="contextOf(entry.name)" />
           </li>
           <li v-if="aliasLabel" class="history-compare__item">
             <span class="history-compare__label">{{ aliasLabel }}</span>
@@ -84,7 +90,7 @@ const blockPropLabel = (fields: Record<string, SerializedField>, name: string): 
             <ul v-if="entry.props.length" class="history-compare__props">
               <li v-for="prop in entry.props" :key="prop.name" class="history-compare__prop">
                 <span class="history-compare__prop-label">{{ blockPropLabel(entry.fields, prop.name) }}</span>
-                <KestrelPageHistoryValueDiff :diff="prop.diff" :field="entry.fields[prop.name]" :path="[blockPropLabel(entry.fields, prop.name)]" />
+                <KestrelPageHistoryValueDiff :diff="prop.diff" :field="entry.fields[prop.name]" :path="[blockPropLabel(entry.fields, prop.name)]" :context="{ lookUp }" />
               </li>
             </ul>
           </li>

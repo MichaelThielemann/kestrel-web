@@ -22,4 +22,8 @@ describe('the field names of the version history', () => {
     expect(await labelsOf({ title: { type: 'text', label: 'Title' }, slug: { type: 'slug' }, blockAliases: { type: 'json' } })).toEqual({ title: 'Title', slug: 'Slug', blockAliases: en['blocks.aliasesLabel'] })
     expect(await labelsOf({ blockAliases: { type: 'json', label: 'Editor names' } })).toEqual({ blockAliases: 'Editor names' })
   })
+
+  it('head the SEO area as the form does', async () => {
+    expect(await labelsOf({ seo: { type: 'json', label: 'SEO' } })).toEqual({ seo: en['seo.sectionLabel'] })
+  })
 })

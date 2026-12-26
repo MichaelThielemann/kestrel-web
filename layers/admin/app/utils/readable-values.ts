@@ -9,6 +9,7 @@ import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { subFieldsOf } from './sub-fields'
 import { withoutTags } from './without-tags'
+import { isLinkValue, linkParts, SEO_LABELS, seoLabelKey } from './value-parts'
 
 /** What `readableValues` needs to name fields, blocks and related things as the editor shows them. */
 export interface ReadableContext {
@@ -29,8 +30,6 @@ export interface ReadableContext {
 const HIDDEN_KEYS = new Set(['id', 'type'])
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ENTITIES: Readonly<Record<string, string>> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': '\'', '&nbsp;': ' ' }
-const LINK_PARTS = ['url', 'email', 'tel', 'hash', 'label']
-const SEO_LABELS: Readonly<Record<string, string>> = { title: 'seo.metaTitle', description: 'seo.metaDescription', noindex: 'seo.noindexLabel' }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -65,13 +64,8 @@ function reference(context: ReadableContext, id: string): string {
   return context.titleOf(id) ?? context.t('account.change.reference')
 }
 
-function isLink(value: Record<string, unknown>): boolean {
-  return value.type === 'internal' || value.type === 'external' || value.type === 'email' || value.type === 'tel'
-}
-
 function linkText(context: ReadableContext, value: Record<string, unknown>): string {
-  const target = value.type === 'internal' && typeof value.id === 'string' ? [reference(context, value.id)] : []
-  return [...target, ...LINK_PARTS.flatMap((part) => (typeof value[part] === 'string' && value[part] !== '' ? [value[part]] : []))].join(', ')
+  return linkParts(value, (id) => reference(context, id)).map((part) => part.text).join(', ')
 }
 
 function valueText(context: ReadableContext, field: SerializedField | undefined, value: unknown): string {
@@ -86,7 +80,7 @@ function valueText(context: ReadableContext, field: SerializedField | undefined,
     const fields = subFieldsOf(field)
     return value.map((item, index) => (isRecord(item) ? `${index + 1}.\n${indented(entries(context, item, fields).join('\n'))}` : valueText(context, undefined, item))).join('\n')
   }
-  if (isRecord(value) && isLink(value)) return linkText(context, value)
+  if (isRecord(value) && isLinkValue(value)) return linkText(context, value)
   if (isRecord(value) && type !== 'dateRange') return entries(context, value, subFieldsOf(field)).join('\n')
   return conflictValueText(context.t, context.lang, field, value)
 }
@@ -94,7 +88,7 @@ function valueText(context: ReadableContext, field: SerializedField | undefined,
 function seoText(context: ReadableContext, value: Record<string, unknown>): string {
   return Object.entries(value)
     .filter(([name, part]) => name in SEO_LABELS && part !== '' && part !== null && part !== undefined)
-    .map(([name, part]) => named(context.t(name === 'noindex' && context.searched === true ? 'seo.noindexLabelSearch' : SEO_LABELS[name] ?? name), valueText(context, undefined, part)))
+    .map(([name, part]) => named(context.t(seoLabelKey(name, context.searched === true) ?? name), valueText(context, undefined, part)))
     .join('\n')
 }
 

@@ -3617,6 +3617,10 @@
 
 ### Fixed
 
+- The comparison of two versions (a save conflict, the working copy, an older version) names what a link and the SEO area
+  hold, instead of "Changed content": the target of a link by its title or address with link text and anchor, each changed
+  SEO part under the label of the form, a file by its name and the entry of a relation by its title instead of the id. A
+  compared list of blocks, rows or files shows each differing entry, one field per line.
 - `renderer-nuxt`: the check that an exported page can hydrate takes the time of its length. Before, 256 KiB of `<script` without an
   end, as a block may put out from a field that keeps raw HTML, kept the server busy for 8 seconds at each export of the page.
 - Saving another field no longer changes a text that was never entered in a language. A working copy, a single entry and

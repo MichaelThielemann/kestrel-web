@@ -1,7 +1,7 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
-import { fieldLabel } from '../utils/field-label'
+import { headingLabel } from '../utils/field-label'
 import { useActionDeps } from './useActionDeps'
 import { useT } from './useT'
 
@@ -15,7 +15,7 @@ export function useRecordHistory(opts: { collection: string, id: string, def: Co
   const canRestore = computed(() => capabilities.hasVerb(opts.collection, 'restoreRevision'))
   const fieldLabels = computed(() =>
     Object.fromEntries(
-      Object.entries(opts.def.value?.fields ?? {}).map(([name, field]) => [name, fieldLabel(t, lang.value, name, field)]),
+      Object.entries(opts.def.value?.fields ?? {}).map(([name, field]) => [name, headingLabel(t, lang.value, name, field)]),
     ),
   )
   let done: (() => void) | undefined

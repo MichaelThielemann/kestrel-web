@@ -4,7 +4,7 @@ import type { Translate } from '../actions/types'
 import type { BlockConflictEntry, BlockPlace, KeptBlockEntry, KeptReason } from './block-merge'
 import { slotLabel } from './slot-label'
 import { blockDisplayName, blockExcerpt } from './block-tree'
-import { conflictValueText } from './conflict-values'
+import { conflictValuePair, conflictValueText, type ValueContext } from './conflict-values'
 import { withPropDefaults } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
@@ -16,6 +16,8 @@ export interface BlockConflictRow {
   label: string
   stored: string
   mine: string
+  /** Names the props whose two versions read alike and counts the differing entries of list props; null where there are none. */
+  difference: string | null
 }
 
 /** A block kept although one side deleted it, as the conflict dialog marks it. */
@@ -85,19 +87,45 @@ const LOAD_WORDS: Readonly<Record<string, string>> = {
   'editor.conflictBlockRemovedStored': 'workingCopy.loadRemovedDraft',
 }
 
-function versionText(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: BlockConflictEntry, node: BlockNode, alias: string | undefined): string {
-  const def = defs[node.type]
-  const props = withPropDefaults(node.props ?? {}, def?.fields ?? {})
-  const parts = entry.typeDiffers ? [`${t('editor.conflictBlockType')}: ${typeLabel(defs, lang, node.type)}`] : []
-  for (const name of entry.props) {
-    const field = def?.fields[name]
-    if (entry.typeDiffers && !field && props[name] === undefined) continue
-    const label = resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
-    parts.push(`${label}: ${conflictValueText(t, lang, field, props[name])}`)
+function versionTexts(t: Translate, lang: string, defs: Record<string, SerializedBlock>, entry: BlockConflictEntry, lookUp: ValueContext['lookUp']): { stored: string, mine: string, difference: string | null } {
+  const version = (node: BlockNode, alias: string | undefined) => {
+    const def = defs[node.type]
+    const props = withPropDefaults(node.props ?? {}, def?.fields ?? {})
+    return { node, alias, def, props, lines: entry.typeDiffers ? [`${t('editor.conflictBlockType')}: ${typeLabel(defs, lang, node.type)}`] : [] }
   }
-  if (entry.hiddenDiffers) parts.push(`${t('editor.conflictBlockVisibility')}: ${t(node.hidden === true ? 'editor.conflictBlockHidden' : 'editor.conflictBlockShown')}`)
-  if (entry.aliasDiffers) parts.push(`${t('editor.conflictBlockAlias')}: ${alias ? alias : t('editor.conflictValueEmpty')}`)
-  return parts.length ? parts.join('; ') : t('editor.conflictBlockSame')
+  const stored = version(entry.stored, entry.storedAlias)
+  const mine = version(entry.mine, entry.mineAlias)
+  const unshown: string[] = []
+  const labelOf = (side: typeof stored, name: string): string => resolveLocalized(side.def?.fields[name]?.label, lang) ?? humanizeFieldName(name)
+  for (const name of entry.props) {
+    if (entry.typeDiffers) {
+      for (const side of [stored, mine]) {
+        const field = side.def?.fields[name]
+        if (field || side.props[name] !== undefined) side.lines.push(`${labelOf(side, name)}: ${conflictValueText(t, lang, field, side.props[name], { lookUp })}`)
+      }
+      continue
+    }
+    const pair = conflictValuePair(t, lang, mine.def?.fields[name], stored.props[name], mine.props[name], { lookUp })
+    const label = labelOf(mine, name)
+    if (pair.items.length) {
+      if (pair.difference) unshown.push(`${label}: ${pair.difference}`)
+      for (const item of pair.items) {
+        stored.lines.push(`${label}, ${item.label}: ${item.stored}`)
+        mine.lines.push(`${label}, ${item.label}: ${item.mine}`)
+      }
+      continue
+    }
+    stored.lines.push(`${label}: ${pair.stored}`)
+    mine.lines.push(`${label}: ${pair.mine}`)
+    if (pair.stored === pair.mine) unshown.push(label)
+  }
+  const text = (side: typeof stored): string => {
+    const lines = [...side.lines]
+    if (entry.hiddenDiffers) lines.push(`${t('editor.conflictBlockVisibility')}: ${t(side.node.hidden === true ? 'editor.conflictBlockHidden' : 'editor.conflictBlockShown')}`)
+    if (entry.aliasDiffers) lines.push(`${t('editor.conflictBlockAlias')}: ${side.alias ? side.alias : t('editor.conflictValueEmpty')}`)
+    return lines.length ? lines.join('\n') : t('editor.conflictBlockSame')
+  }
+  return { stored: text(stored), mine: text(mine), difference: unshown.join('; ') || null }
 }
 
 /**
@@ -112,13 +140,13 @@ export function blockConflictRows(
   defs: Record<string, SerializedBlock>,
   hasRevisions: boolean,
   loading = false,
+  lookUp?: ValueContext['lookUp'],
 ): { choose: BlockConflictRow[], kept: KeptBlockRow[] } {
   return {
     choose: choices.conflicts.map((entry) => ({
       id: entry.id,
       label: blockLabel(t, lang, defs, entry.mine, entry.mineAlias, entry, entry.typeDiffers ? entry.storedType : undefined),
-      stored: versionText(t, lang, defs, entry, entry.stored, entry.storedAlias),
-      mine: versionText(t, lang, defs, entry, entry.mine, entry.mineAlias),
+      ...versionTexts(t, lang, defs, entry, lookUp),
     })),
     kept: choices.kept.map((entry) => keptRow(t, lang, defs, entry, hasRevisions, loading)),
   }

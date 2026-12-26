@@ -4,11 +4,13 @@ import type { SaveConflict } from '../utils/save-conflict'
 import type { UnseenRow } from './EditorConflictStatus.vue'
 import { conflictValuePair } from '../utils/conflict-values'
 import { blockConflictRows } from '../utils/conflict-blocks'
-import { humanizeFieldName } from '../utils/humanize'
 import { pluralRule } from '../utils/validation-text'
-import { resolveLocalized } from '../utils/localized'
+import { headingLabel } from '../utils/field-label'
+import CompareItems from './CompareItems.vue'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useValueNames } from '#kestrel-admin/composables/useValueNames'
 
 type Side = 'stored' | 'mine'
 
@@ -46,14 +48,19 @@ const keptId = useId()
 
 function label(name: string): string {
   if (name === props.blocksField) return t('editor.conflictBlocks')
-  return resolveLocalized(props.fields[name]?.label, lang.value) ?? humanizeFieldName(name)
+  return headingLabel(t, lang.value, name, props.fields[name])
 }
+
+const { schema } = useSchema()
+const lookUp = useValueNames()
+const contextOf = (name: string) => ({ name, lookUp, searched: schema.value?.search === true })
+const pairOf = (name: string, stored: Record<string, unknown>) => conflictValuePair(t, lang.value, props.fields[name], stored[name], props.values[name], contextOf(name))
 
 const { blocks: blockDefinitions } = useBlocks()
 const blockRows = computed(() => {
   const open = props.conflict
   if (open.kind !== 'overlap' || !open.blockChoices) return { choose: [], kept: [] }
-  return blockConflictRows(t, lang.value, open.blockChoices, Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])), props.hasRevisions, props.workingCopy === 'load')
+  return blockConflictRows(t, lang.value, open.blockChoices, Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])), props.hasRevisions, props.workingCopy === 'load', lookUp)
 })
 
 const BLOCK_KEY = 'block:'
@@ -64,9 +71,9 @@ const allRows = computed(() => {
     ...open.fields.map((name) => ({
       name,
       label: label(name),
-      ...conflictValuePair(t, lang.value, props.fields[name], open.stored.values[name], props.values[name]),
+      ...pairOf(name, open.stored.values),
     })),
-    ...blockRows.value.choose.map((row) => ({ name: `${BLOCK_KEY}${row.id}`, label: row.label, stored: row.stored, mine: row.mine, difference: null, items: [] })),
+    ...blockRows.value.choose.map((row) => ({ name: `${BLOCK_KEY}${row.id}`, label: row.label, stored: row.stored, mine: row.mine, difference: row.difference, items: [] })),
   ]
 })
 const statusInfo = computed(() => (props.conflict.kind === 'overlap' && props.workflow ? props.conflict.status : undefined))
@@ -78,7 +85,7 @@ const unseen = computed<UnseenRow[]>(() => {
   return statusInfo.value.unseen.map((name) => ({
     name,
     label: label(name),
-    value: name === props.blocksField ? t('editor.conflictUnseenBlocks') : conflictValuePair(t, lang.value, props.fields[name], open.stored.values[name], props.values[name]).stored,
+    value: name === props.blocksField ? t('editor.conflictUnseenBlocks') : pairOf(name, open.stored.values).stored,
   }))
 })
 const kept = computed(() => blockRows.value.kept)
@@ -171,11 +178,11 @@ function onOpen(open: boolean): void {
               <template v-if="!row.items.length">
                 <div>
                   <dt>{{ sides.stored }}</dt>
-                  <dd><slot name="value" :unit="row.name" side="stored">{{ row.stored }}</slot></dd>
+                  <dd class="conflict__text"><slot name="value" :unit="row.name" side="stored">{{ row.stored }}</slot></dd>
                 </div>
                 <div>
                   <dt>{{ sides.mine }}</dt>
-                  <dd><slot name="value" :unit="row.name" side="mine">{{ row.mine }}</slot></dd>
+                  <dd class="conflict__text"><slot name="value" :unit="row.name" side="mine">{{ row.mine }}</slot></dd>
                 </div>
               </template>
               <template v-if="row.difference">
@@ -183,17 +190,7 @@ function onOpen(open: boolean): void {
                 <dd>{{ row.difference }}</dd>
               </template>
             </KestrelUiFactList>
-            <ul v-if="row.items.length" class="conflict__items" role="list">
-              <li v-for="item in row.items" :key="item.label">
-                <p class="conflict__item-label">{{ item.label }}</p>
-                <KestrelUiFactList class="conflict__values" labels="secondary">
-                  <dt>{{ sides.stored }}</dt>
-                  <dd>{{ item.stored }}</dd>
-                  <dt>{{ sides.mine }}</dt>
-                  <dd>{{ item.mine }}</dd>
-                </KestrelUiFactList>
-              </li>
-            </ul>
+            <CompareItems v-if="row.items.length" :items="row.items" :stored-label="sides.stored" :mine-label="sides.mine" />
             <KestrelUiButtonGroup
               :model-value="choices[row.name] ?? null"
               :options="sideOptions"
@@ -282,22 +279,6 @@ function onOpen(open: boolean): void {
   flex-direction: column;
   gap: var(--k-space-6);
 }
-.conflict__items {
-  display: flex;
-  flex-direction: column;
-  gap: var(--k-space-6);
-  margin: 0;
-  padding: 0 0 0 var(--k-space-10);
-  border-inline-start: var(--k-line) solid var(--k-border);
-  list-style: none;
-}
-.conflict__item-label {
-  margin: 0 0 var(--k-space-2);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-  font-weight: var(--k-weight-medium);
-  color: var(--k-text-secondary);
-}
 .conflict__footer {
   flex: 1 1 auto;
 
@@ -315,6 +296,9 @@ function onOpen(open: boolean): void {
   @media (max-width: 40rem) {
     flex: 0 0 auto;
   }
+}
+.conflict__text {
+  white-space: pre-line;
 }
 .conflict__label {
   margin: 0;

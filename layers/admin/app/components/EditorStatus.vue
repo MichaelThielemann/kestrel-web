@@ -141,7 +141,7 @@ function onClosed(event: Event): void {
     </span>
 
     <KestrelUiTooltip v-if="lamp" side="bottom" :disabled="!hideLiveWord">
-      <KestrelUiBadge class="editor-status-live" :wordless="hideLiveWord" :data-tone="lamp.tone" :variant="TONE_VARIANTS[lamp.tone]" :icon="mark" :dot="!mark">
+      <KestrelUiBadge class="editor-status-live" even-mark :wordless="hideLiveWord" :data-tone="lamp.tone" :variant="TONE_VARIANTS[lamp.tone]" :icon="mark" :dot="!mark">
         <span class="editor-status__word">{{ lamp.word }}</span>
       </KestrelUiBadge>
       <template #content>{{ lamp.word }}</template>
