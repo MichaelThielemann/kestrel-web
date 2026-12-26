@@ -7,12 +7,12 @@ import { useEditFormLoad } from './useEditFormLoad'
 import { useStoredNulls } from './useStoredNulls'
 import { useValueVersions } from './useValueVersions'
 
-function loader(verbs: CollectionVerb[]) {
+function loader(verbs: CollectionVerb[], row: Record<string, unknown> = { updatedAt: 0 }) {
   const requested: string[] = []
   const deps = boundaryCast<ActionDeps>({
     api: (route: { path: string }) => {
       requested.push(route.path)
-      return Promise.resolve({ id: 'notice', createdAt: 0, updatedAt: 0, title: 'Entwurf' })
+      return Promise.resolve({ id: 'notice', createdAt: 0, title: 'Entwurf', ...row })
     },
     capabilities: {
       hasVerb: (_collection: string, verb: CollectionVerb) => verbs.includes(verb),
@@ -60,6 +60,11 @@ describe('useEditFormLoad for a single collection', () => {
     const { load, requested } = loader(['get', 'getAny', 'set'])
     await load.reload(() => {})
     expect(requested).toEqual(['/admin/notice'])
+  })
+
+  it('reads a record whose version the account does not see as stored, not as gone', async () => {
+    const { load } = loader(['get', 'set'], {})
+    expect(await load.readStored()).toMatchObject({ row: { title: 'Entwurf' }, updatedAt: null })
   })
 
   it('reads a single without an admin read through its public read', async () => {

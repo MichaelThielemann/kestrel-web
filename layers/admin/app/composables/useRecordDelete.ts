@@ -100,7 +100,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
       hasDelivery: input.editor()?.hasDelivery ?? false,
       online: input.editor()?.delivery?.some(isOnline) ?? false,
       names: () => input.recordName() || undefined,
-      expectedUpdatedAt: input.editor()?.pageUpdatedAt ?? null,
+      expectedUpdatedAt: input.editor()?.pageUpdatedAt,
       onStale: () => input.editor()?.checkFreshness(),
       onReferenced: (conflictId, refs) => { deleteConflicts.value = [{ id: conflictId, refs }] },
       ops,
@@ -128,7 +128,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
       ops,
       navigate: input.navigate,
       bypassGuard: input.bypassGuard,
-      expectedUpdatedAt: input.editor()?.pageUpdatedAt ?? null,
+      expectedUpdatedAt: input.editor()?.pageUpdatedAt,
       onStale: () => input.editor()?.checkFreshness(),
       to: `/admin/${input.collection}/${input.id}?locale=${target}`,
     })

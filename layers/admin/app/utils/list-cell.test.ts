@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ADMIN_DATE_TIME } from './date-format'
 import { cellDisplay, columnLabel } from './list-cell'
 import { listColumns, sortableKeys } from './list-columns'
-import { titleOf } from './record-title'
+import { recordTitle, titleOf } from './record-title'
 import type { SerializedCollection } from '#kestrel-admin/types/kestrel'
 
 const path = { key: 'path', labelKey: 'list.col.path', sortable: false } as const
@@ -79,9 +79,17 @@ describe('the name column', () => {
     expect([...sortableKeys(people)]).toEqual(['fullName', 'updatedAt'])
   })
 
+  it('shows the address where the account sees no title, once and headed as the name', () => {
+    const columns = listColumns({ ...people, hasSlug: true, fields: { slug: { type: 'slug', required: true, unique: true } } })
+    expect(columns.map((column) => [column.key, column.field])).toEqual([['title', 'slug'], ['updatedAt', undefined]])
+    expect(columnLabel(columns[0]!, t, 'de')).toBe('list.col.name')
+    expect(recordTitle({ slug: { type: 'slug' } }, { slug: 'offene-stelle' })).toBe('offene-stelle')
+    expect(recordTitle({ title: { type: 'number' }, slug: { type: 'slug' } }, { slug: 'offene-stelle' })).toBe('')
+  })
+
   it('stays without a sort in a collection that has no text field at all', () => {
     const [name] = listColumns({ ...people, fields: { age: people.fields.age! } })
-    expect(name).toMatchObject({ key: 'title', labelKey: 'list.col.title', sortable: false })
+    expect(name).toMatchObject({ key: 'title', labelKey: 'list.col.name', sortable: false })
     expect(name!.field).toBeUndefined()
   })
 })

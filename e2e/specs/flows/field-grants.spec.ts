@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { Api, idOf, isRecord } from "../../support/api.ts";
-import { save } from "../../support/editor.ts";
+import { save, saveButton } from "../../support/editor.ts";
 import { ADMIN, EXTRA_PORTS, WORK_DIR } from "../../support/env.ts";
 import { startExtraServer, type ExtraServer } from "../../support/extra-server.ts";
 import { expect, test } from "../../support/fixtures.ts";
@@ -69,10 +69,35 @@ test("a post whose title the account does not see cannot be created, and says wh
   await page.goto("/admin/blog?locale=de");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.locator(".list-table tbody tr")).toHaveCount(1);
+  await expect(page.locator(".list-table").getByRole("columnheader", { name: "Name" })).toBeVisible();
+  await expect(page.locator(".list-table").getByRole("link", { name: "ohne-titel", exact: true })).toBeVisible();
+  await expect(page.locator(".list-table").getByText("Ohne Titel")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /anlegen$/ }).or(page.getByRole("link", { name: /anlegen$/ }))).toHaveCount(0);
 
   await page.goto(`/admin/blog/${id}?locale=de`);
-  await expect(page.getByText("Ein Pflichtfeld ist leer, das dieses Konto nicht sieht.").first()).toBeVisible();
+  await expect(page.getByText("Ein Pflichtfeld ist leer, das dieses Konto nicht sieht.").first()).toContainText("Das Feld von einem Konto ausfüllen lassen, das alle Felder sieht.");
+});
+
+test("a change of an entry whose version the account does not see is not sent, and says which right is missing", async ({ page }) => {
+  const id = idOf(await admin.call("POST", "/pages", { locale: "de", slug: "ohne-stand", title: "Ohne Stand", status: "draft", body: [] }));
+  await page.route(`**/api/admin/pages/${id}?*`, async (route) => {
+    const response = await route.fetch();
+    const row: unknown = await response.json();
+    await route.fulfill({ response, json: isRecord(row) ? Object.fromEntries(Object.entries(row).filter(([key]) => key !== "updatedAt")) : row });
+  });
+  const writes: string[] = [];
+  page.on("request", (request) => { if (["PATCH", "PUT"].includes(request.method()) && request.url().includes(id)) writes.push(request.url()); });
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await expect(title(page)).toHaveValue("Ohne Stand");
+
+  await title(page).fill("Neuer Titel");
+  await saveButton(page).click();
+  const notice = page.getByText("Dieses Konto sieht nicht, wann der Eintrag zuletzt geändert wurde.");
+  await expect(notice).toBeVisible();
+  await expect(page.getByText("Von einem Administrator das Feld „Geändert“ für die eigene Rolle freigeben lassen.")).toBeVisible();
+  await expect(page.getByText(/gelöscht/)).toHaveCount(0);
+  await expect(title(page)).toHaveValue("Neuer Titel");
+  expect(writes).toEqual([]);
 });
 
 test("a file is uploaded, moved and described with the fields the account sees", async ({ page }) => {
@@ -109,4 +134,13 @@ test("the accounts show their names alone, and a new one is created without a ro
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Benutzername")).toBeVisible();
   await expect(dialog.getByText("Rollen")).toHaveCount(0);
+});
+
+test("the schema leaves out what the account does not see for a browser that sends its cookie alone, too", async ({ page }) => {
+  const cookie = (await page.context().cookies()).map(({ name, value }) => `${name}=${value}`).join("; ");
+  const response = await fetch(`${SERVER_URL}/api/admin/schema`, { headers: { cookie } });
+  const byCookie: unknown = await response.json();
+  const contributor = await new Api(SERVER_URL).login(CONTRIBUTOR.username, CONTRIBUTOR.password);
+  expect(byCookie).toEqual(await contributor.call("GET", "/admin/schema"));
+  expect(JSON.stringify(byCookie)).not.toContain("Interne Telefonnummer");
 });

@@ -1,11 +1,22 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { computed, nextTick } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
 import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { en } from '#kestrel-admin/i18n/en'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
+import type { AdminSchema } from '#kestrel-admin/types/api'
 import MediaToolbar from './MediaToolbar.vue'
 import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
+
+const seen = vi.hoisted((): { fields: string[] | undefined } => ({ fields: undefined }))
+mockNuxtImport('useSchema', () => () => ({
+  schema: computed((): AdminSchema => ({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections: [], features: [], capabilities: {}, ...(seen.fields === undefined ? {} : { mediaFields: seen.fields }) })),
+  error: computed(() => null),
+  load: () => Promise.resolve('ok' as const),
+  refresh: () => Promise.resolve('ok' as const),
+  clear: () => {},
+}))
 
 async function fileAccept(accept: MediaAccept | undefined) {
   const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: true, canCreateFolder: false, accept } })
@@ -135,6 +146,19 @@ describe('MediaToolbar in a narrow column', () => {
     largest?.click()
 
     await vi.waitFor(() => expect(wrapper.emitted('update:sort')).toEqual([['-size']]))
+  })
+
+  it('offers no order by a value the account does not see', async () => {
+    seen.fields = ['id', 'filename', 'size']
+    onTestFinished(() => { seen.fields = undefined })
+    narrowToolbar(318)
+    const wrapper = await mountSuspended(MediaToolbar, { props: { ...props, sort: 'filename' }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await nextTick()
+
+    await wrapper.get('[data-test="media-sort"]').trigger('keydown', { key: 'Enter' })
+    await vi.waitFor(() => expect(document.body.querySelectorAll('[role="menuitemradio"]')).toHaveLength(4))
+    expect(useSeenFields().mediaOrder()).toBe('filename')
   })
 
   it('counts the type and usage filters that are set on the button, not the sort order', async () => {

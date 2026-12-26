@@ -127,7 +127,7 @@ export function useListBatchActions(
     if (!current) return null
     const chosen = step.value
     const r = await runAction(bulkSetStatus, {
-      deps, collection: collection.value, ids, workflow: current, live, confirmed: true, inline: inDialog, locale, names, updatedAtOf: inDialog ? publishUpdatedAt : updatedAtOf, ...(open ? { open } : {}), ops, refresh: refetch,
+      deps, collection: collection.value, ids, workflow: current, live, confirmed: true, inline: inDialog, locale, names, updatedAtOf: inDialog ? publishUpdatedAt : updatedAtOf, versionHidden: () => def.value?.partial === true && ids.every((id) => updatedAtOf(id) === null), ...(open ? { open } : {}), ops, refresh: refetch,
       ...(chosen === null ? {} : { transition: chosen.transition, action: chosen.label, comment }),
     })
     toastUnexpected(deps, r)

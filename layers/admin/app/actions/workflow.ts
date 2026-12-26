@@ -3,7 +3,7 @@ import type { Document } from '#kestrel-admin/types/api'
 import type { AdminTransition } from '#kestrel-admin/types/kestrel'
 import { routeFrom } from '../utils/capabilities'
 import { answeredMessage, isOutcomeUnknown, outcomeWords } from '../utils/api-failure'
-import { isStaleConflict } from '../utils/save-conflict'
+import { hiddenVersion, isStaleConflict } from '../utils/save-conflict'
 import { apiRequest } from './steps/api'
 import { correctedIn } from './steps/corrected'
 import { toastFailure, toastSuccess } from './steps/notify'
@@ -19,8 +19,8 @@ export interface TransitionInput extends WithDeps {
   /** The transition's name in the admin language, for the messages. */
   action: string
   locale: string | undefined
-  /** The stored version the transition applies to; an entry with another version is refused. */
-  expectedUpdatedAt: number | null
+  /** The stored version the transition applies to; an entry with another version is refused. With `null`, which stands for one the account does not see, nothing is sent and it fails as `versionHidden`. */
+  expectedUpdatedAt: number | null | undefined
   /** The state the entry is in afterwards, in the admin language, for the success message. */
   stateAfter: string
   comment?: string
@@ -59,6 +59,7 @@ export const runTransition = defineAction<TransitionInput, Document>({
   name: 'runTransition',
   steps: [
     apiRequest<TransitionInput, Document, Document>('api.request', {
+      refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx) => {
         const { transition, id, locale, expectedUpdatedAt, comment } = ctx.input
         const capability = transition.run

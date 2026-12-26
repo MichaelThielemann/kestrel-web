@@ -1432,7 +1432,7 @@ roles: {
 
 | Member | Without it |
 |---|---|
-| `updatedAt` | every save of an entry is refused, since a save has to name the state it was made on (unless `lastWriteWins` names the collection); of a file, the texts and the framing are locked |
+| `updatedAt` | the role changes no entry: a save, a deletion, a workflow step and the restore of a version have to name the state they were made on. The admin sends none of them and names this field as what is missing, also for a collection in `lastWriteWins`. Of a file, the texts and the framing are locked. `kestrel check` warns about a role that may write and does not see it |
 | the status field | no publishing, no workflow steps and no history of them; `kept-field` for a request that tries |
 | `_locales`, `_translations` | the editor does not know which languages an entry has |
 | `_paths` | no address in lists and in the search (collections with public addresses) |
@@ -1450,7 +1450,10 @@ For `media` a grant needs `id`, `filename`, `path`, `contentType` and `size`, wh
 `updatedAt` and `_corrected`. The media library and the picker ask for a folder and a type, and the server refuses to
 filter by a field the role does not see (400 with `unreadable-field`). `alt`, `title`, `description`, `provenance` and
 `framing` belong in it where the role changes them, and `textOrigin` with the texts. Without `createdAt` the library shows
-no upload date, and without `trashedAt` and `expiresAt` its trash no dates. For `users` name at least `id` and `username`.
+no upload date and lists files by name, and without `trashedAt` and `expiresAt` its trash shows no dates. For `users` name
+at least `id` and `username`.
+
+Where a role sees neither the title nor another text field of a collection, the admin names its entries by their address.
 
 **What the role cannot do**
 
@@ -1465,8 +1468,10 @@ no upload date, and without `trashedAt` and `expiresAt` its trash no dates. For 
 
 **What a grant does not cover.** The reports of broken links and references, the list of entries that use a file or an
 entry, the list of failed runs and the delivery state show names of fields, addresses or messages of entries of every
-collection. `kestrel check` lists those a restricted role reaches as notes, and Insights as boot notes. Where that is too
-much, give their permissions only to roles without a field grant.
+collection. `kestrel check` names the ones a restricted role reaches, and Insights lists them with what it found at the start:
+the report of broken links, the list of failed runs and the list of undelivered events as warnings, since they can repeat a
+value the role does not see, the others as notes. With `--fail-on warning` the check fails on the warnings alone. Where that
+is too much, give their permissions only to roles without a field grant.
 
 **Pipelines of your own and overrides.** One that changes an entry or shows it to editors names both steps:
 

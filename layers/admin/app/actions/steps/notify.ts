@@ -1,8 +1,8 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
-import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
+import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, versionHiddenText, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
 import { compactText, fixOf, linesOf, messageOf, partsOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
-import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
+import { isStaleConflict, isVersionHidden, isVersionUnknown } from '../../utils/save-conflict'
 import { passesByItself, pauseOf } from '../../utils/server-pause'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
@@ -33,7 +33,7 @@ export function toastFailureText(deps: { toast: Pick<ToastPort, 'error'> }, text
 type ToastDeps = { t: Translate, toast: Pick<ToastPort, 'error' | 'warning'> }
 
 function toastOutcome(deps: ToastDeps, text: DisplayText, trace: FailureTrace): void {
-  const expected = isAnsweredRefusal(trace) || passesByItself(pauseOf(trace))
+  const expected = isAnsweredRefusal(trace) || isVersionUnknown(trace) || passesByItself(pauseOf(trace))
   if (!expected || isUnworded(text) || !deps.toast.warning) toastFailureText(deps, text, trace)
   else if (shownErrorId(text, errorIdOf(trace))) deps.toast.warning(text, FAILURE_TOAST_MS)
   else deps.toast.warning(text)
@@ -72,6 +72,7 @@ export function lastFailureText(t: Translate, report: EachReport<unknown>, lead:
   if (!last) return null
   const led = itemLead(t, lead, last.id)
   if (isStaleConflict(last)) return { message: withDetail(t, led, t('list.statusStale')), fix: t('editor.deleteStale.fix') }
+  if (isVersionHidden(last)) return answeredMessage(t, last, led)
   if (isVersionUnknown(last)) return { message: withDetail(t, led, t('list.statusVersionUnknown')), fix: t('list.statusVersionUnknown.fix') }
   return failureDisplay(t, answeredMessage(t, last, led, names), last)
 }
@@ -110,6 +111,7 @@ export function itemReason(t: Translate, item: EachItemResult<unknown>): Display
   const partial = accountPartialText(t, item.code)
   if (partial !== undefined) return failureDisplay(t, partial, item, { id: false })
   if (isStaleConflict(item)) return { message: t('list.statusStale'), fix: t('list.statusStale.fix') }
+  if (isVersionHidden(item)) return versionHiddenText(t)
   if (isVersionUnknown(item)) return { message: t('list.statusVersionUnknown'), fix: t('list.statusVersionUnknown.fix') }
   if (item.retryable && item.reached !== false && !isAnsweredRefusal(item)) return retryableMessage(t, item.details)
   return failureDisplay(t, answeredMessage(t, item, ''), item, { id: false })

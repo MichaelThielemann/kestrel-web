@@ -8,7 +8,7 @@ import { compactText, joinTexts, messageOf, plainText, withFix, withMessage, typ
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { bodyErrorsOf, fieldErrorsFromDetails, hasAdditionalPropertiesProblem, otherLocaleProblems, schemaProblemTarget, parseRowErrors, unparsedRowParts } from '../../utils/edit-form'
 import { seesServerDetail } from '../../utils/reason-text'
-import { isStaleConflict } from '../../utils/save-conflict'
+import { isStaleConflict, isVersionHidden } from '../../utils/save-conflict'
 import { pauseOf } from '../../utils/server-pause'
 import { redirectRuleError, redirectRuleList, redirectRulePlace } from '../../utils/redirect-rule-errors'
 import { besides, insert, schemaRowErrorsOf, type LostPlace, type RowErrorMap } from '../../utils/row-errors'
@@ -639,6 +639,11 @@ function showSaveFailure(
   const answered = (lead: string) => answeredMessage(t, failure, lead, { field: (field) => knownLabel(form, field) })
 
   if (code === 'UNAUTHENTICATED') return
+
+  if (isVersionHidden(failure)) {
+    form.setFormError(answered(t('editor.notSaved')), 'warning')
+    return
+  }
 
   if (pauseOf(failure)) {
     setFormError(retryableMessage(t, details, retry === undefined ? t('editor.notSaved') : ''), 'warning')

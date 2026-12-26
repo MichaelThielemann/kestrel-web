@@ -18,8 +18,6 @@ import { workflowsOf, workingCopyRulesOf } from "../../utils/workflows";
 import config from "~~/kestrel.config";
 
 const TRIGGER_NAME = "GET /admin/schema";
-const REPORT_SCOPE_TRIGGER = "report scope";
-const FIELD_ACCESS_TRIGGER = "field access";
 
 export default defineEventHandler((event) => {
   const begin = performance.now();
@@ -76,11 +74,11 @@ export default defineEventHandler((event) => {
     });
 
     if (schema.status === 200) {
-      const ask = (pipeline: string, name: string) => kestrel.run(pipeline, { trigger: { kind: "http", name }, headers, ...(ip === undefined ? {} : { ip }) });
+      const ask = (pipeline: string) => kestrel.run(pipeline, { trigger: { kind: "http", name: TRIGGER_NAME }, headers, ...(ip === undefined ? {} : { ip }) });
       const scoped = new Set(described.pipelines.map((pipeline) => pipeline.name));
-      const reports = await reportScopesOf(scoped, (pipeline) => ask(pipeline, REPORT_SCOPE_TRIGGER));
+      const reports = await reportScopesOf(scoped, ask);
       if (reports !== undefined) schema.body.reports = reports;
-      if (scoped.has("me")) schema.body = partialSchema(schema.body, fieldAccessOf(config.modules, await ask("me", FIELD_ACCESS_TRIGGER)));
+      if (scoped.has("me")) schema.body = partialSchema(schema.body, fieldAccessOf(config.modules, await ask("me")));
     }
 
     outcome.status = schema.status;

@@ -139,12 +139,16 @@ describe('restoreRevision', () => {
     expect(refresh).not.toHaveBeenCalled()
   })
 
-  it('sends no token for a record the editor holds none of', async () => {
+  it('sends nothing for a record whose version the account does not see, and says why', async () => {
     const { deps, calls } = fakeDeps([{ id: 'p1' }])
-    const { ops } = fakeOps()
-    await runAction(restoreRevision, { deps, ...scope, expectedUpdatedAt: null, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh: vi.fn() })
+    const { ops, errors } = fakeOps()
+    const refresh = vi.fn()
+    const result = await runAction(restoreRevision, { deps, ...scope, expectedUpdatedAt: null, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, refresh })
 
-    expect(calls[0]?.query).toEqual({ locale: 'de' })
+    expect(result.ok).toBe(false)
+    expect(calls).toEqual([])
+    expect(refresh).not.toHaveBeenCalled()
+    expect(JSON.stringify(errors)).toContain('error.versionHidden')
   })
 
   it('explains a 409 as a version without stored content and leaves the editor untouched', async () => {

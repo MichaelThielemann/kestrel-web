@@ -64,6 +64,7 @@ export interface UseEditFormActionsOptions {
   freshVersion?: () => Promise<void>
   writesCopy?: () => boolean
   pageUpdatedAt?: () => number | null
+  versionHidden?: (copy: boolean) => boolean
   copyRebase?: () => { copyUpdatedAt: number } | null
   liveRefused?: () => Promise<void>
   setField: (name: string, value: unknown) => void
@@ -177,6 +178,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ...(opts.statusAlone === undefined ? {} : { statusAlone: opts.statusAlone }),
       ...(opts.freshVersion === undefined ? {} : { freshVersion: opts.freshVersion }),
       ...(opts.pageUpdatedAt === undefined ? {} : { pageUpdatedAt: opts.pageUpdatedAt }),
+      ...(opts.versionHidden === undefined ? {} : { versionHidden: opts.versionHidden }),
       ...(opts.copyRebase === undefined ? {} : { copyRebase: opts.copyRebase }),
       ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),
       ...(opts.applyingCopy === undefined ? {} : { applyingCopy: opts.applyingCopy }),
@@ -387,7 +389,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
 
   async function recreate(): Promise<SubmitResult> {
     const open = conflict.value
-    const form: EditFormPort = { ...port(), id: mode.value === 'multi' ? 'new' : id, expectedUpdatedAt: () => null }
+    const form: EditFormPort = { ...port(), id: mode.value === 'multi' ? 'new' : id, expectedUpdatedAt: () => null, versionHidden: () => false }
     const result = await write(() => runAction(saveRecord, { deps: trackedDeps, form, recreate: true }))
     if (result.ok) gone.value = false
     if (conflict.value === open) conflict.value = null

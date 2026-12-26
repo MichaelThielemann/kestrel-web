@@ -120,7 +120,7 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
             transition,
             action,
             locale: collection.translatable ? opts.locale() : undefined,
-            expectedUpdatedAt: (withoutInput ? await editor.currentVersion() : null) ?? opts.editor()?.pageUpdatedAt ?? null,
+            expectedUpdatedAt: (withoutInput ? await editor.currentVersion() : null) ?? opts.editor()?.pageUpdatedAt,
             stateAfter: stateLabel(collection, transition.to, t, lang.value),
             comment,
             quiet: missing.length > 0,

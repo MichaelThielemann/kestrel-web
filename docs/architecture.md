@@ -3380,9 +3380,10 @@ An exported page is refreshed when content it shows changes. The recording and t
   The schema's `reports` (`{ links?: true, references?: true }`, absent when empty) names the report whose module
   drops rows for the caller: `server/api/admin/schema.get.ts` runs the pipelines `linksReportScope`
   (`links.reportScope`) and `referencesReportScope` (`references.reportScope`) with the caller's headers, under the
-  trigger name `report scope`, for each report that is composed (`reportScopesOf()` in
+  trigger name `GET /admin/schema`, for each report that is composed (`reportScopesOf()` in
   `server/utils/report-scope.ts`). Only an answer `{ filtered: false }` means nothing is left out; a failed run or a
-  missing scope pipeline counts as scoped. System › Defekte Verweise words its
+  missing scope pipeline counts as scoped. The trigger name has to start with a reading method: under any other, kestrel
+  refuses a request with the session cookie that does not state its origin. System › Defekte Verweise words its
   status chip and empty text per report from it (`SystemReferences.vue`).
 
 ## `NUXT_PUBLIC_SITE_URL`

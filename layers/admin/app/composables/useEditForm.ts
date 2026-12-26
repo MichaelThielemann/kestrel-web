@@ -173,6 +173,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const { delivery, deliveryLoading, deliveryWait, loadDelivery, snapshotDelivery, followChange, trackDelivery, followRetry, noteDeliveryToast, wasOnline } = useEditFormDelivery({ deps, collection, id, locale: () => locale.value })
   const deliveryEnabled = computed(() => capabilities.hasVerb(collection, 'publishStatus'))
   const hasDelivery = computed(() => findCollection(schema.value, collection)?.published ?? false)
+  const seesPart = (): boolean => findCollection(schema.value, collection)?.partial === true
 
   let edited: (depth: number) => void = () => {}
   let followRestore: () => readonly string[] = () => []
@@ -286,7 +287,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       takeRow(entry, {})
     },
     fourEyes: () => findCollection(schema.value, collection)?.workingCopy?.fourEyes === true,
-    partial: () => findCollection(schema.value, collection)?.partial === true,
+    partial: seesPart,
     pageChanged: (copy, base) => mergeCopyOntoPage(copy, base),
     published: async (sent) => {
       const page = await readPage()
@@ -741,6 +742,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     bodyFor,
     writesCopy: () => workingCopy.writesCopy(sentDirtyKeys.value),
     pageUpdatedAt: () => aloneVersion ?? workingCopy.pageVersion.value,
+    versionHidden: (copy) => seesPart() && stored.value && (loadedUpdatedAt.value === null || (!copy && workingCopy.pageVersionHidden.value)),
     freshVersion: async () => {
       aloneVersion = await currentVersion()
     },
@@ -1285,7 +1287,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     takeRefusal,
     currentVersion,
     stepping,
-    pageUpdatedAt: computed(() => workingCopy.pageVersion.value ?? loadedUpdatedAt.value),
+    pageUpdatedAt: computed(() => (workingCopy.pageVersionHidden.value ? null : workingCopy.pageVersion.value ?? loadedUpdatedAt.value)),
     statusNow: computed(() => {
       const open = conflict.value
       return open?.kind === 'overlap' && !open.status ? changedStatus(open.stored) : undefined

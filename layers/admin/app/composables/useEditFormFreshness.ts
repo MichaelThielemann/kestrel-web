@@ -92,7 +92,7 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
     try {
       const epoch = opts.epoch?.()
       const stored = await opts.readStored()
-      if (disposed || stored === null || epoch !== opts.epoch?.() || !opts.enabled()) return
+      if (disposed || stored === null || stored.updatedAt === null || epoch !== opts.epoch?.() || !opts.enabled()) return
       const moved = opts.entryMoved?.(stored) === true
       if (stored.updatedAt === opts.loadedUpdatedAt()) {
         if (!moved) return
@@ -124,7 +124,8 @@ export function useEditFormFreshness(opts: UseEditFormFreshnessOptions) {
     }
   }
 
-  async function notice(at: number, known: Pick<StoredChange, 'merged' | 'status'> = {}): Promise<void> {
+  async function notice(at: number | null, known: Pick<StoredChange, 'merged' | 'status'> = {}): Promise<void> {
+    if (at === null) return
     change.value = { at, author: null, reloaded: false, ...known }
     try {
       const author = await opts.author()

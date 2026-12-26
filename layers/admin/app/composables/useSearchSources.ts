@@ -17,6 +17,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useRailCollections } from '#kestrel-admin/composables/useRailCollections'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const MEDIA_DELAY_MS = 250
@@ -37,6 +38,7 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
   const capabilities = useCapabilities()
   const { collections } = useCollections()
   const { primary } = useContentLocales()
+  const { mediaOrder } = useSeenFields()
   const { visibleTabs } = useSystemTabs()
   const { t, lang } = useT()
 
@@ -138,7 +140,7 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
     const mine = ++mediaRun
     media.value = { query: text, status: 'loading', entries: [], capped: false }
     try {
-      const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), { query: { q: text, limit: SEARCH_PER_GROUP + 1, sort: '-createdAt', locale: primary.value } })
+      const page = await api<ListPage<MediaItem>>(capabilities.route('listMedia'), { query: { q: text, limit: SEARCH_PER_GROUP + 1, sort: mediaOrder(), locale: primary.value } })
       if (mine !== mediaRun) return
       const group = t('media.title')
       const entries = page.items.slice(0, SEARCH_PER_GROUP).map((file): SearchEntry => ({

@@ -9,9 +9,10 @@ import { isWordedReason, reasonText, seesServerDetail, type ReasonText } from '.
 import { unexpectedServerError } from './server-error'
 import { referrersOf } from './references'
 import { refusalLines, type RefusalLines } from './refusal-lines'
-import { blockText } from './workflow-transitions'
+import { blockFix, blockText } from './workflow-transitions'
 import { languageRefusal } from './language-refusal'
 import { isPauseReason, pauseOf, pauseText, type PauseTrace } from './server-pause'
+import { isVersionHidden, isVersionUnknown } from './save-conflict'
 
 export const withRunId = (message: string, status: number, runId?: string): string =>
   status >= 500 && runId ? `${message} (${runId})` : message
@@ -53,8 +54,9 @@ export function answerTimedOut(trace: FailureTrace): boolean {
   return status === 504 || (status === 0 && trace.code === 'TIMEOUT')
 }
 
-/** Whether nobody knows if the server carried the request out: no answer came from kestrel or the host server, or none came in time. */
+/** Whether nobody knows if the server carried the request out: no answer came from kestrel or the host server, or none came in time. A write left unsent (`isVersionUnknown`) is none of these. */
 export function lacksAnswer(trace: FailureTrace): boolean {
+  if (isVersionUnknown(trace)) return false
   const status = trace.status ?? 0
   return (trace.reached === false && (status === 0 || status >= 500)) || answerTimedOut(trace)
 }
@@ -82,6 +84,12 @@ export const withOwnFix = (text: DisplayText, trace: FailureTrace, fix: string):
 
 const withCause = (t: Translate, said: string, block: ReasonText): string =>
   said.includes(withoutFinalPeriod(block.message)) ? said : withDetail(t, said, block.message)
+
+/** Why a write is refused to an account that does not see when the record was last changed, and what helps; the key of the field only for who manages the system. */
+export const versionHiddenText = (t: Translate): FailureParts => ({
+  message: t('error.versionHidden'),
+  fix: t(seesServerDetail() ? 'error.versionHidden.fixManager' : 'error.versionHidden.fix'),
+})
 
 /** Whether nobody knows if a write took effect; an atomic group that ran out of time is known to have been rolled back. */
 export const isOutcomeUnknown = (trace: FailureTrace): boolean => trace.write === true && lacksAnswer(trace) && !isScopeTimeout(trace)
@@ -168,7 +176,7 @@ function carrying(t: Translate, parts: FailureParts, said: DisplayText, trace: F
   return { ...parts, message, ...(blocks ? { blocks } : {}), ...(lines.length ? { lines } : {}), ...(fix === undefined ? {} : { fix }), ...places, ...(technical.length ? { technical } : {}), ...(unworded ? { unworded } : {}) }
 }
 
-const isCut = (trace: FailureTrace): boolean => trace.reached === false || isOutcomeUnknown(trace)
+const isCut = (trace: FailureTrace): boolean => (trace.reached === false && !isVersionUnknown(trace)) || isOutcomeUnknown(trace)
 
 function referenceParts(t: Translate, message: string, trace: FailureTrace, options: FailureTextOptions): FailureParts {
   if (trace.code === 'UNAUTHENTICATED' && trace.reached !== false) return hasUnsavedChanges() ? sessionExpiredParts(t) : { message: t('error.sessionExpiredShort') }
@@ -178,6 +186,7 @@ function referenceParts(t: Translate, message: string, trace: FailureTrace, opti
     const fix = fixKey(trace)
     return { message: message || t('error.refused'), ...(fix ? { fix: t(fix) } : {}) }
   }
+  if (isVersionUnknown(trace)) return { message: message || t('error.requestFailed') }
   if (isScopeTimeout(trace)) return scopeTimeoutParts(t, message, trace, options)
   if (pauseOf(trace)) return { message: message || t('error.requestFailed') }
   const block = !options.causeStated && isUnexpectedServerError(trace) ? unexpectedServerError(t) : undefined
@@ -409,6 +418,7 @@ function blockedRemoval(t: Translate, lead: string, details: ApiErrorDetails | u
  * admin's own refusal for the account keeps its message in the sentence.
  */
 export function answeredMessage(t: Translate, err: Answer, lead: string, names: AnswerNames = {}): DisplayText {
+  if (isVersionHidden(err)) return withMessage(versionHiddenText(t), (message) => withDetail(t, lead, message))
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
   const pause = pauseOf(err)
@@ -417,8 +427,8 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
     return { ...said, message: withDetail(t, lead, said.message) }
   }
   if (reason === 'blocked' && err.details?.code !== undefined) {
-    const why = blockText({ code: err.details.code, ...(err.details.details === undefined ? {} : { details: err.details.details }) }, t)
-    return withDetail(t, lead, why)
+    const block = { code: err.details.code, ...(err.details.details === undefined ? {} : { details: err.details.details }) }
+    return withFix(withDetail(t, lead, blockText(block, t)), blockFix(block, t))
   }
   const key = reason !== undefined && Object.hasOwn(REASON_KEYS, reason) ? REASON_KEYS[reason] : undefined
   if (key) return withDetail(t, lead, t(key))

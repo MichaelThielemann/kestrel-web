@@ -19,7 +19,7 @@ import { defineUiStep } from './define'
 import { FAILURE_TOAST_MS, hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
 import { routeNavigate } from './steps/route'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, NavigatePort, QueryValue, RefreshPort, SaveOutcome, Translate, WithDeps } from './types'
-import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
+import { hiddenVersion, isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { duplicateQuestion } from '../utils/questions'
 
 export type { SaveOutcome } from './types'
@@ -59,8 +59,8 @@ export interface DeleteRecordInput extends WithDeps {
   online?: boolean
   /** The name each record is shown under in a failure message; a record without one reads as a nameless failure. */
   names?: ItemNames
-  /** The `updatedAt` of the record as the editor holds it; the delete is refused when the record was stored since. */
-  expectedUpdatedAt: number | null
+  /** The `updatedAt` of the record as the editor holds it; the delete is refused when the record was stored since. With `null`, which stands for one the account does not see, nothing is sent and it fails as `versionHidden`. */
+  expectedUpdatedAt: number | null | undefined
   /** Called when the delete was refused because the record was stored elsewhere since the editor read it. */
   onStale?: RefreshPort
   /** Called with the id of a record the server refused to delete, and the records that refer to it, in place of an error. */
@@ -75,8 +75,8 @@ export interface DeleteTranslationInput extends WithDeps {
   collection: string
   id: string
   locale: string
-  /** The `updatedAt` of the record as the editor holds it; the removal is refused when the record was stored since. */
-  expectedUpdatedAt: number | null
+  /** The `updatedAt` of the record as the editor holds it; the removal is refused when the record was stored since. With `null`, which stands for one the account does not see, nothing is sent and it fails as `versionHidden`. */
+  expectedUpdatedAt: number | null | undefined
   /** Called when the removal was refused because the record was stored elsewhere since the editor read it. */
   onStale?: RefreshPort
   confirmed: boolean
@@ -90,7 +90,7 @@ export interface MarkTranslationCurrentInput extends WithDeps {
   collection: string
   id: string
   locale: string
-  /** The `updatedAt` of the record as the editor holds it; the confirmation is refused when the record was stored since. */
+  /** The `updatedAt` of the record as the editor holds it; the confirmation is refused when the record was stored since. With `null`, which stands for one the account does not see, nothing is sent and it fails as `versionHidden`. */
   expectedUpdatedAt: number | null
   ops: BusyPort
   /** Called when the confirmation was refused because the record was stored elsewhere since the editor read it. */
@@ -260,6 +260,7 @@ export const deleteRecord = defineAction<DeleteRecordInput, DeleteReport>({
     opsBusy<DeleteRecordInput, DeleteReport>(true),
     apiEach<DeleteRecordInput, DeleteReport, DeleteResponse>('api.each', {
       items: (ctx) => ctx.input.ids,
+      refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx, id) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'delete', { id })
@@ -294,6 +295,7 @@ export const deleteTranslation = defineAction<DeleteTranslationInput, undefined>
     dialogConfirm<DeleteTranslationInput, undefined>((ctx) => ctx.input.confirmed),
     opsBusy<DeleteTranslationInput, undefined>(true),
     apiRequest<DeleteTranslationInput, undefined, unknown>('api.request', {
+      refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'deleteTranslation', { id: ctx.input.id, locale: ctx.input.locale })
@@ -342,6 +344,7 @@ export const markTranslationCurrent = defineAction<MarkTranslationCurrentInput, 
   steps: [
     opsBusy<MarkTranslationCurrentInput, undefined>(true),
     apiRequest<MarkTranslationCurrentInput, undefined, TranslationState>('api.request', {
+      refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx) => {
         const query = withExpectedUpdatedAt(undefined, ctx.input.expectedUpdatedAt)
         const route = ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'markTranslationCurrent', { id: ctx.input.id, locale: ctx.input.locale })

@@ -6,6 +6,7 @@ import { ApiError } from '#kestrel-core/app/utils/api-error'
 import * as apiFailureModule from './api-failure'
 import { answeredMessage, apiErrorDisplay, errorIdPart, failureDisplay, failureParts, failureText, retryableMessage, serverDetail, withDetail, withServerText } from './api-failure'
 import { plainText, messageOf } from './display-text'
+import { versionHidden } from './save-conflict'
 
 const catalogs = { de, en }
 const unsaved = vi.hoisted(() => ({ value: false }))
@@ -333,6 +334,22 @@ describe('a step the server refuses for the fields of one language', () => {
   it('names that language, which the refusal carries one level further down', () => {
     const error = new ApiError(409, 'blocked', 'CONFLICT', false, undefined, undefined, { reason: 'blocked', code: 'incomplete', details: { locale: 'de' } })
     expect(messageOf(answeredMessage(catalogTranslate('en'), error, ''))).toContain('DE')
+  })
+
+  it('says who can fill in an empty required field the account does not see', () => {
+    const error = new ApiError(409, 'blocked', 'CONFLICT', false, undefined, undefined, { reason: 'blocked', code: 'incomplete', details: { reason: 'kept-required', gaps: [], total: 0 } })
+    expect(answeredMessage(catalogTranslate('en'), error, '')).toMatchObject({ message: en['workflow.blocked.kept-required'], fix: en['workflow.blocked.kept-required.fix'] })
+  })
+})
+
+describe('a write left unsent because the account does not see when the record was last changed', () => {
+  it('names the cause after the lead, and the field to grant only to who manages the system', () => {
+    const t = catalogTranslate('en')
+    expect(answeredMessage(t, versionHidden, 'Not saved.')).toEqual({ message: `Not saved. ${en['error.versionHidden']}`, fix: en['error.versionHidden.fix'] })
+    for (const trace of [versionHidden, { ...versionHidden, write: true }]) expect(failureDisplay(t, answeredMessage(t, versionHidden, ''), trace)).toEqual({ message: en['error.versionHidden'], fix: en['error.versionHidden.fix'] })
+    admin.value = true
+    onTestFinished(() => { admin.value = false })
+    expect(answeredMessage(t, versionHidden, '')).toMatchObject({ fix: en['error.versionHidden.fixManager'] })
   })
 })
 

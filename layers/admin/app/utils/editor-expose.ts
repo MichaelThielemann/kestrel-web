@@ -116,9 +116,9 @@ export interface EditorExpose {
   takeRefusal: () => SaveRefusal
   /** The status a status change of the editor's own is writing right now, where a working copy is kept; else `null`. */
   stepping: string | null
-  /** The `updatedAt` of the entry itself, which differs from `expectedUpdatedAt` while the form shows a working copy. */
+  /** The `updatedAt` of the entry itself, which differs from `expectedUpdatedAt` while the form shows a working copy; `null` for an entry not stored yet, or whose `updatedAt` the account does not see. */
   pageUpdatedAt: number | null
-  /** The `updatedAt` of the record as last read or saved: the precondition every write of this record sends. `null` for a record not stored yet. */
+  /** The `updatedAt` of the record as last read or saved: the precondition every write of this record sends. `null` for a record not stored yet, or whose `updatedAt` the account does not see. */
   expectedUpdatedAt: number | null
 
   /** Reads the record again and loads it, or says it changed, when it was stored elsewhere since it was read. */

@@ -12,6 +12,7 @@ import { mediaAcceptPatterns, type MediaAccept } from '#kestrel-core/app/utils/m
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const VIEW_KEY = 'kestrel-media-view'
@@ -69,7 +70,9 @@ export function useMediaLibrary(opts: { urlSync?: boolean; accept?: MediaAccept;
   const typeFilter = ref<MediaTypeFilter>(acceptTypeFilter(acceptPatterns))
 
   const search = ref('')
-  const sort = ref<string>('-createdAt')
+  const { mediaOrder } = useSeenFields()
+  const chosenSort = ref<string | null>(null)
+  const sort = computed<string>({ get: () => chosenSort.value ?? mediaOrder(), set: (value) => { chosenSort.value = value } })
   const view = ref<'grid' | 'table'>('grid')
   const page = ref(1)
   const maxLimit = computed(() => capabilities.maxLimit('listMedia'))

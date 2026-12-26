@@ -55,7 +55,7 @@ describe("which reports drop rows for the caller", () => {
     }
 
     const pipelines = new Set(kestrel.describe().pipelines.map((pipeline) => pipeline.name));
-    const scope = (headers: Record<string, string>) => reportScopesOf(pipelines, (name) => call(name, "report scope", { headers }));
+    const scope = (headers: Record<string, string>) => reportScopesOf(pipelines, (name) => call(name, "GET /admin/schema", { headers }));
 
     expect(await scope(reporter)).toEqual({ links: true, references: true });
     expect(await scope(everything)).toBeUndefined();

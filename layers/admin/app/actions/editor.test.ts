@@ -884,6 +884,18 @@ describe('deleteRecord', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it('deletes no record whose version the account does not see, and says why', async () => {
+    const { deps, calls } = fakeDeps([])
+    const { input, ops, navigate } = deleteInput(deps, ['p1'])
+
+    const result = await runAction(deleteRecord, { ...input, expectedUpdatedAt: null })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toEqual([])
+    expect(navigate).not.toHaveBeenCalled()
+    expect(JSON.stringify(ops.setError.mock.calls)).toContain('error.versionHidden.fix')
+  })
+
   it('deletes, toasts and leaves the editor', async () => {
     const { deps, calls, toast } = fakeDeps([null])
     const { input, ops, navigate, bypassGuard } = deleteInput(deps, ['p1'])
@@ -1513,12 +1525,12 @@ describe('duplicateRecord', () => {
 
 describe('saving a record changed or deleted meanwhile', () => {
   const stale = (updatedAt: number | null) => apiError(409, 'pages/p1 was changed since it was read', { reason: 'stale', ...(updatedAt === null ? {} : { updatedAt }) })
-  const stored = (updatedAt: number): StoredRecord => ({ row: doc({ updatedAt, title: 'Theirs' }), values: { title: 'Theirs' }, updatedAt })
+  const stored = (updatedAt: number): StoredRecord & { updatedAt: number } => ({ row: doc({ updatedAt, title: 'Theirs' }), values: { title: 'Theirs' }, updatedAt })
 
   function conflictForm(plan: RebasePlan, reads: Array<StoredRecord | null> = [stored(9)]) {
-    let token = 2
+    let token: number | null = 2
     const shown: SaveConflict[] = []
-    const rebased: Array<{ updatedAt: number, keep: Record<string, unknown> }> = []
+    const rebased: Array<{ updatedAt: number | null, keep: Record<string, unknown> }> = []
     const { form, state } = fakeForm({
       expectedUpdatedAt: () => token,
       readStored: () => Promise.resolve(reads.shift() ?? null),
@@ -1545,6 +1557,25 @@ describe('saving a record changed or deleted meanwhile', () => {
     const fresh = fakeDeps([doc()])
     await runAction(saveRecord, { deps: fresh.deps, form: fakeForm({ collection: 'settings', mode: 'single', deliveryEnabled: false, fieldKeys: () => ['title'], expectedUpdatedAt: () => null }).form })
     expect(fresh.calls[0]?.query).toEqual({ expectedUpdatedAt: 0 })
+  })
+
+  it.each(['multi', 'single'] as const)('sends no save of a %s record whose version the account does not see, and says why instead of calling it deleted', async (mode) => {
+    const { deps, calls } = fakeDeps([])
+    const showConflict = vi.fn()
+    const { form, state } = fakeForm({ mode, ...(mode === 'single' ? { collection: 'settings' } : {}), expectedUpdatedAt: () => null, versionHidden: () => true, showConflict })
+
+    const result = await runAction(saveRecord, { deps, form })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toEqual([])
+    expect(showConflict).not.toHaveBeenCalled()
+    expect(state.formError).toEqual({ message: 'error.detail:{"lead":"editor.notSaved","detail":"error.versionHidden"}', fix: 'error.versionHidden.fix' })
+  })
+
+  it('creates a record although the account sees no version', async () => {
+    const { deps, calls } = fakeDeps([doc()])
+    await runAction(saveRecord, { deps, form: fakeForm({ id: 'new', expectedUpdatedAt: () => null, versionHidden: () => true }).form })
+    expect(calls).toHaveLength(1)
   })
 
   it('says plainly saved when what is stored is what the form itself sent without getting an answer', async () => {

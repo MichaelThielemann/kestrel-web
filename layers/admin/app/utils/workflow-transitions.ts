@@ -138,6 +138,9 @@ export function blockText(block: Block, t: (key: string, params?: Record<string,
   return t(BLOCK_CODES.includes(block.code) ? `workflow.blocked.${block.code}` : 'workflow.blocked.unknown')
 }
 
+/** What to do about a blocked transition, where the place of the message does not show it. */
+export const blockFix = (block: Block, t: (key: string) => string): string | undefined => (isKeptGap(block) ? t('workflow.blocked.kept-required.fix') : undefined)
+
 function unreadBlock({ code, details }: Block, t: Translate): UnreadText | undefined {
   const { path, locale } = details ?? {}
   return unreadText(t, { reason: code, ...(typeof path === 'string' ? { path } : {}), ...(typeof locale === 'string' ? { locale } : {}) })
@@ -216,7 +219,7 @@ export function transitionViews(
         transition,
         label: transitionLabel(collection, transition.name, t, lang),
         available: block === null,
-        reason: block === null ? '' : blockText(block, t),
+        reason: block === null ? '' : [blockText(block, t), blockFix(block, t)].filter(Boolean).join(' '),
       }
     })
 }

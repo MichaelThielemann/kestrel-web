@@ -86,7 +86,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   function rebaseline(source: Record<string, unknown> | null, sent: Record<string, unknown> | null = null) {
     stored.value = source !== null
     if (source) taken?.(boundaryCast<Document>(source, 'json'))
-    loadedUpdatedAt.value = typeof source?.updatedAt === 'number' ? source.updatedAt : null
+    loadedUpdatedAt.value = versionOf(source)
     storedNulls.read(source)
     const next = formValuesOf(source)
     const read = readValues(source)
@@ -124,6 +124,9 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     return overlay === undefined ? row : await overlay(row, background)
   }
 
+  const versionOf = (row: Record<string, unknown> | null): number | null => (typeof row?.updatedAt === 'number' ? row.updatedAt : null)
+  const storedRecord = (row: Document): StoredRecord => ({ row, values: formValuesOf(row), updatedAt: versionOf(row) })
+
   async function readStored(background = false): Promise<StoredRecord | null> {
     if (id === 'new' && mode.value === 'multi') return null
     let row: Document | null
@@ -133,15 +136,14 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
       if (apiErrorCode(e) === 'NOT_FOUND') return null
       throw e
     }
-    if (row === null || typeof row.updatedAt !== 'number') return null
-    return { row, values: formValuesOf(row), updatedAt: row.updatedAt }
+    return row === null ? null : storedRecord(row)
   }
 
   async function readPage(): Promise<StoredRecord | null> {
     if (id === 'new' || mode.value !== 'multi') return null
     try {
       const row = await api<Document>(capabilities.verbRoute(collection, 'readAny', { id }), { query: { locale: locale.value } })
-      return typeof row.updatedAt === 'number' ? { row, values: formValuesOf(row), updatedAt: row.updatedAt } : null
+      return storedRecord(row)
     } catch (e) {
       if (apiErrorCode(e) === 'NOT_FOUND') return null
       throw e

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { parseMediaTypeFilter, type MediaTypeFilter } from '../utils/library'
 import { parseMediaUsageFilter, type MediaUsageFilter } from '../utils/media-use'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useT } from '#kestrel-admin/composables/useT'
 
 const props = defineProps<{
@@ -22,6 +23,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
+const { seesMediaField } = useSeenFields()
 
 const typeFilterModel = computed<string | string[] | null>({
   get: () => props.typeFilter ?? 'all',
@@ -35,7 +37,7 @@ const SORT_OPTIONS = computed(() => [
   { label: t('mediaToolbar.sortNameDesc'), value: '-filename' },
   { label: t('mediaToolbar.sortLargest'), value: '-size' },
   { label: t('mediaToolbar.sortSmallest'), value: 'size' },
-])
+].filter(({ value }) => seesMediaField(value.replace(/^-/, ''))))
 const sortItems = computed(() => SORT_OPTIONS.value.map((option) => ({ ...option, checked: option.value === props.sort })))
 const sortName = computed(() => `${t('mediaToolbar.sortLabel')}: ${SORT_OPTIONS.value.find((option) => option.value === props.sort)?.label ?? ''}`)
 const sortModel = computed<string | null>({

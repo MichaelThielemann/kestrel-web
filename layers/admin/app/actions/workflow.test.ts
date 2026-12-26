@@ -43,11 +43,20 @@ describe('runTransition', () => {
     expect(toast.info.mock.calls).toEqual([[{ message: 'corrections.lead', lines }, 0]])
   })
 
-  it('sends no comment when there is none and no version for an entry that is not stored', async () => {
+  it('sends no comment when there is none and no version an editor of the project does not name', async () => {
     const { deps, calls } = fakeDeps([{}])
-    await runAction(runTransition, { deps, ...base, expectedUpdatedAt: null, stateAfter: 'Published' })
+    await runAction(runTransition, { deps, ...base, expectedUpdatedAt: undefined, stateAfter: 'Published' })
 
     expect(calls[0]).toMatchObject({ body: {}, query: { locale: 'de' } })
+  })
+
+  it('sends nothing for an entry whose version the account does not see, and says why', async () => {
+    const { deps, calls, toast } = fakeDeps([{}])
+    const result = await runAction(runTransition, { deps, ...base, expectedUpdatedAt: null, stateAfter: 'Published' })
+
+    expect(result.ok).toBe(false)
+    expect(calls).toEqual([])
+    expect(JSON.stringify(toast.error.mock.calls)).toContain('error.versionHidden')
   })
 
   it('says the entry changed when the answer is a stale conflict, and tells the editor', async () => {

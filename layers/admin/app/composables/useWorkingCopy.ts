@@ -67,6 +67,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   let page: Document | null = null
   let generation = 0
   const pageVersion = ref<number | null>(null)
+  const pageVersionHidden = ref(false)
 
   const enabled = computed(() => opts.mode.value === 'multi' && id !== 'new' && capabilities.hasVerb(collection, 'saveWorkingCopy'))
   const live = computed(() => enabled.value && workflow.value !== undefined && opts.savedStatus() === workflow.value.live)
@@ -103,7 +104,9 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
   function commit(record: Document): void {
     const read = reads.get(record)
     page = read?.page ?? record
-    pageVersion.value = read !== undefined && read.page !== record && typeof read.page.updatedAt === 'number' ? read.page.updatedAt : null
+    const overlaid = read !== undefined && read.page !== record
+    pageVersion.value = overlaid && typeof read.page.updatedAt === 'number' ? read.page.updatedAt : null
+    pageVersionHidden.value = overlaid && typeof read.page.updatedAt !== 'number'
     if (read === undefined) return
     generation += 1
     copy.value = read.copy
@@ -309,5 +312,5 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     discardError: discardError.value,
   }))
 
-  return { enabled, copy, superseded, live, view, page: () => page, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, drop, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
+  return { enabled, copy, superseded, live, view, page: () => page, pageStamp: (record: Document) => reads.get(record)?.page.updatedAt, rebasing, baseSnapshot, holdsCopy: (record: Document) => reads.get(record)?.copy != null, readWithBase, commit, written, pageVersion, pageVersionHidden, moved, startRebase: (from: WorkingCopyView) => { rebasing.value = from.updatedAt }, endRebase: () => { rebasing.value = null }, overlay, writesCopy, adopt, drop, apply, discard, discardOpen, askDiscard: () => { discardError.value = ''; discardOpen.value = true } }
 }

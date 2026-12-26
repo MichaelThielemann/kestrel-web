@@ -21,7 +21,7 @@ import { checkedField, missingText, positionPlace } from '../utils/refusal-lines
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { localizedPathProblems } from './path-problems'
-import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
+import { hiddenVersion, isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import type { ApiFailure, BusyPort, RefreshPort, Translate, WithDeps } from './types'
 
 export interface RevisionScope extends WithDeps {
@@ -62,7 +62,7 @@ export interface RestoreRevisionInput extends RevisionScope {
   online?: boolean
   ops: RestorePort
   refresh: RefreshPort
-  /** The `updatedAt` of the record as the editor holds it; the restore is refused when the record was stored since. */
+  /** The `updatedAt` of the record as the editor holds it; the restore is refused when the record was stored since. With `null`, which stands for one the account does not see, nothing is sent and it fails as `versionHidden`. */
   expectedUpdatedAt: number | null
   /** Called when the restore was refused because the record was stored elsewhere since the editor read it. */
   onStale?: RefreshPort
@@ -128,6 +128,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
     dialogConfirm<RestoreRevisionInput, RevisionRestoreResponse>((ctx) => ctx.input.confirmed),
     opsBusy<RestoreRevisionInput, RevisionRestoreResponse>(true),
     apiRequest<RestoreRevisionInput, RevisionRestoreResponse, RevisionRestoreResponse>('api.request:restore', {
+      refuse: (ctx) => hiddenVersion(ctx.input.expectedUpdatedAt),
       call: (ctx) => ({
         route: ctx.input.deps.capabilities.verbRoute(ctx.input.collection, 'restoreRevision', { id: ctx.input.id, revisionId: ctx.input.revisionId }),
         outcome: outcomeWords(ctx.input.deps.t, 'revisionRestore'),

@@ -10,7 +10,7 @@ import { saveOutcome } from './form'
 import type { UiStepName } from '../step-names'
 import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, Translate, WithDeps } from '../types'
 import { isOutcomeUnknown } from '../../utils/api-failure'
-import { NEVER_STORED, withExpectedUpdatedAt } from '../../utils/save-conflict'
+import { NEVER_STORED, versionHidden, withExpectedUpdatedAt } from '../../utils/save-conflict'
 import { sentKeys } from '../../utils/edit-form'
 import { pauseOf, type ServerPause } from '../../utils/server-pause'
 import { correctionsOf, withoutCorrections } from '../../utils/corrections'
@@ -35,12 +35,17 @@ export function toApiFailure(e: unknown): ApiFailure {
 
 const named = (failure: ApiFailure, call: ApiCall): ApiFailure => (call.outcome ? { ...failure, outcome: call.outcome } : failure)
 
-/** Sends the form's write once, with the record's `expectedUpdatedAt` (the working copy's when the write goes into one), `NEVER_STORED` for a single document not stored yet, and records the answer or the failure in `out`. */
+/** Sends the form's write once, with the record's `expectedUpdatedAt` (the working copy's when the write goes into one), `NEVER_STORED` for a single document not stored yet, and records the answer or the failure in `out`. A record whose version the account does not see is not sent and fails as `versionHidden`. */
 export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveOutcome): Promise<void> {
   const single = form.mode === 'single'
   const create = form.id === 'new'
   const copy = !single && !create && form.writesCopy?.() === true
   const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, copy ? 'saveWorkingCopy' : 'update', { id: form.id })
+  if (!create && form.versionHidden?.(copy) === true) {
+    out.failure = versionHidden
+    out.failed = true
+    return
+  }
   const status = form.workflow()?.field
   const body = form.bodyFor(sentKeys({ whole: single || create, copy, alone: form.statusAlone?.() === true, status, fieldKeys: form.fieldKeys(), dirtyKeys: form.dirtyKeys() }))
   const rebase = copy ? form.copyRebase?.() ?? null : null
@@ -76,11 +81,15 @@ export function apiWrite<I extends WithDeps & { form: EditFormPort }>(): ActionS
 /** Sends one request; what the server corrected in the values it sent is said in a toast, with the names `corrects` has for them. `false` leaves it to a later step, see `toastSuccess`. */
 export function apiRequest<I extends WithDeps, R = unknown, T = unknown>(name: UiStepName, opts: {
   call: (ctx: ActionContext<I, R>) => ApiCall
+  /** The failure the request gets without being sent, or `null` to send it. */
+  refuse?: (ctx: ActionContext<I, R>) => ApiFailure | null
   onSuccess: (ctx: ActionContext<I, R>, value: T) => void
   onError?: (ctx: ActionContext<I, R>, err: ApiFailure) => void
   corrects?: ((t: Translate, ctx: ActionContext<I, R>) => CorrectedNames) | false
 }): ActionStep<I, R> {
   return defineUiStep<I, R>(name, async (ctx) => {
+    const refusal = opts.refuse?.(ctx) ?? null
+    if (refusal !== null) return opts.onError?.(ctx, refusal)
     const call = opts.call(ctx)
     try {
       const value = await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query, ...(call.changesNothing ? { changesNothing: true } : {}) })

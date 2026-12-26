@@ -119,6 +119,8 @@ export interface EditFormPort {
   bodyFor: (keys: string[]) => Record<string, unknown>
   /** The `updatedAt` of the entry itself, which differs from `expectedUpdatedAt` while the form shows a working copy. */
   pageUpdatedAt?: () => number | null
+  /** Whether the account does not see the `updatedAt` a write names: that of the entry, or with `copy` that of what a save into the working copy replaces. */
+  versionHidden?: (copy: boolean) => boolean
   /** The version of the working copy the form holds loaded, which a write of the entry names so that it takes the copy up. */
   copyUpdatedAt?: () => number | null
   /** Whether this write is a status change that takes the entry out of the live state. */
@@ -202,7 +204,7 @@ export interface EditFormPort {
   /** Keeps the notice just shown for empty required fields up to date; `others` are places of languages not on screen, `here` whether it names one of the language on screen. */
   holdGaps?: (write: RefusedWrite, others: GapGroup[], here: boolean) => void
   revealError: () => void
-  /** The `updatedAt` of the record as last read or saved, sent with every write as `expectedUpdatedAt`; `null` for a record not stored yet. */
+  /** The `updatedAt` of the record as last read or saved, sent with every write as `expectedUpdatedAt`; `null` for a record not stored yet, or whose `updatedAt` the account does not see. */
   expectedUpdatedAt: () => number | null
   /** Reads the record as stored now; `null` when it no longer exists or was never stored. */
   readStored: () => Promise<StoredRecord | null>

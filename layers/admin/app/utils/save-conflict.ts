@@ -7,11 +7,11 @@ import { mergeBlockTrees, type BlockMergePlan, type MergedBlocks } from './block
 import type { FieldContentEqual } from './field-content'
 import type { BlockFieldsByType } from './revision-normalize'
 
-/** A record as stored at the moment it was read again: the answer itself, its values normalized like the form's, and its `updatedAt`. */
+/** A record as stored at the moment it was read again: the answer itself, its values normalized like the form's, and its `updatedAt`, `null` when the account does not see it. */
 export interface StoredRecord {
   row: Document
   values: Record<string, unknown>
-  updatedAt: number
+  updatedAt: number | null
 }
 
 /** Blocks changed on both sides that merge block by block once the person editing chose a version for each block changed on both sides. */
@@ -199,17 +199,28 @@ const VERSION_UNKNOWN = 'VERSION_UNKNOWN'
 /** The failure of a write left unsent because the `updatedAt` its record was read with is unknown; without it, the write would replace what it never saw. */
 export const versionUnknown = { code: VERSION_UNKNOWN, reached: false } as const
 
+/** `versionUnknown` of a record whose `updatedAt` the account does not see. */
+export const versionHidden = { ...versionUnknown, status: 0, retryable: false, message: '', details: { reason: 'version-hidden' } } as const
+
+/** The failure of a write that names `expectedUpdatedAt`: `versionHidden` when that is `null`, which stands for one the account does not see. */
+export const hiddenVersion = (expectedUpdatedAt: number | null | undefined): typeof versionHidden | null => (expectedUpdatedAt === null ? versionHidden : null)
+
 /** Whether a write was left unsent for want of the record's `updatedAt` (`versionUnknown`). */
 export function isVersionUnknown(failure: { code?: string, reached?: boolean } | null | undefined): boolean {
   return failure?.code === VERSION_UNKNOWN && failure.reached === false
+}
+
+/** Whether a write was left unsent because the account does not see the record's `updatedAt` (`versionHidden`). */
+export function isVersionHidden(failure: { code?: string, reached?: boolean, details?: Pick<ApiErrorDetails, 'reason'> } | null | undefined): boolean {
+  return isVersionUnknown(failure) && failure?.details?.reason === versionHidden.details.reason
 }
 
 /** The `expectedUpdatedAt` of a write to a single document that was never stored: the server refuses it once the document exists. */
 export const NEVER_STORED = 0
 
 /** The query of a write that carries `expectedUpdatedAt` when the record was read with one; `undefined` when there is nothing to send. */
-export function withExpectedUpdatedAt(query: Record<string, unknown> | undefined, expectedUpdatedAt: number | null): Record<string, unknown> | undefined {
-  if (expectedUpdatedAt === null) return query
+export function withExpectedUpdatedAt(query: Record<string, unknown> | undefined, expectedUpdatedAt: number | null | undefined): Record<string, unknown> | undefined {
+  if (expectedUpdatedAt === null || expectedUpdatedAt === undefined) return query
   return { ...query, expectedUpdatedAt }
 }
 

@@ -141,7 +141,7 @@ export function useListDelete(opts: ListDeleteOptions) {
     if (ids.length === 0 || await startJob(ids)) return
     const several = deleteIds.value.length > 1
     const r = await runAction(bulkDelete, {
-      deps, collection: opts.name.value, ids, confirmed: true, names: nameOf, updatedAtOf: (id) => versions.value.get(id), inline: several, ops: opts.ops, refresh: opts.refresh,
+      deps, collection: opts.name.value, ids, confirmed: true, names: nameOf, updatedAtOf: (id) => versions.value.get(id), versionHidden: () => opts.collection.value?.partial === true && ids.every((id) => opts.listed.updatedAtOf(id) === null), inline: several, ops: opts.ops, refresh: opts.refresh,
       onConflict: (id, refs) => { if (!several) deleteConflicts.value = [...deleteConflicts.value, { id, refs }] },
     })
     toastUnexpected(deps, r)
