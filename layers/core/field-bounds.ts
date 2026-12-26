@@ -4,7 +4,7 @@ import type { SerializedField } from "./app/types/kestrel";
 import { hasBodySchema } from "./body-schema";
 import { BODY_FIELD } from "./collections-ui/serialize";
 import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, serializedFields } from "./block-schema";
-import { declaredPart, declaredSchema, holdsProtected, HTML_TEXT, marksHtml, marksReferences, orNull, shownSchema } from "./declared-schema";
+import { declaredPart, declaredSchema, holdsProtected, HTML_TEXT, marksHtml, marksReferences, orNull, shownSchema, declaredFieldSchema } from "./declared-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { adminTypeForStorage, fieldTypeSchemas, STORAGE_FIELD_TYPES, type FieldTypeDefinition, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
@@ -97,16 +97,32 @@ function boundsOf(shown: Shown, fieldTypes: FieldTypes, where: string): Schema |
   const { stored, type, options } = shown;
   const definition = Object.hasOwn(fieldTypes, type) ? fieldTypes[type] : undefined;
   const declared = definition === undefined ? undefined : shownAsDeclared(stored, type, definition, where);
-  if (stored === "richtext") return declared === undefined ? HTML_TEXT : { ...HTML_TEXT, allOf: [declared] };
+  if (stored === "richtext") return htmlSchema(shown, declared);
   if (type === "richtext") return HTML_TEXT;
   if (definition !== undefined) return declared;
   if (isChoice(shown)) return shownChoiceSchema(options);
-  if (stored === "text" && type === "text") return withNull("string", textBounds(options));
+  if ((stored === "text" || stored === "slug") && type === "text") return withNull("string", textBounds(options));
+  if ((stored === "json" || stored === "enum" || stored === "date") && type === "text") return statedBounds(shown);
   if (stored === "number" && type === "number") return numberSchema(options);
   if (stored !== "json") return undefined;
   if (type === "media") return mediaSchema(options);
   if (type === "repeater") return repeaterSchema(options, fieldTypes, where);
   return undefined;
+}
+
+const UNBOUNDED_STORAGE: ReadonlySet<StorageFieldType> = new Set(["boolean", "ref"]);
+
+function statedBounds({ stored, type, options }: Shown): Schema | undefined {
+  if (UNBOUNDED_STORAGE.has(stored) || (stored === "richtext" && type !== "text")) return undefined;
+  if (type === "number") return numberSchema(options);
+  const bounds = type === "text" ? textBounds(options) : type === "repeater" ? listLimits(options) : {};
+  return isStated(bounds) ? bounds : undefined;
+}
+
+function htmlSchema(shown: Shown, declared: Schema | undefined): Schema {
+  const bounds = shown.type === "text" ? statedBounds(shown) : undefined;
+  const parts = [declared, bounds].filter((part) => part !== undefined);
+  return parts.length > 0 ? { ...HTML_TEXT, allOf: parts } : HTML_TEXT;
 }
 
 function overriddenSchema(raw: unknown, override: Record<string, unknown> | undefined, fieldTypes: FieldTypes, where: string): Schema | undefined {
@@ -116,8 +132,16 @@ function overriddenSchema(raw: unknown, override: Record<string, unknown> | unde
   if (name === undefined || definition === undefined || typeof type !== "string" || type === name) return undefined;
   const as: Shown = { stored: definition.storage, type, options: override?.options };
   const shown = type === "link" ? orNull(linkValueSchema()) : boundsOf(as, fieldTypes, where);
-  const isStatedByType = definition.storage === "richtext" && shown === HTML_TEXT;
-  return shown !== undefined && (isChoice(as) || holdsProtected(shown)) && !isStatedByType ? shownSchema(name, definition, shown, where) : undefined;
+  const isText = as.stored === "richtext" && type === "text";
+  if (shown !== undefined && !isText && (isChoice(as) || holdsProtected(shown))) {
+    const isStatedByType = definition.storage === "richtext" && shown === HTML_TEXT;
+    return isStatedByType ? undefined : shownSchema(name, definition, shown, where);
+  }
+  const bounds = statedBounds(as);
+  if (bounds === undefined) return undefined;
+  const own = declaredFieldSchema(definition);
+  const parts: unknown[] = Array.isArray(own.allOf) ? own.allOf : [];
+  return { ...own, allOf: [...parts, bounds] };
 }
 
 function mediaSchema(options: unknown): Schema {
@@ -181,7 +205,7 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
 
 /**
  * One schema per collection field, keyed `<collection>.<field>`, that states for the server what the field declares in
- * `collectionsUi.<collection>.fieldOverrides.<field>`: `minLength` and `maxLength` of a text field, `min`, `max` and
+ * `collectionsUi.<collection>.fieldOverrides.<field>`: `minLength` and `maxLength` of a field shown as `text`, which for rich text count the HTML, `min`, `max` and
  * the decimal places of a number field, the `choices` of a `text` or `json` field shown as a choice, and `min` and
  * `max` of a list a `json` field is shown as (a repeater, a media field or a choice with `multiple`). A number field takes whole numbers only, unless it declares `integer: false` or
  * `decimals`. The lower bound of a text or a list spares an empty one. A `json` field shown as a media field states the
@@ -192,11 +216,11 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
  * `fieldTypes` that holds HTML, and a `json` field shown as one that marks references, states that value with the
  * positions the server sanitizes (`format: "html"`) and those it guards. For a field whose schema the layer ships, the entry
  * holds the bounds alone. A field the model declares with a type of `fieldTypes` has an entry only where the admin
- * shows it as a choice or as another type that holds a link, HTML, files or entries: the schema of that type together with its own. A
+ * shows it as a choice, as a type that bounds its values or as one that holds a link, HTML, files or entries: the schema of that type together with its own. A
  * field with nothing to state has none. Throws for a required row field whose condition the schema cannot state, for a
  * `zoneField` in a row that names no usable field, for a type in `fieldTypes` whose schema holds a `$ref`, in a row or,
  * where it marks HTML or references, shown for such a field, and for a field of a declared type with a `$ref` that is
- * shown as another type that holds a link, HTML, files or entries.
+ * shown as a choice or as another type that holds a link, HTML, files or entries.
  */
 export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>, fieldTypes: FieldTypes = {}): Record<string, Schema> {
   const schemas: Record<string, Schema> = {};

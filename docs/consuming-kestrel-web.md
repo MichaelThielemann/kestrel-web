@@ -3498,10 +3498,12 @@ another takes the same text as plain text, the text is sanitized, and the start 
 is refused with 400.
 
 A field that the content model declares with a type of your own is checked with the schema of that type. Where `collectionsUi`
-shows it as another type (`fieldOverrides.<field>.type`) that holds HTML, a link, files or entries, such as a `repeater` with
-rich text in its rows, a value has to meet both schemas, and the server sanitizes and restricts what either of them marks.
-The start stops, naming the field, when the schema of your type holds a `$ref`: write the part in place of the `$ref`, or
-declare the field as `json` in the content model.
+shows it as another type (`fieldOverrides.<field>.type`) that bounds its values (a `text` with `minLength` or `maxLength`, a
+`number`, a `repeater` with `min`, `max` or bounded fields in its rows) or that holds HTML, a link, files or entries, a value
+has to meet both schemas, and the server sanitizes and restricts what either of them marks. A choice and a type that holds
+HTML, a link, files or entries stop the start, naming the field, when the schema of your type holds a `$ref`: write the
+part in place of the `$ref`, or declare the field as `json` in the content model. Bounds alone leave the rows of a
+repeater open to the members that the form does not show, and a `$ref` in your schema works with them.
 
 A save changes only the fields it carries, so text stored before a field was declared as rich text stays as it is until
 then. `kestrel upgrade data` names it as `data/unclean-html`, with the markup the next save removes. `<KestrelRichtext>`
@@ -3519,6 +3521,10 @@ Who checks which bound:
 | `choices` | `choiceField`, a collection `text` or `json` field the admin shows as a choice | the server, and the admin |
 | `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field (with `multiple` every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
 | `required`, non-blank | any | the admin, and the server when content goes live (see "Required fields of live content") |
+
+A `slug`, `json`, `enum`, `date` or `richtext` field that `collectionsUi` shows as `text` takes `minLength` and
+`maxLength` as well. Rich text shown so is counted as the admin counts it in the text field: the stored HTML, tags
+included.
 
 An empty text and an empty list pass `minLength` and `min`: whether the field may stay empty is the matter of `required`.
 

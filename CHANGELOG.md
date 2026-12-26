@@ -27,6 +27,10 @@
     `x-kestrel-decimals`, which needs kestrel 7.
   - `minLength` of a text and `min` of a repeater, a media field, a multiple choice and a relation with `many` are
     refused below the bound. An empty text or list passes; `required` decides about it.
+  - A field of a type of your own that `collectionsUi` shows as `text`, `number` or `repeater`, and a `slug`, `json`,
+    `enum`, `date` or `richtext` field shown as `text`, is held to the bounds given there, and a field of a type of your own
+    to the schema of its type as before. Rich text shown as `text` is counted as the admin counts it there: the stored
+    HTML, tags included.
   - Options that exclude each other stop the start (`preset/field-bounds-conflict`) or the build of the block: `min` above
     `max`, `minLength` above `maxLength`, `integer: true` with `decimals` above 0, `decimals` that is no whole number from 0
     to 100. Fix: correct the option the message names.
@@ -35,7 +39,8 @@
     take the schemas from `presetSchemas()`.
   - An override of a pipeline that writes entries, such as `createPage` or `updatePage`, needs the new step
     `validate.check:<collection>.<field>` for every number field, every field stored as `richtext`, every field shown as a
-    repeater and every field with a lower bound, or the start stops with `preset/override-drops-guard`. Fix: add each step
+    repeater, every field with a lower bound and every `slug`, `json`, `enum` or `date` field shown as `text` with
+    `minLength` or `maxLength`, or the start stops with `preset/override-drops-guard`. Fix: add each step
     the message names, as in the list `kestrel explain <pipeline>` prints without the override.
   A save, a restore of a version, a working copy, an import and a copy are refused naming the field; the trash gives an entry
   back as it was stored. Upgrade rule: `kestrel upgrade data` lists the stored values as `data/field-bounds` and

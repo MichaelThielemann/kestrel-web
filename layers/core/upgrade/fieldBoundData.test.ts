@@ -260,6 +260,27 @@ describe("stored values of a field of a declared type that the admin shows as an
   });
 });
 
+describe("stored values of a field of a declared type outside the bounds of the type it is shown as", () => {
+  it("are named per field, text, number and list", async () => {
+    const root = project();
+    mkdirSync(join(root, "shared"), { recursive: true });
+    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { code: { storage: "text", schema: { type: "string" } }, amount: { storage: "number", schema: { type: "number" } }, list: { storage: "json", schema: { type: ["array", "null"] } } };\n');
+    const db = await seeded(root, [{ id: "p1", title__de: "too long", score: 11, tags: [{}, {}, {}] }, { id: "p2", title__de: "ok", score: 2, tags: [] }]);
+    const typed = { ...model, types: { pages: { ...model.types.pages, fields: { ...model.types.pages.fields, title: { type: "code", localized: true }, score: { type: "amount" }, tags: { type: "list" } } } } };
+    const shown = { pages: { fieldOverrides: { title: { type: "text", options: { maxLength: 5 } }, score: { type: "number", options: { max: 10 } }, tags: { type: "repeater", options: { max: 2, fields: {} } } } } };
+    try {
+      const findings = await fieldBoundFindings(db, root, typed, shown);
+      expect(findings.map(({ id, message }) => [id, message.endsWith(": p1 (de)") || message.endsWith(": p1")])).toEqual([
+        ["data/field-bounds:pages.title", true],
+        ["data/field-bounds:pages.score", true],
+        ["data/field-bounds:pages.tags", true],
+      ]);
+    } finally {
+      db.close();
+    }
+  });
+});
+
 describe("stored file references checked against the accept of their field", () => {
   it("reports a collection ref field and block props that hold a file of another type, naming the documents", async () => {
     const root = project();

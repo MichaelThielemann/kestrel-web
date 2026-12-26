@@ -153,7 +153,7 @@ describe("fieldBoundSchemas", () => {
     const fieldOverrides = { story: { type: "text", options: { maxLength: 5 } }, intro: { type: "loose" }, short: { type: "loose" } };
     const intro = { ...html, allOf: [{ anyOf: [loose, { type: "null" }] }] };
     const expected = (name: string) => ({
-      [`${name}.story`]: html,
+      [`${name}.story`]: { ...html, allOf: [{ maxLength: 5 }] },
       [`${name}.intro`]: intro,
       [`${name}.free`]: { ...free, type: "string", format: "html" },
       [`${name}.short`]: { ...intro, allOf: [...intro.allOf, { type: "string", format: "html", allOf: [free] }] },
@@ -298,7 +298,16 @@ describe("fieldBoundSchemas", () => {
 
     it("leaves the field to its own schema where that type holds nothing to protect", () => {
       const own = { type: "array", items: { type: "object", properties: { cell: html } } };
-      for (const override of [rows("text", { max: 3 }), { type: "json" }, { type: "own" }, { options: { max: 2 } }]) expect(shownAs(override, own)).toEqual([undefined, own]);
+      for (const override of [rows("text"), { type: "json" }, { type: "own" }, { options: { max: 2 } }]) expect(shownAs(override, own)).toEqual([undefined, own]);
+    });
+
+    it("states the bounds of the shown type together with its own schema", () => {
+      const own = { type: ["array", "null"] };
+      const bounded = { ...own, allOf: [{ maxItems: 3 }] };
+      expect(shownAs(rows("text", { max: 3 }), own)).toEqual([bounded, bounded]);
+      const referring = { $ref: "#/$defs/list", $defs: { list: { type: "array" } } };
+      const kept = { ...referring, allOf: bounded.allOf };
+      expect(shownAs(rows("text", { max: 3 }), referring)).toEqual([kept, kept]);
     });
 
     it("states the HTML its own schema marks as well, also at a place the shown type does not hold", () => {
