@@ -134,7 +134,7 @@ test("the pages as a tree and as a list have rows and heads of the same build", 
     await expect(page.locator(".collection-tree tbody tr").first()).toBeVisible();
     await quiet(page);
     const tree = await rowBuild(page);
-    await page.getByText("Liste", { exact: true }).click();
+    await page.getByRole("button", { name: "Liste", exact: true }).click();
     await expect(page.locator(".list-table tbody tr").first()).toBeVisible();
     await quiet(page);
     expect(tree, `at ${width}`).toEqual(await rowBuild(page));

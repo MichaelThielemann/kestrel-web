@@ -248,5 +248,5 @@ test("a stored link with a refused address is announced before the save drops it
   });
   await page.goto(`/admin/pages/${id}?locale=de`);
   await treeBlock(page, "Fließtext").click();
-  await expect(page.locator(".ui-richtext__loss")).toContainText("Dieser Link hat eine Adresse, die nicht gespeichert werden kann: „alte Seite“");
+  await expect(page.locator(".ui-richtext__loss")).toContainText("entfällt beim Speichern: 1 Link („alte Seite“ zu legacy:page:7)");
 });

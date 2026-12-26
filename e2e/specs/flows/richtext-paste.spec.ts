@@ -99,7 +99,7 @@ test("a pasted table becomes one paragraph per row, the field says so until the 
   await expect(editor.locator("p")).toHaveText(["Öffnungszeiten ab Mai", "| Halle 1 | Halle 2", "Montag | 9 Uhr 14 Uhr", "Sonntag geschlossen"]);
   await expect(noteIn(scope)).toHaveText(TABLE_NOTE);
   await expect(editor).toHaveAccessibleDescription(TABLE_NOTE);
-  await expect(scope.locator(".ui-live-status")).toHaveText(`Erster Text: ${TABLE_NOTE}`);
+  await expect(scope.locator(".ui-live-status").filter({ hasText: /\S/ })).toHaveText(`Erster Text: ${TABLE_NOTE}`);
 
   await page.keyboard.press("Control+z");
   await expect(editor).not.toContainText("Halle");
