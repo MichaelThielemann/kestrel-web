@@ -345,7 +345,7 @@ async function rowHeights(page: Page): Promise<number[]> {
 }
 
 async function reserved(page: Page): Promise<string[]> {
-  return page.locator("main .list-table__sub, main .list-table__sub > *, main .collection-tree__sub, main td.list-table__col--title > *").evaluateAll((elements: Element[]) => elements.filter((element) => getComputedStyle(element).paddingInlineEnd !== "0px" && !element.matches(".ui-badge, .list__badge")).map((element) => element.getAttribute("class") ?? element.tagName));
+  return page.locator("main .list-table__sub, main .list-table__sub > *, main .collection-tree__sub, main td.list-table__col--title > *").evaluateAll((elements: Element[]) => elements.filter((element) => getComputedStyle(element).paddingInlineEnd !== "0px" && !element.matches(".ui-badge")).map((element) => element.getAttribute("class") ?? element.tagName));
 }
 
 async function indented(page: Page): Promise<number[]> {

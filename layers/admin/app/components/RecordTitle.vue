@@ -2,7 +2,7 @@
 import { useTruncated } from '#kestrel-admin/composables/useTruncated'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ heading: string; generic?: boolean; untitled?: boolean; listPath: string; plural: string; note?: string; focusable?: boolean; fit?: boolean }>()
+const props = defineProps<{ heading: string; generic?: boolean; untitled?: boolean; listPath: string; plural: string; note?: string; borrowedFrom?: string; focusable?: boolean; fit?: boolean }>()
 
 const { t } = useT()
 const titleEl = ref<HTMLElement | null>(null)
@@ -28,6 +28,7 @@ defineExpose({ element: titleEl })
         >{{ heading }}</h1>
         <template #content>{{ heading }}</template>
       </KestrelUiTooltip>
+      <KestrelTitleLocale v-if="borrowedFrom" :locale="borrowedFrom" translated />
       <p v-if="note" class="record-title__note"><KestrelUiClipped class="record-title__note-text" :text="note" /></p>
     </div>
   </div>

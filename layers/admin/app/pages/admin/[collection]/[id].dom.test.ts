@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, reactive } from 'vue'
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { readBody } from 'h3'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { getQuery, readBody } from 'h3'
 import { boundaryCast } from '#kestrel/cast'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
@@ -10,6 +10,7 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 import { useAuth, useSigningOut } from '#kestrel-admin/composables/useAuth'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { replyToQuestion } from '../../../utils/__fixtures__/answer-question'
+import { keyboardFocus } from '../../../utils/__fixtures__/keyboard-focus'
 import RecordPage from './[id].vue'
 
 beforeEach(() => {
@@ -114,6 +115,29 @@ describe('the record page head', () => {
     answer(baseRecord())
     await vi.waitFor(() => expect(wrapper.get('.record-title h1').text()).toBe('A widget'))
     expect(wrapper.get('.record-title__back').attributes('href')).toBe('/admin/widgets')
+    wrapper.unmount()
+  })
+
+  it('names the language of the title it borrows while the title of the edited language is empty, and drops the name once a title is typed', async () => {
+    schemaState.locales = ['en', 'de']
+    routeQuery.value = { locale: 'de' }
+    onTestFinished(() => {
+      schemaState.locales = ['en']
+      routeQuery.value = {}
+    })
+    const translations = { en: true, de: true }
+    unregisterAll.push(registerEndpoint('/api/admin/widgets/w1', { method: 'GET', handler: (event) => ({ ...baseRecord(), title: getQuery(event).locale === 'en' ? 'A widget' : '', _translations: translations }) }))
+
+    const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
+    await vi.waitFor(() => expect(wrapper.get('.record-title h1').text()).toBe('A widget'))
+    const mark = wrapper.get('.record-title .title-locale')
+    expect(mark.text()).toBe('EN')
+    await keyboardFocus(mark)
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['list.emptyTitle']))
+
+    await wrapper.get('form input').setValue('Ein Teil')
+    await vi.waitFor(() => expect(wrapper.get('.record-title h1').text()).toBe('Ein Teil'))
+    expect(wrapper.find('.record-title .title-locale').exists()).toBe(false)
     wrapper.unmount()
   })
 })

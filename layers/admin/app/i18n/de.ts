@@ -3416,6 +3416,7 @@ export const de: Record<CatalogKey, string> = {
   'common.untitled': 'Ohne Titel',
   'list.noTranslation': 'Keine Übersetzung in dieser Sprache.',
   'list.missingTranslation': 'Keine Übersetzung in dieser Sprache – mit dem Titel der Hauptsprache aufgeführt.',
+  'list.emptyTitle': 'Der Titel ist in dieser Sprache leer – gezeigt wird der Titel der Hauptsprache.',
   'editor.publishNeedsTranslation': 'Erst die Übersetzung anlegen – Titel und Adressteil in dieser Sprache speichern, bevor sie veröffentlicht wird.',
   'editorStatus.word.loading': 'Lädt\u00a0…',
   'editorStatus.live.unknown': 'Auslieferungsstatus noch nicht bekannt.',

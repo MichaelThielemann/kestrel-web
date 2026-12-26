@@ -93,8 +93,7 @@ function rowTitle(row: Record<string, unknown>): string {
 const rowLabel = (row: Record<string, unknown>) => rowTitle(row)
 const isUntitledRow = (row: Record<string, unknown>) => !ownName(row) && !props.fallbackTitles?.[String(row.id)]
 
-const fallbackLocale = (row: Record<string, unknown>) =>
-  !ownName(row) && props.fallbackTitles?.[String(row.id)] ? props.primaryLocale.toUpperCase() : ''
+const borrowsTitle = (row: Record<string, unknown>) => !ownName(row) && !!props.fallbackTitles?.[String(row.id)]
 
 function statusLabel(value: unknown): string {
   return labelOf(props.statusChoices, textOf(value ?? props.workflow?.draft ?? ''), lang.value)
@@ -103,6 +102,13 @@ function cellText(c: ListColumn, row: Record<string, unknown>): string {
   const field = props.workflow?.field
   if (c.key === 'status' && field) return statusLabel(row[field])
   return cellDisplay(c, row, props.locale ?? props.primaryLocale, lang.value)
+}
+
+const valueText = (c: ListColumn, row: Record<string, unknown>) => cellText(c, row) || (c.key === 'path' ? t('tree.noPath') : '')
+
+function lacksStatus(row: Record<string, unknown>): boolean {
+  const field = props.workflow?.field
+  return field !== undefined && row[field] == null && untranslated(row)
 }
 
 function isLiveRow(row: Record<string, unknown>): boolean {
@@ -152,12 +158,9 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
         <td v-for="c in columns" :key="c.key" :class="[`list-table__col--${c.key}`, { 'ui-table__cell--meta': META.has(c.key) }]">
           <template v-if="c.key === 'title'">
             <KestrelRecordName :name="rowTitle(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitledRow(row)" />
-            <KestrelUiTooltip v-if="fallbackLocale(row)" touch>
-              <KestrelUiBadge variant="outline" class="list__badge" tabindex="0">{{ fallbackLocale(row) }}</KestrelUiBadge>
-              <template #content>{{ t('list.missingTranslation') }}</template>
-            </KestrelUiTooltip>
+            <KestrelTitleLocale v-if="borrowsTitle(row)" :locale="primaryLocale" :translated="!untranslated(row)" />
             <span v-else-if="untranslated(row)" class="list-table__missing">{{ t('list.noTranslation') }}</span>
-            <KestrelUiTooltip v-else-if="staleIds?.has(String(row.id))" touch>
+            <KestrelUiTooltip v-if="staleIds?.has(String(row.id))" touch>
               <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
               <template #content>{{ t('list.translationStaleHint') }}</template>
             </KestrelUiTooltip>
@@ -165,10 +168,11 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
             <span v-if="secondaryColumns.length" class="list-table__sub">
               <template v-for="sub in secondaryColumns" :key="sub.key">
                 <span v-if="sub.key === 'status' && workflow" class="list-table__status list-table__status--card">
-                  <KestrelUiBadge :class="`list-table__sub-${sub.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(sub, row) }}</KestrelUiBadge>
+                  <KestrelUiEmptyText v-if="lacksStatus(row)" as="span" :label="t('list.noTranslation')" />
+                  <KestrelUiBadge v-else :class="`list-table__sub-${sub.key}`" :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(sub, row) }}</KestrelUiBadge>
                   <KestrelUiBadge v-if="row._workingCopy === true" dot :variant="isLiveRow(row) ? 'info' : 'warning'" data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
                 </span>
-                <span v-else :class="`list-table__sub-${sub.key}`"><KestrelPathText v-if="sub.key === 'path' && cellText(sub, row)" :path="cellText(sub, row)" /><KestrelUiEmptyText v-else as="span" :value="cellText(sub, row)" /></span>
+                <span v-else :class="`list-table__sub-${sub.key}`"><KestrelPathText v-if="sub.key === 'path' && cellText(sub, row)" :path="cellText(sub, row)" /><KestrelUiEmptyText v-else as="span" :value="valueText(sub, row)" /></span>
               </template>
               <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, String(row.id))" :label="rowLabel(row)" />
             </span>
@@ -177,11 +181,12 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
             </span>
           </template>
           <span v-else-if="c.key === 'status' && workflow" class="list-table__status">
-            <KestrelUiBadge :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
+            <KestrelUiEmptyText v-if="lacksStatus(row)" as="span" :label="t('list.noTranslation')" />
+            <KestrelUiBadge v-else :variant="isLiveRow(row) ? 'success' : 'muted'">{{ cellText(c, row) }}</KestrelUiBadge>
             <KestrelUiBadge v-if="row._workingCopy === true" :variant="isLiveRow(row) ? 'info' : 'warning'" dot data-test="working-copy-badge">{{ t('workingCopy.badge') }}</KestrelUiBadge>
           </span>
           <KestrelPathText v-else-if="c.key === 'path' && cellText(c, row)" :path="cellText(c, row)" />
-          <KestrelUiEmptyText v-else as="span" :value="cellText(c, row)" />
+          <KestrelUiEmptyText v-else as="span" :value="valueText(c, row)" />
         </td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
@@ -313,10 +318,6 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
     color: var(--k-text-secondary);
     font-size: var(--k-text-sm);
     line-height: var(--k-leading-sm);
-  }
-
-  .list__badge {
-    margin-inline-start: var(--k-space-6);
   }
 }
 </style>

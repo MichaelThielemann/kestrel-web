@@ -74,6 +74,10 @@ const heading = computed(() => (id === 'new' ? newTitle.value : hasRecordTitle.v
 
 useAdminTitle(() => (unknownCollection.value || missing.value ? plural.value : loading.value && id !== 'new' ? singular.value : heading.value))
 
+const borrowedFrom = computed(() => {
+  const editor = editorRef.value
+  return editor && id !== 'new' && !editor.missingTranslation && !editor.recordTitle.trim() && editor.primaryTitle.trim() ? editor.primaryLocale : ''
+})
 const translationNote = computed(() =>
   editorRef.value?.missingTranslation && editorRef.value.primaryTitle
     ? t('editor.translationOf', { title: editorRef.value.primaryTitle, loc: (editorRef.value.primaryLocale || '').toUpperCase() })
@@ -190,7 +194,7 @@ async function toList() {
     <template v-else>
     <KestrelAdminBar class="record__bar">
       <template #title>
-        <KestrelRecordTitle fit :heading="loading && id !== 'new' ? singular : heading" :generic="loading || !hasRecordTitle" :untitled="!loading && id !== 'new' && !hasRecordTitle" :list-path="listPath" :plural="plural" :note="loading ? '' : translationNote" />
+        <KestrelRecordTitle fit :heading="loading && id !== 'new' ? singular : heading" :generic="loading || !hasRecordTitle" :untitled="!loading && id !== 'new' && !hasRecordTitle" :list-path="listPath" :plural="plural" :note="loading ? '' : translationNote" :borrowed-from="borrowedFrom" />
       </template>
       <KestrelRecordHeaderActions
         v-if="!loading"

@@ -3623,6 +3623,11 @@
   place of the default language's text. An unchanged field now goes back as it was stored.
 - A text typed and deleted again in a block, a repeater row, a link or the texts for search engines leaves the form
   unchanged, as one in a field of the entry does. Before, the form asked for a save.
+- An entry whose title is empty in the chosen language is told apart from one that is not translated. List, page tree and
+  the editor's heading show the title of the primary language with a badge naming that language, and its tooltip gives
+  the cause. Before, list and tree called such an entry untranslated, and the heading showed the other title unmarked.
+- The list and the page tree say the same of an untranslated entry: "no path", and a dash for the status. The list called
+  the entry a draft, and the tree said its status was not loaded.
 - The admin no longer misses entries where a list it reads in several requests changes meanwhile, such as the files of a
   folder in the warning before a delete. It reads the list again, and where the files of a folder keep changing, the
   warning says that they could not be read.

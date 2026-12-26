@@ -1,9 +1,10 @@
 import { computed } from 'vue'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
-import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import CollectionListTable from './CollectionListTable.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const schema: AdminSchema = { locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false }, collections: [], features: [], capabilities: {} }
 mockNuxtImport('useSchema', () => () => ({
@@ -68,8 +69,44 @@ describe('CollectionListTable', () => {
     const rows = [{ id: 'a', title: null, _translations: { en: false } }]
     const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows, fallbackTitles: { a: 'Startseite' } } })
     const cell = wrapper.get('td.list-table__col--title')
-    expect(cell.find('.list__badge').text()).toBe('DE')
+    expect(cell.find('.title-locale').text()).toBe('DE')
     expect(cell.find('.list-table__missing').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['a missing translation', { title: null, _translations: { en: false } }, en['list.missingTranslation']],
+    ['an emptied title', { title: '', _translations: { en: true } }, en['list.emptyTitle']],
+  ])('says at the language of a borrowed title that the cause is %s', async (_cause, row, text) => {
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows: [{ id: 'a', ...row }], fallbackTitles: { a: 'Startseite' } }, attachTo: document.body })
+    await keyboardFocus(wrapper.get('.title-locale'))
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(text))
+    wrapper.unmount()
+  })
+
+  it('still says that a translation is out of date when its title is empty', async () => {
+    const rows = [{ id: 'a', title: '', _translations: { en: true } }]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows, fallbackTitles: { a: 'Startseite' }, staleIds: new Set(['a']) } })
+    const cell = wrapper.get('td.list-table__col--title')
+    expect(cell.get('.title-locale').text()).toBe('DE')
+    expect(cell.get('.list-table__stale').text()).toBe(en['list.translationStale'])
+    wrapper.unmount()
+  })
+
+  it('claims neither a path nor a status in a language the entry is not translated into', async () => {
+    const columns = [...props.columns, { key: 'path' as const, labelKey: 'list.col.path', sortable: false }, { key: 'status' as const, labelKey: 'list.col.status', sortable: false }]
+    const workflow = { field: 'status', live: 'published', draft: 'draft' }
+    const statusChoices = [{ value: 'draft', label: 'Draft' }, { value: 'published', label: 'Published' }]
+    const rows = [
+      { id: 'a', title: null, status: null, _paths: { de: '/hafen', en: null }, _translations: { en: false } },
+      { id: 'b', title: 'Hello', status: null, _paths: { de: '/hallo', en: '/en/hello' }, _translations: { en: true } },
+    ]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, columns, workflow, statusChoices, rows, fallbackTitles: { a: 'Hafen' } } })
+    const texts = (selector: string) => wrapper.findAll(selector).map((cell) => cell.text())
+    expect(texts('td.list-table__col--path')).toEqual([en['tree.noPath'], '/en/hello'])
+    expect(texts('td.list-table__col--status')).toEqual(['—' + en['list.noTranslation'], 'Draft'])
+    expect(texts('.list-table__sub-path')).toEqual([en['tree.noPath'], '/en/hello'])
+    expect(texts('.list-table__status--card')).toEqual(['—' + en['list.noTranslation'], 'Draft'])
     wrapper.unmount()
   })
 

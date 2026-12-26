@@ -25,7 +25,7 @@ const emit = defineEmits<{ delete: [ids: string[], name: string]; duplicate: [id
 const { t, lang } = useT()
 const deps = useActionDeps()
 const { primary } = useContentLocales()
-const { titles, statuses, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value, () => props.workflow?.field)
+const { titles, translations, statuses, loaded: titlesLoaded, load: loadTitles } = usePageTreeTitles(deps, props.collection, () => props.locale, () => primary.value, () => props.workflow?.field)
 const nodeLabel = (node: PageTreeNode) => titleText(titles.value[node.id]) || (node.label !== node.id ? titleText(node.label) : '') || t('common.untitled')
 const slugOf = (node: PageTreeNode) => pathIn(node.paths, props.locale).split('/').at(-1) ?? ''
 const query = computed(() => normalizeSearch(props.search ?? ''))
@@ -68,10 +68,10 @@ const activeId = computed(() => (focusedId.value !== null && rows.value.some((ro
 
 const pathOf = (row: PageTreeRow): string => pathIn(row.node.paths, props.locale)
 
-function statusOf(row: PageTreeRow): { live: boolean; label: string; unknown?: boolean } {
+function statusOf(row: PageTreeRow): { live: boolean; label: string; missing?: string } {
   const status = statuses.value[row.node.id]
   if (props.workflow && status !== undefined) return { live: status === props.workflow.live, label: statusLabel(props.statusChoices ?? [], status, lang.value) }
-  if (showsWorkflow.value) return { live: false, label: '', unknown: true }
+  if (showsWorkflow.value) return { live: false, label: '', missing: t(translatedIn(row) ? 'tree.statusUnknown' : 'list.noTranslation') }
   return isLive(row) ? { live: true, label: props.liveLabel } : { live: false, label: t('tree.notLive') }
 }
 
@@ -86,6 +86,8 @@ function isOpen(row: PageTreeRow): boolean {
 }
 
 const translatedIn = (row: PageTreeRow): boolean => {
+  const translated = translations.value[row.node.id]
+  if (translated !== undefined) return translated
   const paths: unknown = row.node.paths
   return typeof paths !== 'object' || paths === null || typeof Reflect.get(paths, props.locale) === 'string'
 }
@@ -96,7 +98,7 @@ const isUntitled = (row: PageTreeRow) => !titles.value[row.node.id] && (row.node
 const nodeIds = computed(() => rows.value.map((row) => row.node.id))
 const { staleIds } = useStaleTranslations(() => props.collection, () => props.locale, nodeIds, () => quiet.value)
 const staleOf = (row: PageTreeRow): boolean => staleIds.value.has(row.node.id)
-const fallbackOf = (row: PageTreeRow) => (titlesLoaded.value && !titles.value[row.node.id] ? primary.value.toUpperCase() : '')
+const borrowsTitle = (row: PageTreeRow) => titlesLoaded.value && !titles.value[row.node.id] && !isUntitled(row)
 
 async function focusRow(id: string | null | undefined) {
   if (id === null || id === undefined) return
@@ -204,10 +206,7 @@ defineExpose({
             </span>
             <span class="collection-tree__text">
               <KestrelRecordName class="collection-tree__label" :name="labelOf(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitled(row)" />
-              <KestrelUiTooltip v-if="fallbackOf(row)" touch>
-                <KestrelUiBadge variant="outline" class="collection-tree__fallback" tabindex="0">{{ fallbackOf(row) }}</KestrelUiBadge>
-                <template #content>{{ t('list.missingTranslation') }}</template>
-              </KestrelUiTooltip>
+              <KestrelTitleLocale v-if="borrowsTitle(row)" :locale="primary" :translated="translatedIn(row)" />
               <KestrelUiTooltip v-if="staleOf(row)" touch>
                 <KestrelUiBadge variant="warning" class="collection-tree__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
                 <template #content>{{ t('list.translationStaleHint') }}</template>
@@ -216,9 +215,9 @@ defineExpose({
               <span class="collection-tree__sub">
                 <KestrelPathText v-if="pathOf(row)" :path="pathOf(row)" />
                 <span v-else>{{ t('tree.noPath') }}</span>
-                <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
-                  <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="t('tree.statusUnknown')" /></span>
-                  <template #content>{{ t('tree.statusUnknown') }}</template>
+                <KestrelUiTooltip v-if="statusOf(row).missing" touch>
+                  <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="statusOf(row).missing" /></span>
+                  <template #content>{{ statusOf(row).missing }}</template>
                 </KestrelUiTooltip>
                 <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
                 <KestrelPresenceMark v-if="presence.enabled(collection)" class="presence-mark--narrow" :names="presence.of(collection, row.node.id)" :label="labelOf(row)" :tabindex="row.node.id === activeId ? 0 : -1" />
@@ -230,9 +229,9 @@ defineExpose({
             <template v-else>{{ t('tree.noPath') }}</template>
           </td>
           <td class="collection-tree__status">
-            <KestrelUiTooltip v-if="statusOf(row).unknown" touch>
-              <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="t('tree.statusUnknown')" /></span>
-              <template #content>{{ t('tree.statusUnknown') }}</template>
+            <KestrelUiTooltip v-if="statusOf(row).missing" touch>
+              <span class="collection-tree__badge collection-tree__unknown" tabindex="0"><KestrelUiEmptyText as="span" :label="statusOf(row).missing" /></span>
+              <template #content>{{ statusOf(row).missing }}</template>
             </KestrelUiTooltip>
             <KestrelUiBadge v-else class="collection-tree__badge" :variant="statusOf(row).live ? 'success' : 'muted'">{{ statusOf(row).label }}</KestrelUiBadge>
           </td>
@@ -311,9 +310,6 @@ defineExpose({
       color: var(--k-text-muted);
     }
     &__stale {
-      margin-inline-start: var(--k-space-6);
-    }
-    &__fallback {
       margin-inline-start: var(--k-space-6);
     }
     &__path {

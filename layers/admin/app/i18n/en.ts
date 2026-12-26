@@ -3414,6 +3414,7 @@ export const en = {
   'common.untitled': 'Untitled',
   'list.noTranslation': 'No translation in this language.',
   'list.missingTranslation': 'No translation in this language – listed under its primary-language title.',
+  'list.emptyTitle': 'The title is empty in this language – the title of the primary language is shown.',
   'editor.publishNeedsTranslation': 'Create the translation first – save a title and URL segment in this language before publishing.',
   'editorStatus.word.loading': 'Loading…',
   'editorStatus.live.unknown': 'Delivery status not known yet.',
