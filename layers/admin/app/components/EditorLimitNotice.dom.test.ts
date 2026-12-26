@@ -51,7 +51,7 @@ describe('EditorLimitNotice', () => {
   it('says why a change waits and how to go on, and which field to change for a hidden one', async () => {
     const said = await mounted([place, { ...picture, blocking: true, hiddenBy: ['Kind'] }], true)
     expect(said.lead).toBe(interpolate(en['editor.limit.blocked_one'], { count: 1 }))
-    expect(said.fix).toContain(`${en['editor.limit.fix.type_one']} ${interpolate(en['editor.places.fix.hidden'], { fields: 'Kind' })}`)
+    expect(said.fix).toContain(`${en['editor.limit.fix.type_one']} ${interpolate(en['editor.places.fix.hidden'], { fields: '“Kind”' })}`)
     expect((await mounted([place])).fix).toContain(en['editor.limit.fix.limit_one'])
   })
   it('leaves out a place the refusal below names already, and itself with the last one', async () => {

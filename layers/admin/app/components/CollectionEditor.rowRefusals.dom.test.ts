@@ -144,7 +144,7 @@ describe('a save refused for references to entries that are gone', () => {
     expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
     expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${en['editor.invalidFields_other']}`)
     expect(lines(wrapper)).toEqual([`Owner: ${en['field.relation.missing']}`, `${hidden}: ${en['field.relation.missing']}`])
-    expect(wrapper.get('.editor__error .fix-line').text()).toContain(`${en['editor.missing.fix.entry']} ${interpolate(en['editor.places.fix.hidden'], { fields: 'Layout' })}`)
+    expect(wrapper.get('.editor__error .fix-line').text()).toContain(`${en['editor.missing.fix.entry']} ${interpolate(en['editor.places.fix.hidden'], { fields: '“Layout”' })}`)
     expect(wrapper.get('[data-field-key="owner"]').text()).toContain(`${en['field.relation.missing']}${en['fix.label']}: ${en['editor.missing.fix.entry']}`)
 
     const [owner, deputy] = wrapper.findAll('.editor__error a.ui-place-link')

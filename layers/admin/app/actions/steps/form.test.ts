@@ -367,7 +367,7 @@ describe('formMapErrors', () => {
       const state = runMapErrors(refused('photo'), fullAccessCapabilities, { fields: shape, marks: { photo: { label, pointer: '/layout', hiddenBy: ['Layout'] } } })
       expect(state.formError).toMatchObject({ places: [{ label, pointer: '/layout' }] })
       expect(linesOf(state.formError)).toEqual([`${label}: field.media.missing`])
-      expect(fixOf(state.formError)).toBe('editor.missing.fix.file editor.places.fix.hidden:{"fields":"Layout"}')
+      expect(fixOf(state.formError)).toBe('editor.missing.fix.file editor.places.fix.hidden:{"fields":"editor.limit.fieldName:{\\"name\\":\\"Layout\\"}"}')
     })
 
     it('says at a field that misses a file and an entry both, with one way out', () => {
