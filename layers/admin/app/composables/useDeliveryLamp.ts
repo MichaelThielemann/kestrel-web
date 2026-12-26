@@ -77,7 +77,7 @@ export function useDeliveryLamp(source: () => DeliveryLampSource) {
         : { tone: 'blue', word: t('editorStatus.word.notLive'), detail: t('editorStatus.live.draft') }
     }
     if (withdrawalFailed(delivered)) return withdrawalLamp(t, delivered, rights.value)
-    if (!(delivered.state !== 'draft' && redirected) && isRetrying(delivered)) return retryingLamp(t, delivered, known(delivered))
+    if (!(delivered.state !== 'draft' && redirected) && isRetrying(delivered)) return retryingLamp(t, delivered, known(delivered), rights.value)
     if (delivered.withheld !== null && delivered.state === 'withheld') {
       const waiting = delivered.stale && !delivered.staleFailed
       const { failure } = known(delivered)

@@ -85,6 +85,13 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
   }))
 }
 
+/** `status` with the `listed` renders no retry can repair counted as failed instead of waiting. */
+export function settledCounts(status: StaleStatus, listed: readonly FailedOutput[]): StaleStatus {
+  const stuck = listed.filter((output) => output.what === 'render' && output.reason === 'storage-name-too-long' && output.attemptsLeft > 0).length
+  const moved = Math.min(stuck, status.stale)
+  return moved === 0 ? status : { ...status, stale: status.stale - moved, failed: status.failed + moved }
+}
+
 /** Whether the notes built from `listed` and the count of unlisted failures already say every page `status` counts as failed. */
 export function failuresSaidByNotes(status: StaleStatus, listed: readonly FailedOutput[]): boolean {
   const renders = listed.filter((output) => output.what === 'render').length

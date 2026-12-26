@@ -3,7 +3,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { DeliveryEntry, StaleStatus } from '#kestrel-admin/types/api'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
-import { deliveryNotes, type FailedOutput } from './delivery-failures'
+import { deliveryNotes, settledCounts, type FailedOutput } from './delivery-failures'
 import { deliveredOnline, givenUpLamp, retryingLamp, type RenderRights } from './delivery-lamp'
 import { isOnline } from './delivery-retry'
 import { holdSystemManager, reasonText } from './reason-text'
@@ -65,10 +65,34 @@ describe('a name too long for the storage', () => {
     expect(cause).not.toContain(long)
   })
 
+  it.each([['the address', entry], ['a file', asset]])('promises no retry that cannot succeed, for %s', (_case, of) => {
+    const lamp = retryingLamp(t, of({ staleFailed: false }), {}, rights)
+
+    expect(lamp.detail).toBe(de['editorStatus.live.error'])
+  })
+
+  it('keeps the promise of a retry for a cause that may pass', () => {
+    expect(retryingLamp(t, entry({ reason: 'storage-busy', staleFailed: false }), {}, rights).detail).toBe(de['editorStatus.delivery.retrying'])
+  })
+
+  it('sends a person who may not change the page to an administrator', () => {
+    const reader: RenderRights = { ...rights, step: 'none' }
+
+    expect(retryingLamp(t, entry({ staleFailed: false }), {}, reader).fix).toBe(de['editorStatus.delivery.askAdmin'])
+    expect(givenUpLamp(t, entry(), {}, reader).fix).toBe(de['editorStatus.delivery.askAdmin'])
+  })
+
+  it('counts a page whose retries cannot succeed as failed, not as waiting', () => {
+    const output = (reason: string, attemptsLeft: number) => boundaryCast<FailedOutput>({ what: 'render', type: 'pages', docId: reason, locale: 'de', path: null, error: 'x', reason, attemptsLeft, since: 1 }, 'json')
+    const status = boundaryCast<StaleStatus>({ stale: 3, failed: 1 }, 'json')
+
+    expect(settledCounts(status, [output('storage-name-too-long', 2), output('storage-name-too-long', 0), output('storage-busy', 2)])).toMatchObject({ stale: 2, failed: 2 })
+  })
+
   it('says which address stays online and which one failed', () => {
     const kept = entry({ path: '/alt', publishedAt: 1 })
 
-    expect(retryingLamp(t, { ...kept, staleFailed: false }, {}).note).toBe('Die bisherige Fassung bleibt unter /alt online.')
+    expect(retryingLamp(t, { ...kept, staleFailed: false }, {}, rights).note).toBe('Die bisherige Fassung bleibt unter /alt online.')
     expect(givenUpLamp(t, kept, {}, rights).cause).toContain(LONG)
     expect(renderFailedText(t, kept)).toContain('unter /alt online')
     expect(renderFailedText(t, kept)).toContain(LONG)

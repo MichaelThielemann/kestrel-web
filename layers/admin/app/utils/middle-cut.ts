@@ -1,4 +1,4 @@
-const LONGEST = 64
+const LONGEST = 40
 
 /** `text` with its middle left out where it is longer than a line or two of a message holds. */
 export function middleCut(text: string): string {

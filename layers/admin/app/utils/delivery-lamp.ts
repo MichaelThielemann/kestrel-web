@@ -52,18 +52,22 @@ export function knownFailure(t: Translate, entry: DeliveryEntry, rights: RenderR
 
 const RENDER_AGAIN = new Set(['render-failed', 'render-threw', 'render-unavailable', 'storage-busy'])
 
-function causeLines(t: Translate, entry: DeliveryEntry, rendersByHand: boolean): Pick<DeliveryLamp, 'cause' | 'fix' | 'address'> {
+const failedReason = (entry: DeliveryEntry) => (entry.staleError === null ? entry.reason : entry.staleReason)
+
+function causeLines(t: Translate, entry: DeliveryEntry, rendersByHand: boolean, rights: RenderRights): Pick<DeliveryLamp, 'cause' | 'fix' | 'address'> {
   const worded = recordedCause(t, entry)
   if (worded === null) return {}
-  const reason = entry.staleError === null ? entry.reason : entry.staleReason
+  const reason = failedReason(entry)
   const offered = rendersByHand || !RENDER_AGAIN.has(reason ?? '')
   const address = reason === 'storage-name-too-long' && failureTarget(entry) === 'address'
-  return { cause: worded.message, ...(offered && worded.fix !== undefined ? { fix: worded.fix } : {}), ...(address ? { address } : {}) }
+  const fix = address && rights.step === 'none' ? t('editorStatus.delivery.askAdmin') : worded.fix
+  return { cause: worded.message, ...(offered && fix !== undefined ? { fix } : {}), ...(address ? { address } : {}) }
 }
 
 /** The lamp of a page whose failed render is tried again by itself. */
-export function retryingLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure): DeliveryLamp {
-  return { tone: 'red', word: t('editorStatus.word.error'), detail: t('editorStatus.delivery.retrying'), note: visitorsNote(t, entry), ...causeLines(t, entry, false), ...known }
+export function retryingLamp(t: Translate, entry: DeliveryEntry, known: KnownFailure, rights: RenderRights): DeliveryLamp {
+  const detail = t(failedReason(entry) === 'storage-name-too-long' ? 'editorStatus.live.error' : 'editorStatus.delivery.retrying')
+  return { tone: 'red', word: t('editorStatus.word.error'), detail, note: visitorsNote(t, entry), ...causeLines(t, entry, false, rights), ...known }
 }
 
 /** The lamp of a page whose failed render is not tried again. */
@@ -77,7 +81,7 @@ export function givenUpLamp(t: Translate, entry: DeliveryEntry, known: KnownFail
     note: visitorsNote(t, entry),
     ...(retry || named ? {} : { fix: nextStepText(t, rights.publishAll) }),
     retry,
-    ...causeLines(t, entry, rights.retry || rights.publishAll),
+    ...causeLines(t, entry, rights.retry || rights.publishAll, rights),
     ...known,
   }
 }

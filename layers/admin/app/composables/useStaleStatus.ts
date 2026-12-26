@@ -1,5 +1,6 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
+import { settledCounts } from '../utils/delivery-failures'
 import { staleAnnouncement } from '../utils/stale-messages'
 import { exportAnnouncement, exportFormat, exportsRecordedSince, type IndexFiles } from '../utils/export-messages'
 import { INDEX_EXPORT_DELAYS } from '#kestrel-core/pipelines/index-delays'
@@ -83,11 +84,12 @@ export function useStaleStatus() {
     if (!available.value) return
     const sent = attention.begin('delivery')
     try {
-      const next = await api<StaleStatus>(capabilities.route('pagesStaleStatus'), { background: true })
-      sent.answer(next)
+      const answered = await api<StaleStatus>(capabilities.route('pagesStaleStatus'), { background: true })
+      sent.answer(answered)
       if (disposed) return
-      const listed = await listTypes(next)
+      const listed = await listTypes(answered)
       if (disposed) return
+      const next = settledCounts(answered, listed.flatMap((type) => type.failures.outputs))
       const previous = status.value
       if (exportWait !== null && Date.now() >= exportWait.until) exportWait = null
       const said = [staleAnnouncement(t, previous, next), exportAnnouncement(t, previous?.exports ?? null, next.exports, exportFormat(lang.value), files.value, exportWait?.since ?? null)].filter((text) => text !== null)
