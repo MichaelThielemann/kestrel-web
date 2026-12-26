@@ -9,7 +9,7 @@ import { checkPreset, definePreset, presetBulkConfig, resolveWorkflowDefinitions
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
-import { buildAdminSchema, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
+import { buildAdminSchema, type AdminSchemaSources, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { contentModel, contentTypes, defaultLocale, features, locales, prefixPrimary } from "../../../../playground/shared/model";
 import fieldTypes from "../../../../playground/shared/field-types";
@@ -218,6 +218,17 @@ describe("buildAdminSchema", () => {
     expect(buildAdminSchema({ ...sources, pipelines: update({ alt: { type: "string" } }) }).mediaTextOrigin).toBeUndefined();
     expect(buildAdminSchema({ ...sources, pipelines: [{ name: "listMedia", steps: [{ spec: "media.list", description: { input: { properties: { textOrigin: {} } } } }] }] }).mediaTextOrigin).toBeUndefined();
     expect(buildAdminSchema(sources).mediaTextOrigin).toBeUndefined();
+  });
+
+  it("reports that a moved page stays at its old address until it is delivered only when no booted pipeline publishes the redirect before", () => {
+    const writing = (...reads: string[]) => ({ name: "refreshRedirects", steps: [{ spec: "redirects.export", description: { reads } }] });
+    const saving = { name: "setRedirects", steps: [{ spec: "redirects.export", description: { reads: ["deliveredPaths?"] } }] };
+    const served = (pipelines: AdminSchemaSources["pipelines"]) => buildAdminSchema({ ...sources, pipelines }).keepsPreviousAddress;
+    expect(served([writing("deliveredPaths?"), saving])).toBe(true);
+    expect(served([{ name: "createPage", steps: [{ spec: "content.create:pages" }] }])).toBe(true);
+    expect(served([writing(), saving])).toBeUndefined();
+    expect(served([{ name: "refreshRedirects", steps: [{ spec: "redirects.export" }] }])).toBeUndefined();
+    expect(served(undefined)).toBeUndefined();
   });
 
   it("reports llms-full.txt only when delivery-static writes it", () => {

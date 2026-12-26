@@ -3,7 +3,7 @@ import type { IconName } from '#kestrel-admin/utils/icons'
 import { nextStepText } from '../actions/steps/delivery'
 import type { Translate } from '../actions/types'
 import { deliveryReference } from './delivery-reference'
-import type { EditedDelivery } from './kept-address'
+import { leftAddress, type EditedDelivery } from './kept-address'
 import { failureTarget, offersRender, recordedCause, renderFailureView, visitorsNote, type FailedBlockName, type FailureOptions, type RenderFailureView } from './render-failure'
 
 /** The colour a delivery status is shown in. */
@@ -38,9 +38,10 @@ export interface RenderRights extends FailureOptions {
 
 type KnownFailure = Pick<DeliveryLamp, 'failure' | 'reference'>
 
-/** Whether visitors reach the page, which they also do while a later publish of it failed. */
-export function deliveredOnline(entry: DeliveryEntry | null | undefined): boolean {
-  return entry?.state === 'live' || (entry?.state === 'error' && !!entry.path)
+/** Whether visitors reach the page, which they also do while a later publish of it failed, but not at a previous address that may show something else. */
+export function deliveredOnline(entry: EditedDelivery | null | undefined): boolean {
+  if (!entry || (leftAddress(entry) !== null && !entry.keepsPrevious)) return false
+  return entry.state === 'live' || (entry.state === 'error' && !!entry.path)
 }
 
 /** What is known about a failed render: the parts it failed on, or the error id of any other failure. */

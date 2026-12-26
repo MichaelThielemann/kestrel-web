@@ -60,7 +60,7 @@ export interface AdminSchemaSources {
   /** The collections that keep working copies, and whether applying one needs a second person. */
   workingCopies?: Record<string, { fourEyes: boolean }> | undefined;
   /** The booted pipelines with their step specs, from which each collection's `blocks.hideable` is derived; without them no collection is hideable. */
-  pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown>; input?: Record<string, unknown> } }[] }[];
+  pipelines?: readonly { name: string; steps: readonly { spec: string; description?: { query?: Record<string, unknown>; input?: Record<string, unknown>; reads?: readonly string[] } }[] }[];
 }
 
 function toCollectionModel(type: ContentType, mount: boolean): CollectionModel {
@@ -110,6 +110,12 @@ export function acceptsMediaTextOrigin(pipelines: NonNullable<AdminSchemaSources
     const properties = step.description?.input?.properties;
     return isRecord(properties) && "textOrigin" in properties;
   }) ?? false;
+}
+
+/** Whether static delivery goes on showing a moved page at its old address until the page is delivered at the new one: no booted pipeline writes redirects.json, or each reads which pages are delivered. */
+export function keepsPreviousAddress(pipelines: NonNullable<AdminSchemaSources["pipelines"]>): boolean {
+  const writes = pipelines.flatMap((pipeline) => pipeline.steps.filter((step) => step.spec === "redirects.export"));
+  return writes.every((step) => step.description?.reads?.some((field) => field === "deliveredPaths" || field === "deliveredPaths?") ?? false);
 }
 
 function workflowPipelines(workflows: WorkflowDefinitions | undefined): string[] {
@@ -206,6 +212,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(mediaTrash ? { mediaTrash: true } : {}),
     ...(mediaBulk === undefined ? {} : { mediaBulk }),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
+    ...(pipelines !== undefined && keepsPreviousAddress(pipelines) ? { keepsPreviousAddress: true } : {}),
     ...([...Object.keys(model.types), "redirects"].some((name) => triggers.some((trigger) => trigger.pipeline === presencePipelineNames(name).peek)) ? { presenceInLists: true } : {}),
     ...(llmsFull === true ? { llmsFull: true } : {}),
     ...(search === true ? { search: true } : {}),

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { silentLogger, type Logger } from "@michaelthielemann/kestrel";
 import type { PipelineDefinition } from "@michaelthielemann/kestrel/definePipeline";
 import { bootPlaygroundPreset, type BootedPreset, type BootOptions } from "./__fixtures__/boot-preset";
+import { keepsPreviousAddress } from "./utils/admin-schema";
 import { tempDir } from "../../../test-setup/temp-dir.ts";
 
 const ASKING = "delivery.deliveredPaths";
@@ -44,12 +45,14 @@ describe("pipelines of a project that list the redirects without asking what is 
     await expect(start({ pipelines: without((candidate) => candidate === name) })).rejects.toThrow(new RegExp(`waitForDelivery is on, but no step in front of redirects\\.\\w+ in ${name}\\b.* writes deliveredPaths`));
   });
 
-  it("start with a warning once the project publishes redirects at the move", async () => {
+  it("start with a warning once the project publishes redirects at the move, and the admin claims no kept address", async () => {
     const modules: BootOptions["modules"] = (entries) => entries.map((entry) => (entry.use === "@michaelthielemann/kestrel-redirects-default" ? { ...entry, config: { waitForDelivery: false } } : entry));
     expect(await start({ modules })).toEqual([expect.stringContaining("before delivery/static has stored the page")]);
+    expect(keepsPreviousAddress(preset?.kestrel.describe().pipelines ?? [])).toBe(false);
   });
 
   it("start without a warning as the preset composes them", async () => {
     expect(await start({})).toEqual([]);
+    expect(keepsPreviousAddress(preset?.kestrel.describe().pipelines ?? [])).toBe(true);
   });
 });

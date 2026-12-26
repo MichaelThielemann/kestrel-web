@@ -1,6 +1,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
-import { settledCounts } from '../utils/delivery-failures'
+import { settledCounts, type FailedOutput } from '../utils/delivery-failures'
+import { withKeptAddress } from '../utils/kept-address'
 import { staleAnnouncement } from '../utils/stale-messages'
 import { exportAnnouncement, exportFormat, exportsRecordedSince, type IndexFiles } from '../utils/export-messages'
 import { INDEX_EXPORT_DELAYS } from '#kestrel-core/pipelines/index-delays'
@@ -8,6 +9,7 @@ import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
+import { useFeatures } from '#kestrel-admin/composables/useFeatures'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useSystemAttention } from '#kestrel-admin/composables/useSystemAttention'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -38,6 +40,7 @@ export interface StaleProgress { done: number, total: number, percent: number }
 export function useStaleStatus() {
   const api = useAdminApi()
   const capabilities = useCapabilities()
+  const { has: hasFeature } = useFeatures()
   const { t, lang } = useT()
   const { schema } = useSchema()
   const attention = useSystemAttention()
@@ -45,6 +48,7 @@ export function useStaleStatus() {
   const status = ref<StaleStatus | null>(null)
   const loadError = ref<DisplayText | null>(null)
   const types = ref<TypeStatus[]>([])
+  const failedOutputs = ref<FailedOutput[]>([])
   const announcement = ref('')
   const total = ref(0)
   const available = computed(() => capabilities.has('pagesStaleStatus'))
@@ -89,7 +93,9 @@ export function useStaleStatus() {
       if (disposed) return
       const listed = await listTypes(answered)
       if (disposed) return
-      const next = settledCounts(answered, listed.flatMap((type) => type.failures.outputs))
+      const failed = await withKeptAddress({ api, capabilities, hasFeature, keepsPreviousAddress: () => schema.value?.keepsPreviousAddress === true }, listed.flatMap((type) => type.failures.outputs), { background: true })
+      if (disposed) return
+      const next = settledCounts(answered, failed)
       const previous = status.value
       if (exportWait !== null && Date.now() >= exportWait.until) exportWait = null
       const said = [staleAnnouncement(t, previous, next), exportAnnouncement(t, previous?.exports ?? null, next.exports, exportFormat(lang.value), files.value, exportWait?.since ?? null)].filter((text) => text !== null)
@@ -104,6 +110,7 @@ export function useStaleStatus() {
       status.value = next
       loadError.value = null
       types.value = listed
+      failedOutputs.value = failed
       total.value = next.stale === 0 ? 0 : Math.max(total.value, next.stale)
     } catch (e) {
       sent.failed(e)
@@ -162,7 +169,6 @@ export function useStaleStatus() {
   })
 
   const withheldOutputs = computed(() => types.value.flatMap((type) => type.withheld.outputs))
-  const failedOutputs = computed(() => types.value.flatMap((type) => type.failures.outputs))
 
   return { withheldOutputs, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy, watch, reload: tick }
 }

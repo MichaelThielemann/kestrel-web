@@ -1,12 +1,13 @@
 import type { StaleStatus, TypeStatus } from '#kestrel-admin/types/api'
+import type { KeptAddress } from './kept-address'
 import { reasonText, wordedFailure } from './reason-text'
-import { failedBlockName, failureTarget, renderFailureView, repairStep, type RenderFailureView } from './render-failure'
+import { failedBlockName, failureTarget, renderFailureView, repairStep, visitorsNote, type RenderFailureView } from './render-failure'
 import { counted, entryLink, type WithheldRow } from './withheld-messages'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
 
 /** One failed render or deletion of a content type. */
-export type FailedOutput = TypeStatus['failures']['outputs'][number]
+export type FailedOutput = TypeStatus['failures']['outputs'][number] & KeptAddress
 
 /** What the delivery status says about outputs that failed or are left over: a sentence, what stands behind it, the affected pages and how many more there are. */
 export interface DeliveryNote {
@@ -14,6 +15,8 @@ export interface DeliveryNote {
   tone: 'failed' | 'info'
   text: string
   cause?: string | null
+  /** What visitors see of every page meanwhile; each row says it where the pages differ. */
+  visitors?: string
   fix?: string
   /** The server's own English text about the cause, for who may manage the system. */
   server?: string
@@ -55,6 +58,13 @@ function listedFailure(t: Translate, output: FailedOutput, reader: DeliveryReade
   return { cause: worded?.message ?? t('reason.unknownCause'), fix: worded?.fix ?? t('reason.details.editor') }
 }
 
+function visitorsNotes(t: Translate, outputs: readonly FailedOutput[]): { all?: string, each: (string | undefined)[] } {
+  const each = outputs.map((output) => (output.what === 'render' ? visitorsNote(t, output) : undefined))
+  const [first] = each
+  if (each.some((said) => said !== first)) return { each }
+  return { each: [], ...(first === undefined ? {} : { all: first }) }
+}
+
 function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: DeliveryReader): DeliveryNote[] {
   const groups = new Map<string, { outputs: FailedOutput[], failure: RenderFailureView | undefined, said: Pick<DeliveryNote, 'cause' | 'fix' | 'server'> }>()
   for (const output of listed) {
@@ -66,23 +76,24 @@ function failureGroups(t: Translate, listed: readonly FailedOutput[], reader: De
     group.outputs.push(output)
     groups.set(key, group)
   }
-  return [...groups].map(([key, { outputs, failure, said }]) => ({
-    key,
-    tone: 'failed',
-    text: counted(t, outputs[0]?.what === 'removal' ? 'delivery.removalFailed' : 'delivery.renderFailed', outputs.length),
-    ...(outputs[0]?.what === 'removal' ? {} : { renders: true }),
-    ...(failure ? { failure } : said),
-    rows: outputs.map((output): WithheldRow => {
-      const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.failedPath ?? output.path ?? `${reader.typeLabel(output.type)} ${output.docId}`, to: entryLink(output, reader.canOpen) }
-      const notes = [
-        ...(output.failedPath && output.path && output.path !== output.failedPath ? [t('delivery.onlineAt', { path: output.path })] : []),
-        ...(output.attemptsLeft === 0 ? [t('delivery.noRetry')] : []),
-      ]
-      if (notes.length) row.note = notes.join(', ')
-      return row
-    }),
-    more: 0,
-  }))
+  return [...groups].map(([key, { outputs, failure, said }]): DeliveryNote => {
+    const visitors = visitorsNotes(t, outputs)
+    return {
+      key,
+      tone: 'failed',
+      text: counted(t, outputs[0]?.what === 'removal' ? 'delivery.removalFailed' : 'delivery.renderFailed', outputs.length),
+      ...(outputs[0]?.what === 'removal' ? {} : { renders: true }),
+      ...(visitors.all === undefined ? {} : { visitors: visitors.all }),
+      ...(failure ? { failure } : said),
+      rows: outputs.map((output, i): WithheldRow => {
+        const row: WithheldRow = { key: `${output.type}/${output.docId}/${output.locale}`, path: output.failedPath ?? output.path ?? `${reader.typeLabel(output.type)} ${output.docId}`, to: entryLink(output, reader.canOpen) }
+        if (output.attemptsLeft === 0) row.note = t('delivery.noRetry')
+        if (visitors.each[i] !== undefined) row.visitors = visitors.each[i]
+        return row
+      }),
+      more: 0,
+    }
+  })
 }
 
 /** `status` with the `listed` renders no retry can repair counted as failed instead of waiting. */

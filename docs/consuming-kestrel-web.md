@@ -4660,7 +4660,8 @@ and redirects the addresses the page had before that one to it. The preset sets 
 `redirects-default`, and `delivery.deliveredPaths` asks what is delivered in front of `redirects.export`,
 `redirects.skipCurrent` and `redirects.render`; Kestrel refuses to start when a pipeline with one of them lacks it,
 naming the pipeline. The rules an editor writes do not wait, and the Node server redirects as soon as the page has moved,
-since it renders the new address from the content.
+since it renders the new address from the content. The admin says at which address the previous version stays only while
+the redirects wait and no rule of an editor covers that address.
 
 The file is an array of
 `{ from, pattern, target, status }`: `from` the rule's wildcard path (`*` one segment, `**` one or
@@ -5456,8 +5457,9 @@ placed with a warning line. `docs/deployment.md` §9 has the rest.
 (`redirects.skipCurrent`, `events.emit:redirects.autoRecorded` with `delivery`, `redirects.export`) writes it. What
 a project changed around the export moves along:
 
-- An override `pathsMovedRedirects: ["redirects.recordMoves", "redirects.export", …]` still starts and writes the file
-  once per moved page, which an import of many pages feels. For the bundled export, end it with
+- An override `pathsMovedRedirects: ["redirects.recordMoves", "redirects.export", …]` still starts without `delivery` and
+  writes the file once per moved page, which an import of many pages feels. With `delivery` Kestrel refuses to start, as
+  the list below says. For the bundled export, end it with
   `"redirects.requestRefresh"`, and move steps that followed `redirects.export` into an override of `refreshRedirects`.
   Keep `events.emit:redirects.autoRecorded` before `redirects.export` there.
 - A `patches` entry with `pipeline: "pathsMovedRedirects"` and the anchor `"redirects.export"` stops the start with

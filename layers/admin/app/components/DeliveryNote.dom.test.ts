@@ -14,4 +14,20 @@ describe('DeliveryNote', () => {
 
     expect(wrapper.find('.ui-failure-lines__cause .ui-empty-text').exists()).toBe(true)
   })
+
+  it.each([
+    ['a cause', { cause: 'The cause.', fix: 'The fix.' }],
+    ['a failed part', { failure: { rows: [{ key: 'a', name: 'Hero', cause: 'The cause.' }], where: 'The log.', fix: 'The fix.' } }],
+  ])('says the failure, %s, what visitors see and the fix in this order', async (_name, said) => {
+    const wrapper = await mountSuspended(DeliveryNote, { props: { tone: 'failed', text: 'One page.', visitors: 'The earlier version.', ...said, rows: [], more: 0 } })
+
+    expect(wrapper.text().match(/One page\.|The cause\.|The earlier version\.|The fix\./g)).toEqual(['One page.', 'The cause.', 'The earlier version.', 'The fix.'])
+  })
+
+  it('says below an address what visitors see there', async () => {
+    const wrapper = await mountSuspended(DeliveryNote, { props: { tone: 'failed', text: 'One page.', rows: [{ key: 'a', path: '/new', note: 'no more tries', visitors: 'It stays at /old.' }], more: 0 } })
+
+    expect(wrapper.get('li').text()).toMatch(/^\/new \(no more tries\)\s*It stays at \/old\.$/)
+    expect(wrapper.get('li .delivery-note__visitors').text()).toBe('It stays at /old.')
+  })
 })

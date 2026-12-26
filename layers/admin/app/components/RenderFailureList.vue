@@ -35,6 +35,7 @@ const closing = computed(() => {
     </KestrelUiRowList>
     <p v-if="failure.more" class="render-failure__more">{{ failure.more }}</p>
     <p v-if="closing.where" class="render-failure__where">{{ closing.where }}</p>
+    <slot />
     <KestrelUiFixLine v-if="closing.fix" :fix="closing.fix" />
   </div>
 </template>

@@ -24,8 +24,8 @@ export function withheldStatus(t: Translate, entry: DeliveryEntry, withheld: Non
   return { word, detail: `${detail} ${t('editorStatus.delivery.staleFailed')}`, ...(reference === undefined ? {} : { reference }) }
 }
 
-/** One withheld address of a group; `target` for a redirected one, `note` where the addresses of the group differ in what happened to their file. */
-export interface WithheldRow { key: string, path: string, to?: string, target?: string, note?: string }
+/** One listed address of a group; `target` for a redirected one, `note` where the addresses of the group differ in what happened to their file, `visitors` where they differ in what visitors see. */
+export interface WithheldRow { key: string, path: string, to?: string, target?: string, note?: string, visitors?: string }
 
 /** The addresses withheld for one reason: the sentence about all of them, the listed ones and how many more there are. */
 export interface WithheldGroup { reason: 'redirected' | 'gone', text: string, rows: WithheldRow[], more: number }

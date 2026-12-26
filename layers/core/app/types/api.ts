@@ -618,6 +618,8 @@ export interface AdminSchema {
   presenceInLists?: boolean
   /** The served `updateMedia` names `textOrigin` in its input; the admin sends the origin of a text only then, since an earlier server answers a request that carries one with `400`. */
   mediaTextOrigin?: boolean
+  /** Static delivery goes on showing a moved page at its old address until the page is delivered at the new one: nothing writes redirects.json, or `redirects-default` waits for the delivery (`waitForDelivery`). Absent when a move redirects the old address at once; the admin then does not say where the previous version stays. */
+  keepsPreviousAddress?: boolean
   /** delivery-static writes llms-full.txt (`llms.full`); absent otherwise. */
   llmsFull?: boolean
   /** delivery-static writes the search index files (`search.enabled`); absent otherwise. */

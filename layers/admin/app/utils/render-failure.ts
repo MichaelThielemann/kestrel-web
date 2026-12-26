@@ -5,7 +5,7 @@ import type { Translate } from '../actions/types'
 import { blockDisplayName, findInTree, type BlockRow } from './block-tree'
 import type { DisplayText } from './display-text'
 import { humanizeFieldName } from './humanize'
-import type { EditedDelivery } from './kept-address'
+import { leftAddress, type EditedDelivery } from './kept-address'
 import { middleCut } from './middle-cut'
 import { reasonText, type ReasonText } from './reason-text'
 import { resolveLocalized } from './localized'
@@ -253,8 +253,9 @@ function failureCause(t: Translate, failure: RenderFailure): string {
 /** What visitors see of a page whose render failed; `undefined` when its previous address may show something else. */
 export function visitorsNote(t: Translate, entry: Pick<EditedDelivery, 'path' | 'failedPath' | 'keepsPrevious'>): string | undefined {
   if (!entry.path) return t('editorStatus.live.notOnlineYet')
-  if (entry.failedPath && entry.path !== entry.failedPath) return entry.keepsPrevious ? t('editorStatus.live.keepsPreviousAt', { path: middleCut(entry.path) }) : undefined
-  return t('editorStatus.live.keepsPrevious')
+  const left = leftAddress(entry)
+  if (left === null) return t('editorStatus.live.keepsPrevious')
+  return entry.keepsPrevious ? t('editorStatus.live.keepsPreviousAt', { path: middleCut(left) }) : undefined
 }
 
 /** The message after a failed render: the cause, as far as an editor can use it, and what visitors see. */

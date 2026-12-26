@@ -6,7 +6,7 @@ import { fullAccessCapabilities, fullAccessSchema } from '../actions/__fixtures_
 import { capabilityResolver } from '../utils/capabilities'
 import type { ApiRoute } from '../utils/capabilities'
 import type { ApiRequestOptions } from '../actions/types'
-import { usePathPreview } from './usePathPreview'
+import { askCoveringRules, usePathPreview } from './usePathPreview'
 
 const PREVIEW = { path: '/team', reachable: true, reason: null, conflict: null, shadows: [], exposesParentSlug: null }
 const MATCH = { matches: [{ path: '/team', rule: { row: 1, from: '/team', to: '/crew', status: 301 } }], skippedRules: [] }
@@ -29,6 +29,22 @@ function setup(match: boolean, slug = 'team') {
   })
   return { calls, probe: () => mountSuspended(Probe), state: () => state }
 }
+
+describe('askCoveringRules', () => {
+  it('asks about as many paths per request as the server takes and answers them in their order', async () => {
+    const asked: number[] = []
+    function api<T>(_route: ApiRoute, init?: ApiRequestOptions): Promise<T> {
+      const { paths } = boundaryCast<{ paths: string[] }>(init?.body, 'json')
+      asked.push(paths.length)
+      return Promise.resolve(boundaryCast<T>({ matches: paths.map((path) => ({ path, rule: path === '/p1000' ? { row: 1, from: path, to: '/x', status: 301 } : null })), skippedRules: [] }, 'json'))
+    }
+    const rules = await askCoveringRules({ api, capabilities: fullAccessCapabilities }, Array.from({ length: 1001 }, (_, i) => `/p${i}`))
+
+    expect(asked).toEqual([1000, 1])
+    expect(rules).toHaveLength(1001)
+    expect(rules.flatMap((rule, i) => (rule ? [i] : []))).toEqual([1000])
+  })
+})
 
 describe('usePathPreview covering rule', () => {
   afterEach(() => { vi.useRealTimers() })

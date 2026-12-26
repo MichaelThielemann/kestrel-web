@@ -28,7 +28,7 @@ test("a page published again under an address the storage cannot hold is not onl
   await change(adminApi, id, { status: "draft" });
   storeAddress(id, tooLong());
   await change(adminApi, id, { status: "published" });
-  expect(await germanStatus(adminApi, id)).toMatchObject({ state: "error", path: null, reason: "storage-name-too-long" });
+  await expect.poll(() => germanStatus(adminApi, id)).toMatchObject({ state: "error", path: null, reason: "storage-name-too-long" });
   await page.goto(`/admin/pages/${id}?locale=de`);
 
   await expect(page.locator(".editor-status-pill")).toHaveAttribute("data-variant", "muted");
@@ -47,7 +47,7 @@ test("an earlier version stays linked at the address it is served at", async ({ 
   const id = await publishedPage(adminApi, slug);
   storeAddress(id, tooLong());
   await change(adminApi, id, { title: "Alte Adresse neu" });
-  expect(await germanStatus(adminApi, id)).toMatchObject({ path: `/${slug}`, staleReason: "storage-name-too-long" });
+  await expect.poll(() => germanStatus(adminApi, id)).toMatchObject({ path: `/${slug}`, staleReason: "storage-name-too-long" });
   await page.goto(`/admin/pages/${id}?locale=de`);
 
   await expect(page.locator(".editor-status-pill")).toHaveAttribute("data-variant", "success");
@@ -69,6 +69,13 @@ test("no earlier version is named at an address a redirect rule covers", async (
     const details = page.locator(".editor-status-details");
     await expect(details).toContainText("Zum Adressfeld");
     await expect(details).not.toContainText("bisherige Fassung");
+    await expect(page.locator(".editor-status-pill")).toHaveAttribute("data-variant", "muted");
+    await expect(page.locator(".editor-status-open")).toHaveCount(0);
+
+    await page.goto("/admin/system?tab=delivery");
+    const row = page.locator(".delivery-note li").filter({ has: page.locator(`a[href*="${id}"]`) });
+    await expect(row).toContainText("sehr-lange-adresse");
+    await expect(row).not.toContainText(`/${slug}`);
   } finally {
     await adminApi.write("PUT", "/redirects", { rules: [] });
   }

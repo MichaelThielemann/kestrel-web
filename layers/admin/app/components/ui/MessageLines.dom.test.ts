@@ -44,7 +44,7 @@ describe('KestrelUiMessageLines', () => {
     expect(without.find('.ui-message-lines__technical button').exists()).toBe(false)
   })
 
-  it('keeps a hyphenated name together on one line and offers break points inside it when asked to', async () => {
+  it('offers break points inside a hyphenated name when asked to', async () => {
     const wrapper = await mountSuspended(MessageLines, { props: { text: 'Not restored: old-flyer.png and more', keepNames: true } })
 
     const names = wrapper.findAll('.ui-message-lines__name')

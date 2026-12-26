@@ -79,6 +79,8 @@ export interface ActionDeps {
   collectionLabel?: (name: string) => string
   /** Whether the site has a feature, also one whose pipelines the caller may not reach. */
   hasFeature?: (feature: Feature) => boolean
+  /** Whether static delivery goes on showing a moved page at its old address until it is delivered at the new one, as the served schema says. */
+  keepsPreviousAddress?: () => boolean
 }
 
 export interface WithDeps { deps: ActionDeps }

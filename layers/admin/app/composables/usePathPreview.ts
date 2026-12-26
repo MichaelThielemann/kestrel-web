@@ -2,9 +2,13 @@ import { SLUG_MAX_LENGTH } from '@michaelthielemann/kestrel-contracts/helpers/co
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { PathPreview, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
-import type { ActionDeps } from '../actions/types'
+import type { ActionDeps, ApiRequestOptions } from '../actions/types'
+import { inBlocks } from '../utils/in-blocks'
 
 const DEBOUNCE_MS = 250
+
+/** The most paths one request to the match pipeline takes. */
+export const PATHS_PER_REQUEST = 1000
 
 /** The keys of the fields that hold a document's own path segment and the page above it. */
 export const SLUG_FIELD = 'slug'
@@ -37,12 +41,17 @@ export interface CoveringRule {
 
 export const pathPreviewKey = Symbol('kestrel.pathPreview') as InjectionKey<PathPreviewState>
 
+/** The stored redirect rule that sends each of `paths` elsewhere, null when none does or the role cannot ask, in as few requests as the server takes; rejects when one fails. */
+export async function askCoveringRules(deps: Pick<ActionDeps, 'api' | 'capabilities'>, paths: readonly string[], asked: Pick<ApiRequestOptions, 'background' | 'quiet'> = { quiet: true }): Promise<(CoveringRule | null)[]> {
+  if (!deps.capabilities.has('matchRedirects')) return paths.map(() => null)
+  const route = deps.capabilities.route('matchRedirects')
+  const answers = await Promise.all(inBlocks(paths, PATHS_PER_REQUEST).map((block) => deps.api<RedirectsMatchAnswer>(route, { body: { paths: block }, ...asked, changesNothing: true })))
+  return answers.flatMap(({ matches }) => matches.map(({ rule }) => (rule ? { from: rule.from, to: rule.to } : null)))
+}
+
 /** The stored redirect rule that sends `path` elsewhere, null when none does or the role cannot ask; rejects when the request fails. */
 export async function askCoveringRule(deps: Pick<ActionDeps, 'api' | 'capabilities'>, path: string): Promise<CoveringRule | null> {
-  if (!deps.capabilities.has('matchRedirects')) return null
-  const answer = await deps.api<RedirectsMatchAnswer>(deps.capabilities.route('matchRedirects'), { body: { paths: [path] }, quiet: true, changesNothing: true })
-  const rule = answer.matches[0]?.rule
-  return rule ? { from: rule.from, to: rule.to } : null
+  return (await askCoveringRules(deps, [path]))[0] ?? null
 }
 
 /** The body the `previewPath` verb takes: a document that is not stored yet goes without its id, a collection without a parent field without `parent`. */

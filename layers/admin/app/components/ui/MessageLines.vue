@@ -71,8 +71,6 @@ function go(at: number) {
 
 #{$root} {
   .ui-message-lines__name {
-    display: inline-block;
-    max-inline-size: 100%;
     overflow-wrap: anywhere;
   }
 

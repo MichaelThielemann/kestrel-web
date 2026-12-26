@@ -9,12 +9,13 @@ withDefaults(defineProps<{
   tone: 'failed' | 'info'
   text: string
   cause?: string | null
+  visitors?: string
   fix?: string
   server?: string
   failure?: RenderFailureView
   rows: WithheldRow[]
   more: number
-}>(), { cause: undefined, fix: undefined, server: undefined, failure: undefined })
+}>(), { cause: undefined, visitors: undefined, fix: undefined, server: undefined, failure: undefined })
 
 const { t } = useT()
 </script>
@@ -25,8 +26,10 @@ const { t } = useT()
       <KestrelUiIcon :name="tone === 'failed' ? 'circle-x' : 'info'" :size="16" />
       <div class="delivery-note__text">
         <p>{{ text }} <slot /></p>
-        <KestrelUiFailureLines v-if="cause || cause === null || fix || server" :cause="cause" :fix="fix" :server="server" />
-        <RenderFailureList v-if="failure" :failure="failure" />
+        <KestrelUiFailureLines v-if="cause || cause === null || (visitors && !failure) || fix || server" :cause="cause" :fix="fix" :server="server">
+          <span v-if="visitors && !failure" class="delivery-note__visitors">{{ visitors }}</span>
+        </KestrelUiFailureLines>
+        <RenderFailureList v-if="failure" :failure="failure"><p v-if="visitors" class="delivery-note__visitors">{{ visitors }}</p></RenderFailureList>
       </div>
     </div>
     <ul v-if="rows.length || more > 0" class="delivery-note__list">
@@ -39,6 +42,7 @@ const { t } = useT()
           <BreakablePath :path="row.target" />
         </template>
         <template v-if="row.note">{{ ' ' }}<span class="delivery-note__aside">({{ row.note }})</span></template>
+        <span v-if="row.visitors" class="delivery-note__visitors">{{ row.visitors }}</span>
       </li>
       <li v-if="more > 0">{{ t('delivery.withheldMore', { n: more }) }}</li>
     </ul>
@@ -86,6 +90,11 @@ const { t } = useT()
 
     &__aside {
       color: var(--k-text-secondary);
+    }
+
+    &__visitors {
+      display: block;
+      margin: 0;
     }
 
     &__list {

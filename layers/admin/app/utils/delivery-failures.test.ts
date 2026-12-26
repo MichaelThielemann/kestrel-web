@@ -22,6 +22,20 @@ describe('deliveryNotes', () => {
     expect(notes[0]?.rows[0]?.to).toBe('/admin/pages/a')
   })
 
+  it('says what visitors see once for all pages, or at each page where they differ', () => {
+    const kept: FailedOutput = { ...output('b', 'boom', 'render'), path: '/old', failedPath: '/b', keepsPrevious: true }
+    const said = (...listed: FailedOutput[]) => {
+      const [note] = deliveryNotes(t, status({ total: listed.length, withoutType: 0 }), listed, reader(true))
+      return [note?.visitors, note?.rows.map((row) => row.visitors)]
+    }
+
+    expect(said(output('a', 'boom', 'render'), output('c', 'boom', 'render'))).toEqual(['editorStatus.live.keepsPrevious', [undefined, undefined]])
+    expect(said(kept)).toEqual(['editorStatus.live.keepsPreviousAt{"path":"/old"}', [undefined]])
+    expect(said(output('a', 'boom', 'render'), kept)).toEqual([undefined, ['editorStatus.live.keepsPrevious', 'editorStatus.live.keepsPreviousAt{"path":"/old"}']])
+    expect(said({ ...kept, keepsPrevious: undefined })).toEqual([undefined, [undefined]])
+    expect(said(output('a', 'boom'))).toEqual([undefined, [undefined]])
+  })
+
   it('keeps the server text from who may not manage the system', () => {
     const [note] = deliveryNotes(t, status({ total: 1, withoutType: 0 }), [output('a', 'access denied')], reader(false))
 

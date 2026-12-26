@@ -51,7 +51,7 @@ describe('a name too long for the storage', () => {
   })
 
   it('counts as online while a file is served, whatever failed', () => {
-    const kept = entry({ path: '/alt', publishedAt: 1 })
+    const kept = { ...entry({ path: '/alt', publishedAt: 1 }), keepsPrevious: true as const }
 
     expect(deliveredOnline(kept)).toBe(true)
     expect(isOnline(kept)).toBe(true)
@@ -123,11 +123,33 @@ describe('a name too long for the storage', () => {
   const reader = { manages: false, canOpen: () => true, canWrite: () => true, savesCopy: () => false, typeLabel: (type: string) => type }
 
   it('lists the address that failed, also next to the one still online, once per cause', () => {
-    const [note, ...others] = deliveryNotes(t, status, [output('a'), output('b', { path: '/alt' })], reader)
+    const [note, ...others] = deliveryNotes(t, status, [output('a'), { ...output('b', { path: '/alt' }), keepsPrevious: true }], reader)
 
     expect(others).toEqual([])
     expect(note?.cause).toBe(de['reason.longName.address'])
-    expect(note?.rows.map((row) => [row.path, row.note])).toEqual([['/lang/a', undefined], ['/lang/b', '/alt bleibt online']])
+    expect(note?.rows.map((row) => [row.path, row.visitors])).toEqual([
+      ['/lang/a', 'Die Seite ist noch nicht online.'],
+      ['/lang/b', 'In der statischen Auslieferung bleibt die bisherige Fassung unter /alt.'],
+    ])
+  })
+
+  it('claims no previous version in the list when its address may show something else', () => {
+    const [note] = deliveryNotes(t, status, [output('a', { path: '/lang/a' }), output('b', { path: '/alt' })], reader)
+
+    expect(note?.visitors).toBeUndefined()
+    expect(note?.rows.map((row) => row.visitors)).toEqual(['Die bisherige Fassung bleibt online.', undefined])
+  })
+
+  it('says once what visitors see of pages that kept their address', () => {
+    const [note] = deliveryNotes(t, status, [output('a', { path: '/lang/a' }), output('b', { path: '/lang/b' })], reader)
+
+    expect(note?.text).toBe('2 Seiten konnten nicht gerendert werden.')
+    expect(note?.visitors).toBe('Die bisherige Fassung bleibt online.')
+    expect(note?.rows.map((row) => row.visitors)).toEqual([undefined, undefined])
+  })
+
+  it.each(['error', 'live'] as const)('does not count as online while its previous address may show something else, state %s', (state) => {
+    expect(deliveredOnline(entry({ path: '/alt', publishedAt: 1, state }))).toBe(false)
   })
 
   it('keeps a failing file of a page apart from a failing address', () => {

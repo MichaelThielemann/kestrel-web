@@ -95,7 +95,7 @@ async function onRetry() {
         <KestrelUiProgress v-if="progress" :value="progress.percent" :label="t('delivery.progress')" :value-text="progressText" />
       </div>
       <template v-for="note in notes" :key="note.key">
-        <KestrelDeliveryNote :tone="note.tone" :text="note.text" :cause="note.cause" :fix="note.fix" :server="note.server" :failure="note.failure" :rows="note.rows" :more="note.more" />
+        <KestrelDeliveryNote :tone="note.tone" :text="note.text" :cause="note.cause" :visitors="note.visitors" :fix="note.fix" :server="note.server" :failure="note.failure" :rows="note.rows" :more="note.more" />
         <div v-if="note.key === retryAfter" class="delivery-stale__actions">
           <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="retrying" @click="onRetry">{{ t('delivery.retryFailed') }}</KestrelUiButton>
         </div>

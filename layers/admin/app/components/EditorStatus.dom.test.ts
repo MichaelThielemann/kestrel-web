@@ -5,6 +5,7 @@ import type { DeliveryEntry } from '#kestrel-admin/types/api'
 import type { Workflow } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
 import EditorStatus from './EditorStatus.vue'
+import type { EditedDelivery } from '../utils/kept-address'
 import { failedBlockName, type FailedBlockName } from '../utils/render-failure'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { spyOnTimer } from '../utils/__fixtures__/timers'
@@ -734,6 +735,27 @@ describe('EditorStatus after a render or withdrawal that failed', () => {
     ['a render that is tried again', entry({ state: 'error', error: 'x', stale: true, staleError: 'x' }), 'editorStatus.live.keepsPrevious'],
   ] as const)('says what visitors see after %s', async (_case, delivered, key) => {
     expect((await open(delivered)).text).toContain(en[key])
+  })
+
+  it('says the failure, its cause, the previous version and the fix in this order', async () => {
+    const moved: EditedDelivery = { ...entry({ state: 'error', error: 'x', reason: 'storage-name-too-long', failedPath: '/new' }), path: '/old', keepsPrevious: true }
+    const { text } = await open(moved)
+
+    const places = [en['editorStatus.live.error'], 'is longer than the storage allows', en['editorStatus.live.keepsPreviousAt'].replace('{path}', '/old'), `${en['fix.label']}:`].map((part) => text.indexOf(part))
+    expect(places).not.toContain(-1)
+    expect(places).toEqual(places.toSorted((a, b) => a - b))
+  })
+
+  it.each([
+    ['links the page at the address static delivery keeps it at', { keepsPrevious: true as const }, 'success', 1],
+    ['treats a page as offline while its previous address may show something else', {}, 'muted', 0],
+  ])('%s', async (_case, over, variant, links) => {
+    const moved: EditedDelivery = { ...entry({ state: 'error', error: 'x', failedPath: '/new' }), path: '/old', ...over }
+    const wrapper = await mountSuspended(EditorStatus, { props: { dirty: false, deliveryEnabled: true, locale: 'en', delivery: [moved], publicUrl: 'https://example.com/old', workflow: { field: 'status', live: 'published', draft: 'draft' }, status: 'published' } })
+
+    expect(wrapper.get('.editor-status-pill').attributes('data-variant')).toBe(variant)
+    expect(wrapper.findAll('.editor-status-open')).toHaveLength(links)
+    wrapper.unmount()
   })
 
   it.each([

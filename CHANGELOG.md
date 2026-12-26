@@ -241,8 +241,9 @@
   the new pipeline `refreshRedirects` writes the file, on the event `redirects.stale` and every five minutes. With
   `eventsQueue` one write follows all pages moved within a second, about a second later in an idle queue and up to five
   minutes later behind a backlog; a rule saved in the admin and a removed automatic redirect are in the file when the
-  save is answered. An override of `pathsMovedRedirects` with `redirects.export` goes on writing the file once per moved
-  page; take the new steps for the bundled export. A `patches` entry for `pathsMovedRedirects` with the anchor
+  save is answered. Without `delivery`, an override of `pathsMovedRedirects` with `redirects.export` goes on writing the
+  file once per moved page; take the new steps for the bundled export. With `delivery` it stops the start, see the next
+  entry. A `patches` entry for `pathsMovedRedirects` with the anchor
   `redirects.export` stops the start with `preset/patch`: give it `pipeline: "refreshRedirects"`. A `delayMs` written by
   hand needs `refreshRedirects: 1000`, as `delaysFor(features)` answers it (`preset/index-export-delays`). See
   `docs/consuming-kestrel-web.md` §11.
@@ -3432,7 +3433,7 @@
 - A save refused because a file or an entry does not exist any more is an expected refusal, as every other one: the notice
   lists the fields with a link to each and says the same as the field, with one way out. While it stands, the notice about
   missing files and entries leaves these places to it.
-- A page whose address is too long for the storage says so in the delivery status, the message after publishing and the system view, instead of the server's raw error text: with the address that failed, the address where static delivery keeps the previous version, and a button to the address field. A file of the page with a too long name is named as such, not as the address.
+- A page whose address is too long for the storage says so in the delivery status, the message after publishing and the system view, instead of the server's raw error text: with the address that failed, the address where static delivery keeps the previous version while no redirect rule covers it, and a button to the address field. A file of the page with a too long name is named as such, not as the address.
 - A link address the server refuses in a row is named as that: the sentence says that the address is not allowed and, on a line
   of its own, which ones are, at the link field of the row and at every other link field. The trash says to create an entry
   with such an address again (`trash.refusal.link.fix`), since nobody can loosen that rule.

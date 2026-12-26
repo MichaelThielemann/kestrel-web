@@ -1,5 +1,5 @@
-/** Splits `text` after every slash and hyphen, so a long path or file name can wrap at those points with a `<wbr>` between the parts. */
-export const breakParts = (text: string): string[] => text.split(/(?<=[/-])/)
+/** Splits `text` after every slash and hyphen but one it starts with, so a long path or file name can wrap at those points with a `<wbr>` between the parts. */
+export const breakParts = (text: string): string[] => text.split(/(?<=.[/-])/)
 
 /**
  * Splits `text` after every slash only. A hyphen is not a break point for an identifier: a `<wbr>` after it would let the

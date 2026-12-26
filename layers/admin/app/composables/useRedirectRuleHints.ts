@@ -6,9 +6,9 @@ import { inBlocks } from '../utils/in-blocks'
 import { livePages, ruleNotes, uncheckedNotes } from '../utils/redirect-hints'
 import type { LivePage } from '../utils/redirect-hints'
 import type { RowNote } from '../utils/row-notes'
+import { PATHS_PER_REQUEST } from './usePathPreview'
 
 const DEBOUNCE_MS = 600
-const PATHS_PER_REQUEST = 1000
 
 interface RuleDraft { from?: unknown, to?: unknown, status?: unknown }
 

@@ -15,9 +15,12 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
   <div class="editor-status-detail">
     <strong class="editor-status-detail__text">{{ detail }}</strong>
     <span v-if="when" class="editor-status-detail__when">{{ when }}</span>
-    <span v-if="note" class="editor-status-detail__note">{{ note }}</span>
-    <RenderFailureList v-if="failure" :failure="failure" @jump="emit('jump', $event)" />
-    <KestrelUiFailureLines v-if="cause || fix" :cause="cause" :fix="fix" class="editor-status-detail__note" />
+    <RenderFailureList v-if="failure" :failure="failure" @jump="emit('jump', $event)">
+      <p v-if="note" class="editor-status-detail__visitors">{{ note }}</p>
+    </RenderFailureList>
+    <KestrelUiFailureLines v-if="cause || fix || (note && !failure)" :cause="cause" :fix="fix" class="editor-status-detail__note">
+      <span v-if="note && !failure" class="editor-status-detail__visitors">{{ note }}</span>
+    </KestrelUiFailureLines>
     <div v-if="reference" class="editor-status-detail__reference">
       <span class="editor-status-detail__label">{{ t('editorStatus.live.referenceLabel') }}</span>
       <span class="editor-status-detail__id">
@@ -52,6 +55,11 @@ const { copy } = useClipboardCopy('editorStatus.live.referenceCopied', 'editorSt
     &__note {
       font-size: var(--k-text-sm);
       line-height: var(--k-leading-sm);
+    }
+
+    &__visitors {
+      display: block;
+      margin: 0;
     }
 
     &__reference {

@@ -5,6 +5,7 @@ withDefaults(defineProps<{ as?: 'div' | 'span', cause?: string | null, fix?: str
 <template>
   <component :is="as" class="ui-failure-lines">
     <span v-if="cause || cause === null" class="ui-failure-lines__cause"><KestrelInlineCodeText v-if="cause" :text="cause" /><KestrelUiEmptyText v-else as="span" /></span>
+    <slot />
     <KestrelUiFixLine v-if="fix" :fix="fix" as="span" />
     <KestrelServerMessage v-if="server" :text="server" :label="serverLabel" />
   </component>

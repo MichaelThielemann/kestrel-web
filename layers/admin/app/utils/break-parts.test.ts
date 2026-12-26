@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { breakIdParts, breakParts } from './break-parts'
 
 describe('breakParts', () => {
-  it('splits after every slash and hyphen', () => {
-    expect(breakParts('/data/db-snap.bin')).toEqual(['/', 'data/', 'db-', 'snap.bin'])
+  it('splits after every slash and hyphen, but leaves the first slash with what follows', () => {
+    expect(breakParts('/data/db-snap.bin')).toEqual(['/data/', 'db-', 'snap.bin'])
   })
 })
 

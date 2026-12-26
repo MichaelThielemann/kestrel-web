@@ -68,6 +68,8 @@ describe('useStaleStatus', () => {
     apiCalls.splice(0)
     backgroundFlags.splice(0)
     schema.capabilities = { pagesStaleStatus: { method: 'GET', path: '/admin/publish-status/pages' } }
+    schema.features = []
+    delete schema.keepsPreviousAddress
     delete schema.llmsFull
     delete schema.search
     setHidden(false)
@@ -497,6 +499,30 @@ describe('useStaleStatus', () => {
       expect(api.status.value?.failed).toBe(1)
       await release()
       expect(api.status.value?.failed).toBe(2)
+      wrapper.unmount()
+    })
+
+    it('asks the redirect rules once per poll, about the previous addresses of all lists', async () => {
+      vi.useFakeTimers()
+      schema.features = ['redirects']
+      schema.keepsPreviousAddress = true
+      schema.capabilities = { ...schema.capabilities, matchRedirects: { method: 'POST', path: '/admin/redirects/match' } }
+      const moved = (type: string): TypeStatus => ({ failures: { total: 1, outputs: [{ type, docId: type, locale: '', path: `/old-${type}`, failedPath: '/new', what: 'render', error: 'boom', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] } })
+      const rule = { row: 1, from: '/old-posts', to: '/x', status: 301 }
+      apiHandler.fn = (path) => {
+        if (path === '/admin/publish-status/pages') return Promise.resolve(failing(2))
+        if (path === '/admin/redirects/match') return Promise.resolve({ matches: [{ path: '/old-pages', rule: null }, { path: '/old-posts', rule }], skippedRules: [] })
+        return Promise.resolve(moved(path.endsWith('posts') ? 'posts' : 'pages'))
+      }
+      const { wrapper, api } = await mountProbe()
+      const asked = () => apiCalls.filter((path) => path === '/admin/redirects/match').length
+
+      await vi.advanceTimersByTimeAsync(0)
+      expect(api.failedOutputs.value.map((output) => [output.path, output.keepsPrevious])).toEqual([['/old-pages', true], ['/old-posts', undefined]])
+      expect(asked()).toBe(1)
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(asked()).toBe(2)
+      expect(backgroundFlags).not.toContain(false)
       wrapper.unmount()
     })
 

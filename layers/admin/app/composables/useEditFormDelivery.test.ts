@@ -260,12 +260,13 @@ describe('useEditFormDelivery: following a delivery the queue still owes', () =>
   })
 
   it.each([
-    ['names the previous address static delivery keeps', null, 'editorStatus.live.error editorStatus.live.keepsPreviousAt'],
-    ['leaves the previous address out when a redirect rule covers it', { from: '/a', to: '/team', status: 301, row: 1 }, 'editorStatus.live.error'],
-  ])('%s once a moved page fails to render', async (_case, rule, text) => {
+    ['names the previous address static delivery keeps', true, null, 'editorStatus.live.error editorStatus.live.keepsPreviousAt'],
+    ['leaves the previous address out when a redirect rule covers it', true, { from: '/a', to: '/team', status: 301, row: 1 }, 'editorStatus.live.error'],
+    ['leaves the previous address out where a move redirects it at once', false, null, 'editorStatus.live.error'],
+  ])('%s once a moved page fails to render', async (_case, keeps, rule, text) => {
     const statuses = [entry(), entry({ state: 'error', error: 'boom', failedPath: '/b', updatedAt: 6 })]
     const api = vi.fn((route: { path: string }) => Promise.resolve(route.path === '/pipeline' ? { matches: [{ path: '/a', rule }], skippedRules: [] } : [statuses.length > 1 ? statuses.shift() : statuses[0]]))
-    const base = deps({ api: boundaryCast<ActionDeps['api']>(api, 'host') })
+    const base = { ...deps({ api: boundaryCast<ActionDeps['api']>(api, 'host') }), keepsPreviousAddress: () => keeps }
     const { loadDelivery, trackDelivery, snapshotDelivery } = useEditFormDelivery({ deps: base, collection: 'pages', id: 'p1', locale: () => 'de' })
     await snapshotDelivery()
     await loadDelivery()
