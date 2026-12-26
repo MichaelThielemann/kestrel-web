@@ -5,6 +5,8 @@ import { createValidator, type Validator } from "@michaelthielemann/kestrel-vali
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { evaluateCondition } from "../layers/admin/app/utils/kestrel/condition";
 import { blockSchema } from "../layers/core/block-schema";
+import { ConditionSchemaError, conditionSchema } from "../layers/core/condition-schema";
+import { CATEGORY_NAMES, PATTERN_FORMS } from "../layers/core/condition-pattern";
 import type { Condition, SerializedBlock } from "../layers/core/app/types/kestrel";
 
 const root = dirname(fileURLToPath(import.meta.url));
@@ -131,6 +133,12 @@ const rewritten: [string, string[]][] = [
   ["^\\p{Script=Greek}+$", ["αβ", "ab"]],
   ["^[^\\p{sc=Cyrillic}]+$", ["ab", "a\u0431"]],
   ["^\\p{Any}\\p{ASCII}$", ["😀a", "aä"]],
+  ["^[\\p{ASCII}]+$", ["abc", "aä"]],
+  ["[^\\p{ASCII}]", ["ä", "a"]],
+  ["^[\\P{ASCII}0]+$", ["ä0", "a"]],
+  ["^\\d{04}$", ["2026", "202"]],
+  ["^a{01}$", ["a", "a{01}"]],
+  ["^a{1,02}b{00,}$", ["aa", "aaa", "a{1,02}"]],
   ["^[[:alpha:]$", [":", "[", "a", "b", "]"]],
   ["^[a-c-e]+$", ["ab-e", "d"]],
   ["^[-a][b-]$", ["-b", "a-", "c-"]],
@@ -177,4 +185,97 @@ describe("a pattern that RE2 reads differently from JavaScript", () => {
   it.each(refused)("leaves /%s/ to the admin on an optional field", (pattern) => {
     expect(() => blockSchema(row(pattern, false))).not.toThrow();
   });
+});
+
+const atoms = ["a", "b", "-", " ", ":", "\\s", "\\S", "\\d", "\\D", "\\w", "\\W", "\\b", "\\B", ".", "[]", "[^]", "^", "$", "|", "(?:a|b)", "(c)", "(?<n\u00E4>d)", "\\.", "\\/", "\\\\", "\\[", "\\]", "\\^", "\\$", "\\*", "\\{", "\\}", "\\(", "\\|", "\\f", "\\n", "\\r", "\\t", "\\v", "\\cj", "\\0", "\\x2d", "\\u002D", "\\u{001F600}", "\\uD83D\\uDE00", "😀", "ä", "\u00A0", "\u2028", "\\p{L}", "\\P{Lu}", "\\p{Script=Latin}", "\\p{ASCII}", "\\P{ASCII}", "\\p{Any}", "#", "&", "\n"];
+const quantifiers = ["", "?", "*", "+?", "{2}", "{02}", "{1,}", "{001,}", "{0,2}", "{1,02}", "{00}"];
+const members = ["a", "c", "e", "-", "0", "9", "[", ":", "^", "&", "|", ".", "(", ")", "$", "*", "{", "}", "0{02}", " ", "😀", "\u2028", "\\s", "\\S", "\\d", "\\D", "\\w", "\\W", "\\b", "\\-", "\\]", "\\[", "\\\\", "\\^", "\\f", "\\n", "\\r", "\\t", "\\v", "\\cJ", "\\0", "\\u0041", "\\u{1F600}", "\\uD83D\\uDE4F", "\\p{L}", "\\P{N}", "\\p{ASCII}", "\\P{ASCII}", "\\p{Any}", "\\P{Any}", "\\x41"];
+const unstatable = ["a(?=b)", "a(?!b)", "(?<=a)b", "(?<!a)b", "(a)\\1", "(?<x>a)\\k<x>", "(?i:a)"];
+const characters = ["a", "b", "c", "d", "e", "A", "Z", "-", "0", "2", "9", "\u0663", " ", ":", ".", "\n", "\r", "\t", "\v", "\f", "\u00A0", "\u1680", "\u2003", "\u2028", "\u2029", "\u3000", "\u0085", "\u200B", "\uFEFF", "\b", "\0", "😀", "🙏", "\u{10FFFF}", "ä", "α", "Ǆ", "ʰ", "\u0301", "Ⅻ", "½", "_", "‿", "«", "»", "+", "€", "˘", "©", "\u00AD", "\uE000", "\u0378", "[", "]", "^", "$", "*", "{", "}", "(", ")", "|", "\\", "/", "#", "&", "?"];
+
+const readByJavaScript = (pattern: string): boolean => {
+  try {
+    new RegExp(pattern, "u");
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+function generator(seed: number): (below: number) => number {
+  let state = seed;
+  return (below) => {
+    state = (state * 48271) % 2147483647;
+    return state % below;
+  };
+}
+
+const propertyPatterns = [...Object.entries(CATEGORY_NAMES).flat(), "Any", "ASCII"].flatMap((name) => [`^\\p{${name}}+$`, `^[\\P{${name}}]+$`, `^[^\\p{${name}}]+$`]);
+const keyedProperties = ["gc", "General_Category"].flatMap((key) => [`^\\p{${key}=Letter}+$`, `^\\P{${key}=Nd}+$`]).concat(["sc", "Script"].flatMap((key) => [`^\\p{${key}=Greek}+$`, `^[\\P{${key}=Latin}]+$`]));
+
+function generatedPatterns(count: number): string[] {
+  const below = generator(7);
+  const pick = (list: string[]): string => list[below(list.length)] ?? "";
+  const several = (most: number, part: () => string): string => Array.from({ length: below(most) }, part).join("");
+  const characterClass = (): string => `${below(4) === 0 ? "[^" : "["}${several(6, () => (below(4) === 0 ? "-" : pick(members)))}]`;
+  const term = (): string => (below(3) === 0 ? characterClass() : pick(atoms)) + (below(2) === 0 ? pick(quantifiers) : "");
+  const each = [
+    ...atoms,
+    ...quantifiers.map((quantifier) => `^a${quantifier}$`),
+    ...members.flatMap((member) => [`^[${member}]$`, `^[^${member}]+$`, `[${member}-]`]),
+    "^[a-c0-9]+$",
+    ...propertyPatterns,
+    ...keyedProperties,
+  ].filter(readByJavaScript);
+  const mixed: string[] = [];
+  while (mixed.length < count) {
+    const pattern = term() + several(5, term);
+    if (readByJavaScript(pattern)) mixed.push(pattern);
+  }
+  return [...each, ...mixed];
+}
+
+function formsIn(patterns: string[]): { anywhere: Set<string>; inSet: Set<string> } {
+  const names = Object.keys(PATTERN_FORMS);
+  const sources = Object.values(PATTERN_FORMS);
+  const formOf = (token: string): string => names[sources.findIndex((source) => new RegExp(`^(?:${source})$`, "su").test(token))] ?? "";
+  const tokens = (text: string): string[] => text.match(new RegExp(sources.join("|"), "gsu")) ?? [];
+  const sets = patterns.flatMap((pattern) => [...pattern.matchAll(/\\.|\[\^?((?:\\.|[^\]\\])+)\]/gu)].flatMap((found) => (found[1] === undefined ? [] : [found[1]])));
+  return { anywhere: new Set(patterns.flatMap(tokens).map(formOf)), inSet: new Set(sets.flatMap(tokens).map(formOf)) };
+}
+
+const formsOfASet = ["braced", "pair", "unit", "byte", "control", "property", "nul", "space", "nonSpace", "boundary", "digitOrWord", "whitespaceLetter", "identity", "dash", "literal"];
+
+const condition = (pattern: string): Condition => ({ field: "a", op: { regexp: pattern } });
+
+const v8FindsNonBoundaryInsideSurrogatePair = (pattern: string, text: string): boolean => pattern.includes("\\B") && /[\u{10000}-\u{10FFFF}]/u.test(text);
+
+describe("a generated pattern", () => {
+  const patterns = generatedPatterns(800);
+  const refusedPatterns = unstatable.filter(readByJavaScript);
+
+  it("covers every form the rewriter knows, each that a class can hold also inside one", () => {
+    const { anywhere, inSet } = formsIn([...patterns, ...refusedPatterns]);
+    const needed = Object.keys(PATTERN_FORMS).filter((form) => form !== "flags" || readByJavaScript("(?i:a)"));
+    expect(needed.filter((form) => !anywhere.has(form))).toEqual([]);
+    expect(formsOfASet.filter((form) => !inSet.has(form))).toEqual([]);
+  });
+
+  it.each(refusedPatterns)("stops at /%s/, which has no RE2 form", (pattern) => {
+    expect(() => conditionSchema(condition(pattern))).toThrow(ConditionSchemaError);
+  });
+
+  it("is matched by the server's schema check exactly where the admin finds it", async () => {
+    const below = generator(11);
+    const texts = ["", ...characters, "aa", "aaa", "ab", "2026", "a{02}", ...Array.from({ length: 60 }, () => Array.from({ length: 2 + below(4) }, () => characters[below(characters.length)] ?? "").join(""))];
+    const schemas = Object.fromEntries(patterns.map((pattern, i) => [`generated.p${String(i)}`, { type: "object", ...conditionSchema(condition(pattern)) }]));
+    const own = await createValidator({ schemas, maxDepth: 32, maxNodes: 1000 }, root, silentLogger);
+    const mismatches = patterns.flatMap((pattern, i) =>
+      texts
+        .filter((a) => !v8FindsNonBoundaryInsideSurrogatePair(pattern, a) && own.check(`generated.p${String(i)}`, { a }).ok !== evaluateCondition(condition(pattern), { a }))
+        .map((a) => `/${pattern}/ on ${JSON.stringify(a)}`),
+    );
+    own.close();
+    expect(mismatches.slice(0, 10)).toEqual([]);
+  }, 60_000);
 });

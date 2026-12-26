@@ -1,8 +1,11 @@
-import { relative } from "node:path";
+import { join, relative } from "node:path";
 import type { Finding, SourceRule, SourceRuleContext } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockConditionProblems, blockZoneFieldProblems } from "../block-schema";
 import { collectBlockSfcs, extractBlocks } from "../modules/blocks/scan";
+import { isRecord } from "../pipelines/module-config";
+import { rowGapSchema } from "../row-gaps";
 import { nuxtLayerRoots } from "./layerRoots";
+import { loadSharedCollectionsUi } from "./load";
 import { docsAnchor } from "./ruleHelpers";
 
 const RULE = "blocks/condition";
@@ -18,6 +21,24 @@ async function layerRoots(root: string): Promise<{ roots: string[]; problem?: st
 
 function finding(id: string, file: string, message: string, suggestion: string): Finding {
   return { id: `${RULE}:${id}`, rule: RULE, severity: "error", tier: "source", where: { file }, message, suggestion, fix: { kind: "manual" }, docs: DOCS };
+}
+
+async function repeaterRowFindings(root: string): Promise<Finding[]> {
+  const file = join(root, "shared", "collections-ui.ts");
+  const collections: Record<string, unknown> = await loadSharedCollectionsUi(root);
+  return Object.entries(collections).flatMap(([collection, ui]) => {
+    const overrides = isRecord(ui) ? ui.fieldOverrides : undefined;
+    if (!isRecord(overrides)) return [];
+    return Object.entries(overrides).flatMap(([field, override]) => {
+      if (!isRecord(override) || override.type !== "repeater" || !isRecord(override.options)) return [];
+      try {
+        rowGapSchema(override.options.fields, `${collection}.${field}`);
+        return [];
+      } catch (error) {
+        return [finding(`collectionsUi.${collection}.${field}`, file, error instanceof Error ? error.message : String(error), "write the pattern of the required row field without look-around and back-references, or make the row field optional")];
+      }
+    });
+  });
 }
 
 async function check(ctx: SourceRuleContext): Promise<Finding[]> {
@@ -42,6 +63,7 @@ async function check(ctx: SourceRuleContext): Promise<Finding[]> {
       findings.push({ ...finding(`${item.code}:${item.block}.${item.field}`, path, item.message, "name a timeZoneField prop of the same block or repeater row in zoneField, or drop the option") });
     }
   }
+  findings.push(...(await repeaterRowFindings(ctx.root)));
   return findings;
 }
 
@@ -50,7 +72,8 @@ async function check(ctx: SourceRuleContext): Promise<Finding[]> {
  * `regexp` that is not valid with the `u` flag), on any prop, or a condition of a required prop that the block
  * schema cannot state, and a `zoneField` that names no time zone field of its block. It runs the build's own check over the blocks of every Nuxt layer of the project, one error
  * per block and prop, and a block file that cannot be read as a block is an error of its own. Being a source rule,
- * it reports even when `nuxt prepare`, and with it every later tier, fails on these blocks.
+ * it reports even when `nuxt prepare`, and with it every later tier, fails on these blocks. A required row field of a
+ * repeater in `shared/collections-ui.ts` whose condition the start refuses is an error too, one per repeater.
  */
 export const blockConditionsRule: SourceRule = {
   id: RULE,

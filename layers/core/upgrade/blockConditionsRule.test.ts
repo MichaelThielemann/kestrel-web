@@ -1,4 +1,4 @@
-import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -54,6 +54,16 @@ describe("blockConditionsRule", () => {
     const [finding] = await blockConditionsRule.check(ctx);
     expect(finding?.message).toBe('Block "ahead": the required field "code" cannot be checked by the server, because its condition matches "kind" against /a(?=b)/, which the server cannot check: it uses look-ahead. Use a condition the block schema can state, or make the field optional.');
     expect(finding?.suggestion).toContain("without look-around and back-references");
+  });
+
+  it("reports a required repeater row field in collectionsUi whose condition the start refuses", async () => {
+    const ctx = contextOf(VALID);
+    mkdirSync(join(ctx.root, "shared"));
+    writeFileSync(join(ctx.root, "shared", "collections-ui.ts"), "export default { posts: { fieldOverrides: { rows: { type: 'repeater', options: { fields: { kind: { type: 'text' }, code: { type: 'text', required: true, condition: { field: 'kind', op: { regexp: 'a(?=b)' } } } } } } } } };\n");
+    const findings = await blockConditionsRule.check(ctx);
+    expect(findings.map((finding) => [finding.id, finding.severity, finding.where.file])).toEqual([["blocks/condition:collectionsUi.posts.rows", "error", join(ctx.root, "shared", "collections-ui.ts")]]);
+    expect(findings[0]?.message).toContain('posts.rows, field "code": the required field cannot be checked by the server');
+    expect(findings[0]?.message).toContain("it uses look-ahead");
   });
 
   it("leaves a required prop alone whose condition the block schema can state", async () => {

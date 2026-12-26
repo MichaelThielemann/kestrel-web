@@ -941,7 +941,9 @@ field component supports a repeater inside a repeater generically, at any depth,
   `fieldOverrides.<field>.options.fields`. The content model has no condition of its own, so the override's
   condition is the field's whole condition: nothing is merged into it, and only the override's pattern is checked. A
   condition of the wrong shape, or a `regexp` that is not valid with the `u` flag, stops the start, naming the
-  collection and the field.
+  collection and the field. So does a `regexp` on a required row field of a repeater that the server's engine cannot
+  check, such as one with look-around or a back-reference (see the patterns of a required block prop, under
+  [Blocks](#blocks-condition)); `kestrel upgrade check` reports it as `blocks/condition`.
 - Any `fieldLayout`, `fieldLabels`, `fieldOverrides` or `editorOwned` key naming a field your content model
   doesn't have throws, naming the collection and field — `fieldLayout` groups are checked recursively. A
   group (`{ kind: "group", label, hint?, rows }`) may carry a localized `hint`, shown as an (i) tooltip next
@@ -5679,7 +5681,8 @@ the condition shape or has a `regexp` that is not valid with the `u` flag, on an
 required prop that the block schema cannot state, such as a `regexp` with look-around or a back-reference. It reads the block files of the project and of every layer its
 `nuxt.config.ts` extends and runs the build's own check, so it reports them even when `nuxt prepare` fails on them,
 in which case the load and boot checks do not run. A block file it cannot read as a block is reported on its own,
-and the other blocks are still checked. Rewrite the pattern so it is valid with the `u` flag (`\-` outside a
+and the other blocks are still checked. It also reports a required row field of a repeater in `shared/collections-ui.ts`
+whose condition the start refuses. Rewrite the pattern so it is valid with the `u` flag (`\-` outside a
 character class becomes `-`), write the condition in the condition shape, write the pattern of a required prop
 without look-around and back-references (`^(?!x)` becomes `{ not: { field, op: { regexp: "^x" } } }`), or give the
 required prop a condition the block schema can state, then run `check` again. The same rule reports a `datetimeField` or `dateRangeField` whose

@@ -143,8 +143,8 @@ function checkPatterns(condition: Condition): void {
 
 /**
  * Throws {@link ConditionSchemaError} for a `condition` the admin cannot evaluate: one that is not of the condition
- * shape, or one with a `regexp` that is not a valid pattern with the `u` flag, which the admin and the server's
- * block schema both evaluate it with. Either would never show its field.
+ * shape, or one with a `regexp` that is not a valid pattern with the `u` flag, which the admin evaluates it
+ * with; a schema holds the same pattern in RE2 syntax. Either would never show its field.
  */
 export function checkCondition(condition: unknown): asserts condition is Condition {
   const shape = shapeProblem(condition);
