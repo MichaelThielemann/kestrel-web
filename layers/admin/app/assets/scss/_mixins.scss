@@ -315,18 +315,18 @@
     @include field-ring;
     border-color: var(--k-accent);
   }
-  &[aria-invalid='true'] {
-    @include invalid-frame($focus: true);
-  }
-  &.is-warning {
-    @include warning-frame;
-  }
   &[readonly] {
     text-overflow: ellipsis;
     border-color: var(--k-border);
     background: var(--k-bg-subtle);
     color: var(--k-text);
     cursor: default;
+  }
+  &[aria-invalid='true'] {
+    @include invalid-frame($focus: true);
+  }
+  &.is-warning {
+    @include warning-frame;
   }
   &:disabled,
   &[aria-disabled='true'] {
@@ -368,12 +368,12 @@
     @include field-ring;
     border-color: var(--k-accent);
   }
-  &[data-warning] {
-    @include warning-frame;
-  }
   &#{$readonly} {
     border-color: var(--k-border);
     background: var(--k-bg-subtle);
+  }
+  &[data-warning] {
+    @include warning-frame;
   }
   &#{$invalid} {
     @include invalid-frame;

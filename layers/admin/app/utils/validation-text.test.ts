@@ -47,8 +47,12 @@ describe('validationText', () => {
   it('says how to correct a value that is not one of the options', () => {
     const t = catalogTranslate('de')
     expect(validationParts(t, validationText(t, 'de', { key: 'validation.invalidSelection' }))).toEqual({
-      cause: 'Ein gewählter Wert gehört nicht zur Auswahl.',
-      fix: 'Jeden Wert mit „Nicht mehr verfügbar“ entfernen oder eine der Optionen wählen.',
+      cause: 'Der gewählte Wert gehört nicht zur Auswahl.',
+      fix: 'Eine der Optionen wählen.',
+    })
+    expect(validationParts(t, validationText(t, 'de', { key: 'validation.invalidSelections' }))).toEqual({
+      cause: 'Mindestens ein gewählter Wert gehört nicht zur Auswahl.',
+      fix: 'Jeden Wert mit Warndreieck („Nicht mehr verfügbar“) entfernen.',
     })
   })
 

@@ -28,6 +28,17 @@ describe('input-base', () => {
   })
 })
 
+describe('the frame of a read-only field', () => {
+  it.each([
+    { field: 'input-base', css: compiled("@use 'mixins'; .field { @include mixins.input-base; }"), readonly: '.field[readonly]', warning: '.field.is-warning' },
+    { field: 'field-frame', css: compiled(`@use 'mixins'; .field { @include mixins.field-frame('[data-invalid]', '[data-disabled]', '[data-readonly]'); }`), readonly: '.field[data-readonly]', warning: '.field[data-warning]' },
+  ])('keeps the colour of a warning in $field', ({ css, readonly, warning }) => {
+    const ruleAt = (selector: string) => css.search(new RegExp(`${selector.replace(/[.[\]]/g, '\\$&')}\\s*\\{[^}]*border-color`))
+    expect(ruleAt(readonly)).toBeGreaterThan(-1)
+    expect(ruleAt(warning)).toBeGreaterThan(ruleAt(readonly))
+  })
+})
+
 describe('control-line', () => {
   it('hands the height of a field to the small controls in the row', () => {
     expect(compiled("@use 'mixins'; .row { @include mixins.control-line; }")).toMatch(/\.row\s*\{\s*--ui-control-h: var\(--k-h-control\);\s*\}/)

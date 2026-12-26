@@ -1384,11 +1384,12 @@ Kit inventory:
   presses a button of the bar once. The tooltips of a two-line bar open below it, above it where a note stands there. The bar mounts with the
   selection, so a screen reader would not hear a count inside it; announce the count through a status
   region that stays mounted (`LiveStatus.vue`, or the list's own).
-- `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen; `badge` puts a warning badge behind an option's label;
+- `ButtonGroup.vue` — segmented single- or multi-select toggle group. `checkmark` marks each chosen option with a check icon, which replaces the option's own `icon` while it is chosen; `mark` puts a `WarningMark` behind an option's label;
   with `multiple` every chosen option carries the check. `iconOnly` shows each option's icon alone, keeps the label
   as its accessible name and shows it in a `Tooltip`.
 - `Checkbox.vue` / `CheckboxGroup.vue` — native checkbox with indeterminate support; a group bound to `string[]`; an option may
-  carry a `badge` text, a warning `Badge` behind the label that becomes part of the checkbox's name.
+  carry a `badge` text, a warning `Badge` behind the label that becomes part of the checkbox's name, or a `mark`, the text
+  of a `WarningMark` there.
   `standalone` wraps a checkbox that no other label wraps (a table cell, a tile) in a label with a
   24 × 24 px click target; the caller's attributes stay on the input either way.
 - `Combobox.vue` — a field that opens a popover with a search box, an option list and, for a multiple selection, a
@@ -1571,7 +1572,8 @@ Kit inventory:
   with a check). It keeps the keyboard behaviour of a native select: arrows, Home and End, typing to jump, Enter or
   Space to choose, Escape to close, Tab to choose the highlighted option and move on. The popover is as wide as the
   field and fills the viewport width on a phone. `v-model` stays a plain string; an option whose value is the empty
-  string is allowed, and while it is chosen the field shows the `placeholder` where one is set. Attributes (`id`,
+  string is allowed, and while it is chosen the field shows the `placeholder` where one is set. The `mark` of an option
+  is the text of a `WarningMark` behind its label, in the list and on the field. Attributes (`id`,
   `aria-*`, `data-*`) land on the field button. A list with more options than fit ends inside a line of text, which
   `useListCut()` measures from the rows, here and in `ComboboxList.vue`.
 - `Panel.vue` — a section with a 38 px head and a 1 px divider below: `title` is a level 2 heading naming the section,
@@ -1649,6 +1651,9 @@ Kit inventory:
   edge and `ticks` holds the written ends of both axes. The plot is one image named by `label` and `summary`; the caller
   offers the values as a table as well. `v-model:active` is the `at` of the point under the pointer, so curves over the
   same time can share it. `TrendKey` (`kind`: `gap`, `bound` or `limit`) explains a mark below the curves.
+
+- `WarningMark.vue` — an amber warning triangle for one entry of a field; `label` says what it means to a screen reader.
+  The field names cause and fix below, so the mark needs no words beside it.
 
 Adding a variant: extend the kit component rather than dropping back to a raw element. A button variant is
 a new member of `Button.vue`'s `variant` union plus its SCSS block. `primary`, `secondary`, `ghost`,

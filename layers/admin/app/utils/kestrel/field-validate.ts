@@ -21,6 +21,7 @@ export interface ValidationProblem {
 export const REQUIRED: ValidationProblem = { key: 'validation.required' }
 const INVALID_DATE_TIME: ValidationProblem = { key: 'validation.invalidDateTime' }
 const INVALID_SELECTION: ValidationProblem = { key: 'validation.invalidSelection' }
+const INVALID_SELECTIONS: ValidationProblem = { key: 'validation.invalidSelections' }
 const INVALID_TIME: ValidationProblem = { key: 'validation.invalidTime' }
 const INVALID_TIME_ZONE: ValidationProblem = { key: 'validation.invalidTimeZone' }
 const TIME_OF_DAY = new RegExp(TIME_OF_DAY_PATTERN)
@@ -44,6 +45,7 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     return problem === null ? null : DATE_RANGE_PROBLEMS[problem]
   }
   if (isEmptyValue(value)) {
+    if (fieldIs(field, 'choice') && (field.options.multiple ? value === '' : Array.isArray(value))) return field.options.multiple ? INVALID_SELECTIONS : INVALID_SELECTION
     if (!field.required) return null
     return fieldIs(field, 'choice') && field.options.multiple ? { key: 'validation.selectAtLeastOne' } : REQUIRED
   }
@@ -104,12 +106,10 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     const opts = field.options
     const allowed = new Set(choiceValues(opts))
     if (opts.multiple) {
-      const arr = Array.isArray(value) ? boundaryCast<unknown[]>(value, 'json') : []
-      if (arr.some((v) => typeof v !== 'string' || !allowed.has(v))) return INVALID_SELECTION
-      return tooManyItems(field, arr, 'validation.overChoices')
+      if (!Array.isArray(value) || value.some((v) => typeof v !== 'string' || !allowed.has(v))) return INVALID_SELECTIONS
+      return tooManyItems(field, value, 'validation.overChoices')
     }
-    if (typeof value === 'string' && !allowed.has(value)) return INVALID_SELECTION
-    return null
+    return typeof value === 'string' && allowed.has(value) ? null : INVALID_SELECTION
   }
 
   return null

@@ -5,6 +5,7 @@ import {
   SelectRoot, SelectTrigger, SelectPortal, SelectContent, SelectViewport, SelectItem, SelectItemText, SelectItemIndicator,
 } from 'reka-ui'
 import UiIcon from './Icon.vue'
+import UiWarningMark from './WarningMark.vue'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useListCut } from '#kestrel-admin/composables/useListCut'
 import { nextTabbable } from '../../utils/next-tabbable'
@@ -13,7 +14,7 @@ defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
-    options: { label: string; value: string; short?: string }[]
+    options: { label: string; value: string; short?: string; mark?: string }[]
     placeholder?: string
     disabled?: boolean
     slim?: boolean
@@ -90,6 +91,7 @@ function onCloseAutoFocus(event: Event) {
         @pointerdown="viaKeyboard = false"
       >
         <span class="ui-select__value">{{ showsPlaceholder ? placeholder : (chosen?.short ?? chosen?.label) }}</span>
+        <UiWarningMark v-if="chosen?.mark" :label="chosen.mark" />
         <UiIcon name="chevron-down" :size="14" class="ui-select__icon" />
       </SelectTrigger>
       <SelectPortal :to="portalTarget">
@@ -107,6 +109,7 @@ function onCloseAutoFocus(event: Event) {
             <div ref="list" class="ui-select__viewport">
               <SelectItem v-for="o in items" :key="o.key" :value="o.key" :data-key="o.key" class="ui-select__item">
                 <SelectItemText>{{ o.label }}</SelectItemText>
+                <UiWarningMark v-if="o.mark" :label="o.mark" />
                 <SelectItemIndicator class="ui-select__check"><UiIcon name="check" :size="14" /></SelectItemIndicator>
               </SelectItem>
             </div>
@@ -219,6 +222,8 @@ function onCloseAutoFocus(event: Event) {
     &:active:not([data-disabled]) { background: var(--k-bg-active); }
     &[data-state='checked'] { font-weight: var(--k-weight-semibold); }
     &[data-disabled] { color: var(--k-disabled-text); cursor: default; }
+
+    > .ui-warning-mark { margin-inline-end: auto; }
   }
   .ui-select__content.is-keyboard .ui-select__item[data-highlighted] {
     outline: var(--k-focus-width) solid var(--k-focus-ring);

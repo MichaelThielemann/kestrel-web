@@ -2,10 +2,11 @@
 import { computed } from 'vue'
 import UiBadge from './Badge.vue'
 import UiCheckbox from './Checkbox.vue'
+import UiWarningMark from './WarningMark.vue'
 
 withDefaults(
   defineProps<{
-    options: { label: string; value: string; badge?: string; disabled?: boolean }[]
+    options: { label: string; value: string; badge?: string; mark?: string; disabled?: boolean }[]
     disabled?: boolean
   }>(),
   { disabled: false },
@@ -33,6 +34,7 @@ function toggle(value: string, checked: boolean) {
       @update:model-value="(c) => toggle(o.value, c)"
     >
       <UiBadge v-if="o.badge" variant="warning">{{ o.badge }}</UiBadge>
+      <UiWarningMark v-if="o.mark" :label="o.mark" />
     </UiCheckbox>
   </div>
 </template>

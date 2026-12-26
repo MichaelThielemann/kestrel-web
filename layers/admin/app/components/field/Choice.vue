@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiFieldset from '../ui/Fieldset.vue'
 import UiSelect from '../ui/Select.vue'
@@ -8,9 +8,12 @@ import UiTextInput from '../ui/TextInput.vue'
 import UiButtonGroup from '../ui/ButtonGroup.vue'
 import UiCheckboxGroup from '../ui/CheckboxGroup.vue'
 import UiSortList from '../ui/SortList.vue'
+import UiLiveStatus from '../ui/LiveStatus.vue'
 import { reorder } from '../../utils/reorder'
 import { entryLimits, limitState } from '#kestrel-admin/utils/kestrel'
-import { pluralRule } from '../../utils/validation-text'
+import { conflictValueText } from '../../utils/conflict-values'
+import { storedChoices } from '../../utils/stored-choices'
+import { pluralRule, validationText } from '../../utils/validation-text'
 import { resolveLocalized } from '../../utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -18,7 +21,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
-const model = defineModel<string | string[] | null>()
+const model = defineModel<unknown>()
 
 const { t, lang } = useT()
 
@@ -36,80 +39,106 @@ const cfg = computed(() => {
 })
 const required = computed(() => !!props.field.required)
 const viewOnly = useViewOnly()
-const selectedLabels = computed(() => {
-  const chosen = Array.isArray(model.value) ? model.value : typeof model.value === 'string' && model.value ? [model.value] : []
-  return chosen.map((value) => cfg.value.choices.find((c) => c.value === value)?.label ?? value)
-})
+const held = computed(() => storedChoices(model.value, cfg.value.choices, cfg.value.multiple, (entry) =>
+  entry !== null && typeof entry === 'object' ? t('field.choice.unreadable') : conflictValueText(t, lang.value, undefined, entry)))
+const keys = computed(() => held.value.map((one) => one.key))
+const gone = computed(() => held.value.filter((one) => one.gone))
+const goneKeys = computed(() => gone.value.map((one) => one.key))
 
-const single = computed<string | null>({
-  get: () => (typeof model.value === 'string' ? model.value : ''),
-  set: (v) => { model.value = v ? v : null },
-})
+function store(chosen: readonly string[]) {
+  const values = new Map(held.value.map((one) => [one.key, one.value]))
+  model.value = chosen.map((key) => (values.has(key) ? values.get(key) : key))
+}
+function storeSingle(chosen: string | null | undefined) {
+  if (!chosen || !goneKeys.value.includes(chosen)) model.value = chosen || null
+}
 
-const singleOptions = computed(() =>
-  required.value ? cfg.value.choices : [{ label: '—', value: '' }, ...cfg.value.choices],
-)
-const multi = computed<string[]>({
-  get: () => (Array.isArray(model.value) ? model.value : []),
-  set: (v) => { model.value = v },
-})
+const offered = computed(() => [
+  ...cfg.value.choices,
+  ...gone.value.map(({ key, label }) => ({ value: key, label, mark: t('field.choice.unavailable') })),
+])
+const singleOptions = computed(() => (required.value ? offered.value : [{ label: '—', value: '' }, ...offered.value]))
+const pickable = computed(() => offered.value.map((one) => ({ ...one, disabled: atLimit.value && !keys.value.includes(one.value) })))
 
 const max = computed(() => entryLimits(props.field).max)
-const limit = computed(() => limitState(multi.value.length, max.value))
-const atLimit = computed(() => limit.value.full || limit.value.over)
+const count = computed(() => (Array.isArray(model.value) ? model.value.length : held.value.length))
+const limit = computed(() => limitState(count.value, max.value))
+const atLimit = computed(() => cfg.value.multiple && (limit.value.full || limit.value.over))
 const counter = computed(() => {
   if (!cfg.value.multiple) return undefined
-  if (max.value !== undefined) return t(`field.choice.count_of_${pluralRule(lang.value, max.value)}`, { n: multi.value.length, max: max.value })
-  return t('field.choice.count', { n: multi.value.length - unavailable.value.length, total: cfg.value.choices.length })
+  if (max.value !== undefined) return t(`field.choice.count_of_${pluralRule(lang.value, max.value)}`, { n: count.value, max: max.value })
+  return t('field.choice.count', { n: held.value.length, total: offered.value.length })
 })
 const limitWarning = computed(() => {
   if (!cfg.value.multiple || max.value === undefined) return undefined
-  if (limit.value.over) return t('field.choice.over_limit', { n: multi.value.length, max: max.value })
+  if (limit.value.over) return t('field.choice.over_limit', { n: count.value, max: max.value })
   return limit.value.full ? t(`field.choice.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
-const unavailable = computed(() => multi.value.filter((value) => !cfg.value.choices.some((c) => c.value === value)))
-const pickable = computed(() => [
-  ...cfg.value.choices.map((c) => ({ ...c, disabled: atLimit.value && !multi.value.includes(c.value) })),
-  ...unavailable.value.map((value) => ({ label: value, value, badge: t('field.choice.unavailable') })),
-])
-const options = useTemplateRef<HTMLElement>('options')
-let picked = false
-function pick(chosen: string | string[] | null | undefined) {
-  picked = true
-  model.value = chosen
-}
-watch(unavailable, (now, before) => {
-  if (picked && now.length < before.length) [...options.value?.querySelectorAll<HTMLElement>('input:enabled, button:enabled') ?? []].at(-1)?.focus()
-  picked = false
-}, { flush: 'post' })
-const labelOf = (value: string) => cfg.value.choices.find((c) => c.value === value)?.label ?? value
-const sortItems = computed(() => multi.value.map((value) => ({ key: value, label: labelOf(value) })))
-const refusesValue = computed(() => [t('validation.invalidSelection'), t('validation.allowedValue')].some((text) => props.error?.includes(text)) && unavailable.value.length > 0)
+
+const goneProblem = computed(() => ({ key: cfg.value.multiple ? 'validation.invalidSelections' : 'validation.invalidSelection' } as const))
+const goneText = computed(() => {
+  if (!gone.value.length) return undefined
+  return viewOnly.value ? t(goneProblem.value.key) : validationText(t, lang.value, goneProblem.value)
+})
+const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? goneText.value ?? limitWarning.value ?? props.gap)
+const counterWarns = computed(() => !!limitWarning.value && warning.value === limitWarning.value)
+const serverTexts = computed(() => [t('validation.allowedValue'), t('validation.invalidFormat'), t('validation.refused')])
+const refusesValue = computed(() => gone.value.length > 0 && [t(goneProblem.value.key), ...serverTexts.value].some((text) => props.error?.includes(text)))
+const refusal = computed(() => (gone.value.length && serverTexts.value.includes(props.error ?? '') ? goneText.value : props.error))
 const refusedWhole = computed(() => !!props.error && !refusesValue.value)
-const marks = computed(() => Object.fromEntries(unavailable.value.map((value) => [value, refusesValue.value ? 'error' as const : 'warning' as const])))
-const remaining = computed(() => cfg.value.choices.filter((c) => !multi.value.includes(c.value)))
-const addChoice = (value: string | null | undefined) => {
-  if (value && !multi.value.includes(value) && !atLimit.value) multi.value = [...multi.value, value]
+const framed = (shell: { class?: string }) => (warning.value === goneText.value || !limit.value.full ? shell : { ...shell, class: undefined })
+const marks = computed(() => Object.fromEntries(goneKeys.value.map((key) => [key, refusesValue.value ? 'error' as const : 'warning' as const])))
+const warningLabels = computed(() => Object.fromEntries(goneKeys.value.map((key) => [key, t('field.choice.unavailable')])))
+
+const options = useTemplateRef<HTMLElement>('options')
+const removed = ref('')
+
+function focusNear(at: number) {
+  const controls = [...options.value?.querySelectorAll<HTMLElement>('input, button') ?? []]
+  if (controls.some((control) => control === document.activeElement)) return
+  [...controls.slice(at), ...controls.slice(0, at).reverse()].find((control) => !control.matches(':disabled'))?.focus()
 }
-const moveChoice = (from: number, to: number) => { multi.value = reorder(multi.value, from, to) }
-const removeChoice = (value: string) => { multi.value = multi.value.filter((v) => v !== value) }
+
+function pick(chosen: string | string[] | null | undefined) {
+  const kept = [chosen].flat()
+  const at = offered.value.findIndex((one) => goneKeys.value.includes(one.value) && !kept.includes(one.value))
+  const label = offered.value[at]?.label
+  if (cfg.value.multiple) store(Array.isArray(chosen) ? chosen : [])
+  else storeSingle(Array.isArray(chosen) ? null : chosen)
+  if (label === undefined) return
+  removed.value = ''
+  void nextTick(() => {
+    removed.value = t('sortList.removed', { label })
+    focusNear(at)
+  })
+}
+
+const sortItems = computed(() => held.value.map(({ key, label }) => ({ key, label })))
+const remaining = computed(() => cfg.value.choices.filter((c) => !keys.value.includes(c.value)))
+const addChoice = (value: string | null | undefined) => {
+  if (value && !keys.value.includes(value) && !atLimit.value) store([...keys.value, value])
+}
+const moveChoice = (from: number, to: number) => { store(reorder(keys.value, from, to)) }
+const removeChoice = (key: string) => { store(keys.value.filter((one) => one !== key)) }
 </script>
 
 <template>
-  <UiField v-if="viewOnly && !cfg.multiple" :id="id" :label="name" :hint="hint" :error="error">
+  <UiField v-if="viewOnly && !cfg.multiple" :id="id" :label="name" :hint="hint" :error="refusal" :warning="goneText">
     <template #default="f">
-      <UiTextInput :model-value="selectedLabels[0] ?? ''" readonly v-bind="f" />
+      <UiTextInput :model-value="held[0]?.label ?? ''" readonly v-bind="f" />
     </template>
   </UiField>
-  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="error">
-    <UiValueChips :labels="selectedLabels" />
+  <UiFieldset v-else-if="viewOnly" :id="id" :label="name" :hint="hint" :error="refusal" :warning="goneText">
+    <template #default="f">
+      <UiValueChips :class="f.class" :labels="held.map((one) => one.label)" :marks="held.map((one) => warningLabels[one.key])" />
+    </template>
   </UiFieldset>
-  <UiField v-else-if="!cfg.multiple && !cfg.buttons" :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required">
+  <UiField v-else-if="!cfg.multiple && !cfg.buttons" :id="id" :label="name" :hint="hint" :error="refusal" :warning="warning" :required="required">
     <template #default="f">
-      <UiSelect v-model="single" :options="singleOptions" :placeholder="t('field.choice.placeholder')" :disabled="disabled" v-bind="f" />
+      <UiSelect :model-value="keys[0] ?? ''" :options="singleOptions" :placeholder="t('field.choice.placeholder')" :disabled="disabled" v-bind="f" @update:model-value="storeSingle" />
     </template>
   </UiField>
-  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="!!limitWarning" :error="error" :warning="limitWarning ?? gap" :required="required">
+  <UiFieldset v-else-if="cfg.sortable" :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="counterWarns" :error="refusal" :warning="warning" :required="required">
     <template #default="f">
       <div class="field-choice-sort">
         <UiSortList
@@ -121,16 +150,13 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
           :described-by="f['aria-describedby']"
           :invalid="!!error"
           :framed="refusedWhole && !remaining.length"
-          :warnings="unavailable"
+          :warnings="goneKeys"
+          :warning-labels="warningLabels"
           :marks="marks"
           numbered
           @move="moveChoice"
           @remove="removeChoice"
-        >
-          <template #meta="{ item }">
-            <span v-if="unavailable.includes(item.key)" class="field-choice-sort__gone">{{ t('field.choice.unavailable') }}</span>
-          </template>
-        </UiSortList>
+        />
         <UiSelect
           v-if="remaining.length"
           :disabled="disabled || atLimit"
@@ -140,33 +166,27 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
           :aria-label="t('field.choice.addTo', { name })"
           :aria-describedby="f['aria-describedby']"
           :aria-invalid="refusedWhole ? f['aria-invalid'] : undefined"
-          :class="f.class"
+          :class="warning === goneText ? undefined : f.class"
           @update:model-value="addChoice"
         />
       </div>
     </template>
   </UiFieldset>
-  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="!!limitWarning" :error="error" :warning="limitWarning ?? gap" :required="required">
+  <UiFieldset v-else :id="id" :label="name" :hint="hint" :counter="counter" :counter-warning="counterWarns" :error="refusal" :warning="warning" :required="required">
     <template #default="f">
       <div ref="options" class="field-choice-options">
         <UiButtonGroup
           v-if="cfg.buttons"
-          :model-value="model"
+          :model-value="cfg.multiple ? keys : keys[0]"
           :options="pickable"
           :multiple="cfg.multiple"
           :block="!cfg.multiple"
           :disabled="disabled"
-          v-bind="limit.full ? { ...f, class: undefined } : f"
+          v-bind="framed(f)"
           @update:model-value="pick"
         />
-        <UiCheckboxGroup
-          v-else
-          :model-value="multi"
-          :options="pickable"
-          :disabled="disabled"
-          v-bind="limit.full ? { ...f, class: undefined } : f"
-          @update:model-value="pick"
-        />
+        <UiCheckboxGroup v-else :model-value="keys" :options="pickable" :disabled="disabled" v-bind="framed(f)" @update:model-value="pick" />
+        <UiLiveStatus :message="removed" />
       </div>
     </template>
   </UiFieldset>
@@ -178,12 +198,5 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
   display: flex;
   flex-direction: column;
   gap: var(--k-space-4);
-}
-.field-choice-sort__gone {
-  flex: none;
-  padding-inline: var(--k-space-4);
-  font-size: var(--k-text-sm);
-  line-height: var(--k-leading-sm);
-  color: var(--k-warning-text);
 }
 </style>

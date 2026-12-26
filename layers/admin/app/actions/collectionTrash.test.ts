@@ -466,6 +466,31 @@ describe('emptyCollectionTrash', () => {
   })
 })
 
+describe('restoreTrash with values no longer offered', () => {
+  it('names each field once per language and lets the answer of a translation replace what the one of the entry said', async () => {
+    const entry = { gaps: [{ locale: 'en', paths: ['/tones/0', '/tones/2', '/blocks/0/props/tone'], total: 5 }, { locale: 'de', paths: ['/tones/0'], total: 1 }] }
+    const translation = { gaps: [{ locale: 'de', paths: ['/blocks/1/props/tones/0'], total: 1 }] }
+    const { deps } = fakeDeps([{ ...stored(10), heading: 'en', _unoffered: entry }, { ...stored(20), heading: 'de', _unoffered: translation }])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row({ translations: [{ id: 'e2', locale: 'de' }] })], refresh: vi.fn(() => undefined) })
+
+    const outcome = result.ok ? result.result?.outcomes[0] : undefined
+    expect(outcome?.unoffered?.map(({ document, ...group }) => [group, document?.heading])).toEqual([
+      [{ locale: 'en', paths: ['/tones', '/blocks/0/props/tone'], total: 4 }, 'en'],
+      [{ locale: 'de', paths: ['/blocks/1/props/tones'], total: 1 }, 'de'],
+    ])
+    expect(outcome?.gaps).toBeUndefined()
+  })
+
+  it.each([undefined, null, 'x', { gaps: 'x' }, { gaps: [] }])('takes an answer with %j for one without', async (_unoffered) => {
+    const { deps } = fakeDeps([{ ...stored(10), _unoffered }])
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).not.toHaveProperty('unoffered')
+  })
+})
+
 describe('restoreTrash with empty required fields in several languages', () => {
   it('keeps the answered document of each language with its group', async () => {
     const gaps = [{ locale: 'en', paths: ['/title'], total: 1 }, { locale: 'de', paths: ['/title'], total: 1 }]

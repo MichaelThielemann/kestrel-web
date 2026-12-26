@@ -17,7 +17,7 @@ function field(options: Record<string, unknown>): FieldDef {
   return boundaryCast<FieldDef>({ type: 'choice', required: false, options: { choices, ...options } }, 'json')
 }
 
-async function mountChoice(options: Record<string, unknown>, modelValue: string | string[] | null, extra: Record<string, unknown> = {}) {
+async function mountChoice(options: Record<string, unknown>, modelValue: unknown, extra: Record<string, unknown> = {}) {
   const updates: unknown[] = []
   const wrapper = await mountSuspended(FieldChoice, {
     props: { field: field(options), name: 'Colours', locale: 'en', modelValue, 'onUpdate:modelValue': (v: unknown) => updates.push(v), ...extra },
@@ -106,30 +106,6 @@ describe('field/Choice sortable', () => {
     wrapper.unmount()
   })
 
-  it.each([['checkboxes', undefined, '.ui-checkbox-group'], ['buttons', 'buttons', '.ui-btngroup']])('shows a stored value that is no longer a choice as a chosen one among the %s, gone once it is taken out, with the focus on the option before', async (_name, display, group) => {
-    const { wrapper, updates } = await mountChoice({ multiple: true, display }, ['red', 'fax'])
-    const options = () => wrapper.findAll(`${group} button, ${group} input`)
-    expect(options()).toHaveLength(4)
-    expect(wrapper.get(group).text()).toMatch(new RegExp(`Blue\\s*fax\\s*${en['field.choice.unavailable']}$`))
-    const gone = options().at(-1)
-    if (gone?.element instanceof HTMLElement) gone.element.focus()
-    await gone?.trigger('click')
-    expect(updates.at(-1)).toEqual(['red'])
-    await wrapper.setProps({ modelValue: ['red'] })
-    await flushPromises()
-    expect(options()).toHaveLength(3)
-    expect(document.activeElement).toBe(options().at(-1)?.element)
-    wrapper.unmount()
-  })
-
-  it.each([[{ multiple: true }], [{ multiple: true, display: 'buttons' }], [{ multiple: true, sortable: true }], [{}]])('names cause and fix of a value that is not one of the options, on a line each (%j)', async (options) => {
-    const { wrapper } = await mountChoice(options, null, { error: validationText((key) => interpolate(en[boundaryCast<keyof typeof en>(key, 'json')]), 'en', { key: 'validation.invalidSelection' }) })
-    const error = wrapper.get('.ui-field__error, .ui-fieldset__error')
-    expect(error.get('.ui-message-lines__message').text()).toBe(en['validation.invalidSelection'])
-    expect(error.text()).toContain(`${en['fix.label']}: ${en['validation.invalidSelection.fix']}`)
-    wrapper.unmount()
-  })
-
   it('keeps the error on the list when every value is chosen and no add control is left', async () => {
     const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'green', 'blue'], { error: 'Pick fewer' })
     expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
@@ -144,7 +120,7 @@ describe('field/Choice sortable', () => {
   it('marks the entry that is no longer a choice, before a save too, and the add control for any other error', async () => {
     const marksOf = (wrapper: Awaited<ReturnType<typeof mountChoice>>['wrapper']) => wrapper.findAll('li').map((row) => row.classes().filter((name) => name === 'is-invalid' || name === 'is-warning'))
     const added = (wrapper: Awaited<ReturnType<typeof mountChoice>>['wrapper']) => wrapper.get('[role="combobox"]').attributes('aria-invalid')
-    for (const [error, mark, invalid] of [[undefined, 'is-warning', undefined], [en['validation.invalidSelection'], 'is-invalid', undefined], [en['validation.allowedValue'], 'is-invalid', undefined], ['Pick more', 'is-warning', 'true']] as const) {
+    for (const [error, mark, invalid] of [[undefined, 'is-warning', undefined], [en['validation.invalidSelections'], 'is-invalid', undefined], [en['validation.allowedValue'], 'is-invalid', undefined], ['Pick more', 'is-warning', 'true']] as const) {
       const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'fax'], { error })
       expect(marksOf(wrapper)).toEqual([[], [mark]])
       expect(added(wrapper)).toBe(invalid)
@@ -244,5 +220,183 @@ describe('field/Choice with a maximum', () => {
     const { wrapper } = await mountChoice({ multiple: true, max: 1, sortable: true }, ['red'])
     expect(wrapper.get('[role="combobox"]').attributes('disabled') ?? wrapper.get('[role="combobox"]').attributes('aria-disabled')).toBeDefined()
     wrapper.unmount()
+  })
+})
+
+describe('field/Choice with a stored value that is no choice', () => {
+  const say = (key: string) => interpolate(en[boundaryCast<keyof typeof en>(key, 'json')])
+  const gone = en['field.choice.unavailable']
+  const kinds = [
+    ['checkboxes', { multiple: true }, ['red', 'fax']],
+    ['pills', { multiple: true, display: 'buttons' }, ['red', 'fax']],
+    ['rows', { multiple: true, sortable: true }, ['red', 'fax']],
+    ['a dropdown', {}, 'fax'],
+    ['buttons', { display: 'buttons' }, 'fax'],
+  ] as const
+  const lists = [['checkboxes', {}, 'input'], ['pills', { display: 'buttons' }, '.ui-btngroup button'], ['rows', { sortable: true }, '[data-sort="remove"]']] as const
+  const keyOf = (value: unknown) => (typeof value === 'string' ? 'validation.invalidSelection' : 'validation.invalidSelections')
+  const nameOf = (control: Element | null) => (control?.closest('label, button:not([data-sort]), li')?.textContent ?? '').replace(gone, '').trim()
+
+  async function mountBound(options: Record<string, unknown>, value: unknown) {
+    const held = ref<unknown>(value)
+    const wrapper = await mountSuspended({ setup: () => () => h(FieldChoice, { field: field(options), name: 'Colours', locale: 'en', modelValue: held.value, 'onUpdate:modelValue': (next: unknown) => { held.value = next } }) }, { attachTo: document.body })
+    const press = async (control: string, at: number) => {
+      const found = wrapper.findAll(control).at(at)!
+      if (found.element instanceof HTMLElement) found.element.focus()
+      await found.trigger('click')
+      await flushPromises()
+    }
+    return { wrapper, held, press }
+  }
+
+  it.each(kinds)('shows it in %s as chosen, with a mark that is spoken and no words next to it', async (_name, options, value) => {
+    const { wrapper } = await mountChoice(options, value)
+    const marks = wrapper.findAll('.ui-warning-mark')
+    expect(marks.map((mark) => mark.text())).toEqual([gone])
+    expect(marks[0]?.find('.ui-warning-mark__text').exists()).toBe(true)
+    expect(marks[0]?.element.closest('label, button, li')?.textContent).toContain('fax')
+    expect(wrapper.find('.ui-badge').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each(kinds)('names cause and fix under %s before a save, in the tone of a warning, and as an error after a refused one', async (_name, options, value) => {
+    const key = keyOf(value)
+    for (const error of [undefined, validationText(say, 'en', { key }), en['validation.allowedValue'], en['validation.invalidFormat'], en['validation.refused']]) {
+      const { wrapper } = await mountChoice(options, value, { error })
+      const [shown, other] = error === undefined ? ['warning', 'error'] : ['error', 'warning']
+      const line = wrapper.get(`.ui-field__${shown}, .ui-fieldset__${shown}`)
+      expect(line.get('.ui-message-lines__message').text()).toBe(en[key])
+      expect(line.text()).toContain(`${en['fix.label']}: ${en[`${key}.fix`]}`)
+      expect(wrapper.find(`.ui-field__${other}, .ui-fieldset__${other}`).exists()).toBe(false)
+      expect(wrapper.find(error === undefined ? '.is-warning' : '[aria-invalid="true"], .is-invalid').exists()).toBe(true)
+      wrapper.unmount()
+    }
+  })
+
+  it('names the way out that fits: take values out of a list, choose another one otherwise', () => {
+    expect(en['validation.invalidSelections.fix']).toContain(gone)
+    expect(en['validation.invalidSelection.fix']).not.toContain(gone)
+  })
+
+  it('says it even while the largest number is chosen, and names too many values first', async () => {
+    for (const [max, text, counted] of [[2, en['validation.invalidSelections'], false], [1, 'more than the 1 allowed', true]] as const) {
+      const { wrapper } = await mountChoice({ multiple: true, max }, ['red', 'fax'])
+      expect(wrapper.get('.ui-fieldset__warning').text()).toContain(text)
+      expect(wrapper.get('.ui-checkbox-group').classes()).toContain('is-warning')
+      expect(wrapper.find('.ui-fieldset__counter--warning').exists()).toBe(counted)
+      wrapper.unmount()
+    }
+  })
+
+  it('leaves the control that adds a value unmarked, the row carries the mark', async () => {
+    const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'fax'])
+    expect(wrapper.get('[role="combobox"]').classes()).not.toContain('is-warning')
+    expect(wrapper.get('li[data-key="fax"]').classes()).toContain('is-warning')
+    wrapper.unmount()
+  })
+
+  it.each(lists)('counts it among the chosen and the shown %s', async (_name, options) => {
+    const { wrapper } = await mountChoice({ multiple: true, ...options }, ['red', 'fax'])
+    expect(wrapper.get('.ui-fieldset__counter').text()).toBe('2 of 4')
+    wrapper.unmount()
+  })
+
+  it.each([lists[0], lists[1]])('drops it from the %s once it is taken out, moves the focus to the neighbour and says so', async (_name, options, control) => {
+    const { wrapper, held, press } = await mountBound({ multiple: true, ...options }, ['red', 'fax', 'post'])
+    const names = () => wrapper.findAll(control).map((found) => nameOf(found.element))
+    expect(names()).toEqual(['Red', 'Green', 'Blue', 'fax', 'post'])
+    await press(control, 3)
+    expect(held.value).toEqual(['red', 'post'])
+    expect(names()).toEqual(['Red', 'Green', 'Blue', 'post'])
+    expect(nameOf(document.activeElement)).toBe('post')
+    expect(wrapper.get('[role="status"]').text()).toBe('fax removed')
+    await press(control, 3)
+    expect(nameOf(document.activeElement)).toBe('Blue')
+    expect(wrapper.get('[role="status"]').text()).toBe('post removed')
+    wrapper.unmount()
+  })
+
+  it('moves the focus past options the largest number has locked', async () => {
+    const { wrapper, press } = await mountBound({ multiple: true, max: 1 }, ['red', 'fax'])
+    await press('input', 3)
+    expect(nameOf(document.activeElement)).toBe('Red')
+    wrapper.unmount()
+  })
+
+  it('keeps the focus on the button that takes its place in a single choice', async () => {
+    const { wrapper, held, press } = await mountBound({ display: 'buttons' }, 'fax')
+    await press('.ui-btngroup button', 1)
+    expect(held.value).toBe('green')
+    expect(wrapper.findAll('.ui-btngroup button').map((button) => button.text())).toEqual(['Red', 'Green', 'Blue'])
+    expect(nameOf(document.activeElement)).toBe('Green')
+    wrapper.unmount()
+  })
+
+  it('drops it from a dropdown once another option is chosen', async () => {
+    const { wrapper, held } = await mountBound({}, 'fax')
+    expect(wrapper.get('[role="combobox"]').text()).toContain('fax')
+    await chooseOption(wrapper.get('[role="combobox"]').element, 'Green')
+    await flushPromises()
+    expect(held.value).toBe('green')
+    expect(wrapper.get('[role="combobox"]').text()).toBe('Green')
+    expect(wrapper.find('.ui-warning-mark').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each(kinds)('marks it for a reader who may not write as well, naming the cause alone (%s)', async (_name, options, value) => {
+    const { wrapper } = await mountChoice(options, value, { disabled: true, viewOnly: true })
+    expect(wrapper.get('.ui-field__warning, .ui-fieldset__warning').text()).toBe(en[keyOf(value)])
+    if (typeof value === 'string') expect(wrapper.get('input').classes()).toContain('is-warning')
+    else {
+      expect(wrapper.findAll('.ui-value-chips li').map((chip) => chip.text().replace(gone, '').trim())).toEqual(['Red', 'fax'])
+      expect(wrapper.findAll('.ui-warning-mark')).toHaveLength(1)
+      expect(wrapper.get('.ui-value-chips').classes()).toContain('is-warning')
+    }
+    wrapper.unmount()
+  })
+
+  it.each(lists)('shows a value stored in place of the list as one of the %s, and stores an empty list once it is taken out', async (_name, options, control) => {
+    for (const [value, name] of [['red', 'red'], [3, '3'], [{}, en['field.choice.unreadable']], ['', en['editor.conflictValueEmpty']]] as const) {
+      const { wrapper, held, press } = await mountBound({ multiple: true, ...options }, value)
+      const marks = wrapper.findAll('.ui-warning-mark')
+      expect(marks).toHaveLength(1)
+      expect(nameOf(marks[0]!.element)).toContain(name)
+      expect(held.value).toEqual(value)
+      await press(control, -1)
+      expect(held.value, JSON.stringify(value)).toEqual([])
+      expect(wrapper.find('.ui-warning-mark').exists()).toBe(false)
+      wrapper.unmount()
+    }
+  })
+
+  it('keeps what is no text in a list as it is stored while another option is chosen', async () => {
+    const { wrapper, held, press } = await mountBound({ multiple: true }, ['red', 3, { a: 1 }])
+    await press('input', 1)
+    expect(held.value).toEqual(['red', 3, { a: 1 }, 'green'])
+    wrapper.unmount()
+  })
+
+  it.each([['a dropdown', {}], ['buttons', { display: 'buttons' }]])('shows a value that is no text in %s', async (_name, options) => {
+    const { wrapper } = await mountChoice(options, ['red'])
+    expect(wrapper.findAll('.ui-warning-mark')).toHaveLength(1)
+    expect(wrapper.text()).toContain(en['field.choice.unreadable'])
+    expect(wrapper.text()).toContain(en['validation.invalidSelection'])
+    wrapper.unmount()
+  })
+
+  it.each(lists)('shows a value stored twice once among the %s, and takes both out together', async (_name, options, control) => {
+    const { wrapper, held, press } = await mountBound({ multiple: true, ...options }, ['fax', 'red', 'fax'])
+    expect(wrapper.findAll('.ui-warning-mark')).toHaveLength(1)
+    await press(control, control === '[data-sort="remove"]' ? 0 : -1)
+    expect(held.value).toEqual(['red'])
+    wrapper.unmount()
+  })
+
+  it('leaves a field alone whose values are all choices', async () => {
+    for (const [options, value] of [[{ multiple: true }, ['red']], [{}, 'red'], [{}, null], [{}, '']] as const) {
+      const { wrapper } = await mountChoice(options, value)
+      expect(wrapper.find('.ui-field__warning, .ui-fieldset__warning, .is-warning, .ui-warning-mark').exists()).toBe(false)
+      wrapper.unmount()
+    }
   })
 })

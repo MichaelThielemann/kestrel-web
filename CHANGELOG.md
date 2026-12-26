@@ -43,12 +43,14 @@
   only other fields of the document passes.
 - The server takes only the `choices` of a multiple choice in a collection, a `json` field `collectionsUi` shows as `choice`
   with `multiple`, with or without `min` and `max`, as it does in a block and a row. Before, any text, number or removed
-  choice was stored. A save, an import and the restore of a version that carry another value are refused naming the field; a
-  save of other fields passes, and the trash gives an entry back as it was stored. An override of a pipeline that writes
-  entries needs the new step `validate.check:<collection>.<field>` for each such field, or the start stops with
-  `preset/override-drops-guard`, and an entry of `kestrel-validate-jsonschema` written by hand needs the derived schema
-  (`preset/field-bounds-schema`). Fix: add the step the message names, take the schemas from `presetSchemas()`. Upgrade rule:
-  `kestrel upgrade data` lists the stored values as `data/field-bounds`; correct them before the update.
+  choice was stored. A save, an import and the restore of a version that carry another value are refused naming the field,
+  and the trash gives an entry back as it was stored. A `PATCH` of other fields passes. The `PUT` of a single collection and
+  the save of a working copy carry every field: with such a value in one they are refused until it is taken out, and the
+  `PUT` of a single collection clears a field it leaves out. An override of a pipeline that writes entries needs the new step
+  `validate.check:<collection>.<field>` for each such field, or the start stops with `preset/override-drops-guard`, and an
+  entry of `kestrel-validate-jsonschema` written by hand needs the derived schema (`preset/field-bounds-schema`). Fix: add
+  the step the message names, take the schemas from `presetSchemas()`. Upgrade rule: `kestrel upgrade data` lists the stored
+  values as `data/field-bounds`; correct them before the update.
 - A row of a collection's repeater, a `json` field the admin shows as `repeater`, is judged like a row in a block, at any
   depth: each field takes only values of its type and within its bounds, and a member that no field declares is refused.
   Before, the server checked only the files and entries in it, and the bounds of its fields stayed with the admin. A field of
@@ -3409,10 +3411,13 @@
 - A page that got a new address no longer becomes unreachable on a static host while its render there waits or fails.
   In 3.0.0 and 3.0.1 `redirects.json` redirected the old address as soon as the page was saved, to one without a page,
   although the previous version still lay at the old one.
-- A stored value that is no longer one of the `choices` of a multiple choice is shown as a chosen option marked "No longer
-  available", so it can be taken out. Before, only a sortable choice showed it, while the save was refused. The refusal
-  names cause and fix: `validation.invalidSelection` has a new text and `validation.invalidSelection.fix` is new.
-  `KestrelUiButtonGroup` takes a `badge` per option.
+- A choice field shows a stored value that is not one of its `choices` as a chosen one with a warning triangle, in a select,
+  buttons and checkboxes and in the read-only view, and says below the field what is wrong and what to do, before a save too.
+  Before, it was not shown, while the save was refused with "Invalid selection." The same goes for a value of another form,
+  such as a single text where `multiple` asks for a list. `validation.invalidSelection` has a new text; new are
+  `validation.invalidSelection.fix`, `validation.invalidSelections`, `validation.invalidSelections.fix`,
+  `field.choice.unavailable` and `field.choice.unreadable`. The options of `KestrelUiButtonGroup`, `KestrelUiCheckboxGroup`
+  and `KestrelUiSelect` take a `mark`, the spoken text of such a triangle (`KestrelUiWarningMark`).
 - A choice without any `choices` in a block or a row no longer stops the start: it takes no value but the empty one.
 - `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
 - An empty slug field that is not required no longer refuses the save of a block or a row: the server takes the empty text the

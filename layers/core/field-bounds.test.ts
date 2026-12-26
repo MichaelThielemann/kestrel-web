@@ -37,7 +37,7 @@ const types = {
 
 const noRows = { type: "object", properties: {}, additionalProperties: false };
 const choices = [{ value: "a" }, { value: "b" }];
-const oneOfThem = { type: "string", enum: ["a", "b"] };
+const oneOfThem = { type: "string", enum: ["a", "b"], "x-kestrel-choice": true };
 const unbounded = { type: ["integer", "null"] };
 
 const ui = {
@@ -86,6 +86,8 @@ describe("fieldBoundSchemas", () => {
     const picks = (options: Record<string, unknown>) => fieldBoundSchemas(types, { pages: { fieldOverrides: { picks: { type: "choice", options: { multiple: true, ...options } } } } })["pages.picks"];
     expect(picks({ choices })).toEqual({ type: ["array", "null"], items: oneOfThem });
     for (const options of [{}, { choices: [] }]) {
+      expect(JSON.stringify(picks(options)), "a not turns off the exemption of every marked choice at a restore").not.toContain('"not"');
+      expect(picks(options)).toMatchObject({ items: { "x-kestrel-choice": true } });
       const validator = await createValidator({ schemas: { "pages.picks": picks(options) ?? {} }, maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
       expect([null, [], ["a"], "a"].map((value) => validator.check("pages.picks", value).ok), JSON.stringify(options)).toEqual([true, true, false, false]);
       validator.close();
@@ -157,6 +159,9 @@ describe("fieldBoundSchemas", () => {
     const inCollection = fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: list } } }, declared)["pages.tags"];
     expect(inCollection).toEqual({ ...inBlock, type: ["array", "null"] });
     expect(inBlock.items).toMatchObject({ additionalProperties: false, properties: { size: { anyOf: [{ type: "integer", minimum: 1, maximum: 3 }, { type: "null" }] }, topics: { anyOf: [{ maxItems: 3, then: { minItems: 2 } }, { type: "null" }] } } });
+    for (const schema of [inBlock.items, inCollection?.items]) {
+      expect(schema).toMatchObject({ properties: { tone: { anyOf: [{ enum: ["a"], "x-kestrel-choice": true }, { type: "null" }] }, tones: { anyOf: [{ items: { enum: ["a"], "x-kestrel-choice": true } }, { type: "null" }] } } });
+    }
   });
 
   it("holds a declared field type in a row to its schema, and takes any value of a type nothing declares", () => {

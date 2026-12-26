@@ -121,12 +121,13 @@ The editor's own checks and the messages of the server's JSON schema are worded 
 
 | keys | used for |
 |---|---|
-| `validation.required`, `validation.minLength`, `validation.maxLength`, `validation.number`, `validation.integer`, `validation.min`, `validation.max`, `validation.linkAddress`, `validation.invalidDateTime`, `validation.selectAtLeastOne`, `validation.invalidSelection`, `validation.invalidJson` | what a field reports before the save, in the field and in a block's field list |
+| `validation.required`, `validation.minLength`, `validation.maxLength`, `validation.number`, `validation.integer`, `validation.min`, `validation.max`, `validation.linkAddress`, `validation.invalidDateTime`, `validation.selectAtLeastOne`, `validation.invalidSelection` (a single choice), `validation.invalidSelections` (several), `validation.invalidJson` | what a field reports before the save, in the field and in a block's field list |
 | `validation.minEntries_one` / `_other`, `validation.maxEntries_one` / `_other`, `validation.invalidFormat`, `validation.allowedValue`, `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
 
 A text at a field that names a way out holds it apart from the cause: `causeAndFix()` joins both with a line break and
 `fix.label`, `KestrelUiField` and `KestrelUiFieldset` show the way out on a line of its own, and a notice takes it off each place and
-gives it once. `validation.invalidJson`, for example, has it in `validation.invalidJson.fix`.
+gives it once. `validation.invalidJson`, for example, has it in `validation.invalidJson.fix`. A choice that holds a value it
+does not offer shows the text of `validation.invalidSelection` or `validation.invalidSelections` as a warning before a save too.
 
 `{min}`, `{max}` and `{count}` carry the limit, written in the number format of the admin language (`1,5` and `10.000` in German). A schema message that no rule knows is shown as the server wrote it.
 After the lead of the action, as a sentence of its own (`error.detail`), a failure shows the first of these that applies:

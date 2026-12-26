@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Primitive, ToggleGroupRoot, ToggleGroupItem } from 'reka-ui'
-import UiBadge from './Badge.vue'
 import UiIcon from './Icon.vue'
 import UiTooltip from './Tooltip.vue'
+import UiWarningMark from './WarningMark.vue'
 import type { IconName } from '../../utils/icons'
 import { boundaryCast } from '#kestrel/cast'
 
 const props = withDefaults(
   defineProps<{
-    options: { label: string; value: string; icon?: IconName; count?: number; badge?: string; disabled?: boolean }[]
+    options: { label: string; value: string; icon?: IconName; count?: number; mark?: string; disabled?: boolean }[]
     multiple?: boolean
     disabled?: boolean
     checkmark?: boolean
@@ -55,7 +55,7 @@ function onUpdate(v: unknown) {
         <span v-if="iconOnly" class="ui-btngroup__vh">{{ o.label }}</span>
         {{ iconOnly ? '' : o.label }}
         <span v-if="o.count !== undefined" class="ui-btngroup__count">{{ o.count }}</span>
-        <UiBadge v-if="o.badge" variant="warning">{{ o.badge }}</UiBadge>
+        <UiWarningMark v-if="o.mark" :label="o.mark" />
       </ToggleGroupItem>
       <template v-if="iconOnly" #content>{{ o.label }}</template>
     </component>
@@ -131,6 +131,17 @@ function onUpdate(v: unknown) {
 
     &--block {
       width: 100%;
+    }
+
+    &--block,
+    &--pills {
+      min-width: 0;
+
+      .ui-btngroup__item {
+        min-width: 0;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
     }
 
     &--icons .ui-btngroup__item {

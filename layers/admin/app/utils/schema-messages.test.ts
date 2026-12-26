@@ -14,6 +14,7 @@ const KNOWN = [
   "must have required property 'x'",
   'must be object',
   'must be string',
+  'must be array,null',
   'must NOT have fewer than 2 items',
   'must NOT have more than 3 items',
   'must NOT have fewer than 2 characters',
@@ -41,6 +42,11 @@ describe('humanizeSchemaMessage', () => {
   it('turns type failures into the required message', () => {
     expect(humanizeSchemaMessage(t, 'en', 'must be object')).toBe('This field is required.')
     expect(humanizeSchemaMessage(t, 'en', 'must be string')).toBe('This field is required.')
+  })
+
+  it('says of a value of another type that its form is wrong, where the field may be empty', () => {
+    expect(humanizeSchemaMessage(t, 'en', 'must be array,null')).toBe('Invalid format.')
+    expect(humanizeSchemaMessage(t, 'en', 'must be number,string,null')).toBe('Invalid format.')
   })
 
   it('rewrites length and range keywords', () => {

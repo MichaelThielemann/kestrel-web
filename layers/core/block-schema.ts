@@ -14,6 +14,7 @@ type Schema = Record<string, unknown>;
 
 const NODE_REF = { $ref: "#/$defs/node" };
 const FILLED = "x-kestrel-filled";
+const CHOICE = "x-kestrel-choice";
 
 /** The JSON Schema of a stored link value: its `type` and `label`, the one member its type stores, and an external `url` restricted to `SAFE_LINK_URL_PATTERN`. */
 export function linkValueSchema(): Schema {
@@ -68,7 +69,7 @@ export function fieldBounds({ type, options, relation }: SerializedField): Schem
 /** What a choice field with `options` holds, whether it is a block prop, a row field or a collection field: one of its `choices` or, with `multiple`, a list of them with its bounds. Without `choices` no value is one. */
 export function choiceSchema(options: SerializedField["options"]): Schema {
   const choices = boundaryCast<{ value: string }[] | undefined>(options?.choices, "json") ?? [];
-  const value: Schema = { type: "string", ...(choices.length === 0 ? { not: {} } : { enum: choices.map((choice) => choice.value) }) };
+  const value: Schema = { type: "string", enum: choices.length === 0 ? [null] : choices.map((choice) => choice.value), [CHOICE]: true };
   return options?.multiple ? { type: "array", items: value, ...itemsBounds(options) } : value;
 }
 

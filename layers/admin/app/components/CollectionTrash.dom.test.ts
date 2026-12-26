@@ -375,6 +375,51 @@ describe('CollectionTrash', () => {
     ]]))
   })
 
+  it.each([
+    { came: 'as it was', status: undefined, lead: `${en['trash.restored']}.`, leadFix: undefined },
+    { came: 'offline', status: 'draft', lead: `${en['trash.restoredOffline']} ${en['trash.draft.permission']}`, leadFix: en['trash.draft.askFix'] },
+  ])('names the fields of an entry that came back $came with values no longer offered', async ({ status, lead, leadFix }) => {
+    restoredStatus = status
+    const _unoffered = { locale: 'en', gaps: [{ paths: ['/tones/0', '/tones/2', '/status'], total: 3 }], total: 3 }
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10, ...(status === undefined ? {} : { status }), _unoffered }))
+    const wrapper = await mountTrash(status === undefined ? undefined : 'writer')
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
+      'warning', `${lead} ${text('trash.unoffered', { places: 'Status, Tones' })}`, [leadFix, en['trash.unoffered.fix']].filter(Boolean).join(' '),
+    ]]))
+  })
+
+  it('names empty required fields and values no longer offered, each with its fix', async () => {
+    items = ['Home', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    const gaps = { gaps: [{ paths: ['/status'], total: 1 }], total: 1 }
+    post('/admin/pages/trash/e1/restore', () => ({ id: 'd-e1', updatedAt: 10, _incomplete: gaps }))
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10, _unoffered: gaps }))
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => [messageOf(toast.message), fixOf(toast.message)])).toEqual([[
+      `${text('trash.restoredGapsPlural', { n: 2, places: '“Home”' })} ${text('trash.unoffered', { places: '“About”' })}`,
+      `${en['reason.content.incomplete.fix']} ${en['trash.unoffered.fix']}`,
+    ]]))
+  })
+
+  it('names the entry with values no longer offered inside the dialog when another was refused', async () => {
+    refuse.e1 = { status: 409, data: { error: 'taken', code: 'CONFLICT', retryable: false, details: { reason: 'path', path: '/home' } } }
+    items = ['Home', 'About'].map((title, i) => entry(`e${i + 1}`, title, { translations: [], fields: { title, status: 'draft' } }))
+    post('/admin/pages/trash/e2/restore', () => ({ id: 'd-e2', updatedAt: 10, _unoffered: { gaps: [{ paths: ['/status'], total: 1 }], total: 1 } }))
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.unoffered', { places: '“About”' })))
+    expect(dialog()?.textContent).toContain(en['trash.problems.restored'])
+    expect(dialog()?.textContent).toContain(en['trash.unoffered.fix'])
+    expect(useToast().items).toEqual([])
+  })
+
   it('names at most three of the restored entries that have empty required fields', async () => {
     const gaps = { gaps: [{ paths: ['/status'], total: 1 }], total: 1 }
     incomplete = { e1: gaps, e2: gaps, e3: gaps, e4: gaps }

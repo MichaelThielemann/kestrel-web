@@ -3558,7 +3558,7 @@ content outside a bound stays readable and is delivered; a write that carries th
 and restoring a version of such a document or importing it is refused, naming the field. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
 content like any other afterwards. One bound still holds there: an entry whose slug is longer than 255 characters stays in
 the trash. Everything else is checked as in a save: its media types and references, the address of a link, in a row too, and
-the form of each value. An entry with a refused one stays in the trash, and the admin names the field. Nothing in the trash can
+the form of each value, except in a collection field shown as a multiple choice, which comes back with whatever it held. An entry with a refused one stays in the trash, and the admin names the field. Nothing in the trash can
 be edited, so the way out is to create the entry again with an allowed value. Before you restrict a field, restore and
 correct the entries in the trash you still need.
 

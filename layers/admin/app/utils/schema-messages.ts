@@ -10,6 +10,7 @@ const LINK_ADDRESS = `must match pattern "${SAFE_LINK_URL_PATTERN}"`
 const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must have required property '[^']+'$/, () => REQUIRED],
   [/^must be (?:object|string|number|integer|boolean|array)$/, () => REQUIRED],
+  [/^must be (?:object|string|number|integer|boolean|array)(?:,(?:object|string|number|integer|boolean|array))*,null$/, () => ({ key: 'validation.invalidFormat' })],
   [/^must NOT have fewer than (\d+) items$/, (m) => ({ key: 'validation.minEntries', params: { count: Number(m[1]) } })],
   [/^must NOT have more than (\d+) items$/, (m) => ({ key: 'validation.maxEntries', params: { count: Number(m[1]) } })],
   [/^must NOT have fewer than (\d+) characters$/, (m) => minLength(Number(m[1]))],

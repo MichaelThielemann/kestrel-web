@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useSlots } from 'vue'
 import UiIcon from './Icon.vue'
+import UiWarningMark from './WarningMark.vue'
 import type { IconName } from '../../utils/icons'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -93,8 +94,7 @@ function step(dir: -1 | 1) {
     </slot>
     <KestrelUiTooltip v-if="warning" touch>
       <span class="ui-sort-row__warning" tabindex="0">
-        <UiIcon name="triangle-alert" :size="14" />
-        <span class="ui-sort-row__vh">{{ warningLabel ?? t('sortList.warning') }}</span>
+        <UiWarningMark :label="warningLabel ?? t('sortList.warning')" />
       </span>
       <template #content>{{ warningLabel ?? t('sortList.warning') }}</template>
     </KestrelUiTooltip>
@@ -366,11 +366,6 @@ function step(dir: -1 | 1) {
     width: var(--k-h-target-min);
     height: var(--k-h-control-sm);
     border-radius: var(--k-radius-md);
-    color: var(--k-warning-icon);
-  }
-
-  .ui-sort-row__vh {
-    @include mixins.sr-only;
   }
 
   .ui-sort-row__drop {

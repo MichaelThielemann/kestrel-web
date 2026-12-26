@@ -16,11 +16,16 @@ const valueOf = <T>(result: unknown): T => boundaryCast<T>(result, "host");
 const moods = (values: readonly string[], bounds: Json = {}): SerializedField => ({ type: "choice", required: false, unique: false, options: { multiple: true, choices: values.map((value) => ({ value })), ...bounds } });
 
 const FIELDS: BootOptions["pageFields"] = { moods: { type: "json" }, few: { type: "json" }, tones: { type: "json", localized: true }, rows: { type: "json" } };
-const overrides = (values: readonly string[]): BootOptions["pageOverrides"] => ({
+const overrides = (values: readonly string[]): NonNullable<BootOptions["pageOverrides"]> => ({
   moods: { type: "choice", options: moods(values).options },
   few: { type: "choice", options: moods(values, { min: 2, max: 2 }).options },
   tones: { type: "choice", options: moods(values).options },
   rows: { type: "repeater", options: { fields: { moods: moods(values), few: moods(values, { min: 2, max: 2 }) } } },
+});
+
+const single = (values: readonly string[]): Pick<BootOptions, "collections" | "collectionsUi"> => ({
+  collections: { tastes: { kind: "single", fields: { title: { type: "text" }, ...FIELDS } } },
+  collectionsUi: { tastes: { fieldOverrides: overrides(values) } },
 });
 
 let appRoot = "";
@@ -39,7 +44,7 @@ async function start(values: readonly string[]): Promise<void> {
   writeFileSync(schemaFile, JSON.stringify(blockSchema([{ name: "mood", fields: { moods: moods(values), few: moods(values, { min: 2, max: 2 }) } }])));
   vi.stubEnv("KESTREL_APP_ROOT", appRoot);
   vi.stubEnv("KESTREL_BLOCK_SCHEMA", schemaFile);
-  booted = await bootPlaygroundPreset(appRoot, { roles: { admin: ["*"] }, anonymous: ["media.read"] }, { pageFields: FIELDS, pageOverrides: overrides(values), logger: silentLogger });
+  booted = await bootPlaygroundPreset(appRoot, { roles: { admin: ["*"] }, anonymous: ["media.read"] }, { pageFields: FIELDS, pageOverrides: overrides(values), ...single(values), logger: silentLogger });
   headers = await booted.login("admin", ADMIN_PASSWORD);
 }
 
@@ -56,6 +61,9 @@ const create = (extra: Json) => {
 };
 const read = (id: string, locale = "de") => site().call("readAnyPage", "GET /admin/pages/:id", { headers, params: { id }, query: { locale } });
 const update = async (id: string, body: Json, locale = "de") => site().call("updatePage", "PATCH /pages/:id", { headers, params: { id }, query: { locale, expectedUpdatedAt: versionIn(await read(id)) }, body: { locale, ...body } });
+
+const readSingle = (locale = "de") => site().call("getTastes", "GET /tastes", { headers, query: { locale } });
+const setSingle = async (body: Json, locale = "de") => site().call("setTastes", "PUT /tastes", { headers, query: { locale, expectedUpdatedAt: versionIn(await readSingle(locale)) }, body });
 
 const PLACES: Readonly<Record<string, (field: string, value: unknown) => Json>> = {
   collection: (field, value) => ({ [field]: value }),
@@ -89,6 +97,41 @@ describe.each(Object.keys(PLACES))("a choice with several values in a %s", (plac
   });
 });
 
+describe("a choice with several values in a single entry and in a translation", () => {
+  beforeAll(async () => {
+    appRoot = tempDir("kestrel-web-choice-values-writes-");
+    await start(["mild", "hot"]);
+  });
+  afterAll(stop);
+
+  const translate = async (tones: unknown, original: Json = {}) => {
+    const { id } = valueOf<{ id: string }>((await create(original)).result);
+    return { id, translated: await update(id, { slug: `page-${slugs}`, title: "Page", status: "draft", body: [], tones }, "en") };
+  };
+
+  it.each([["mild"], [3], [{}], [["gone"]], [["mild", "gone"]]])("is refused with %j, naming the field", async (value) => {
+    const set = await setSingle({ title: "Titel", moods: value });
+    expect(set).toMatchObject({ status: 400, code: "VALIDATION" });
+    expect(set.error).toContain("tastes.moods");
+
+    const { translated } = await translate(value);
+    expect(translated).toMatchObject({ status: 400, code: "VALIDATION" });
+    expect(translated.error).toContain("pages.tones");
+  });
+
+  it("is taken with its choices", async () => {
+    const values = { moods: ["hot"], few: ["mild", "hot"], tones: ["mild"] };
+    const set = await setSingle({ title: "Titel", ...values });
+    expect(set.status, set.error).toBe(200);
+    expect((await readSingle()).result).toMatchObject(values);
+
+    const { id, translated } = await translate(["hot"], { tones: ["mild"] });
+    expect(translated.status, translated.error).toBe(200);
+    expect((await read(id, "en")).result).toMatchObject({ tones: ["hot"] });
+    expect((await read(id)).result).toMatchObject({ tones: ["mild"] });
+  });
+});
+
 describe("a value stored before its choice was removed", () => {
   const STORED = { moods: ["mild", "gone"], few: ["gone", "gone"] };
   const kept: Record<string, string> = {};
@@ -114,6 +157,8 @@ describe("a value stored before its choice was removed", () => {
     appRoot = tempDir("kestrel-web-choice-values-removed-");
     await start(["mild", "hot", "gone"]);
     await keep("open");
+    const set = await setSingle({ title: "Titel", moods: STORED.moods });
+    expect(set.status, set.error).toBe(200);
     await remove(await keep("single"));
     await remove(await keep("selection"));
     const translated = await keep("translation", {});
@@ -134,6 +179,16 @@ describe("a value stored before its choice was removed", () => {
     const refused = await update(id, { moods: STORED.moods });
     expect(refused).toMatchObject({ status: 400, code: "VALIDATION" });
     expect(refused.error).toContain("pages.moods");
+  });
+
+  it("is refused by the save of a single entry that sends it back and cleared by one that leaves it out, which replaces the whole entry", async () => {
+    const refused = await setSingle({ title: "Neu", moods: STORED.moods });
+    expect(refused).toMatchObject({ status: 400, code: "VALIDATION" });
+    expect(refused.error).toContain("tastes.moods");
+    expect((await readSingle()).result).toMatchObject({ title: "Titel", moods: STORED.moods });
+    const left = await setSingle({ title: "Neu" });
+    expect(left.status, left.error).toBe(200);
+    expect(valueOf<Json>((await readSingle()).result).moods ?? null).toBeNull();
   });
 
   it("comes back from the trash as it was stored: one entry, a selection and a translation", async () => {

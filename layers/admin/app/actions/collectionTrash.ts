@@ -9,6 +9,7 @@ import { BLOCKS_FIELD } from '../utils/block-fields'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { trashName, trashStatus } from '../utils/collection-trash'
+import { noteGroups, unofferedGroups } from '../utils/answered-gaps'
 import { gapGroups, placeName, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
 import { blockNamer, restoreProblems, type ProblemWording } from '../utils/revision-restore'
@@ -73,6 +74,8 @@ export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'holderI
   live?: boolean
   /** The required fields the answers, or the question of the refusal `confirm`, name as empty, one group per language with the answered document its pointers lead into. */
   gaps?: GapGroup[]
+  /** The fields the answers name because they hold values their choices do not offer, one group per language like `gaps`. */
+  unoffered?: GapGroup[]
 }
 
 export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
@@ -299,11 +302,10 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   }
   outcome.restored = true
   const gaps = new Map<string, GapGroup>()
+  const unoffered = new Map<string, GapGroup>()
   const note = (answer: Document, locale: string | null) => {
-    for (const group of gapGroups(answer._incomplete?.gaps)) {
-      const held = group.locale === (locale ?? undefined) ? answer : gaps.get(group.locale ?? '')?.document ?? answer
-      gaps.set(group.locale ?? '', { ...group, document: held })
-    }
+    noteGroups(gaps, gapGroups(answer._incomplete?.gaps), answer, locale)
+    noteGroups(unoffered, unofferedGroups(answer), answer, locale)
   }
   note(back, item.locale)
   const state = workflow === undefined ? undefined : back[workflow.field]
@@ -316,6 +318,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
       const answer = await restoreTranslation(deps, collection, sibling.id, updatedAt, confirmed)
       updatedAt = answer.updatedAt
       followed = gaps.delete(sibling.locale) || followed
+      unoffered.delete(sibling.locale)
       note(answer, sibling.locale)
       outcome.locales.push(sibling.locale)
     } catch (e) {
@@ -325,6 +328,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     }
   }
   if (gaps.size > 0) outcome.gaps = [...gaps.values()]
+  if (unoffered.size > 0) outcome.unoffered = [...unoffered.values()]
   if (outcome.offline) {
     const emptied: TrashDraftCause[] = [...(gaps.size > 0 ? ['fields' as const] : []), ...(followed ? ['translations' as const] : [])]
     outcome.draftCauses = emptied.length > 0 ? emptied : [typeof entryState === 'string' && entryState !== workflow?.live ? 'entry' : 'permission']

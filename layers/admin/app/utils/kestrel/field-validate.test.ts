@@ -157,8 +157,18 @@ describe('validateField for the other field types', () => {
 
   it('names the selection problems', () => {
     expect(validateField(choice(true, true), [])).toEqual({ key: 'validation.selectAtLeastOne' })
-    expect(validateField(choice(true), ['z'])).toEqual({ key: 'validation.invalidSelection' })
+    expect(validateField(choice(true), ['z'])).toEqual({ key: 'validation.invalidSelections' })
+    expect(validateField(choice(true), ['a', 3])).toEqual({ key: 'validation.invalidSelections' })
     expect(validateField(choice(false), 'z')).toEqual({ key: 'validation.invalidSelection' })
+  })
+
+  it.each([['a'], [3], [true], [{}], ['']])('refuses %j in place of the list of a multiple choice, as the server does', (value) => {
+    expect(validateField(choice(true), value)).toEqual({ key: 'validation.invalidSelections' })
+    expect(validateField(choice(true, true), value)).toEqual({ key: 'validation.invalidSelections' })
+  })
+
+  it.each([[3], [true], [{}], [['a']], [[]]])('refuses %j in place of the text of a choice, as the server does', (value) => {
+    expect(validateField(choice(false), value)).toEqual({ key: 'validation.invalidSelection' })
   })
 
   it.each(cases)('has the key of the %s problem in the English and the German catalog', (_name, problem) => {
