@@ -142,4 +142,9 @@ describe('a place in a block or row that its condition hides', () => {
     const value = { body: [{ id: 'a', type: 'offer', props: { kind: 'shop' } }] }
     expect(gapPlaces([{ paths: ['/body/0/props/code'], total: 1 }], value, own, 'en', t)).toBe(`${at('Offer', 1)} › Code`)
   })
+
+  it('calls a row field shown that only the default of a sibling would hide, since rows take no default', () => {
+    const rows = { fields: { days: field('repeater', 'Days', { fields: { kind: { ...field('text', 'Kind'), default: 'none' }, code: boundaryCast<SerializedField>({ type: 'text', label: 'Code', required: true, unique: false, condition: { not: { field: 'kind', is: 'none' } } }, 'json') } }) }, blocks: [] }
+    expect(gapPlaceLinks([{ paths: ['/days/0/code'], total: 1 }], { days: [{}] }, rows, 'en', t)).toEqual([{ label: 'Days › Row 1 › Code', pointer: '/days/0/code' }])
+  })
 })

@@ -56,16 +56,17 @@ const tokensOf = (pointer: string) => pointer.split('/').slice(1).map((token) =>
 /** The label of the field `name` in the admin language, or its name in words where it has none. */
 export const labelOf = (field: SerializedField | undefined, name: string, lang: string) => resolveLocalized(field?.label, lang) ?? humanizeFieldName(name)
 
-function hidingFields(fields: Record<string, SerializedField>, name: string, holder: unknown, lang: string): string {
+function hidingFields(fields: Record<string, SerializedField>, name: string, holder: unknown, lang: string, inProps: boolean): string {
   const field = fields[name]
   if (!isRecord(holder) || !field?.condition) return ''
-  const defaults = Object.fromEntries(Object.entries(fields).flatMap(([key, other]) => (other.default === undefined ? [] : [[key, other.default]])))
+  const defaults = inProps ? Object.fromEntries(Object.entries(fields).flatMap(([key, other]) => (other.default === undefined ? [] : [[key, other.default]]))) : {}
   if (isFieldVisible(field, { ...defaults, ...holder })) return ''
   return [...new Set(conditionFields(field.condition))].map((other) => labelOf(fields[other], other, lang)).join(', ')
 }
 
 function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): { name: string, hiddenBy: string } {
   let hiddenBy = ''
+  let inProps = false
   const tokens = tokensOf(pointer)
   const defs = Object.fromEntries(schema.blocks.map((def) => [def.name, def]))
   const unnamed = (position: number) => t('editor.conflictBlockLabel', { block: t('gaps.block'), position })
@@ -77,7 +78,7 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
     const name = tokens[i] ?? ''
     const field: SerializedField | undefined = fields[name]
     const label = labelOf(field, name, lang)
-    hiddenBy ||= hidingFields(fields, name, value, lang)
+    hiddenBy ||= hidingFields(fields, name, value, lang, inProps)
     value = isRecord(value) ? value[name] : undefined
     const index = Number(tokens[i + 1])
     if (tokens[i + 1] === undefined || !Number.isInteger(index)) {
@@ -90,6 +91,7 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
       parts.push(label, t('gaps.row', { n: index + 1 }))
       fields = boundaryCast<Record<string, SerializedField>>(field?.options?.fields ?? {}, 'json')
       value = row
+      inProps = false
       continue
     }
     let node = nodeOf(row)
@@ -116,6 +118,7 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
     }
     fields = defs[node.type]?.fields ?? {}
     value = node.props ?? {}
+    inProps = true
   }
   return { name: parts.join(' › '), hiddenBy }
 }
