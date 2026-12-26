@@ -31,6 +31,9 @@
     `enum`, `date` or `richtext` field shown as `text`, is held to the bounds given there, and a field of a type of your own
     to the schema of its type as before. Rich text shown as `text` is counted as the admin counts it there: the stored
     HTML, tags included.
+  - A required cell of a repeater that shows a `json` field of a type of your own has to be filled in live content, as in
+    every other repeater; rows stay open for members the form does not show. `kestrel upgrade data` lists the entries as
+    `data/required-gaps`.
   - Options that exclude each other stop the start (`preset/field-bounds-conflict`) or the build of the block: `min` above
     `max`, `minLength` above `maxLength`, `integer: true` with `decimals` above 0, `decimals` that is no whole number from 0
     to 100. Fix: correct the option the message names.

@@ -79,6 +79,21 @@ describe("stored live content with empty required fields", () => {
     }
   });
 
+  it("names the empty cell of a repeater that shows a field of a declared type", async () => {
+    const root = project();
+    mkdirSync(join(root, "shared"), { recursive: true });
+    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { checklist: { storage: "json", schema: { type: ["array", "null"] } } };\n');
+    const db = await seeded(root, { id: "s1", title__de: "Site", tags: [{ name: "a" }, { name: "" }] }, []);
+    const typed = { ...model, types: { ...model.types, settings: { kind: "single", fields: { ...model.types.settings.fields, tags: { type: "checklist" } } } } };
+    try {
+      const findings = await requiredGapFindings(db, root, typed, collectionsUi);
+      expect(findings.map((f) => f.id)).toEqual(["data/required-gaps:settings"]);
+      expect(findings[0]?.message).toContain("tags › row 2 › name");
+    } finally {
+      db.close();
+    }
+  });
+
   it("names a live page's block and row, skips drafts, hidden blocks and complete pages", async () => {
     const root = project();
     const db = await seeded(root, { id: "s1", title__de: "Site" }, [

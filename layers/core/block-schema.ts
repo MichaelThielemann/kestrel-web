@@ -201,31 +201,36 @@ export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes
   const zone = zoneFieldProblems(fields, where, "")[0];
   if (zone !== undefined) throw new Error(zone.message);
   const properties: Record<string, Schema> = {};
-  const filled: string[] = [];
-  const conditional: Schema[] = [];
   for (const [name, field] of Object.entries(fields)) {
     const problem = place === "block" || field.required ? conditionProblem(name, field, where) : undefined;
     if (problem !== undefined) throw new Error(problem);
-    const hasDefault = name in defaults && defaultFillsRequired(field);
     const conditionalField = field.required && field.condition !== undefined;
     properties[name] = fieldSchema(conditionalField ? { ...field, required: false } : field, fieldTypes, `${where}, field "${name}"`, place);
+  }
+  return { type: "object", properties, ...requiredKeywords(fields, defaults), additionalProperties: false };
+}
+
+/**
+ * The keywords of the schema of an object holding `fields` that name what has to be filled in live content: the required
+ * fields, those with a `condition` only where it shows them, and both ends of a conditional date range. Every condition of
+ * a required field has to be one {@link conditionSchema} can state.
+ */
+export function requiredKeywords(fields: Record<string, SerializedField>, defaults: Record<string, unknown> = {}): Schema {
+  const filled: string[] = [];
+  const conditional: Schema[] = [];
+  for (const [name, field] of Object.entries(fields)) {
     if (!field.required) continue;
+    const hasDefault = name in defaults && defaultFillsRequired(field);
     const when: Schema[] = [...(field.condition === undefined ? [] : [conditionSchema(field.condition, defaults)]), ...(hasDefault ? [{ required: [name] }] : [])];
     const [first, ...others] = when;
     if (first === undefined) {
       filled.push(name);
       continue;
     }
-    const range = conditionalField && field.type === "dateRange" ? { properties: { [name]: { [FILLED]: ["from", "to"] } } } : {};
+    const range = field.condition !== undefined && field.type === "dateRange" ? { properties: { [name]: { [FILLED]: ["from", "to"] } } } : {};
     conditional.push({ if: others.length === 0 ? first : { allOf: when }, then: { [FILLED]: [name], ...range } });
   }
-  return {
-    type: "object",
-    properties,
-    ...(filled.length ? { [FILLED]: filled } : {}),
-    ...(conditional.length ? { allOf: conditional } : {}),
-    additionalProperties: false,
-  };
+  return { ...(filled.length ? { [FILLED]: filled } : {}), ...(conditional.length ? { allOf: conditional } : {}) };
 }
 
 function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema {

@@ -3503,7 +3503,8 @@ shows it as another type (`fieldOverrides.<field>.type`) that bounds its values 
 has to meet both schemas, and the server sanitizes and restricts what either of them marks. A choice and a type that holds
 HTML, a link, files or entries stop the start, naming the field, when the schema of your type holds a `$ref`: write the
 part in place of the `$ref`, or declare the field as `json` in the content model. Bounds alone leave the rows of a
-repeater open to the members that the form does not show, and a `$ref` in your schema works with them.
+repeater open to the members that the form does not show, and a `$ref` in your schema works with them. The required cells of such
+a repeater are asked for in live content (see "Required fields of live content").
 
 A save changes only the fields it carries, so text stored before a field was declared as rich text stays as it is until
 then. `kestrel upgrade data` names it as `data/unclean-html`, with the markup the next save removes. `<KestrelRichtext>`

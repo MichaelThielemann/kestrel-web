@@ -3,7 +3,7 @@ import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
 import { hasBodySchema } from "./body-schema";
 import { BODY_FIELD } from "./collections-ui/serialize";
-import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, serializedFields } from "./block-schema";
+import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, requiredKeywords, serializedFields } from "./block-schema";
 import { declaredPart, declaredSchema, holdsProtected, HTML_TEXT, marksHtml, marksReferences, orNull, shownSchema, declaredFieldSchema } from "./declared-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { adminTypeForStorage, fieldTypeSchemas, STORAGE_FIELD_TYPES, type FieldTypeDefinition, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
@@ -54,19 +54,21 @@ export function hasShippedSchema(key: string): boolean {
 
 const isStated = (schema: Schema): boolean => Object.keys(schema).length > 0;
 
-function listLimits(options: unknown): Schema {
-  const rows = rowLimits(serializedFields(isObject(options) ? options.fields : undefined));
+function listLimits(options: unknown, isRequiredStated = false): Schema {
+  const rows = rowLimits(serializedFields(isObject(options) ? options.fields : undefined), isRequiredStated);
   return { ...itemsBounds(options), ...(isStated(rows) ? { items: rows } : {}) };
 }
 
-function limitsOf(field: SerializedField): Schema {
+function limitsOf(field: SerializedField, isRequiredStated: boolean): Schema {
   if (field.type === "number") return numberSchema(field.options) ?? {};
-  return field.type === "repeater" ? listLimits(field.options) : fieldBounds(field);
+  if (field.type === "repeater") return listLimits(field.options, isRequiredStated);
+  const isWholeRange = isRequiredStated && field.type === "dateRange" && field.required && field.condition === undefined;
+  return { ...fieldBounds(field), ...(isWholeRange ? { "x-kestrel-filled": ["from", "to"] } : {}) };
 }
 
-function rowLimits(fields: Record<string, SerializedField>): Schema {
-  const properties = Object.fromEntries(Object.entries(fields).map(([name, field]): [string, Schema] => [name, limitsOf(field)]).filter(([, limits]) => isStated(limits)));
-  return isStated(properties) ? { properties } : {};
+function rowLimits(fields: Record<string, SerializedField>, isRequiredStated: boolean): Schema {
+  const properties = Object.fromEntries(Object.entries(fields).map(([name, field]): [string, Schema] => [name, limitsOf(field, isRequiredStated)]).filter(([, limits]) => isStated(limits)));
+  return { ...(isStated(properties) ? { properties } : {}), ...(isRequiredStated ? requiredKeywords(fields) : {}) };
 }
 
 function repeaterSchema(options: unknown, fieldTypes: FieldTypes, where: string): Schema | undefined {
@@ -115,7 +117,7 @@ const UNBOUNDED_STORAGE: ReadonlySet<StorageFieldType> = new Set(["boolean", "re
 function statedBounds({ stored, type, options }: Shown): Schema | undefined {
   if (UNBOUNDED_STORAGE.has(stored) || (stored === "richtext" && type !== "text")) return undefined;
   if (type === "number") return numberSchema(options);
-  const bounds = type === "text" ? textBounds(options) : type === "repeater" ? listLimits(options) : {};
+  const bounds = type === "text" ? textBounds(options) : type === "repeater" ? listLimits(options, stored === "json") : {};
   return isStated(bounds) ? bounds : undefined;
 }
 
