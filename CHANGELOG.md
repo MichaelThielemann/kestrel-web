@@ -3508,6 +3508,9 @@
 
 ### Fixed
 
+- The admin no longer misses entries where a list it reads in several requests changes meanwhile, such as the files of a
+  folder in the warning before a delete. It reads the list again, and where the files of a folder keep changing, the
+  warning says that they could not be read.
 - A page that got a new address no longer becomes unreachable on a static host while its render there waits or fails.
   In 3.0.0 and 3.0.1 `redirects.json` redirected the old address as soon as the page was saved, to one without a page,
   although the previous version still lay at the old one.

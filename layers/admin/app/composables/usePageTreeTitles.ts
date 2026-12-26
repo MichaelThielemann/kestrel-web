@@ -1,8 +1,6 @@
 import { onUnmounted, ref, watch } from 'vue'
-import type { ListPage } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
-
-const PAGE = 100
+import { readPages } from '../utils/list-reader'
 
 /**
  * What the page tree reads from the collection's `listAll` in one scan: each page's own `title` in a locale other than
@@ -15,9 +13,12 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
   const statuses = ref<Record<string, string>>({})
   const loaded = ref(false)
   let request = 0
+  let reading: AbortController | null = null
 
   async function load(current: string, background = false): Promise<void> {
     const mine = ++request
+    reading?.abort()
+    const signal = (reading = new AbortController()).signal
     if (!background) {
       titles.value = {}
       statuses.value = {}
@@ -29,16 +30,15 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
     const nextTitles: Record<string, string> = {}
     const nextStatuses: Record<string, string> = {}
     try {
-      for (let offset = 0; ; offset += PAGE) {
-        const page = await deps.api<ListPage<Record<string, unknown>>>(deps.capabilities.verbRoute(collection, 'listAll'), { query: { locale: current, limit: PAGE, offset }, background })
-        if (mine !== request) return
-        for (const item of page.items) {
-          const id = String(item.id)
-          if (wantTitles && typeof item.title === 'string' && item.title !== '') nextTitles[id] = item.title
-          const status = field === undefined ? undefined : item[field]
-          if (typeof status === 'string') nextStatuses[id] = status
-        }
-        if (page.items.length < PAGE || offset + PAGE >= page.total) break
+      const read = await readPages<Record<string, unknown>>(deps.api, {
+        route: deps.capabilities.verbRoute(collection, 'listAll'), maxLimit: deps.capabilities.verbMaxLimit(collection, 'listAll'), query: { locale: current }, background, signal,
+      })
+      if (read === null || mine !== request) return
+      for (const item of read.rows) {
+        const id = String(item.id)
+        if (wantTitles && typeof item.title === 'string' && item.title !== '') nextTitles[id] = item.title
+        const status = field === undefined ? undefined : item[field]
+        if (typeof status === 'string') nextStatuses[id] = status
       }
     } catch {
       return
@@ -52,6 +52,7 @@ export function usePageTreeTitles(deps: Pick<ActionDeps, 'api' | 'capabilities'>
   onUnmounted(() => {
     stop()
     request++
+    reading?.abort()
   })
 
   return { titles, statuses, loaded, load: (background = false) => load(locale(), background) }

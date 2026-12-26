@@ -160,7 +160,7 @@ describe('choosing every file of the media library', () => {
     third()
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
 
-    expect(queries.map(({ offset, limit, sort, folder, locale }) => [Number(offset), Number(limit), sort, folder, locale])).toEqual([[0, 200, 'createdAt', '', 'en'], [200, 200, 'createdAt', '', 'en'], [400, 200, 'createdAt', '', 'en']])
+    expect(queries.map(({ offset, limit, sort, folder, locale }) => [Number(offset), Number(limit), sort, folder, locale])).toEqual([[0, 200, 'createdAt', '', 'en'], [199, 200, 'createdAt', '', 'en'], [398, 200, 'createdAt', '', 'en']])
     expect(ticked()).toBe(25)
     expect(button(/files/)).toBeUndefined()
     expect(bar().element.contains(document.activeElement)).toBe(true)
@@ -246,7 +246,7 @@ describe('choosing every file of the media library', () => {
   it('says that the choice stays when only a folder is chosen and the files cannot be read', async () => {
     const { wrapper, press, tick, chosen } = await mounted()
     await tick('travel')
-    failing = (offset) => offset === 400
+    failing = (offset) => offset === 398
     await press(all)
     await expect.poll(() => wrapper.find('[data-test="media-select-notice"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="media-select-notice"]').text()).toContain('The remaining files could not be loaded. The selection stays as it was.')
@@ -256,7 +256,7 @@ describe('choosing every file of the media library', () => {
   it('keeps the choice and says why when the files cannot be read, and reads them again', async () => {
     const { wrapper, press, tick, chosen } = await mounted()
     await tick('picture-0.jpg')
-    failing = (offset) => offset === 400
+    failing = (offset) => offset === 398
     await press(all)
     const alert = () => wrapper.find('[data-test="media-select-notice"]')
     await expect.poll(() => alert().exists()).toBe(true)

@@ -5,6 +5,8 @@ import { needsWarning, previewDeleteItems, type PreviewMediaDeleteInput } from '
 import { inBlocks } from '../utils/in-blocks'
 import { fixOf, messageOf, plainText } from '../utils/display-text'
 import { fakeDeps, unansweredFetchError, ledFailure } from './__fixtures__/fake-deps'
+import { boundaryCast } from '#kestrel/cast'
+import type { ActionDeps } from './types'
 
 const MANY: Capability = { method: 'GET', path: '/admin/references/to/media' }
 const ONE: Capability = { method: 'GET', path: '/admin/references/to/media/:id' }
@@ -77,11 +79,44 @@ describe('previewDeleteItems', () => {
     expect([...report.undecided]).toEqual(['a'])
   })
 
+  async function inLibrary(change: (files: { id: string }[], asked: number) => { id: string }[]) {
+    let files = Array.from({ length: 150 }, (_, n) => ({ id: `d${n}` }))
+    let asked = 0
+    const api = boundaryCast<ActionDeps['api']>((_route: unknown, options: { query?: { limit: number, offset: number, ids?: string } }) => {
+      if (options.query?.ids !== undefined) return Promise.resolve({ referrers: {} })
+      files = change(files, ++asked)
+      const { limit, offset } = options.query ?? { limit: 0, offset: 0 }
+      return Promise.resolve({ items: files.slice(offset, offset + limit), total: files.length })
+    }, 'json')
+    const result = await runAction(previewDeleteItems, { deps: { ...fakeDeps([]).deps, api }, fileIds: [], folderPaths: ['docs'], tracked: true, many: MANY })
+    if (!result.ok || !result.result) throw new Error('precheck failed')
+    return { report: result.result, files }
+  }
+
+  const without = (files: { id: string }[], id: string) => files.filter((file) => file.id !== id)
+
+  it.each([
+    ['one is deleted', (files: { id: string }[]) => without(files, 'd5')],
+    ['one is added in front', (files: { id: string }[]) => [{ id: 'new' }, ...files]],
+    ['one is deleted and another added, so that as many are listed', (files: { id: string }[]) => [...without(files, 'd5'), { id: 'new' }]],
+  ])('names every file below a folder when %s between two requests', async (_, change) => {
+    const { report, files } = await inLibrary((all, asked) => (asked === 2 ? change(all) : all))
+    expect(report.folderFiles.map((f) => f.id).sort()).toEqual(files.map((f) => f.id).sort())
+    expect(report).toMatchObject({ read: true, checked: true, failure: null })
+  })
+
+  it('says that the contents of a folder were not read when they change on every reading', async () => {
+    const { report } = await inLibrary((all, asked) => (asked % 2 === 0 ? [...without(all, all[0]!.id), { id: `late${asked}` }] : all))
+    expect(report).toMatchObject({ read: false, checked: false, folderFiles: [] })
+    expect(messageOf(report.failure ?? '')).toBe('media.remove.unread:{"n":1}')
+    expect(fixOf(report.failure ?? '')).toBeTruthy()
+  })
+
   it('includes every file below a folder, page by page', async () => {
     const below = Array.from({ length: 100 }, (_, i) => ({ id: `d${i}` }))
-    const { report, calls } = await precheck([{ items: below, total: 101 }, { items: [{ id: 'd100' }], total: 101 }, { referrers: {} }], { folderPaths: ['docs'], many: MANY })
+    const { report, calls } = await precheck([{ items: below, total: 101 }, { items: [{ id: 'd99' }, { id: 'd100' }], total: 101 }, { referrers: {} }], { folderPaths: ['docs'], many: MANY })
     expect(calls[0]?.query).toEqual({ folder: 'docs', recursive: true, limit: 100, offset: 0 })
-    expect(calls[1]?.query).toMatchObject({ offset: 100 })
+    expect(calls[1]?.query).toMatchObject({ offset: 99 })
     expect(report.folderFiles).toHaveLength(101)
     expect(needsWarning(report)).toBe(false)
   })

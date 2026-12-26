@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ApiClient } from '../actions/types'
 import { boundaryCast } from '#kestrel/cast'
-import { readEntries } from './list-reader'
+import { readEntries, readPages } from './list-reader'
 
 type Row = Record<string, unknown>
 interface Asked { limit: number, offset: number, sort: unknown, locale: unknown }
@@ -30,7 +30,7 @@ const idsOf = (read: { rows: Row[] } | null) => read?.rows.map((row) => row.id)
 
 describe('readEntries', () => {
   it('reads as many entries per request as the route serves, at most 200, and 100 where it names no limit', async () => {
-    for (const [maxLimit, limits] of [[200, [0, 200, 400]], [500, [0, 200, 400]], [240, [0, 200, 400]], [undefined, [0, 100, 200, 300, 400]]] as const) {
+    for (const [maxLimit, limits] of [[200, [0, 199, 398]], [500, [0, 199, 398]], [240, [0, 199, 398]], [undefined, [0, 99, 198, 297, 396]]] as const) {
       const { deps, asked } = site(list(() => rows(0, 480)), maxLimit)
       const read = await readEntries(deps, wanted)
       expect(asked.map((query) => query.offset)).toEqual(limits)
@@ -44,7 +44,7 @@ describe('readEntries', () => {
     const { deps } = site(list(() => rows(0, 480)), 200)
     const said: [number, number][] = []
     await readEntries(deps, { ...wanted, onBatch: (read, total) => said.push([read.length, total]) })
-    expect(said).toEqual([[200, 480], [400, 480], [480, 480]])
+    expect(said).toEqual([[200, 480], [399, 480], [480, 480]])
   })
 
   it('reads once more when an entry moves to another page while it reads, and takes each entry once in its last state', async () => {
@@ -53,10 +53,24 @@ describe('readEntries', () => {
     const after = [saved, ...before.slice(0, 249)]
     const { deps, asked } = site((query, n) => list(() => (n === 1 ? before : after))(query), 200)
     const read = await readEntries(deps, { ...wanted, sort: '-updatedAt' })
-    expect(asked.map((query) => query.offset)).toEqual([0, 200, 0, 200])
+    expect(asked.map((query) => query.offset)).toEqual([0, 199, 0, 199])
     expect(read?.moved).toBe(false)
     expect(new Set(idsOf(read)).size).toBe(250)
     expect(read?.rows[0]).toEqual(saved)
+  })
+
+  it.each([
+    ['an entry is removed', (all: Row[]) => all.slice(1)],
+    ['an entry is added in front', (all: Row[]) => [{ id: 'new' }, ...all]],
+    ['one is removed and another added, so that as many are listed', (all: Row[]) => [...all.slice(1), { id: 'new' }]],
+  ])('reads once more when %s between two requests', async (_, change) => {
+    const before = rows(0, 250)
+    const after = change(before)
+    const { deps, asked } = site((query, n) => list(() => (n === 1 ? before : after))(query), 200)
+    const read = await readEntries(deps, wanted)
+    expect(asked).toHaveLength(4)
+    expect(read?.moved).toBe(false)
+    expect(idsOf(read)).toEqual(after.map((row) => row.id))
   })
 
   it('says that the list still changed after the second time, with what it read', async () => {
@@ -91,5 +105,26 @@ describe('readEntries', () => {
   it('skips nothing where a route without a stated limit serves fewer than asked for', async () => {
     const { deps } = site(({ offset }) => ({ items: rows(offset, Math.min(offset + 40, 90)), total: 90 }))
     expect((await readEntries(deps, wanted))?.rows).toHaveLength(90)
+  })
+})
+
+describe('readPages', () => {
+  const route = { method: 'GET' as const, path: '/x' }
+
+  it('sends no limit where the server is left to choose, and still reads each entry once', async () => {
+    const { deps, asked } = site(({ offset }) => ({ items: rows(offset, Math.min(offset + 50, 120)), total: 120 }))
+    const read = await readPages(deps.api, { route, maxLimit: undefined, serverLimit: true, query: {} })
+    expect(asked.map((query) => [query.offset, query.limit])).toEqual([[0, undefined], [49, undefined], [98, undefined]])
+    expect(read).toMatchObject({ total: 120, moved: false })
+    expect(read?.rows).toHaveLength(120)
+  })
+
+  it('ends with as many entries as are wanted, or once they answer the question', async () => {
+    const { deps, asked } = site(list(() => rows(0, 480)), 100)
+    expect((await readPages(deps.api, { route, maxLimit: 100, query: {}, most: 150 }))?.rows).toHaveLength(150)
+    expect(asked).toHaveLength(2)
+    const found = await readPages<Row>(deps.api, { route, maxLimit: 100, query: {}, enough: (read) => read.some((row) => row.id === 'e5') })
+    expect(found?.rows).toHaveLength(100)
+    expect(asked).toHaveLength(3)
   })
 })

@@ -1,6 +1,7 @@
 import { titleText } from '#kestrel-core/app/utils/title-text'
+import { readPages } from '../utils/list-reader'
 import { computed, onUnmounted, shallowRef, watch, type Ref } from 'vue'
-import type { Document, ListPage, MediaItem } from '#kestrel-admin/types/api'
+import type { ListPage, MediaItem } from '#kestrel-admin/types/api'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { selectEntries, SEARCH_MAX_LISTED, SEARCH_PER_GROUP, type SearchEntry, type SearchSelection } from '../utils/admin-search'
 import { titleKeyOf } from '../utils/record-title'
@@ -18,7 +19,6 @@ import { useRailCollections } from '#kestrel-admin/composables/useRailCollection
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const BATCH = 100
 const MEDIA_DELAY_MS = 250
 
 /** A source that could not be searched: its name as the admin shows it and what its request threw. */
@@ -95,19 +95,17 @@ export function useSearchSources(open: Ref<boolean>, query: Ref<string>) {
 
   async function listPages(collection: AdminCollection, locale: string | undefined): Promise<ListedRecord[]> {
     const keep = [...new Set(['id', 'slug', '_paths', titleKeyOf(collection.fields), collection.workflow?.field].filter((key): key is string => key !== undefined))]
-    const limit = Math.min(BATCH, capabilities.verbMaxLimit(collection.name, 'listAll') ?? BATCH)
-    const records: ListedRecord[] = []
-    for (let offset = 0; records.length < SEARCH_MAX_LISTED;) {
-      const page = await api<ListPage<Document>>(capabilities.verbRoute(collection.name, 'listAll'), { query: { limit, offset, sort: '-updatedAt', ...(locale ? { locale } : {}) } })
-      for (const doc of page.items) {
+    const read = await readPages<ListedRecord>(api, {
+      route: capabilities.verbRoute(collection.name, 'listAll'), maxLimit: capabilities.verbMaxLimit(collection.name, 'listAll'),
+      query: { sort: '-updatedAt', ...(locale ? { locale } : {}) },
+      keep: (doc) => {
         const record: ListedRecord = { id: doc.id }
         for (const key of keep) record[key] = doc[key]
-        records.push(record)
-      }
-      offset += page.items.length
-      if (page.items.length === 0 || offset >= page.total) break
-    }
-    return records.slice(0, SEARCH_MAX_LISTED)
+        return record
+      },
+      most: SEARCH_MAX_LISTED,
+    })
+    return read?.rows ?? []
   }
 
   function loadDocuments(only?: readonly string[]) {

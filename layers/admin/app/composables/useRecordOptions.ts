@@ -1,7 +1,8 @@
 import { titleText } from '#kestrel-core/app/utils/title-text'
+import { readPages } from '../utils/list-reader'
 import { ref, computed, watch } from 'vue'
 import type { Ref } from 'vue'
-import type { Document, ListPage } from '#kestrel-admin/types/api'
+import type { Document } from '#kestrel-admin/types/api'
 import { sharedRecordList, type ListedRecord } from '../utils/record-lists'
 import type { FieldOption } from '../utils/field-component'
 import { apiErrorDisplay } from '../utils/api-failure'
@@ -76,7 +77,7 @@ export function useRecordOptions(
   let run = 0
   let requested = new Set<string>()
 
-  function slim(doc: Document, keep: string[] | null): ListedRecord {
+  function slim(doc: ListedRecord, keep: string[] | null): ListedRecord {
     if (keep === null) return doc
     const kept: ListedRecord = { id: doc.id }
     for (const key of keep) kept[key] = doc[key]
@@ -84,16 +85,16 @@ export function useRecordOptions(
   }
 
   async function listPages(name: string, listLocale: string, keep: string[] | null, onFirstPage: (firstPage: ListedRecord[]) => void): Promise<ListedRecord[]> {
-    const docs = new Map<string, ListedRecord>()
-    for (let offset = 0; docs.size < MAX_LISTED;) {
-      const page = await api<ListPage<Document>>(capabilities.verbRoute(name, 'listAll'), { query: { locale: listLocale, sort: SORT, offset } })
-      const slimmed = page.items.map((doc) => slim(doc, keep))
-      if (offset === 0) onFirstPage(slimmed)
-      for (const doc of slimmed) docs.set(doc.id, doc)
-      offset += page.items.length
-      if (page.items.length === 0 || offset >= page.total) break
-    }
-    return [...docs.values()].slice(0, MAX_LISTED)
+    let first = true
+    const read = await readPages<ListedRecord>(api, {
+      route: capabilities.verbRoute(name, 'listAll'), maxLimit: undefined, serverLimit: true, query: { locale: listLocale, sort: SORT },
+      keep: (doc) => slim(doc, keep), most: MAX_LISTED,
+      onBatch: (rows) => {
+        if (first) onFirstPage([...rows])
+        first = false
+      },
+    })
+    return read?.rows ?? []
   }
 
   function recordList(name: string, listLocale: string) {

@@ -19,8 +19,18 @@ export interface PagesWanted<T> {
   background?: boolean
   /** Ends the reading, which then resolves with `null`. */
   signal?: AbortSignal | undefined
-  /** After each request: what was read so far and how many entries the server counts. */
-  onBatch?: (read: readonly T[], total: number) => void
+  /** What is kept of each entry. */
+  keep?: (row: T) => T
+  /** Sends no `limit`, so that each request gets as many entries as the server serves by itself. */
+  serverLimit?: boolean
+  /** How many entries are wanted; the reading ends with at most that many. */
+  most?: number
+  /** Ends the reading early once what was read answers the question. */
+  enough?: (read: readonly T[]) => boolean
+  /** The route counts entries it does not list, so that reading fewer than `total` is no change. */
+  leavesOut?: boolean
+  /** After each request: what was read so far, how many entries the server counts, and the answer. */
+  onBatch?: (read: readonly T[], total: number, page: ListPage<T>) => void
 }
 
 export interface EntriesWanted extends Pick<PagesWanted<Row>, 'background' | 'signal' | 'onBatch'> {
@@ -33,37 +43,43 @@ export interface EntriesWanted extends Pick<PagesWanted<Row>, 'background' | 'si
 export interface EntriesRead<T = Row> {
   /** Each entry once, in its last state. */
   rows: T[]
-  /** How many entries the server counts; `rows` has fewer where it leaves some out, such as a working copy of an entry in the trash. */
+  /** How many entries the server counts; `rows` has fewer where the reading ended early or the route leaves some out, such as a working copy of an entry in the trash. */
   total: number
   /** The list changed while it was read, so that an entry may be missing. */
   moved: boolean
 }
 
 async function readOnce<T extends { id?: unknown }>(api: ApiClient, wanted: PagesWanted<T>): Promise<EntriesRead<T> | null> {
-  const { route, maxLimit, query, background, signal, onBatch } = wanted
+  const { route, maxLimit, query, background, signal, keep, serverLimit, most, enough, leavesOut, onBatch } = wanted
   const limit = Math.min(MOST, maxLimit ?? UNSTATED)
   const stopped = () => signal?.aborted === true
   const rows = new Map<string, T>()
   let total: number | undefined
   let moved = false
-  for (let offset = 0; total === undefined || offset < total;) {
-    const page = await api<ListPage<T>>(route, { query: { limit, offset, ...query }, ...(background === undefined ? {} : { background }), ...(signal === undefined ? {} : { signal }) })
+  let expected: string | undefined
+  for (let offset = 0; ;) {
+    const page = await api<ListPage<T>>(route, { query: { ...(serverLimit === true ? {} : { limit }), offset, ...query }, ...(background === undefined ? {} : { background }), ...(signal === undefined ? {} : { signal }) })
     if (stopped()) return null
     moved ||= total !== undefined && total !== page.total
+    moved ||= expected !== undefined && String(page.items[0]?.id) !== expected
     total = page.total
-    for (const row of page.items) {
+    for (const [index, row] of page.items.entries()) {
       const id = String(row.id)
-      moved ||= rows.has(id)
-      rows.set(id, row)
+      moved ||= rows.has(id) && !(index === 0 && expected !== undefined)
+      rows.set(id, keep ? keep(row) : row)
     }
-    onBatch?.([...rows.values()], total)
+    const read = [...rows.values()]
+    onBatch?.(read, total, page)
     if (stopped()) return null
-    offset += maxLimit === undefined ? page.items.length || limit : limit
+    if ((most !== undefined && read.length >= most) || enough?.(read) === true) return { rows: read.slice(0, most), total, moved }
+    const served = leavesOut === true && maxLimit !== undefined && serverLimit !== true ? limit : page.items.length || limit
+    if (offset + served >= total) return { rows: read, total, moved: moved || (leavesOut !== true && read.length < total) }
+    expected = served > 1 && page.items.length === served ? String(page.items[served - 1]?.id) : undefined
+    offset += expected === undefined ? served : served - 1
   }
-  return { rows: [...rows.values()], total: total ?? 0, moved }
 }
 
-/** Reads every entry a route lists, request by request, and once more from the start where the list changed meanwhile. Rejects with the error of a request that failed. */
+/** Reads every entry a route lists, request by request, and once more from the start where the list changed meanwhile. Each request after a full page starts at the last entry of that page, so that an entry removed or added before it shows. Rejects with the error of a request that failed. */
 export async function readPages<T extends { id?: unknown }>(api: ApiClient, wanted: PagesWanted<T>): Promise<EntriesRead<T> | null> {
   try {
     const read = await readOnce(api, wanted)
@@ -80,6 +96,6 @@ type Deps = { api: ActionDeps['api'], capabilities: Pick<ActionDeps['capabilitie
 export async function readEntries({ api, capabilities }: Deps, { collection, verb, sort, locale, ...reading }: EntriesWanted): Promise<EntriesRead | null> {
   return readPages<Row>(api, {
     ...reading, route: capabilities.verbRoute(collection, verb), maxLimit: capabilities.verbMaxLimit(collection, verb),
-    query: { sort, ...(locale === undefined ? {} : { locale }) },
+    query: { sort, ...(locale === undefined ? {} : { locale }) }, leavesOut: verb === 'listWorkingCopies',
   })
 }

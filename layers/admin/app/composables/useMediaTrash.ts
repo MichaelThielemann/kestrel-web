@@ -1,4 +1,5 @@
 import type { DisplayText } from '../utils/display-text'
+import { readPages } from '../utils/list-reader'
 import { computed, onMounted, ref } from 'vue'
 import type { MediaTrashItem, MediaTrashPage, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
@@ -48,8 +49,7 @@ export function useMediaTrashCount() {
   return { count, refresh, available: computed(() => capabilities.has('listMediaTrash')) }
 }
 
-const TRASH_SCAN_PAGE = 100
-const TRASH_SCAN_PAGES = 10
+const TRASH_SCANNED = 1000
 
 /** What a search of the media trash found: the filename of each file by id, and whether it covered every item, so that a file not found is not in the trash. */
 export interface TrashSearch {
@@ -62,12 +62,13 @@ export async function searchTrash(api: ApiClient, capabilities: CapabilityResolv
   const found = new Map<string, string>()
   if (!ids.length || !capabilities.has('listMediaTrash')) return { found, whole: true }
   const wanted = new Set(ids)
-  for (let page = 0; page < TRASH_SCAN_PAGES && found.size < wanted.size; page++) {
-    const res = await api<MediaTrashPage>(capabilities.route('listMediaTrash'), { query: { limit: TRASH_SCAN_PAGE, offset: page * TRASH_SCAN_PAGE } })
-    for (const item of res.items) if (wanted.has(item.id)) found.set(item.id, item.filename)
-    if ((page + 1) * TRASH_SCAN_PAGE >= res.total) return { found, whole: true }
-  }
-  return { found, whole: false }
+  const read = await readPages<MediaTrashPage['items'][number]>(api, {
+    route: capabilities.route('listMediaTrash'), maxLimit: capabilities.maxLimit('listMediaTrash'), query: {}, most: TRASH_SCANNED,
+    enough: (items) => items.filter((item) => wanted.has(item.id)).length === wanted.size,
+  })
+  if (read === null) return { found, whole: false }
+  for (const item of read.rows) if (wanted.has(item.id)) found.set(item.id, item.filename)
+  return { found, whole: !read.moved && read.rows.length >= read.total }
 }
 
 /** Where a file is: in the library or in the trash, with its name. */

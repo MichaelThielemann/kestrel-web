@@ -350,7 +350,7 @@ describe('useRecordOptions paging and label backfill', () => {
   it('sends no limit and follows the pages of the server', async () => {
     const { host, api } = await setup({ lists: { de: news(120) }, pageSize: 50 })
     await expect.poll(() => api.options.length).toBe(120)
-    expect(requests.map((q) => q.offset)).toEqual(['0', '50', '100'])
+    expect(requests.map((q) => q.offset)).toEqual(['0', '49', '98'])
     expect(requests.every((q) => !('limit' in q))).toBe(true)
     host.unmount()
   })
@@ -359,7 +359,7 @@ describe('useRecordOptions paging and label backfill', () => {
     const { host, api } = await setup({ lists: { de: news(2300) }, pageSize: 500 })
     await expect.poll(() => api.options.length).toBe(2000)
     await expect.poll(() => api.loading).toBe(false)
-    expect(requests).toHaveLength(4)
+    expect(requests).toHaveLength(5)
     host.unmount()
   })
 

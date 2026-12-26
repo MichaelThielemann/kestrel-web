@@ -117,7 +117,7 @@ describe('choosing every entry of a list', () => {
     third()
     await expect.poll(chosen).toBe('480 selected, 455 not on this page')
 
-    expect(reads.map(({ offset, limit, sort }) => [offset, limit, sort])).toEqual([[0, 200, 'id'], [200, 200, 'id'], [400, 200, 'id']])
+    expect(reads.map(({ offset, limit, sort }) => [offset, limit, sort])).toEqual([[0, 200, 'id'], [199, 200, 'id'], [398, 200, 'id']])
     expect(ticked()).toBe(25)
     expect(button(/Select all/)).toBeUndefined()
     expect(bar().element.contains(document.activeElement)).toBe(true)
@@ -215,7 +215,7 @@ describe('choosing every entry of a list', () => {
   it('keeps the choice when reading fails, says why, and reads again on request', async () => {
     const { press, tick, chosen, alert } = await mounted()
     await tick(1)
-    failing = (offset) => offset === 200
+    failing = (offset) => offset === 199
     await press('Select all 480')
     await expect.poll(() => alert().exists()).toBe(true)
     expect(alert().text()).toContain('The remaining entries could not be loaded. The one selected before stays selected.')

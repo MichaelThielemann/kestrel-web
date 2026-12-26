@@ -1,5 +1,5 @@
 import type { DisplayText } from '../utils/display-text'
-import type { DeleteRefusal, ListPage, MediaFolder, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
+import type { DeleteRefusal, MediaFolder, MediaItem, ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { Capability } from '#kestrel-admin/types/kestrel'
 import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
@@ -8,10 +8,10 @@ import { routeFrom } from '../utils/capabilities'
 import { pauseOf, type ServerPause } from '../utils/server-pause'
 import { countMessage } from '../utils/count-message'
 import { inBlocks } from '../utils/in-blocks'
+import { readPages } from '../utils/list-reader'
+import { withFix } from '#kestrel-admin/utils/display-text'
 import { defineUiStep } from './define'
 import type { ActionDeps, WithDeps } from './types'
-
-const FOLDER_PAGE_SIZE = 100
 
 export interface PreviewMediaDeleteInput extends WithDeps {
   fileIds: readonly string[]
@@ -52,15 +52,11 @@ export interface DeletePrecheck {
   pause: ServerPause | null
 }
 
-async function filesBelow(deps: ActionDeps, path: string): Promise<MediaItem[]> {
-  const out: MediaItem[] = []
-  for (let offset = 0; ; offset += FOLDER_PAGE_SIZE) {
-    const page = await deps.api<ListPage<MediaItem>>(deps.capabilities.route('listMedia'), {
-      query: { folder: path, recursive: true, limit: FOLDER_PAGE_SIZE, offset },
-    })
-    out.push(...page.items)
-    if (page.items.length < FOLDER_PAGE_SIZE || out.length >= page.total) return out
-  }
+async function filesBelow(deps: ActionDeps, path: string): Promise<MediaItem[] | null> {
+  const read = await readPages<MediaItem>(deps.api, {
+    route: deps.capabilities.route('listMedia'), maxLimit: deps.capabilities.maxLimit('listMedia'), query: { folder: path, recursive: true },
+  })
+  return read === null || read.moved ? null : read.rows
 }
 
 async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { references, refused, undecided }: DeletePrecheck, onChecked: (count: number) => void): Promise<void> {
@@ -95,7 +91,15 @@ const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.pr
   let ids: readonly string[] = []
   let answered = 0
   try {
-    for (const path of paths) report.folderFiles.push(...await filesBelow(deps, path))
+    for (const path of paths) {
+      const files = await filesBelow(deps, path)
+      if (files === null) {
+        report.folderFiles = []
+        report.failure = withFix(countMessage(deps.t, 'media.remove.unread', paths.length), deps.t('list.deleteRefsUnverified.fix'))
+        return
+      }
+      report.folderFiles.push(...files)
+    }
     if (paths.length && ctx.input.listFolders) report.folders = (await deps.api<MediaFolder[]>(deps.capabilities.route('listMediaFolders'))).map(({ folder }) => folder)
     report.read = true
     if (!tracked || (!ctx.input.many && !ctx.input.one)) return

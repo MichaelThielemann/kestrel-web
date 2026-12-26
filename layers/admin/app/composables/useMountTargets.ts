@@ -2,6 +2,7 @@ import { titleText } from '#kestrel-core/app/utils/title-text'
 import { onMounted, ref } from 'vue'
 import type { Document, ListPage } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
+import { readPages } from '../utils/list-reader'
 
 /** A page a mounted collection can live under, with its path in the primary locale. */
 export interface MountTarget {
@@ -9,8 +10,6 @@ export interface MountTarget {
   label: string
   path: string | null
 }
-
-const LIMIT = 200
 
 function pathIn(doc: Document, locale: string): string | null {
   const paths: unknown = doc._paths
@@ -32,13 +31,11 @@ export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, 
     if (!deps.capabilities.hasVerb('pages', 'listAll')) return
     const locale = primary()
     try {
-      const items: Document[] = []
-      for (let offset = 0; ; offset += LIMIT) {
-        const list = await deps.api<ListPage<Document>>(deps.capabilities.verbRoute('pages', 'listAll'), { query: { locale, limit: LIMIT, offset } })
-        items.push(...list.items)
-        if (list.items.length < LIMIT || items.length >= list.total) break
-      }
-      pages.value = items
+      const read = await readPages<Document>(deps.api, {
+        route: deps.capabilities.verbRoute('pages', 'listAll'), maxLimit: deps.capabilities.verbMaxLimit('pages', 'listAll'), query: { locale },
+      })
+      if (read === null) return
+      pages.value = read.rows
         .map((doc) => ({ id: doc.id, label: titleText(doc.title) || doc.id, path: pathIn(doc, locale) }))
         .filter((page) => !isRootPath(page.path, locale))
         .sort((a, b) => a.label.localeCompare(b.label))

@@ -542,7 +542,7 @@ describe('CollectionList bulk bar', () => {
       await wrapper.get('input[type="search"]').setValue('')
       release()
       await new Promise((resolve) => setTimeout(resolve, 300))
-      expect(asked.filter((query) => query.limit === '100').map((query) => query.offset)).toEqual(['0', '100'])
+      expect(asked.filter((query) => query.limit === '100').map((query) => query.offset)).toEqual(['0', '99'])
       expect(titles(wrapper)).toHaveLength(25)
       wrapper.unmount()
     })
