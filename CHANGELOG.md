@@ -3474,6 +3474,8 @@
 
 ### Security
 
+- A link address with many spaces inside no longer keeps the server busy: in 3.0.0 and 3.0.1 `safeLinkUrl()` took 4 seconds for
+  64 KiB of them.
 - The server sanitizes the rich text and restricts the links in the rows of a collection's repeater, a `json` field the
   admin shows as `repeater`, as it does in a block: in a collection, a single collection and the settings, and in a row of
   a row. Before, it stored both as they were sent, so an account with the right to write such a collection could store

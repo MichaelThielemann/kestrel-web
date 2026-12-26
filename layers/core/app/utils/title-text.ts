@@ -7,7 +7,7 @@ export function titleText(value: unknown): string {
   if (!RICH_TEXT.test(value)) return value;
   return value
     .replace(/<\/(p|h[1-6]|li|blockquote)>|<br\s*\/?>/g, " ")
-    .replace(/<[^>]*>/g, "")
+    .replace(/<[^<>]*>/g, "")
     .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/\s+/g, " ")
     .trim();
