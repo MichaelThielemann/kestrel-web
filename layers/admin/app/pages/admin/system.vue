@@ -199,7 +199,7 @@ async function setTab(value: unknown) {
     }
 
     &__presence-lists {
-      margin-block-start: var(--k-space-12);
+      margin: var(--k-space-12);
     }
 
     &__presence-hint {
@@ -243,28 +243,14 @@ async function setTab(value: unknown) {
 
       &--form {
         overflow-y: auto;
-        padding: var(--k-space-12);
 
         &:has(> .system__presence-lists) > .singleton {
           flex: 0 0 auto;
           overflow: visible;
         }
 
-        &:has(> .singleton--record):not(:has(> .system__presence-lists)) {
-          padding: 0;
-        }
-
-        &:has(> .singleton--stacked) {
-          padding: 0;
-
-          > .singleton {
-            margin: 0;
-            padding: 0;
-          }
-
-          > .singleton > .editor {
-            padding: var(--k-space-12);
-          }
+        &:has(> .system__presence-lists) > .singleton:has(.editor3) {
+          flex-basis: 100%;
         }
       }
 

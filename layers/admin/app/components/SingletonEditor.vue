@@ -38,12 +38,10 @@ if (props.collection === 'redirects') {
 defineExpose({ editor: editorRef })
 
 useUnsavedGuard(() => editorRef.value?.dirty ?? false, () => changesQuestion(t, props.title), { written: true })
-
-const framed = computed(() => (props.bar && props.collection !== 'redirects') || !!editorRef.value?.blocksField)
 </script>
 
 <template>
-  <section ref="root" class="singleton" :class="{ 'singleton--stacked': collection === 'redirects', 'singleton--record': framed }">
+  <section ref="root" class="singleton" :class="{ 'singleton--stacked': collection === 'redirects' }">
     <KestrelAdminBar v-if="bar && (heading || editorRef?.canWrite !== false)" class="singleton__bar" :title="heading ? title : undefined">
       <template #default="{ primaryFirst }">
         <KestrelSingletonActions :editor="editorRef" :primary-first="primaryFirst" />
@@ -52,7 +50,7 @@ const framed = computed(() => (props.bar && props.collection !== 'redirects') ||
     <KestrelCollectionEditor
       id="single"
       ref="editorRef"
-      :class="{ 'editor--record': framed }"
+      class="editor--record"
       :collection="collection"
       :form-id="EDITOR_FORM_ID"
       :locale-param="localeParam"
@@ -66,37 +64,19 @@ const framed = computed(() => (props.bar && props.collection !== 'redirects') ||
 
 <style lang="scss">
 @use '../assets/scss/editor-frame';
-@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
   .singleton {
-    display: flex;
-    flex-direction: column;
+    @include editor-frame.record-view;
     flex: 1 1 auto;
     min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
 
-    &:not(.singleton--record) {
-      gap: var(--k-space-6);
-      @include mixins.focus-room;
-    }
-
-    &--record {
-      @include editor-frame.record-view;
-    }
-
-    > .editor {
-      min-height: 16rem;
-    }
     &--stacked {
-      gap: 0;
+      overflow-y: auto;
 
       > .editor {
         flex: 0 0 auto;
-        min-height: 0;
-        padding-block-end: var(--k-space-12);
       }
     }
 

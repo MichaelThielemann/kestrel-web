@@ -3434,8 +3434,9 @@
   and `KestrelUiSelect` take a `mark`, the spoken text of such a triangle (`KestrelUiWarningMark`).
 - A choice without any `choices` in a block or a row no longer stops the start: it takes no value but the empty one.
 - A single collection with its own view stands without a frame, like the editor of a page: its head is at the height of
-  every other view, and its notices stand under the head with the same room. The same goes for a System tab with the block
-  editor.
+  every other view, and its notices stand under the head with the same room. The System tabs do the same: settings,
+  redirects and a tab with the block editor, also beside the line about who is shown in lists. In a low window, or at a
+  high zoom, the last field stays within reach.
 - `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
 - An empty slug field that is not required no longer refuses the save of a block or a row: the server takes the empty text the
   admin writes for it. A required one is a gap, like every other required field.

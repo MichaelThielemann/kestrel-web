@@ -62,3 +62,74 @@ for (const width of [1440, 390]) {
     expect([editor.x - panel.x, editor.y - panel.y, panel.width - editor.width]).toEqual([0, 0, 0]);
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`the settings with the block editor and the presence list reach the edges of their panel at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await declareSingles(page, { settingsBlocks: true });
+    await page.goto("/admin/system?tab=settings");
+    await expect(page.locator(".editor3")).toBeVisible();
+    await expect(page.locator(".system__presence-lists")).toBeAttached();
+    await quiet(page);
+    const panel = await box(page.locator("#system-panel-settings"));
+    const editor = await box(page.locator(".editor3"));
+    expect([editor.x - panel.x, editor.y - panel.y, panel.width - editor.width]).toEqual([0, 0, 0]);
+  });
+}
+
+const NOTICES: { name: string; url: string; dirty: (page: Page) => Promise<void> }[] = [
+  { name: "a single without blocks", url: `/admin/${SINGLES.flat}`, dirty: async (page) => page.getByRole("textbox", { name: "Titel" }).first().fill("Ahoi") },
+  { name: "the settings", url: "/admin/system?tab=settings", dirty: async (page) => page.getByRole("textbox", { name: "Website-Titel" }).fill("Ahoi") },
+  { name: "the redirects", url: "/admin/system?tab=redirects", dirty: async (page) => page.locator("#admin-main").getByRole("button", { name: /Zeile hinzuf/ }).first().click() },
+];
+
+for (const view of NOTICES) {
+  test(`a notice of ${view.name} stands 8 px under the head over a line of the full width`, async ({ page }) => {
+    await declareSingles(page);
+    await page.route((url) => url.pathname === "/api/settings" || url.pathname === "/api/redirects", (route) =>
+      route.request().method() === "GET" ? route.fallback() : route.fulfill({ status: 400, json: { error: "refused", code: "VALIDATION", retryable: false } }));
+    await page.goto(view.url);
+    await expect(page.locator(".singleton form.editor")).toBeVisible();
+    await quiet(page);
+    await view.dirty(page);
+    await page.getByRole("button", { name: "Speichern", exact: true }).first().click();
+    const notice = page.locator(".editor__error");
+    await expect(notice).toBeVisible();
+    await quiet(page);
+    const main = await box(page.locator("#admin-main"));
+    const head = await box(page.locator("#admin-main .admin-bar"));
+    const alert = await box(notice);
+    const notices = await box(page.locator(".editor__notices"));
+    expect([alert.x - main.x, alert.y - head.y - head.height, main.width - notices.width]).toEqual([12, 8, 0]);
+  });
+}
+
+const ENDS = [{ name: "a single without blocks", url: `/admin/${SINGLES.flat}` }, { name: "the settings", url: "/admin/system?tab=settings" }];
+
+for (const view of ENDS) {
+  for (const height of [320, 256]) {
+    test(`the wheel reaches the last field of ${view.name} in a window of ${height} px`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height });
+      await declareSingles(page);
+      await page.goto(view.url);
+      await expect(page.locator(".singleton form.editor")).toBeVisible();
+      await quiet(page);
+      const last = page.locator(".singleton form.editor").locator('input:not([type="hidden"]):visible, [role="combobox"]:visible').last();
+      await page.mouse.move(700, height - 60);
+      await expect(async () => {
+        await page.mouse.wheel(0, 2000);
+        await expect(last).toBeInViewport({ ratio: 1, timeout: 500 });
+      }).toPass({ timeout: 10_000 });
+    });
+  }
+}
+
+test("the block editor of a single is not cut off in a window of 320 px", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 320 });
+  await declareSingles(page);
+  await page.goto(`/admin/${SINGLES.blocks}`);
+  await expect(page.locator(".editor3")).toBeVisible();
+  await quiet(page);
+  const editor = await box(page.locator(".singleton > .editor"));
+  expect(editor.y + editor.height).toBeLessThanOrEqual(320);
+});
