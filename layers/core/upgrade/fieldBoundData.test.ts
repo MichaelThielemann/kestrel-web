@@ -204,6 +204,18 @@ describe("stored file references checked against the accept of their field", () 
     }
   });
 
+  it("says that the server refuses a save only for a field whose files it checks, not for a json field shown as a single file", async () => {
+    const root = project();
+    const shown = { pages: { fieldOverrides: { tags: { type: "media", options: { accept: "image" } }, files: collectionsUi.pages.fieldOverrides.files } } };
+    const db = await seeded(root, [{ id: "p1", cover: "pdf", tags: "pdf", files: ["pdf"], body__de: [{ type: "gallery", props: { poster: "pdf" } }] }]);
+    try {
+      const findings = await mediaTypeFindings(db, root, model, shown);
+      expect(Object.fromEntries(findings.map((f) => [f.id.slice("data/media-type:".length), /the server refuses/.test(f.suggestion ?? "")]))).toEqual({ "pages.cover": true, "pages.tags": false, "pages.files": true, "pages.body (gallery.poster)": true });
+    } finally {
+      db.close();
+    }
+  });
+
   it("finds nothing when every file matches or the fields accept any file", async () => {
     const root = project();
     const db = await seeded(root, [{ id: "p1", cover: "img", clip: "vid", body__de: [{ type: "gallery", props: { poster: "img", clips: ["vid"], anything: "pdf" } }] }]);

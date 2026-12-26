@@ -96,8 +96,8 @@ function heldBy(field: SerializedField, value: unknown, types: ReferenceTypes): 
     const target = field.type === "media" ? MEDIA_TARGET : field.relation?.collection;
     if (target === undefined) return [];
     const accept = field.type === "media" ? mediaAcceptPatterns(boundaryCast<MediaAccept | undefined>(field.options?.accept, "json")) : null;
-    if (!Array.isArray(value)) return isId(value) ? [{ target, id: value, accept }] : [];
-    return value.flatMap((id: unknown, item) => (isId(id) ? [{ target, id, accept, ...(field.type === "media" ? { item } : {}) }] : []));
+    if ((field.type === "media" ? field.options?.multiple : field.relation?.many) !== true) return isId(value) ? [{ target, id: value, accept }] : [];
+    return listOf(value).flatMap((id: unknown, item) => (isId(id) ? [{ target, id, accept, ...(field.type === "media" ? { item } : {}) }] : []));
   }
   const schema = Object.hasOwn(types, field.type) ? types[field.type]?.schema : undefined;
   if (schema === undefined) return [];
@@ -122,8 +122,9 @@ function walk(fields: Fields, values: unknown, scope: Values, types: ReferenceTy
 
 /**
  * The files and entries that `fields` hold in `values`, and those in the rows of their repeaters at any depth: of every
- * media and relation field, and at the positions the schema of a declared field type marks with `x-kestrel-ref`. `at`
- * is where `values` stands in the document.
+ * media and relation field, and at the positions the schema of a declared field type marks with `x-kestrel-ref`. A list
+ * in a field that takes one id holds none, nor does one id in a field that takes a list. `at` is where `values` stands
+ * in the document.
  */
 export function heldReferences(fields: Fields, values: unknown, types: ReferenceTypes, at: ValuePath = []): HeldReference[] {
   return isRecord(values) ? walk(fields, values, values, types, at) : [];

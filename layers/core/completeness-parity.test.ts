@@ -4,6 +4,7 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { documentGaps } from "@michaelthielemann/kestrel-contracts/helpers/completeness";
 import { blockSchema } from "./block-schema";
 import { completenessBlocks, completenessCases } from "./__fixtures__/completeness-cases";
+import { random } from "./__fixtures__/random";
 import { formGaps } from "./app/utils/form-gaps";
 
 let validator: Validator;
@@ -14,14 +15,6 @@ beforeAll(async () => {
 
 const server = (body: unknown[]) => [...validator.gaps("pages.body", body, 1000).paths].sort();
 const editor = (body: unknown[]) => formGaps({ fields: { body: { type: "blocks", required: false, unique: false } }, blocks: completenessBlocks }, { body }, 1000).paths.map((path) => path.slice("/body".length)).sort();
-
-function random(seed: number) {
-  let state = seed;
-  return (n: number) => {
-    state = (state * 48271) % 2147483647;
-    return state % n;
-  };
-}
 
 function tree(next: (n: number) => number, depth: number): unknown[] {
   const pick = <T>(...values: T[]): T => values[next(values.length)]!;
