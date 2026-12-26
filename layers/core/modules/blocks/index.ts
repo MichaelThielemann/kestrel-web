@@ -5,6 +5,7 @@ import { addTemplate, defineNuxtModule, updateTemplates, useLogger } from "@nuxt
 import { blockSchema } from "../../block-schema";
 import { siteZoneBlockFields, stampBlockFieldTypes } from "../../field-types";
 import type { FieldTypes } from "../../field-types";
+import { assertReadMarks } from "../../unread-marks";
 import { fieldTypesEntry, loadFieldTypes } from "../consumer-entries/field-types-entry";
 import { registerKestrelAlias } from "../shared/alias";
 import { SIBLING_IMAGE_EXTENSIONS } from "./extract-block";
@@ -61,6 +62,7 @@ export default defineNuxtModule<ModuleOptions>({
   defaults: { blockImagesDir: undefined, migrationsDir: undefined },
   async setup(options, nuxt) {
     const fieldTypes: FieldTypes = await loadFieldTypes(nuxt.options.rootDir);
+    assertReadMarks(fieldTypes);
     const fieldTypesFile = fieldTypesEntry(nuxt.options.rootDir);
     if (fieldTypesFile !== undefined) nuxt.options.watch.push(fieldTypesFile);
     const roots = nuxt.options._layers.map((layer) => layer.cwd);

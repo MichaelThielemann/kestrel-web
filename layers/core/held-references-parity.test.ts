@@ -183,3 +183,37 @@ describe("the files and entries the editor finds in random documents", () => {
     expect(found).toBeGreaterThan(1000);
   });
 });
+
+const MARK = { type: "string", [REF_KEYWORD]: "media" };
+const TEXT = { type: "string" };
+
+const shapes: [shape: string, schema: Record<string, unknown>, value: unknown, held: string[], indexedToo?: string[]][] = [
+  ["a property", { properties: { a: MARK } }, { a: "1", b: "2" }, ["1"]],
+  ["a pattern of property names", { patternProperties: { "^file_": MARK } }, { file_a: "1", other: "2" }, ["1"]],
+  ["a property that a pattern names too", { properties: { file_a: TEXT }, patternProperties: { "^file_": MARK } }, { file_a: "1" }, ["1"]],
+  ["every other property", { properties: { a: TEXT }, additionalProperties: MARK }, { a: "1", b: "2" }, ["2"]],
+  ["the first entries of a list", { prefixItems: [TEXT, MARK], items: TEXT }, ["1", "2", "3"], ["2"]],
+  ["the other entries of a list", { prefixItems: [TEXT], items: MARK }, ["1", "2", "3"], ["2", "3"], ["1"]],
+  ["a second branch of the same type", { oneOf: [{ type: "object", properties: { a: TEXT } }, { type: "object", properties: { b: MARK } }] }, { b: "1" }, ["1"]],
+  ["a branch told apart by a tag", { anyOf: [{ properties: { type: { const: "file" }, id: MARK } }, { properties: { type: { const: "text" }, id: TEXT } }] }, { type: "text", id: "1" }, []],
+  ["all of several schemas", { allOf: [{ properties: { a: TEXT } }, { properties: { a: MARK } }] }, { a: "1" }, ["1"]],
+  ["a reference to the whole schema", { type: "object", properties: { id: MARK, children: { type: "array", items: { $ref: "#" } } } }, { children: [{ id: "1", children: [{ id: "2" }] }] }, ["1", "2"]],
+  ["a reference to a named part", { properties: { a: { $ref: "#file" } }, $defs: { one: { $anchor: "file", ...MARK } } }, { a: "1" }, ["1"]],
+  ["a reference to a place", { properties: { a: { $ref: "#/$defs/file" } }, $defs: { file: MARK } }, { a: "1" }, ["1"]],
+  ["a mark beside a reference", { properties: { a: { $ref: "#/$defs/text", [REF_KEYWORD]: "media" } }, $defs: { text: TEXT } }, { a: "1" }, ["1"]],
+  ["a part nothing refers to", { properties: { a: TEXT }, $defs: { file: MARK } }, { a: "1" }, []],
+  ["a mark in a default value", { properties: { a: TEXT }, default: { a: MARK } }, { a: "1" }, []],
+];
+
+describe("each shape of a schema", () => {
+  const holder = field("shape");
+
+  it.each(shapes)("shows the admin what the server refuses, and the index no less: %s", async (_shape, schema, value, held, indexedToo = []) => {
+    const admin = heldReferences({ holder }, { holder: value }, { shape: { schema } }).map(({ id: found }) => found);
+    expect(admin.sort()).toEqual(held);
+    const content = await createContentDefault({ types: { exhibits: { kind: "multi", fields: { holder: "json" } } } }, db);
+    const index = createReferencesDefault({ targets: { media: { media: true } }, schemas: { "exhibits.holder": { schema } } }, content, db, Date.now, papers);
+    const answer = await index.remap("exhibits", { holder: value }, {});
+    expect(answer.ok && answer.value.found.map(({ id: found }) => found).sort()).toEqual([...indexedToo, ...held].sort());
+  });
+});

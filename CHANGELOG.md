@@ -841,9 +841,10 @@
   schema holds a `$ref`; the message names the field and the `$ref`. The way out is to write the part it names in its place, or
   to declare the field as `json` in the content model. Upgrade rule: `kestrel check` reports the start,
   `kestrel upgrade data` the stored values.
-- A declared field type that marks `format: "html"` under a keyword the server does not read, such as `then`, stops the
-  start. Before, its HTML was stored as it was sent. The message names the place; mark the HTML beside the condition. Upgrade
-  rule: `kestrel check` reports it.
+- A declared field type with a mark the server does not read, such as `format: "html"` under `then` or `x-kestrel-ref`
+  under `not`, stops the build and the start. Before, its HTML was stored as it was sent and an id there did not protect
+  its target from deletion. The message names `shared/field-types.ts`, the type, the place, the cause and the fix: state
+  the mark for the same part of the value, not under the condition. Upgrade rule: `kestrel check` reports it.
 - The preset warns with `preset/field-bounds-schema` also when a module list written by hand names a file as the schema of a
   field and the file holds another schema than the one `collectionsUi` gives the field, and when it checks a field of a
   declared type with another schema than that of the type. The way out is the schema of `presetSchemas()`, called with the

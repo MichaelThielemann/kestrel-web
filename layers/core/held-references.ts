@@ -3,6 +3,7 @@ import { boundaryCast } from "./app/utils/cast";
 import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import { isFieldVisible } from "./condition";
+import { matchesPattern } from "./schema-pattern";
 
 /** The target of a reference to a file of the media library. */
 export const MEDIA_TARGET = "media";
@@ -66,14 +67,6 @@ const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []
 function cellsOf(field: SerializedField): Fields {
   const cells = field.options?.fields;
   return isRecord(cells) ? boundaryCast<Fields>(Object.fromEntries(Object.entries(cells).filter(([, cell]) => isRecord(cell))), "json") : {};
-}
-
-function matchesPattern(pattern: string, name: string): boolean {
-  try {
-    return new RegExp(pattern, "u").test(name);
-  } catch {
-    return false;
-  }
 }
 
 function nearest(judge: Judge, keyword: string): unknown {
