@@ -3,6 +3,7 @@ import { idOf, type Api } from "../../support/api.ts";
 import { save, saveButton } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { headerAction } from "../../support/header.ts";
 import { storeBlocks } from "../../support/stored-values.ts";
 
 test.use({ storageState: ADMIN_STATE });
@@ -46,8 +47,9 @@ test("values whose field is gone are named, stay stored while other fields are s
   await expect(field(page, "rows").locator(".stray-values")).toContainText("Kai 3");
   await typeInto(page, "first");
   await saveButton(page).click();
-  await expect(question(page)).toContainText("Für diese Angaben gibt es kein Feld mehr.");
+  await expect(question(page)).toContainText("Für 2 Angaben gibt es kein Feld mehr.");
   await expect(question(page)).toContainText("Mehrere Texte (Position 1): Kicker „Neu im Hafen“.");
+  await expect(question(page)).toContainText("Die bisherige Fassung steht unter „Versionen“ und lässt sich von dort wiederherstellen.");
   await question(page).getByRole("button", { name: "Weiter bearbeiten" }).click();
   await expect(question(page)).toBeHidden();
   expect(await bodyOf(adminApi, id)).toEqual([OLD]);
@@ -57,6 +59,62 @@ test("values whose field is gone are named, stay stored while other fields are s
   await expect(saveButton(page)).toHaveText("Gespeichert");
   await expect(page.locator(".stray-values")).toHaveCount(0);
   expect(await bodyOf(adminApi, id)).toEqual([{ ...TEXTS, props: { ...TEXTS.props, first: "<p>Erster neu</p>" } }]);
+});
+
+const STORED_SINCE = { ...OLD, props: { ...OLD.props, badge: "Spät" } };
+const SAVED = [{ ...TEXTS, props: { ...TEXTS.props, first: "<p>Erster neu</p>" } }];
+
+test("what is stored between the question and the save is asked about before it goes", async ({ page, adminApi }) => {
+  const id = await createPage(adminApi, "alte-angaben-waehrend-der-frage", [OLD]);
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await treeRow(page, "Mehrere Texte").click();
+  await typeInto(page, "first");
+  const askedAgain = async (): Promise<void> => {
+    await expect(question(page)).toContainText("Gespeichert ist etwas anderes, als die vorige Frage genannt hat. Für 3 Angaben gibt es kein Feld mehr.");
+    await expect(question(page)).toContainText("Kicker „Neu im Hafen“");
+    await expect(question(page)).toContainText("Badge (Wert hier nicht bekannt)");
+    expect(await bodyOf(adminApi, id)).toEqual([STORED_SINCE]);
+  };
+
+  await saveButton(page).click();
+  await expect(question(page)).toContainText("Für 2 Angaben gibt es kein Feld mehr.");
+  storeBlocks(id, [STORED_SINCE]);
+  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await askedAgain();
+  await question(page).getByRole("button", { name: "Weiter bearbeiten" }).click();
+  await expect(question(page)).toBeHidden();
+  expect(await bodyOf(adminApi, id)).toEqual([STORED_SINCE]);
+
+  await saveButton(page).click();
+  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await askedAgain();
+  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await expect(saveButton(page)).toHaveText("Gespeichert");
+  expect(await bodyOf(adminApi, id)).toEqual(SAVED);
+});
+
+test("what another person saves between the question and the save is shown in the conflict and asked about before it goes", async ({ page, adminApi }) => {
+  const id = await createPage(adminApi, "alte-angaben-im-konflikt", [OLD]);
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await treeRow(page, "Mehrere Texte").click();
+  await typeInto(page, "first");
+  await saveButton(page).click();
+  await expect(question(page)).toContainText("Für 2 Angaben gibt es kein Feld mehr.");
+  storeBlocks(id, [STORED_SINCE]);
+  await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Hafen am Abend" });
+  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+
+  const conflict = page.getByRole("dialog", { name: "Inzwischen geändert" });
+  await expect(conflict).toContainText("Nur gespeichert, ohne Feld");
+  await expect(conflict).toContainText("Badge „Spät“");
+  await conflict.getByRole("button", { name: "Ihre Fassung" }).click();
+  await conflict.getByRole("button", { name: "Übernehmen und speichern" }).click();
+  await expect(question(page)).toContainText("Für 3 Angaben gibt es kein Feld mehr.");
+  await expect(question(page)).toContainText("Badge „Spät“");
+  expect(await bodyOf(adminApi, id)).toEqual([STORED_SINCE]);
+  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await expect(saveButton(page)).toHaveText("Gespeichert");
+  expect(await bodyOf(adminApi, id)).toEqual(SAVED);
 });
 
 test("a value whose field is gone can be copied and removed at its block, and an undo brings it back", async ({ page, context, adminApi }) => {
@@ -88,7 +146,10 @@ test("a block whose type is gone keeps the blocks from being saved until it is r
   await treeRow(page, "Banner").click();
   await expect(page.locator(".block-fields .stray-values")).toContainText("Heute geschlossen");
   await page.locator(".block-fields").getByRole("button", { name: "Entfernen", exact: true }).click();
-  await save(page);
+  await saveButton(page).click();
+  await expect(question(page)).toContainText("Für 1 Angabe gibt es kein Feld mehr.");
+  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await expect(saveButton(page)).toHaveText("Gespeichert");
   expect(await bodyOf(adminApi, id)).toEqual([{ ...TEXTS, props: { ...TEXTS.props, first: "<p>Erster neu</p>" } }]);
 });
 
@@ -101,7 +162,7 @@ test("what a link and the block itself hold beside what they know is named, surv
   await expect(notice).toContainText("Hero (Position 1): Width „Breit“");
   await notice.getByRole("link", { name: /Call to action/ }).click();
   await expect(field(page, "cta").locator(".stray-values")).toContainText("Pfeil");
-  await field(page, "cta").locator("input[type=url]").fill("https://example.test/anreise");
+  await field(page, "cta").locator("input[inputmode=url]").fill("https://example.test/anreise");
   await expect(field(page, "cta").locator(".stray-values")).toContainText("Pfeil");
   await saveButton(page).click();
   await expect(question(page)).toContainText("Hero (Position 1): Width „Breit“.");
@@ -109,4 +170,41 @@ test("what a link and the block itself hold beside what they know is named, surv
   await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   expect(await bodyOf(adminApi, id)).toEqual([{ ...hero, props: { ...hero.props, cta: { ...hero.props.cta, url: "https://example.test/anreise" } } }]);
+});
+
+test("a version brings the values back that a save removed, and one without them asks before it removes them", async ({ page, adminApi }) => {
+  const id = await createPage(adminApi, "alte-angaben-versionen", [OLD]);
+  await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Hafen am Mittag" });
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await treeRow(page, "Mehrere Texte").click();
+  await typeInto(page, "first");
+  await saveButton(page).click();
+  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await expect(saveButton(page)).toHaveText("Gespeichert");
+
+  await headerAction(page, "Versionen");
+  const history = page.getByRole("dialog", { name: "Versionen" });
+  const versions = history.getByRole("listbox", { name: "Versionen, neueste zuerst" }).getByRole("option");
+  const confirm = page.getByRole("dialog", { name: "Diese Version wiederherstellen?" });
+  const restore = async (at: number): Promise<void> => {
+    await versions.nth(at).click();
+    await history.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+    await confirm.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+  };
+  await expect(versions).toHaveCount(3);
+  await restore(1);
+  await expect(versions).toHaveCount(4);
+  expect(await bodyOf(adminApi, id)).toEqual([OLD]);
+
+  await restore(3);
+  await expect(question(page)).toContainText("Für 2 Angaben gibt es kein Feld mehr.");
+  await question(page).getByRole("button", { name: "Abbrechen" }).click();
+  await expect(question(page)).toBeHidden();
+  await expect(confirm).not.toContainText("Fehler");
+  expect(await bodyOf(adminApi, id)).toEqual([OLD]);
+
+  await confirm.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+  await question(page).getByRole("button", { name: "Entfernen und wiederherstellen" }).click();
+  await expect(versions).toHaveCount(5);
+  expect(await bodyOf(adminApi, id)).toEqual([TEXTS]);
 });
