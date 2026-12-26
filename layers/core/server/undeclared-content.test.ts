@@ -117,8 +117,8 @@ describe("content the blocks of the site no longer declare", () => {
     for (const [pipeline, action] of Object.entries(starts)) {
       const selection = action === "restore" ? { kind: "job", job } : { kind: "entries", entries: [{ id, updatedAt: (await page()).updatedAt }] };
       job = String((await run(pipeline, admin, { body: { requestKey: pipeline, selection } })).id);
-      await vi.waitFor(async () => expect(await run("readBulkJob", admin, { params: { id: job } }), action).toMatchObject({ state: "finished", failures: { items: action === "restore" ? [{ id, step: "validate.check:pages.body?origin=trash" }] : [] } }), { timeout: 20_000, interval: 25 });
-      if (action === "delete" || action === "restore") continue;
+      await vi.waitFor(async () => expect(await run("readBulkJob", admin, { params: { id: job } }), action).toMatchObject({ state: "finished", failures: { items: [] } }), { timeout: 20_000, interval: 25 });
+      if (action === "delete") continue;
       expect((await page()).body, action).toEqual(BODY);
       expect(await run("pageWorkingCopy", admin, { params: { id } }), action).toMatchObject({ snapshot: { title: "In the copy", body: SHOWN } });
     }

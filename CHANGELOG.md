@@ -21,6 +21,12 @@
   `@michaelthielemann/kestrel-contracts/helpers/text-characters`.
   Upgrade rule: `kestrel upgrade data` lists the stored ones as `data/unstorable-characters`; a text cut at U+0000 can be
   restored by hand from that list before the first save.
+- A restore brings back what the blocks and fields of the site no longer declare: a restore from the trash and the restore
+  of a version keep these parts, and the answer names them. The preset runs the schema steps of a revision restore with
+  `?origin=revision`; an override of `restore<Name>Revision` that writes them without it is refused for such a version and
+  named at the start (`undeclared-in-version`). Fix: add `?origin=revision` to its `validate.check` and
+  `validate.sanitize` steps.
+  Upgrade rule: none.
 - Every single collection and the settings have two reads, `get<Name>` for visitors and the new `getAny<Name>`
   (`GET /admin/<name>`, `getAnySettings` on `GET /admin/settings`), which the admin and an export load the stored document
   from. Before, only a single with a workflow had it, and it asked for `<name>.manage`. What changes for a site:

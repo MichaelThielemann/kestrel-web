@@ -42,6 +42,14 @@ const CAUSES: readonly Cause[] = [
     outcome: "refused",
     reason: "A field of a collection takes the id of an entry that is there and nothing else. A block and a row take any text: the content of a page is sent as a whole, so a target somebody deleted meanwhile must not lock the save. The check before a page goes live names it.",
   },
+  {
+    places: PLACES.filter((place) => place !== ROW),
+    fields: ["days", "hours", "link", "mail", "pageLink", "period", "phone", "webLink"],
+    ways: ({ name }) => name.startsWith("imported over"),
+    probes: ["object"],
+    outcome: "changed: to null",
+    reason: "A value that holds only members the site does not declare leaves nothing to write. An import over an entry leaves what the entry holds there and names the members in its report.",
+  },
   ...[["ISO date", "2026-01-31"], ["ISO date and time", "2026-01-31T12:00:00Z"]].map(([probe = "", text = ""]): Cause => ({
     places: COLLECTIONS,
     fields: ["moment", "day"],

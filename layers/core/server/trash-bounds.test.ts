@@ -289,17 +289,22 @@ describe("a restore from the trash brings an entry back as it was stored, agains
     expect((await patch({ status: "draft" })).status).toBe(200);
   });
 
-  it("still refuses a missing file, a file of another type, an unknown block and a taken address, and keeps the entry in the trash", async () => {
+  it("still refuses a missing file, a file of another type and a taken address, and keeps the entry in the trash", async () => {
     const refusals: [string, Json][] = [
       ["deleted file", { status: 400, json: { code: "DANGLING_REF" } }],
       ["other type", { status: 400, json: { code: "MEDIA_TYPE_NOT_ACCEPTED" } }],
-      ["unknown block", { status: 400, json: { code: "VALIDATION" } }],
       ["taken address", { status: 409, json: { details: { reason: "path" } } }],
     ];
     for (const [name, refusal] of refusals) {
       expect(await restore(keptOf(name).id), name).toMatchObject(refusal);
       await expect(entryOf(keptOf(name).id), name).resolves.not.toBe("");
     }
+  });
+
+  it("brings back an entry with a block of an unknown type and names the block", async () => {
+    const { id } = keptOf("unknown block");
+    expect(await restore(id)).toMatchObject({ status: 200, json: { _undeclared: expect.anything() as unknown } });
+    expect((await read(id)).body).toEqual([{ type: "retired", props: {} }]);
   });
 
   it("refuses the restore of a version over a bound, naming the field", async () => {

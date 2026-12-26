@@ -184,10 +184,11 @@ async function imported(site: Site, file: Uint8Array, locale = "de"): Promise<Ma
   const entries = new Map<string | null, Written>();
   for (const { sourceId, check, outcome, reason, failure, notes } of (await reportOf(site, id)).filter((line) => line.locale === null || line.locale === locale)) {
     const written = ["created", "updated", "unchanged"].includes(outcome ?? "");
-    if ((check === "invalid") === written) throw new Error(`the check says ${check}, the import ${outcome ?? "nothing"}: ${failure?.message ?? reason ?? ""}`);
+    const leftOut = reason === "undeclared-in-file";
+    if (!leftOut && (check === "invalid") === written) throw new Error(`the check says ${check}, the import ${outcome ?? "nothing"}: ${failure?.message ?? reason ?? ""}`);
     if (notes.some((note) => note.reason === "corrected-more")) throw new Error("the report names only a part of what the import corrected");
     const corrections = notes.filter((note) => note.reason === "corrected");
-    entries.set(sourceId, check === "invalid" ? { refused: failure?.message ?? "" } : { answer: { _corrected: { corrections, total: corrections.length } } });
+    entries.set(sourceId, check === "invalid" || leftOut ? { refused: failure?.message ?? reason ?? "" } : { answer: { _corrected: { corrections, total: corrections.length } } });
   }
   return entries;
 }

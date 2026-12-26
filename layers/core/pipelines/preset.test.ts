@@ -1173,7 +1173,11 @@ describe("definePreset revisions feature", () => {
       "authz.requireRole",
       "authz.require:pages.write",
       "revisions.restore:pages",
-      ...stepsOf("updatePage").slice(3, -2).map((step) => (typeof step === "string" && step.startsWith("content.complete:") ? `${step}&origin=revision` : step)),
+      ...stepsOf("updatePage").slice(3, -2).map((step) => {
+        if (typeof step !== "string") return step;
+        if (step.startsWith("content.complete:")) return `${step}&origin=revision`;
+        return /^validate\.(check|sanitize):/.test(step) ? `${step}?origin=revision` : step;
+      }),
       "revisions.reportRestore",
       "events.emit:page.restored",
       "events.relay",

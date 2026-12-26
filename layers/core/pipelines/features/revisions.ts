@@ -1,4 +1,5 @@
 import type { TriggerConfig } from "@michaelthielemann/kestrel/defineConfig";
+import { isAtomicGroup } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../../module-registry";
 import type { PresetContext } from "../base";
 import { bodyOf, lastStepOf } from "../compose";
@@ -41,6 +42,11 @@ function revisionTriggers(name: string): TriggerConfig[] {
   ];
 }
 
+function judgedAsVersion(entries: readonly PresetEntry[], name: string): PresetEntry[] {
+  const swap = (step: string): string => (step.startsWith(`validate.check:${name}.`) || step.startsWith(`validate.sanitize:${name}.`) ? `${step}?origin=revision` : step);
+  return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
+}
+
 function restorePipeline(name: string, update: readonly PresetEntry[], migrate: boolean): PresetEntry[] {
   const { singular, event } = collectionNames(name);
   const updated = `events.emit:${event}.updated`;
@@ -49,7 +55,7 @@ function restorePipeline(name: string, update: readonly PresetEntry[], migrate: 
   }
   const head: PresetEntry[] = ["authn.requireUser", `authz.require:${name}.write`, `revisions.restore:${name}`, ...(migrate ? [`migrations.upgrade:${name}`] : [])];
   const tail: PresetEntry[] = ["revisions.reportRestore", `events.emit:${event}.restored`];
-  return [...head, ...bodyOf(update, 2, 1), ...tail];
+  return [...head, ...judgedAsVersion(bodyOf(update, 2, 1), name), ...tail];
 }
 
 export default function revisions(context: PresetContext): FeatureModule {
