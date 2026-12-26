@@ -158,17 +158,17 @@ export function customFieldTypes(types: Record<string, FieldTypesModel>, declare
 
 /** The fields of one collection, other than `body`, whose stored value carries HTML that the preset sanitizes on every write. */
 export interface HtmlFields {
-  /** Fields stored as `richtext` whose type marks no HTML position in a schema: the whole value is sanitized. */
+  /** Fields stored as `richtext`, whatever type the admin shows: the whole value is sanitized. */
   whole: string[];
-  /** Fields whose schema marks a position `format: "html"`: those positions are sanitized. */
+  /** Fields stored as another type whose schema marks a position `format: "html"`: those positions are sanitized. */
   bySchema: string[];
 }
 
 /**
  * Per collection with at least one such field, the fields that hold HTML, other than the `body` of a multi collection:
- * a field declared `richtext` or of a custom type stored as `richtext` goes to `whole`; a field whose schema carries
- * `format: "html"` anywhere, that of its custom type or its entry `<collection>.<field>` in `schemas`, goes to
- * `bySchema` instead.
+ * a field declared `richtext` or of a custom type stored as `richtext` goes to `whole`; any other field whose schema
+ * carries `format: "html"` anywhere, that of its custom type or its entry `<collection>.<field>` in `schemas`, goes to
+ * `bySchema`.
  */
 export function htmlFieldsOf(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes, schemas: Readonly<Record<string, unknown>>): Record<string, HtmlFields> {
   const result: Record<string, HtmlFields> = {};
@@ -178,8 +178,8 @@ export function htmlFieldsOf(types: Record<string, FieldTypesModel>, fieldTypes:
       if (field === "body" && model.kind === "multi") continue;
       const type = fieldTypeName(raw);
       const definition = type === undefined ? undefined : fieldTypes[type];
-      if (marksHtml(definition?.schema) || marksHtml(schemas[`${collection}.${field}`])) fields.bySchema.push(field);
-      else if ((definition?.storage ?? type) === "richtext") fields.whole.push(field);
+      if ((definition?.storage ?? type) === "richtext") fields.whole.push(field);
+      else if (marksHtml(definition?.schema) || marksHtml(schemas[`${collection}.${field}`])) fields.bySchema.push(field);
     }
     if (fields.whole.length + fields.bySchema.length > 0) result[collection] = { whole: fields.whole.sort(), bySchema: fields.bySchema.sort() };
   }

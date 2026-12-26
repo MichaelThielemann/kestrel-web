@@ -28,6 +28,8 @@ const fieldTypes: FieldTypes = {
   lines: { storage: "json", schema: { type: ["array", "null"], maxItems: 2 } },
   target: { storage: "json", schema: { type: ["object", "null"] } },
   motto: { storage: "text", schema: { type: ["string", "null"], maxLength: 80 } },
+  loose: { storage: "json", schema: { anyOf: [{ type: "object", properties: { html } }, { type: "string" }] } },
+  passage: { storage: "richtext", schema: { anyOf: [{ ...html, maxLength: 9 }, { type: "string", maxLength: 80 }] } },
 };
 const UNIONS = ["either", "marked", "mixed"];
 
@@ -43,6 +45,8 @@ const exhibits: ContentModelType<string> = {
     lines: { type: "lines" },
     target: { type: "target" },
     motto: { type: "motto" },
+    intro: { type: "richtext" },
+    passage: { type: "passage" },
   },
 };
 const fieldOverrides: Record<string, SerializedFieldOverride> = {
@@ -50,6 +54,7 @@ const fieldOverrides: Record<string, SerializedFieldOverride> = {
   lines: rows,
   target: { type: "link" },
   motto: { type: "richtext" },
+  intro: { type: "loose" },
 };
 
 describe("what the server stores of a declared field type", () => {
@@ -137,5 +142,12 @@ describe("what the server stores of a declared field type", () => {
     expect(await storedField("target", UNSAFE)).toEqual(REFUSED);
     expect(await storedField("motto", DIRTY)).toBe(CLEAN);
     expect(await storedField("motto", "a".repeat(81))).toEqual(REFUSED);
+  }, 60_000);
+
+  it("sanitizes a field stored as rich text as a whole, whatever its type or the type it is shown as says about a text", async () => {
+    await start();
+    expect(await storedField("intro", DIRTY)).toBe(CLEAN);
+    expect(await storedField("passage", DIRTY)).toBe(CLEAN);
+    expect(await storedField("passage", "a".repeat(81))).toEqual(REFUSED);
   }, 60_000);
 });

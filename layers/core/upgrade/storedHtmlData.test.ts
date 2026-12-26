@@ -74,6 +74,22 @@ describe("stored texts and values the server does not store again", () => {
     expect(findings[0]?.message).toContain("broken field types");
   });
 
+  it("names a field whose schema the server cannot use, and still checks the others", async () => {
+    await db.ensureCollection("rooms", { note: "string", card: "json", sign: "json", quote: "json" });
+    await db.createOne("rooms", { id: "a", note: DIRTY, card: { html: DIRTY }, sign: { html: DIRTY }, quote: { html: DIRTY } });
+    const rooms = { types: { rooms: { kind: "multi", fields: { note: { type: "richtext" }, card: { type: "json" }, sign: { type: "sign" }, quote: { type: "remark" } } } } };
+    const html = { type: "string", format: "html" };
+    const unusable: FieldTypes = {
+      ...fieldTypes,
+      card: { storage: "json", schema: { $defs: { text: html }, properties: { html: { $ref: "#/$defs/text" } } } },
+      sign: { storage: "json", schema: { if: { type: "object" }, then: { properties: { html } } } },
+    };
+    const findings = await storedHtmlFindings(db, root, rooms, { rooms: { fieldOverrides: { card: { type: "card" } } } }, { fieldTypes: unusable });
+    expect(findings.map((finding) => finding.id)).toEqual(["data/stored-html:rooms.card:not-checked", "data/stored-html:rooms.note", "data/stored-html:rooms.quote", "data/stored-html:rooms.sign:not-checked"]);
+    expect(findings[0]?.message).toMatch(/^the stored values in "rooms\.card" were not checked for markup the server removes: rooms\.card: .*"\$ref"/);
+    expect(findings[3]?.message).toMatch(/^the stored values in "rooms\.sign" were not checked .*then/);
+  });
+
   it("names rows with a value their field does not take, apart from a refused link address the rule of link targets names", async () => {
     await db.createOne("exhibits", { id: "above", panels: [{}, {}, {}, {}] });
     await db.createOne("exhibits", { id: "unsafe", panels: [{ target: UNSAFE }, { steps: [{ target: UNSAFE }] }] });

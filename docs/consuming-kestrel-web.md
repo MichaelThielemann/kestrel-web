@@ -3435,6 +3435,9 @@ applying a working copy, restoring a version or an entry from the trash and impo
 position has to be a text, a link a link value and a repeater a list: a value of another form is refused with 400,
 because the sanitizer and the link rule could not judge it.
 
+A field stored as `richtext`, of a declared type as well, is sanitized as a whole. Showing it as another type can add rules and
+never takes this away.
+
 In the schema of a declared type the server finds `format: "html"` below `properties`, `patternProperties`,
 `additionalProperties`, `items`, `prefixItems`, a `$ref`, every member of `allOf` and every branch of `anyOf` and `oneOf` that
 the value can match, also for a value that lacks the `type` such branches are told apart by. Under any other keyword, such as

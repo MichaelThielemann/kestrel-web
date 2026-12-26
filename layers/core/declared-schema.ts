@@ -63,9 +63,9 @@ export function orNull(schema: Schema): Schema {
   return { anyOf: [schema, NULL] };
 }
 
-/** The schema of a value of a declared field type, wherever it stands. A type stored as `richtext` that marks nothing holds HTML as a whole. */
+/** The schema of a value of a declared field type, wherever it stands. A type stored as `richtext` holds HTML as a whole. */
 export function declaredSchema({ storage, schema }: FieldTypeDefinition): Schema {
-  return storage === "richtext" && !marksHtml(schema) ? { type: "string", format: "html", allOf: [schema] } : schema;
+  return storage === "richtext" && !(schema.type === "string" && schema.format === "html") ? { type: "string", format: "html", allOf: [schema] } : schema;
 }
 
 const PART_PLACES = {
