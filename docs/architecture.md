@@ -42,12 +42,13 @@ Every layer has one named entry; relative paths never cross a layer.
 or an absolute `~~/layers/...` import that does the same;
 `kestrel/no-admin-from-public-or-core` refuses `#kestrel-admin/*` outside `layers/admin`;
 `kestrel/no-backend-in-ui-layers` refuses `@michaelthielemann/kestrel*`, including as `import type`, in
-`layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and eleven
-dependency-free subpaths: the renderer's `static-marker`, delivery-static's `site-url`, `data-format`, whose paths and
+`layers/admin`, `layers/public` and `layers/core/app`, except `layers/core/app/types/**` and some
+dependency-free subpaths, among them the renderer's `static-marker`, delivery-static's `site-url`, `data-format`, whose paths and
 version `useCollectionData()` reads the data files by, and `search-format`, whose functions give an entry in the site
 search the texts and the address the export gives it, contracts'
 `helpers/html-allowlist`, whose lists and attribute rules `useSanitizedHtml()` shares with the backend's
-HTML sanitizer, contracts' `helpers/mediaType`, whose matching the media picker shares with the
+HTML sanitizer, contracts' `helpers/markup`, whose limits it reads a text to in the browser as on the server, contracts'
+`helpers/mediaType`, whose matching the media picker shares with the
 backend's media type check, contracts' `helpers/session-headers`, the request headers and their reason that
 `useAdminApi()` shares with the backend's authentication, and images-default's `framing`, whose crop functions the
 admin's crop preview runs so that it shows exactly the cut the server renders, images-default's `refit`, with which
