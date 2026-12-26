@@ -43,7 +43,8 @@
   only other fields of the document passes.
 - The server takes only the `choices` of a choice in a collection, a `text` or `json` field `collectionsUi` shows as `choice`,
   with or without `multiple`, `min` and `max`, as it does in a block and a row; `null` stands for none, and an empty text is
-  no choice. Before, any text, number or removed choice was stored. A save, an import and the restore of a version that carry
+  no choice. Before, any text, number or removed choice was stored. A field of a declared type shown as `choice` is held to the
+  choices and to the schema of its type, which must not hold a `$ref` there. A save, an import and the restore of a version that carry
   another value are refused naming the field. The trash gives an entry back with a removed choice, also in a block or a row,
   and the answer names each in `_unoffered`, from which the admin names the fields. An API call is judged by the fields it
   carries, so one with the title alone passes; a `PUT` of a single collection clears a field it leaves out. In the

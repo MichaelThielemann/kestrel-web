@@ -105,6 +105,15 @@ describe("fieldBoundSchemas", () => {
     }
   });
 
+  it("states the choices of a field of a declared type shown as a choice together with the schema of the type", async () => {
+    const declared = { mood: { storage: "text" as const, schema: { type: "string", maxLength: 3 }, empty: "" } };
+    const field = { pages: { kind: "multi" as const, fields: { mood: { type: "mood" } } } };
+    const shown = (options: Record<string, unknown>) => fieldBoundSchemas(field, { pages: { fieldOverrides: { mood: { type: "choice", options } } } }, declared)["pages.mood"];
+    const validator = await createValidator({ schemas: { "pages.mood": shown({ choices: [{ value: "sad" }, { value: "content" }] }) ?? {} }, maxDepth: 32, maxNodes: 20_000 }, process.cwd(), silentLogger);
+    expect(["sad", "content", "mad"].map((value) => validator.check("pages.mood", value).ok)).toEqual([true, false, false]);
+    validator.close();
+  });
+
   it("takes whole numbers only in a number field that declares neither integer: false nor decimals", () => {
     const score = (options: Record<string, unknown>) => fieldBoundSchemas(types, { pages: { fieldOverrides: { score: { options } } } });
     expect(fieldBoundSchemas(types, undefined)).toEqual({ "pages.score": unbounded });

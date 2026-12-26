@@ -416,7 +416,8 @@ clock.
 `choice` (from `choiceField`, a collection's `enum`, or a `text` or `json` field that `collectionsUi` shows as `choice`)
 stores one value or, with `multiple`, a list of values from `choices`. A single choice is a select; a multiple choice shows checkboxes, or a button group with
 `display: "buttons"`. Both store the values in the order they were ticked. The server takes only values from `choices`, in
-a block, a row and a collection field, and `null` for none; an empty text is no choice. A stored value that is not one of
+a block, a row and a collection field, and `null` for none; an empty text is no choice. A collection field of a [type of your
+own](#declaring-a-type) shown as `choice` is held to the choices and to the schema of its type. A stored value that is not one of
 them, such as a removed choice or a single text where `multiple` asks for a list, is shown as a chosen option with a warning triangle, and the field names cause and fix. A
 save that carries it is refused until it is taken out or, in a single choice, another option is chosen. The admin does not
 change such a value by itself.

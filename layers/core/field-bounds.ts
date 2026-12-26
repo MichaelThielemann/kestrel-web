@@ -111,8 +111,9 @@ function overriddenSchema(raw: unknown, override: Record<string, unknown> | unde
   const definition = name !== undefined && Object.hasOwn(fieldTypes, name) ? fieldTypes[name] : undefined;
   const type = override?.type;
   if (name === undefined || definition === undefined || typeof type !== "string" || type === name) return undefined;
-  const shown = type === "link" ? orNull(linkValueSchema()) : boundsOf({ stored: definition.storage, type, options: override?.options }, fieldTypes, where);
-  return shown !== undefined && holdsProtected(shown) ? shownSchema(name, definition, shown, where) : undefined;
+  const as: Shown = { stored: definition.storage, type, options: override?.options };
+  const shown = type === "link" ? orNull(linkValueSchema()) : boundsOf(as, fieldTypes, where);
+  return shown !== undefined && (isChoice(as) || holdsProtected(shown)) ? shownSchema(name, definition, shown, where) : undefined;
 }
 
 function mediaListSchema(options: unknown): Schema {
@@ -182,9 +183,9 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
  * fields, and no member but the fields. A text or `json` field shown as `richtext` or as a type in `fieldTypes` that
  * holds HTML states that value, with the positions the server sanitizes (`format: "html"`). For a field whose schema the
  * layer ships, the entry holds the bounds alone.
- * A field the model declares with a type of `fieldTypes` has an entry only where the admin shows it as another type that
- * holds a link, HTML, files or entries: the schema of that type together with its own. A field with nothing to state has
- * none.
+ * A field the model declares with a type of `fieldTypes` has an entry only where the admin shows it as a choice or as
+ * another type that holds a link, HTML, files or entries: the schema of that type together with its own. A field with
+ * nothing to state has none.
  * Throws for a required row field whose condition the schema cannot state, for a `zoneField` in a row that names no
  * usable field, for a type in `fieldTypes` whose schema holds a `$ref`, in a row or, where it marks HTML, shown for a text
  * or `json` field, and for a field of a declared type whose marks the type it is shown as does not hold.
