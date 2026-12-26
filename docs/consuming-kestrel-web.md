@@ -1825,7 +1825,9 @@ a path, a unique value or a missing reference that conflicts answers `409` and k
 pass a value outside a bound, such as `maxLength`, `max` of a list or a bound in the schema of a field type of your own,
 and one that breaks a rule of `x-kestrel-rules` in such a schema (`noEmptyContent`, `email`, `url`, a pattern rule):
 they run as `validate.check:<c>.<field>?origin=trash`, also when a job restores a selection or undoes a bulk delete.
-Structure, allowed values, the address of a link, sanitizing, references and accepted file types are judged as in a save. The restores take the
+Structure, allowed values, the address of a link, references and accepted file types are judged as in a save. The HTML is
+sanitized by `validate.sanitize` and `validate.sanitizeHtml` with `?origin=trash`, which leaves the addresses of its
+links as they were stored; an override of a restore pipeline needs the argument too. The restores take the
 checks the preset composes into `create<Name>` and `update<Name>`; a check you add to these with `patches` or `overrides`
 does not run in a restore. Where an entry has to pass it to come back, patch `restore<Name>FromTrash` and
 `restore<Name>TranslationFromTrash` too; a step you add there runs exactly as you write it. The restored

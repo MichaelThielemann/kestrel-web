@@ -5,7 +5,7 @@ import { goldenCases } from "./__fixtures__/golden-cases";
 import { checkPreset, definePreset } from "./index";
 import { DEFAULT_COLLECTIONS } from "./collections";
 import type { CollectionModel } from "./collections";
-import type { Feature, Preset, PresetOptions } from "./index";
+import type { Feature, Preset, PresetOptions, PresetStep } from "./index";
 
 const CONTENT = "@michaelthielemann/kestrel-content-default";
 
@@ -88,6 +88,21 @@ describe("trash feature", () => {
       expect(checksOf("restorePageFromTrash")).toEqual(unbounded(checksOf("createPage")));
       expect(checksOf("restorePageTranslationFromTrash")).toEqual(unbounded(checksOf("updatePage")));
     }
+  });
+
+  it("cleans what the trash holds as stored content, so that no link address in it is corrected", () => {
+    const preset = presetOf(["trash"], { collections: { ...DEFAULT_COLLECTIONS, notes: { kind: "multi", fields: { text: { type: "richtext" } } } } });
+    const cleaning = (name: string) => pipelineSteps(preset.pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).filter((step) => step.startsWith("validate.sanitize"));
+    expect(cleaning("restorePageFromTrash")).toEqual(["validate.sanitize:pages.body?origin=trash"]);
+    expect(cleaning("restoreNotesFromTrash")).toEqual(["validate.sanitizeHtml:text?origin=trash"]);
+    expect(cleaning("createPage")).toEqual(["validate.sanitize:pages.body"]);
+    expect(cleaning("createNotes")).toEqual(["validate.sanitizeHtml:text"]);
+  });
+
+  it("names the argument a restore pipeline of the project leaves out where it cleans", () => {
+    const composed = pipelineSteps(presetOf(["trash"]).pipelines.find(({ name }) => name === "restorePageFromTrash")?.steps ?? []);
+    const own = composed.map((step): PresetStep => boundaryCast<PresetStep>(step.replace(/^(validate\.sanitize:pages\.body)\?origin=trash$/, "$1"), "host"));
+    expect(() => presetOf(["trash"], { overrides: { restorePageFromTrash: own } })).toThrow('runs "validate.sanitize:pages.body" without the argument; write "validate.sanitize:pages.body?origin=trash"');
   });
 
   it("leaves a check the project adds to a save or a restore as the project wrote it", () => {

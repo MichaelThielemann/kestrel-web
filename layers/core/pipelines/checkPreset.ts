@@ -645,6 +645,10 @@ function dropsGuardMessage(name: string, step: string, overridden: readonly Pres
   const hint = irreplaceableGuardHint(name, step);
   if (hint !== undefined) return `${head}the preset checks the caller or the input there; ${hint}`;
   const replacement = dropGuards?.[step];
+  const bare = step.replace(/\?origin=trash$/, "");
+  if (replacement === undefined && bare !== step && pipelineSteps(overridden).includes(bare)) {
+    return `${head}the override runs "${bare}" without the argument; write "${step}", which takes the value as what the trash holds, not as new input`;
+  }
   if (replacement === undefined) return `${head}the preset checks the caller or the input there; keep it, or name the step that replaces it in dropGuards: { ${name}: { "${step}": "<step>" } }`;
   if (isSanitizeStep(step) && !isSanitizeStep(replacement)) return `${head}dropGuards replaces it with "${replacement}", which sanitizes nothing; name a sanitize step the override runs in its place`;
   if (!isGuardStep(replacement)) return `${head}dropGuards replaces it with "${replacement}", which checks neither the caller nor the input; name a guard step the override runs in its place`;
