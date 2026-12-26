@@ -95,6 +95,7 @@ export function chosenEntries(seed: Seed): Partial<Record<InputFieldName, TextEn
     moment: chosen("date and time", {
       "a winter day": { act: date("24112026", "09:30"), sent: berlin("2026-11-24T09:30:00+01:00") },
       "a summer day": { act: date("01072026", "23:59"), sent: berlin("2026-07-01T23:59:00+02:00") },
+      "a leap day": { act: date("29022028", "09:30"), sent: berlin("2028-02-29T09:30:00+01:00") },
       "the hour the clocks repeat": { act: date("25102026", "02:30"), sent: berlin("2026-10-25T02:30:00+02:00") },
       "before 1970": { act: date("01021950", "00:00"), sent: berlin("1950-02-01T00:00:00+01:00") },
     }),
@@ -114,10 +115,12 @@ export function chosenEntries(seed: Seed): Partial<Record<InputFieldName, TextEn
     period: chosen("period with times", {
       "both ends": { act: together(date("24112026", "09:30", FROM), date("28112026", "18:00", TO)), sent: { from: berlin("2026-11-24T09:30:00+01:00"), to: berlin("2026-11-28T18:00:00+01:00") } },
       "only the start": { act: date("24112026", "09:30", FROM), sent: { from: berlin("2026-11-24T09:30:00+01:00"), to: null } },
+      "up to a leap day": { act: together(date("28022028", "09:30", FROM), date("29022028", "18:00", TO)), sent: { from: berlin("2028-02-28T09:30:00+01:00"), to: berlin("2028-02-29T18:00:00+01:00") } },
     }),
     days: chosen("period of days", {
       "both ends": { act: together(date("24112026", undefined, FROM), date("28112026", undefined, TO)), sent: { from: berlin("2026-11-24T00:00:00+01:00"), to: berlin("2026-11-28T23:59:59.999+01:00") } },
       "only the start": { act: date("24112026", undefined, FROM), sent: { from: berlin("2026-11-24T00:00:00+01:00"), to: null } },
+      "up to a leap day": { act: together(date("28022028", undefined, FROM), date("29022028", undefined, TO)), sent: { from: berlin("2028-02-28T00:00:00+01:00"), to: berlin("2028-02-29T23:59:59.999+01:00") } },
     }),
     hours: chosen("period of hours", {
       "both ends": { act: together(clock("09:00", FROM), clock("17:30", TO)), sent: { from: "09:00", to: "17:30" } },
