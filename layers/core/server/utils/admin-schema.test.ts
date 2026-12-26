@@ -9,9 +9,9 @@ import { checkPreset, definePreset, presetBulkConfig, resolveWorkflowDefinitions
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
-import { buildAdminSchema, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf } from "./admin-schema";
+import { buildAdminSchema, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
-import { contentModel, contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "../../../../playground/shared/model";
+import { contentModel, contentTypes, defaultLocale, features, locales, prefixPrimary } from "../../../../playground/shared/model";
 import fieldTypes from "../../../../playground/shared/field-types";
 import { customFieldTypes } from "../../collections-ui";
 import type { ContentType } from "../../collections-ui";
@@ -72,12 +72,14 @@ const describedModel = { ...contentModel, types: describedTypes };
 const customTypes = customFieldTypes(contentTypes, fieldTypes);
 const triggers = fullAccessTriggers();
 
+const siteServing = (pages: Record<string, unknown>) => siteRoutesOf([{ use: "@michaelthielemann/kestrel-site-default", config: { routes: { pages, blog: { mount: true } } } }]);
+
 const sources = {
   model: describedModel,
   collectionsUi,
   features,
   prefixPrimary,
-  homeSlug,
+  siteRoutes: siteServing({ home: "home" }),
   locales,
   defaultLocale,
   customTypes,
@@ -101,9 +103,19 @@ describe("buildAdminSchema", () => {
     expect(schema.locales).toEqual({ all: [...contentModel.locales], primary: contentModel.defaultLocale, prefixPrimary });
   });
 
-  it("reports the slug the site serves at its root", () => {
-    expect(schema.homeSlug).toBe("home");
-    expect(buildAdminSchema({ ...sources, homeSlug: "start" }).homeSlug).toBe("start");
+  const collectionOf = (built: typeof schema, name: string) => built.collections.find((collection) => collection.name === name);
+
+  it("names the start page on the collections whose site route has one, as site-default is configured", () => {
+    expect(collectionOf(schema, "pages")?.startPage).toEqual({ field: "slug", slug: "home" });
+    expect(collectionOf(schema, "blog")?.startPage).toBeUndefined();
+    expect(collectionOf(schema, "team")?.startPage).toBeUndefined();
+    expect(collectionOf(buildAdminSchema({ ...sources, siteRoutes: siteServing({ home: "start" }) }), "pages")?.startPage).toEqual({ field: "slug", slug: "start" });
+    expect(collectionOf(buildAdminSchema({ ...sources, siteRoutes: siteServing({}) }), "pages")?.startPage).toBeUndefined();
+  });
+
+  it("requires an address the content model requires, unless leaving it empty names the start page", () => {
+    expect(collectionOf(schema, "blog")?.fields.slug?.required).toBe(true);
+    expect(collectionOf(schema, "pages")?.fields.slug?.required).toBe(false);
   });
 
   it("falls back to the consumer locales when the model describes none", () => {

@@ -37,7 +37,7 @@ const repeaters = {
 }
 const list = field('repeater', { label: field('text'), picture: field('media'), steps: field('repeater', { title: field('text'), files: field('media') }) })
 
-interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: keyof typeof repeaters, fields?: Record<string, SerializedField>, blocksField?: string, blocks?: BlockRow[], blockDefs?: SerializedBlock[], values?: Record<string, unknown>, liveRefused?: () => Promise<void>, blockPlaces?: string[], localizedSlug?: boolean, markedFix?: string, referencePlace?: EditFormPort['referencePlace'] }
+interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: keyof typeof repeaters, fields?: Record<string, SerializedField>, blocksField?: string, blocks?: BlockRow[], blockDefs?: SerializedBlock[], values?: Record<string, unknown>, liveRefused?: () => Promise<void>, blockPlaces?: string[], localizedSlug?: boolean, markedFix?: string, referencePlace?: EditFormPort['referencePlace'], namesStartPage?: boolean }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const fields: Record<string, SerializedField> = {
@@ -71,6 +71,7 @@ function fakeForm(options: FakeFormOptions = {}) {
     values: () => ({ ...(options.blocksField && options.blocks ? { [options.blocksField]: options.blocks } : {}), ...options.values }),
     ...(options.referencePlace === undefined ? {} : { referencePlace: options.referencePlace }),
     fieldLabel: labelOf,
+    namesStartPage: () => options.namesStartPage === true,
     markedFields: () => listedPlaces(Object.entries(state.fieldErrors).map(([name, cause]) => ({ label: labelOf(name), pointer: `/${name}`, cause }))),
     ...(options.rowLabel === undefined ? {} : { rowLabel: options.rowLabel }),
     ...(options.liveRefused === undefined ? {} : { liveRefused: options.liveRefused }),
@@ -388,8 +389,35 @@ describe('formMapErrors', () => {
     })
     const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
     expect(state.fieldErrors).toEqual({ slug: taken })
-    expect(state.formError).toBe(referencedFailure(`editor.notSaved ${taken}`, 409))
+    expect(state.formError).toEqual({ message: `editor.notSaved ${taken}`, fix: 'field.slug.taken.fix', lines: ['Slug'], places: [{ label: 'Slug', pointer: '/slug' }] })
     expect(JSON.stringify(state)).not.toContain('is taken by')
+  })
+
+  const takenAddressFailure = (path: string): SaveFailure => ({
+    status: 409, code: 'CONFLICT', retryable: false, message: 'refused',
+    details: { fields: [{ field: 'slug', message: 'refused', reason: 'taken', path, locale: 'de' }], conflicts: [{ path, locale: 'de', type: 'pages', id: 'p2', label: 'About us', moving: { type: 'pages', id: 'p1' } }] },
+  })
+
+  it.each([
+    ['a typed address', false, '/ueber-uns', 'field.slug.taken'],
+    ['the empty address of the start page', true, '/', 'field.slug.homeTaken'],
+  ])('says at the top what the field says about %s, with the way to the field and the fix', (_name, namesStartPage, path, key) => {
+    const state = runMapErrors(takenAddressFailure(path), fullAccessCapabilities, { namesStartPage })
+    const statement = `${key}:{"path":"${path}","locale":"DE","label":"About us"}`
+    expect(state.fieldErrors).toEqual({ slug: statement })
+    expect(state.formError).toMatchObject({ message: `editor.notSaved ${statement}`, fix: `${key}.fix`, lines: ['Slug'], places: [{ label: 'Slug', pointer: '/slug' }] })
+    expect(state.tone).toBe('warning')
+  })
+
+  it('gives the way out of a taken address although no conflict names its holder', () => {
+    const state = runMapErrors({ ...takenAddressFailure('/team'), details: { fields: [{ field: 'slug', message: 'refused', reason: 'taken', path: '/team', locale: 'de' }] } })
+    expect(state.formError).toMatchObject({ fix: 'field.slug.taken.fix', places: [{ label: 'Slug', pointer: '/slug' }] })
+  })
+
+  it('lays a taken start page on the address although the answer names the parent that was removed', () => {
+    const state = runMapErrors({ ...takenAddressFailure('/'), details: { fields: [{ field: 'parent', message: 'refused', reason: 'taken', path: '/', locale: 'de' }] } }, fullAccessCapabilities, { namesStartPage: true })
+    expect(Object.keys(state.fieldErrors)).toEqual(['slug'])
+    expect(state.formError).toMatchObject({ fix: 'field.slug.homeTaken.fix', places: [{ label: 'Slug', pointer: '/slug' }] })
   })
 
   const languageFailure = (reason: string, locale: string, detail?: string): SaveFailure => ({
@@ -449,7 +477,7 @@ describe('formMapErrors', () => {
     }, withoutBlog)
     const pathOnly = 'editor.pathTaken:{"path":"/team","locale":"DE"}'
     expect(state.fieldErrors).toEqual({ slug: pathOnly })
-    expect(state.formError).toBe(referencedFailure(`editor.notSaved ${pathOnly}`, 409))
+    expect(state.formError).toEqual({ message: `editor.notSaved ${pathOnly}`, fix: 'field.slug.taken.fix', lines: ['Slug'], places: [{ label: 'Slug', pointer: '/slug' }] })
     expect(JSON.stringify(state)).not.toContain('Unreleased')
   })
 

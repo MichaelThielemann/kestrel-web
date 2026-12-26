@@ -42,8 +42,9 @@ describe('toSubmitResult', () => {
 })
 
 describe('slugFromWire', () => {
-  it('shows the root marker "home" as a blank field — this is the intended start-page state', () => {
-    expect(slugFromWire('home')).toBe('')
+  it('shows the start page slug as a blank field, and the same slug unchanged where there is no start page', () => {
+    expect(slugFromWire('home', 'home')).toBe('')
+    expect(slugFromWire('home')).toBe('home')
   })
 
   it('shows any other saved slug unchanged', () => {
@@ -64,7 +65,7 @@ describe('slugFromWire', () => {
   it('sends a blank field as the configured home slug', () => {
     expect(slugToWire('', 'start')).toBe('start')
     expect(slugToWire('about-us', 'start')).toBe('about-us')
-    expect(buildBody(['slug'], { slug: '' }, ['slug'], true, 'en', 'start')).toEqual({ locale: 'en', slug: 'start' })
+    expect(buildBody(['slug'], { slug: '' }, ['slug'], true, 'en', { field: 'slug', slug: 'start' })).toEqual({ locale: 'en', slug: 'start' })
   })
 
   it('round-trips a save + reload of a regular slug', () => {
@@ -149,10 +150,14 @@ describe('assertFormField', () => {
 })
 
 describe('slugToWire', () => {
-  it('maps a blank field to the root marker, and back to blank on reload', () => {
-    expect(slugToWire('')).toBe('home')
-    expect(slugToWire(null)).toBe('home')
-    expect(slugFromWire(slugToWire(''))).toBe('')
+  it('puts no address in place of a blank field where there is no start page', () => {
+    expect(slugToWire('')).toBeNull()
+    expect(slugToWire(null)).toBeNull()
+  })
+
+  it('maps a blank field to the start page slug, and back to blank on reload', () => {
+    expect(slugToWire('', 'home')).toBe('home')
+    expect(slugFromWire(slugToWire('', 'home'), 'home')).toBe('')
   })
 })
 
@@ -335,8 +340,10 @@ describe('buildBody', () => {
   })
 
   it('still converts slug fields to their wire form either way', () => {
-    expect(buildBody(['slug'], values, ['slug'], false, 'en')).toEqual({ slug: 'home' })
-    expect(buildBody(['slug'], values, ['slug'], true, 'en')).toEqual({ locale: 'en', slug: 'home' })
+    const startPage = { field: 'slug', slug: 'home' }
+    expect(buildBody(['slug'], values, ['slug'], false, 'en', startPage)).toEqual({ slug: 'home' })
+    expect(buildBody(['slug'], values, ['slug'], true, 'en', startPage)).toEqual({ locale: 'en', slug: 'home' })
+    expect(buildBody(['slug'], values, ['slug'], false, 'en')).toEqual({ slug: null })
   })
 })
 

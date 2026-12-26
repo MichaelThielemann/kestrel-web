@@ -48,8 +48,26 @@ describe('field/Slug reserved segments', () => {
 })
 
 describe('field/Slug hint', () => {
+  const startPage = boundaryCast<EditorFormContext>({ values: {}, errorReasons: {}, following: {}, fields: ref({}), startPage: ref({ field: 'slug', slug: 'home' }) }, 'json')
+
+  it('explains no start page for a collection without one', async () => {
+    const wrapper = await mountSuspended(FieldSlug, { props: { field, name: 'slug', locale: 'en', modelValue: null } })
+    expect(wrapper.find('.ui-field__hint').exists()).toBe(false)
+    expect(wrapper.get('input').attributes('placeholder')).toBeUndefined()
+  })
+
+  it('explains no start page below a parent page', async () => {
+    const context = boundaryCast<EditorFormContext>({ ...startPage, values: { parent: 'p9' } }, 'json')
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: null },
+      global: { provide: { [editorFormContextKey as symbol]: context } },
+    })
+    expect(wrapper.find('.ui-field__hint').exists()).toBe(false)
+  })
+
   it('puts the hint of the project in front of the built-in explanation', async () => {
     const wrapper = await mountSuspended(FieldSlug, {
+      global: { provide: { [editorFormContextKey as symbol]: startPage } },
       props: { field, name: 'slug', locale: 'en', modelValue: null, hint: 'Short and lower case.' },
     })
     const hint = wrapper.get('.ui-field__hint')
@@ -162,7 +180,7 @@ describe('field/Slug full path preview', () => {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
       ...previewing({ path: '/team', reachable: false, reason: 'taken', conflict: { path: '/team', locale: 'de', type: 'pages', id: 'p2', label: 'Our team' } }),
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe('This address is taken: /team (DE).')
+    expect(wrapper.get('.ui-field__error').text()).toBe('This address is taken: /team (DE).Fix: Enter another address.')
   })
 
   it('names the page that already holds the path under the field', async () => {
@@ -171,7 +189,7 @@ describe('field/Slug full path preview', () => {
       props: { field, name: 'slug', locale: 'de', modelValue: 'team' },
       ...previewing({ path: '/team', reachable: false, reason: 'taken', conflict: { path: '/team', locale: 'de', type: 'pages', id: 'p2', label: 'Our team' } }),
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe('This address is taken: /team (DE) belongs to "Our team".')
+    expect(wrapper.get('.ui-field__error').text()).toBe('This address is taken: /team (DE) belongs to "Our team".Fix: Enter another address.')
   })
 
   it('warns that the address shows the slug of an unpublished parent', async () => {

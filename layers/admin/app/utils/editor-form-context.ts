@@ -4,6 +4,7 @@ import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { FieldDef, LayoutNode, SerializedField } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { RowErrorMap } from './row-errors'
+import type { StartPage } from './edit-form'
 import type { KeptReason } from './block-merge'
 import type { DisplayText } from './display-text'
 import type { KeptInputs } from './kept-inputs'
@@ -88,6 +89,10 @@ export interface EditorFormContext {
   blocksField: ComputedRef<string>
   /** The keys of the fields the next write carries. */
   writtenKeys?: ComputedRef<readonly string[]>
+  /** The collection's start page, `undefined` for one without. */
+  startPage?: Readonly<Ref<StartPage | undefined>>
+  /** Whether the entry is new and nothing has been entered yet. */
+  pristine?: Readonly<Ref<boolean>>
 
   renderable: ComputedRef<Record<string, FieldDef>>
   undo: () => void

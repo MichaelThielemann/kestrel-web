@@ -9,6 +9,8 @@ import type { BlockRow } from './block-tree'
 import { LAYOUT_FIELD } from '#kestrel/collections-ui'
 import { insert, type RowErrorMap } from './row-errors'
 import { schemaProblemsOf } from './schema-problems'
+import { correctName } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
+import { PARENT_FIELD } from '../composables/usePathPreview'
 
 export type SubmitResult = { ok: true; record: Document | null } | { ok: false }
 
@@ -247,18 +249,35 @@ export function blockRowErrors(errors: { field?: string; message: string; path?:
   return out
 }
 
-export const DEFAULT_HOME_SLUG = 'home'
+/** The address field whose empty value names the start page, and the slug the site serves at a locale's root. */
+export type StartPage = NonNullable<AdminCollection['startPage']>
 
-/** A saved slug as the form shows it: the site's home slug is the blank field of the start page. */
-export function slugFromWire(value: unknown, homeSlug: string = DEFAULT_HOME_SLUG): string {
+/** The start page an empty address of the document with these values names: only a document without a parent page can be it. */
+export function startPageAt(startPage: StartPage | undefined, values: Record<string, unknown>): StartPage | undefined {
+  const parent = values[PARENT_FIELD]
+  return typeof parent === 'string' && parent !== '' ? undefined : startPage
+}
+
+/** The fields as they hold for these values: below a parent page the start page's address field is a required one. */
+export function addressFields(fields: Record<string, SerializedField>, startPage: StartPage | undefined, values: Record<string, unknown>): Record<string, SerializedField> {
+  const field = startPage && fields[startPage.field]
+  if (!field || startPageAt(startPage, values)) return fields
+  return { ...fields, [startPage.field]: { ...field, required: true } }
+}
+
+/** Whether an address consists of white space and other characters that show nothing. */
+export const isBlankAddress = (value: unknown): boolean => typeof value === 'string' && value !== '' && correctName(value).value === ''
+
+/** A saved slug as the form shows it: the start page's own slug is its blank field. */
+export function slugFromWire(value: unknown, homeSlug?: string): string {
   const s = typeof value === 'string' ? value.trim() : ''
   return s === homeSlug ? '' : s
 }
 
-/** A slug field's value as it is saved: a blank field becomes the site's home slug. */
-export function slugToWire(value: unknown, homeSlug: string = DEFAULT_HOME_SLUG): string {
+/** A slug field's value as it is saved: a blank field becomes the start page slug, or nothing where there is no start page. */
+export function slugToWire(value: unknown, homeSlug?: string): string | null {
   const s = typeof value === 'string' ? value.trim() : ''
-  return s || homeSlug
+  return s || (homeSlug ?? null)
 }
 
 export function derivedSlugFields(fields: Record<string, SerializedField>): Record<string, string> {
@@ -371,10 +390,10 @@ export function buildBody(
   slugKeys: string[],
   translatable: boolean,
   locale: string,
-  homeSlug: string = DEFAULT_HOME_SLUG,
+  startPage?: StartPage,
 ): Record<string, unknown> {
   const body: Record<string, unknown> = translatable ? { locale } : {}
-  for (const k of keys) body[k] = slugKeys.includes(k) ? slugToWire(values[k], homeSlug) : values[k]
+  for (const k of keys) body[k] = slugKeys.includes(k) ? slugToWire(values[k], startPage?.field === k ? startPage.slug : undefined) : values[k]
   return body
 }
 

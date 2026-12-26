@@ -240,7 +240,7 @@ describe('PageHistory comparing and previewing', () => {
   const SAVED = { slug: 'team', title: 'Team', body: [], status: 'published' }
   const baseline: RestoreBaseline = {
     savedValues: SAVED, fieldKeys: ['slug', 'title', 'body', 'status'], emptyValues: {}, blocksField: 'body',
-    workflow: { field: 'status', live: 'published' }, homeSlug: 'home', sharedFields: [], redirects: true, delivery: true,
+    workflow: { field: 'status', live: 'published' }, startPage: { field: 'slug', slug: 'home' }, sharedFields: [], redirects: true, delivery: true,
   }
   const summary = (id: string, createdAt: number): RevisionSummary => ({ id, collection: 'pages', documentId: 'p1', locale: 'de', parentId: null, createdAt, author: { id: 'u1', name: 'Anna' }, kind: 'save', label: null, status: 'published', live: true, bytes: 10, skipped: false })
 

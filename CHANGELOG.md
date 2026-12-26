@@ -4,6 +4,12 @@
 
 ### Breaking
 
+- `GET /api/admin/schema` no longer has the top-level `homeSlug`. Each collection with a start page has
+  `startPage: { field, slug }`, read from its `site-default` route. In every other collection, and below a parent page,
+  an empty address is no longer saved as `home`: it is an empty field, which a stored draft may leave out and which
+  the admin asks for when the entry is created and before it goes live, where the content model requires it.
+  Upgrade rule: none; an entry outside the pages that was saved without an address has the address `home`, which the
+  editor now shows as such.
 - The build refuses a `regexp` condition on a required block prop or repeater row field that the server's engine, RE2,
   cannot check, and the server does not start with one on a required row field of a repeater in `collectionsUi`
   `fieldOverrides`: look-ahead, look-behind, a back-reference, more than 1000 repetitions, half of a surrogate pair, or a

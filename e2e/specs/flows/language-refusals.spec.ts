@@ -93,7 +93,9 @@ test("a taken address in the shown language marks its field and links no other l
     await refusedSave(page, id);
     const notice = page.locator(".editor__error");
     await expect(notice).toContainText("Nicht gespeichert. Diese Adresse ist vergeben: /vergeben (DE).");
-    await expect(notice.getByRole("link")).toHaveCount(0);
+    await expect(notice).toContainText("Lösung: Andere Adresse eintragen.");
+    await expect(notice.getByRole("link")).toHaveText("Adresse");
+    await expect(notice.getByRole("link")).not.toHaveAttribute("target", "_blank");
     await expect(page.getByRole("textbox", { name: "Adresse" })).toHaveAttribute("aria-invalid", "true");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);

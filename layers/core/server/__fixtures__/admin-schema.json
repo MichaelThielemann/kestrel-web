@@ -710,6 +710,10 @@
         "done": "finished"
       },
       "actions": [],
+      "startPage": {
+        "field": "slug",
+        "slug": "home"
+      },
       "capabilities": {
         "list": {
           "method": "GET",
@@ -880,7 +884,7 @@
       "icon": "newspaper",
       "fields": {
         "slug": {
-          "required": false,
+          "required": true,
           "unique": false,
           "localized": true,
           "label": {
@@ -1782,7 +1786,6 @@
       }
     }
   ],
-  "homeSlug": "home",
   "features": [
     "references",
     "links",

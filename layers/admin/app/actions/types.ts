@@ -134,6 +134,8 @@ export interface EditFormPort {
   gapSchema?: () => GapSchema
   /** The fields of the document the form marks itself, as places. */
   markedFields?: () => MarkedPlaces
+  /** Whether the address field is empty and stands for the start page's own address. */
+  namesStartPage?: () => boolean
   /** What the marked blocks hold, as places. */
   markedBlockPlaces?: () => MarkedPlaces
   /** Builds the notice just set again while it is shown and held input changes what it names. */

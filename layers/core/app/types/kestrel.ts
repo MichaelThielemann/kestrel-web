@@ -236,6 +236,8 @@ export interface AdminCollection extends SerializedCollection {
   workflowHistory?: Capability
   /** Present for a collection that keeps working copies: `fourEyes` is true when the person who saved into a copy cannot apply it. */
   workingCopy?: { fourEyes: boolean }
+  /** The address field whose empty value names the start page, and the slug `site-default` serves at a locale's root; absent for a collection that has no start page. */
+  startPage?: { field: string, slug: string }
   /** The route that starts each action on many entries as a job the server runs, by action (without a workflow `publish` and `unpublish`, then `delete` and, with a trash, `restore`); an action without one runs entry by entry. A transition names its own route in `transitions[].bulk`. Absent without the `bulk` feature, or when the caller may start none. */
   bulk?: Record<string, Capability>
 }

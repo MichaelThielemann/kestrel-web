@@ -7,8 +7,8 @@ import { findInTree, type BlockRow } from '../utils/block-tree'
 import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
 import { addressOf, isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
-import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
-import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys } from '../utils/edit-form'
+import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
+import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
@@ -76,7 +76,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const { locales: contentLocales, primary: primaryLocale } = useContentLocales()
   const locale = ref(opts.locale?.trim() || primaryLocale.value)
 
-  const fields = ref<Record<string, SerializedField>>({})
+  const declaredFields = ref<Record<string, SerializedField>>({})
   const fieldLayout = ref<LayoutNode[] | undefined>(undefined)
   const mode = ref<'multi' | 'single'>('multi')
   const translatable = ref(false)
@@ -88,6 +88,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const baseline = ref<Record<string, unknown>>({})
 
   const values = reactive<Record<string, unknown>>({})
+  const fields = computed(() => addressFields(declaredFields.value, startPageOf(schema.value, collection), values))
   const versions = useValueVersions()
   const savedVersions = shallowRef<ValueVersions>({})
   const formError = ref<DisplayText>('')
@@ -237,8 +238,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const { fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
-    deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields, fieldLayout, mode, translatable,
+  const { storedAddresses, fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
+    deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, fields: declaredFields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
     setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(),
@@ -349,15 +350,25 @@ export function useEditForm(opts: UseEditFormOptions) {
     void versions.revision.value
     return fieldKeys().filter(changed)
   })
+  const unsentAddress = computed(() => {
+    const home = startPageAt(startPageOf(schema.value, collection), values)
+    if (!home || !stored.value || !slugKeys.value.includes(home.field)) return undefined
+    return !values[home.field] && storedAddresses.value[home.field] !== home.slug ? home.field : undefined
+  })
+  const sentDirtyKeys = computed(() => {
+    void versions.revision.value
+    return fieldKeys().filter((key) => key === unsentAddress.value || changed(key))
+  })
+  const unsaved = computed(() => dirty.value || unsentAddress.value !== undefined)
   const writtenKeys = computed(() => {
     const whole = mode.value === 'single' || id === 'new' || gone.value
-    const chosen = sentKeys({ whole, copy: !whole && workingCopy.writesCopy(dirtyKeys.value), alone: alone.value, status: workflow.value?.field, fieldKeys: fieldKeys(), dirtyKeys: dirtyKeys.value })
+    const chosen = sentKeys({ whole, copy: !whole && workingCopy.writesCopy(sentDirtyKeys.value), alone: alone.value, status: workflow.value?.field, fieldKeys: fieldKeys(), dirtyKeys: sentDirtyKeys.value })
     return writeKeys(chosen, fields.value, missingTranslation.value)
   })
 
   function savesLive(): boolean {
     const current = workflow.value
-    return current === undefined || (!workingCopy.writesCopy(dirtyKeys.value) && values[current.field] === current.live)
+    return current === undefined || (!workingCopy.writesCopy(sentDirtyKeys.value) && values[current.field] === current.live)
   }
 
   function mayBeEmpty(): boolean {
@@ -388,7 +399,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const canSave = computed(() => {
     if (!canWrite.value) return false
     if (gone.value) return canRecreate.value
-    return !stored.value || missingTranslation.value || dirty.value
+    return !stored.value || missingTranslation.value || unsaved.value
   })
 
   useHistoryShortcuts({
@@ -400,6 +411,20 @@ export function useEditForm(opts: UseEditFormOptions) {
       return next !== undefined && panelChanged(toRaw(values), next, blocksField.value, panel)
     },
   })
+
+  const saveTried = ref(false)
+  const addressUntouched = computed(() => {
+    void versions.revision.value
+    return !saveTried.value && slugKeys.value.every((key) => versions.of(key) === savedVersions.value[key])
+  })
+
+  function correctingAddresses<T>(check: () => T): () => T {
+    return () => {
+      saveTried.value = true
+      for (const key of slugKeys.value) if (isBlankAddress(values[key])) writeField(key, '')
+      return check()
+    }
+  }
 
   function writeField(name: string, value: unknown) {
     values[name] = value
@@ -481,7 +506,7 @@ export function useEditForm(opts: UseEditFormOptions) {
 
   function bodyFor(dirty: string[]): Record<string, unknown> {
     const keys = writeKeys(dirty, fields.value, missingTranslation.value)
-    const body = buildBody(keys, values, slugKeys.value, translatable.value, locale.value, homeSlugOf(schema.value))
+    const body = buildBody(keys, values, slugKeys.value, translatable.value, locale.value, startPageAt(startPageOf(schema.value, collection), values))
     if (blocksField.value && keys.includes(blocksField.value)) {
       body[blocksField.value] = pruneBlockProps(values[blocksField.value], blockFields())
     }
@@ -548,7 +573,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     contentLocales: () => contentLocales.value,
     deps,
     statusShown: opts.statusShown === true,
-    homeSlug: () => homeSlugOf(schema.value),
+    startPage: () => startPageOf(schema.value, collection),
     collection,
     id,
     mode,
@@ -570,9 +595,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     rowErrors,
     blockErrors,
     fieldKeys,
-    dirtyKeys: () => dirtyKeys.value,
+    dirtyKeys: () => sentDirtyKeys.value,
     bodyFor,
-    writesCopy: () => workingCopy.writesCopy(dirtyKeys.value),
+    writesCopy: () => workingCopy.writesCopy(sentDirtyKeys.value),
     pageUpdatedAt: () => aloneVersion ?? workingCopy.pageVersion.value,
     freshVersion: async () => {
       aloneVersion = await currentVersion()
@@ -584,9 +609,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     liveRefused: () => keepValuesOnLivePage(),
     setField,
     writeField,
-    validateAll,
+    validateAll: correctingAddresses(validateAll),
     validateBlocksClientSide,
-    refusedGaps,
+    refusedGaps: correctingAddresses(refusedGaps),
     limitBlocked,
     applySaved,
     loadDelivery,
@@ -845,9 +870,9 @@ export function useEditForm(opts: UseEditFormOptions) {
   async function setStatus(next: string): Promise<SubmitResult> {
     if (!canWrite.value) return refused()
     if (!workingCopy.enabled.value) return actions.setStatus(next)
-    if (leavesLive(next) && (dirty.value || workingCopy.view.value.pending)) {
+    if (leavesLive(next) && (unsaved.value || workingCopy.view.value.pending)) {
       if ((await ask()) === 'cancel') return { ok: false }
-      if (dirty.value && !(await submit()).ok) {
+      if (unsaved.value && !(await submit()).ok) {
         if ((await ask(takeRefusal())) !== 'without') return { ok: false }
         return changeStatus(next, true)
       }
@@ -1051,6 +1076,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     limitBlocks,
     limitPlaces,
     writtenKeys,
+    addressUntouched,
     limitBlocked,
     blockReveal,
     revealLimitBlock,

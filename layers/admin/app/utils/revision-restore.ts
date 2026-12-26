@@ -1,7 +1,7 @@
 import type { ApiErrorDetails, BlockNode, RestoreReport } from '#kestrel-admin/types/api'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { BLOCK_ALIASES_FIELD } from './block-fields'
-import { slugFromWire } from './edit-form'
+import { slugFromWire, type StartPage } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
 import { withoutNullBranch } from './schema-problems'
@@ -151,7 +151,7 @@ export interface RestoreBaseline {
   emptyValues: Record<string, unknown>
   blocksField: string
   workflow: { field: string, live: string } | undefined
-  homeSlug: string
+  startPage: StartPage | undefined
   /** The fields a restore of one language writes for every language. */
   sharedFields: readonly string[]
   /** Whether moving a live page records a redirect. */
@@ -173,7 +173,7 @@ const pathOf = (slug: unknown): string => `/${typeof slug === 'string' ? slug : 
 export function restoreConsequences(snapshot: Record<string, unknown> | null, baseline: RestoreBaseline, locale?: string): RestoreConsequence[] {
   if (snapshot === null) return []
   const { savedValues, fieldKeys, workflow } = baseline
-  const comparable = fieldKeys.includes('slug') && 'slug' in snapshot ? { ...snapshot, slug: slugFromWire(snapshot.slug, baseline.homeSlug) } : snapshot
+  const comparable = fieldKeys.includes('slug') && 'slug' in snapshot ? { ...snapshot, slug: slugFromWire(snapshot.slug, baseline.startPage?.field === 'slug' ? baseline.startPage.slug : undefined) } : snapshot
   const diff = diffRevision(comparable, savedValues, fieldKeys, baseline.blocksField, undefined, baseline.emptyValues, locale)
   const changed = new Set(diff.fields)
   if (diff.aliases.length > 0 && diff.aliases.every((change) => change.locale === locale)) changed.delete(BLOCK_ALIASES_FIELD)

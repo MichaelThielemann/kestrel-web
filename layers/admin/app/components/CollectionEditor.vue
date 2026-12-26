@@ -9,10 +9,10 @@ import type { EditorExpose } from '../utils/editor-expose'
 import { resolveCollectionEditor } from '../utils/editor-registry'
 import { editorFormContextKey, recordAddress } from '../utils/editor-form-context'
 import { savedAddress, useDeliveredRedirect } from '../composables/useDeliveredRedirect'
-import { PARENT_FIELD, pathPreviewKey, usePathPreview } from '../composables/usePathPreview'
+import { PARENT_FIELD, SLUG_FIELD, pathPreviewKey, usePathPreview } from '../composables/usePathPreview'
 import { boundaryCast } from '#kestrel/cast'
 import '../utils/register-builtin-editors'
-import { asFieldDef } from '#kestrel-admin/utils/edit-form'
+import { asFieldDef, startPageAt } from '#kestrel-admin/utils/edit-form'
 import { recordTitle } from '#kestrel-admin/utils/record-title'
 import { withStatusWords } from '#kestrel-admin/utils/workflow-status'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -22,7 +22,7 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useTranslationSource } from '#kestrel-admin/composables/useTranslationSource'
 import { useTranslationCurrent } from '#kestrel-admin/composables/useTranslationCurrent'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
-import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
+import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
 import { stateLabel } from '../utils/workflow-transitions'
 import { useT } from '#kestrel-admin/composables/useT'
 import { viewOnlyKey } from '#kestrel-admin/composables/useViewOnly'
@@ -79,11 +79,12 @@ const fieldValues = readonly(f.values)
 
 const { primary: primaryLocale } = useContentLocales()
 const { schema } = useSchema()
+const startPage = computed(() => startPageOf(schema.value, props.collection))
 const { translationSource, copyFromSource } = useTranslationSource({
   source: f.source,
   primaryLocale,
   fields: f.fields,
-  homeSlug: () => homeSlugOf(schema.value),
+  startPage: () => startPage.value,
   setField: f.setField,
 })
 
@@ -120,12 +121,18 @@ const status = computed(() => {
 const slug = computed(() => boundaryCast<string | undefined>(f.values.slug, 'json') ?? '')
 const fieldKeys = computed(() => Object.keys(f.fields.value))
 
+const parentChoice = () => (PARENT_FIELD in f.fields.value ? (typeof f.values[PARENT_FIELD] === 'string' && f.values[PARENT_FIELD] !== '' ? f.values[PARENT_FIELD] : null) : undefined)
+const previewSlug = () => {
+  const home = startPageAt(startPage.value, f.values)
+  return slug.value.trim() || (home?.field === SLUG_FIELD ? home.slug : '')
+}
+
 const pathPreview = usePathPreview(useActionDeps(), {
   collection: props.collection,
   id: props.id,
   locale: () => f.locale.value,
-  slug: () => slug.value,
-  parent: () => (PARENT_FIELD in f.fields.value ? (typeof f.values[PARENT_FIELD] === 'string' && f.values[PARENT_FIELD] !== '' ? f.values[PARENT_FIELD] : null) : undefined),
+  slug: previewSlug,
+  parent: parentChoice,
   live: () => workflow.value !== undefined && status.value === workflow.value.live,
 })
 provide(pathPreviewKey, pathPreview)
@@ -146,7 +153,7 @@ const { onRefusedSave, leaveForRefusal } = refusalExits()
 provide(editorFormContextKey, {
   values: fieldValues, valuesRevision: f.valuesRevision, errors: f.errors, errorReasons: f.errorReasons, blockErrors: f.blockErrors, blockGaps: computed(() => f.quiet.value.blocks), following: f.following, formError: f.formError, setField: f.setField, ownStep: f.ownStep, fields: f.fields, locale: f.locale,
   saving: f.saving, baselineGeneration: f.baselineGeneration, canWrite, mode: f.mode, translatable: f.translatable, blocksField: f.blocksField,
-  renderable, undo: f.undo, redo: f.redo, restores: f.restores,
+  renderable, startPage, pristine: computed(() => props.id === 'new' && f.addressUntouched.value), undo: f.undo, redo: f.redo, restores: f.restores,
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid, kept: f.kept, uploads: f.uploads, localeHref: ((router) => (locale: string) => router.resolve(recordAddress(props.collection, props.id, f.mode.value, locale)).href)(useRouter()),

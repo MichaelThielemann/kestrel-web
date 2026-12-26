@@ -15,7 +15,7 @@ import type { Document } from '#kestrel-admin/types/api'
 import { rowTitle } from '../utils/row-title'
 import { resolveLocalized } from '../utils/localized'
 import { humanizeFieldName } from '../utils/humanize'
-import { blocksOf, snapshotValues, toSubmitResult, type SubmitResult } from '../utils/edit-form'
+import { blocksOf, snapshotValues, startPageAt, toSubmitResult, type StartPage, type SubmitResult } from '../utils/edit-form'
 import { copyTranslation as copyTranslationAction, saveRecord, setStatus as setStatusAction } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
@@ -40,7 +40,7 @@ export interface UseEditFormActionsOptions {
   heldCause: (id: string, field: string, path: readonly string[]) => string | undefined
   deps: ActionDeps
   statusShown: boolean
-  homeSlug: () => string
+  startPage: () => StartPage | undefined
   collection: string
   id: string
   mode: Ref<'multi' | 'single'>
@@ -226,6 +226,10 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       values: () => values,
       markedBlockPlaces: markedProblems,
       markedFields,
+      namesStartPage: () => {
+        const home = startPageAt(opts.startPage(), values)
+        return home !== undefined && !values[home.field]
+      },
       markedRows,
       followNotice: (build) => {
         followed = { shown: toRaw(formError.value), build }
@@ -363,7 +367,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   }
 
   async function copyTranslation(source: string, confirmed: boolean): Promise<boolean> {
-    const result = await runAction(copyTranslationAction, { deps, form: port(), fields: fields.value, homeSlug: opts.homeSlug(), source, confirmed })
+    const result = await runAction(copyTranslationAction, { deps, form: port(), fields: fields.value, startPage: opts.startPage(), source, confirmed })
     toastUnexpected(deps, result)
     if (result.ok) onTranslationCopied()
     return result.ok

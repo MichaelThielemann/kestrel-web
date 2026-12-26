@@ -14,7 +14,7 @@ const fields = ref(boundaryCast<Record<string, SerializedField>>({
 function setup(doc: Record<string, unknown> | null) {
   const setField = vi.fn()
   const source = shallowRef<Document | null>(doc === null ? null : boundaryCast<Document>({ id: 'p1', createdAt: 0, updatedAt: 0, ...doc }, 'json'))
-  const result = useTranslationSource({ source, primaryLocale: ref('de'), fields, homeSlug: () => 'home', setField })
+  const result = useTranslationSource({ source, primaryLocale: ref('de'), fields, startPage: () => ({ field: 'slug', slug: 'home' }), setField })
   return { ...result, setField }
 }
 

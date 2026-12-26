@@ -51,7 +51,8 @@ describe('translationSourceValues', () => {
       slug: { type: 'slug', required: true, unique: true, localized: true },
     }
 
-    expect(translationSourceValues(fields, { slug: 'home' })).toEqual({ slug: '' })
+    expect(translationSourceValues(fields, { slug: 'home' }, { field: 'slug', slug: 'home' })).toEqual({ slug: '' })
+    expect(translationSourceValues(fields, { slug: 'home' })).toEqual({ slug: 'home' })
     expect(translationSourceValues(fields, { slug: 'about-us' })).toEqual({ slug: 'about-us' })
   })
 
@@ -60,8 +61,8 @@ describe('translationSourceValues', () => {
       slug: { type: 'slug', required: true, unique: true, localized: true },
     }
 
-    expect(translationSourceValues(fields, { slug: 'start' }, 'start')).toEqual({ slug: '' })
-    expect(translationSourceValues(fields, { slug: 'home' }, 'start')).toEqual({ slug: 'home' })
+    expect(translationSourceValues(fields, { slug: 'start' }, { field: 'slug', slug: 'start' })).toEqual({ slug: '' })
+    expect(translationSourceValues(fields, { slug: 'home' }, { field: 'slug', slug: 'start' })).toEqual({ slug: 'home' })
   })
 
   it('keeps block ids as they are', () => {

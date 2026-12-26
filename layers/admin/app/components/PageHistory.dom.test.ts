@@ -30,7 +30,7 @@ function baseline(over: Partial<RestoreBaseline> = {}): RestoreBaseline {
     emptyValues: {},
     blocksField: 'body',
     workflow: { field: 'status', live: 'published' },
-    homeSlug: 'home',
+    startPage: { field: 'slug', slug: 'home' },
     sharedFields: ['shareImage', 'parent', 'layout'],
     redirects: true,
     delivery: true,

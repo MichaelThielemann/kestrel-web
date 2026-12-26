@@ -5,6 +5,7 @@ import type { PageSeo } from '#kestrel-admin/types/api'
 import { layoutSelectOptions } from '#kestrel-core/app/utils/layouts'
 import { splitLayoutAfter } from '../utils/layout-split'
 import { pathPreviewKey } from '../composables/usePathPreview'
+import { startPageAt } from '../utils/edit-form'
 import { editorFormContextKey } from '../utils/editor-form-context'
 import type { FieldSource } from '../utils/field-source'
 import type { RowErrorMap } from '../utils/row-errors'
@@ -65,6 +66,7 @@ const seoSource = computed(() => {
 })
 const paths = inject(pathPreviewKey, null)
 const previewPath = computed(() => paths?.preview.value?.path || undefined)
+const unaddressed = computed(() => (typeof props.values.slug !== 'string' || !props.values.slug.trim()) && startPageAt(form?.startPage?.value, props.values) === undefined)
 </script>
 
 <template>
@@ -126,6 +128,7 @@ const previewPath = computed(() => paths?.preview.value?.path || undefined)
     :page-title="(values.title as string | null) ?? ''"
     :slug="(values.slug as string | null) ?? ''"
     :path="previewPath"
+    :unaddressed="unaddressed"
     :locale="locale"
     :localized="seoLocalized"
     :disabled="disabled"

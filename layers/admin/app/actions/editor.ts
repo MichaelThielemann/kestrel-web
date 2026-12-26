@@ -7,6 +7,7 @@ import { deleteLead, isReferenced, previewDeleteAction, deleteOutcome } from './
 import { isTranslationRefusalReason, translationRefusalTexts } from '../utils/translation-refusals'
 import { referrersOf } from '../utils/references'
 import { translationSourceValues } from '../utils/translation-copy'
+import type { StartPage } from '../utils/edit-form'
 import { apiEach, apiRequest, apiWrite } from './steps/api'
 import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type DuplicateTarget } from './steps/duplicate'
 import { deliveryOwed, deliveryRefresh, deliverySnapshot, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
@@ -97,7 +98,7 @@ export interface MarkTranslationCurrentInput extends WithDeps {
 export interface CopyTranslationInput extends WithDeps {
   form: EditFormPort
   fields: Record<string, SerializedField>
-  homeSlug: string
+  startPage: StartPage | undefined
   source: string
   confirmed: boolean
 }
@@ -363,7 +364,7 @@ export const copyTranslation = defineAction<CopyTranslationInput, undefined>({
     apiRequest<CopyTranslationInput, undefined, Record<string, unknown>>('api.request', {
       call: (ctx) => ({ route: ctx.input.deps.capabilities.verbRoute(ctx.input.form.collection, 'readAny', { id: ctx.input.form.id }), outcome: null, query: { locale: ctx.input.source } }),
       onSuccess: (ctx, doc) => {
-        const values = translationSourceValues(ctx.input.fields, doc, ctx.input.homeSlug)
+        const values = translationSourceValues(ctx.input.fields, doc, ctx.input.startPage)
         for (const [name, value] of Object.entries(values)) ctx.input.form.setField(name, value)
       },
       onError: (ctx, err) => {

@@ -15,6 +15,7 @@ const props = defineProps<{
 
   slug?: string
   path?: string
+  unaddressed?: boolean
   locale: string
   localized?: boolean
   disabled?: boolean
@@ -52,6 +53,7 @@ const descPlaceholder = computed(() => siteDescription.value || undefined)
 
 const siteUrl = computed(() => String(useRuntimeConfig().public.siteUrl ?? '').replace(/\/+$/, ''))
 const previewUrl = computed(() => {
+  if (props.unaddressed) return ''
   const slug = props.slug?.trim() ?? ''
   const path = props.path || localePath(slug ? `/${slug}` : '/', props.locale, primary.value, prefixPrimary.value)
   return `${siteUrl.value || (import.meta.client ? window.location.host : '')}${path}`
@@ -70,7 +72,7 @@ const descLen = computed(() => (props.value.description ?? '').length)
     <KestrelSectionLabel class="seo-fields__section-label" :label="t('seo.sectionLabel')" :hint="t(searched ? 'seo.sectionHintSearch' : 'seo.sectionHint')" />
 
     <div class="seo-preview" :aria-busy="previewPending">
-      <div class="seo-preview__url" aria-hidden="true">{{ previewUrl }}</div>
+      <div v-if="previewUrl" class="seo-preview__url" aria-hidden="true">{{ previewUrl }}</div>
       <div class="seo-preview__title" :class="{ 'seo-preview__title--untitled': !ownTitle }" aria-hidden="true">{{ previewTitle }}</div>
       <p v-if="previewFailed" class="seo-preview__note" role="status">{{ t('seo.siteDescriptionFailed') }}</p>
       <div v-else class="seo-preview__desc" :class="{ 'seo-preview__desc--pending': previewPending, 'seo-preview__desc--none': noDescription }" aria-hidden="true">{{ previewDesc }}</div>

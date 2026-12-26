@@ -24,6 +24,7 @@ import { pluralRule } from '../../utils/validation-text'
 import { humanizeFieldName } from '../../utils/humanize'
 import { defineUiStep } from '../define'
 import { localizedPathProblems, type PathProblems } from '../path-problems'
+import { SLUG_FIELD } from '../../composables/usePathPreview'
 import { blockMark, hasRow, isList, lostPlaces, placeIn } from '../refused-places'
 import type { ActionDeps, EditFormPort, SaveFailure, SaveOutcome, Translate, WithDeps } from '../types'
 
@@ -280,6 +281,13 @@ function pathNotice(t: Translate, form: EditFormPort, details: ApiErrorDetails |
   const lead = refusedLead(t, change)
   const said = withLanguagePlaces(form, details, text)
   return lead ? joinTexts([lead, said]) : said
+}
+
+function addressNotice(t: Translate, form: EditFormPort, { details, taken }: PathProblems, marked: readonly { field: string, text: string }[], change: Change): DisplayText | undefined {
+  if (!taken || !marked.some(({ field, text }) => field === SLUG_FIELD && text === taken.message)) return undefined
+  if (typeof withLanguagePlaces(form, details, taken.message) !== 'string') return undefined
+  const label = form.fieldLabel?.(SLUG_FIELD) ?? humanizeFieldName(SLUG_FIELD)
+  return placesText(t, taken.message, { lines: [label], links: [{ label, pointer: `/${SLUG_FIELD}` }], rest: 0 }, refusedLead(t, change), taken.fix)
 }
 
 function mapFieldDetails(t: Translate, lang: string | undefined, form: EditFormPort, { details, texts }: PathProblems, unsaid: string[]): { field: string, text: string }[] {
@@ -576,7 +584,7 @@ function showSaveFailure(
   }
 
   if (code === 'VALIDATION' || code === 'DANGLING_REF') {
-    const problems = localizedPathProblems(deps, details)
+    const problems = localizedPathProblems(deps, details, undefined, form.namesStartPage?.())
     fix = problems.fix ?? problems.languageFix
     const shown = problems.text ? pathNotice(t, form, details, problems.text, change) : answered(saveFailed)
     if (code === 'VALIDATION' && mapRedirectRule(t, form, details, setFormError)) return
@@ -609,7 +617,11 @@ function showSaveFailure(
     if (hasAdditionalPropertiesProblem(details)) {
       const fields = [...new Set((details?.unknownProperties ?? []).map((entry) => entry.property))]
       setFormError(t(`editor.unknownFieldSent_${pluralRule(deps.lang?.(), fields.length)}`, { fields: fields.join(', '), n: fields.length }))
-    } else setFormError(shown, problems.text ? 'warning' : undefined)
+    } else {
+      const address = addressNotice(t, form, problems, marked, change)
+      if (address) form.setFormError(failureDisplay(t, address, sent, { save: retry === undefined }), 'warning')
+      else setFormError(shown, problems.text ? 'warning' : undefined)
+    }
     return
   }
 
@@ -631,10 +643,12 @@ function showSaveFailure(
   }
 
   if (code === 'CONFLICT') {
-    const problems = localizedPathProblems(deps, details)
+    const problems = localizedPathProblems(deps, details, undefined, form.namesStartPage?.())
     fix = problems.fix
-    mapFieldDetails(t, deps.lang?.(), form, problems, unsaid)
-    setFormError(problems.text ? pathNotice(t, form, details, problems.text, change) : answered(t('editor.saveConflict')), problems.text ? 'warning' : undefined)
+    const marked = mapFieldDetails(t, deps.lang?.(), form, problems, unsaid)
+    const address = addressNotice(t, form, problems, marked, change)
+    if (address) form.setFormError(failureDisplay(t, address, sent, { save: retry === undefined }), 'warning')
+    else setFormError(problems.text ? pathNotice(t, form, details, problems.text, change) : answered(t('editor.saveConflict')), problems.text ? 'warning' : undefined)
     return
   }
 

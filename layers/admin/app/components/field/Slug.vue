@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { titleText } from '#kestrel-core/app/utils/title-text'
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { SLUG_MAX_LENGTH } from '@michaelthielemann/kestrel-contracts/helpers/content-schema'
 import { addressOf, slugify, validateField } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
@@ -8,6 +8,8 @@ import { RESERVED_PAGE_SEGMENTS } from '#kestrel-core/mount-path'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
 import { validationText } from '../../utils/validation-text'
+import { isBlankAddress, startPageAt } from '../../utils/edit-form'
+import { takenAddress } from '../../utils/taken-address'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { PARENT_FIELD, pathPreviewKey } from '../../composables/usePathPreview'
 import { isParentCode, pathReasonText } from '../../utils/path-reasons'
@@ -57,30 +59,40 @@ const prefix = computed(() => {
 })
 
 const viewOnly = useViewOnly()
-const rootPlaceholder = computed(() => (model.value ? undefined : t('field.slug.rootPlaceholder')))
+const topLevel = computed(() => {
+  const parent = form?.values.parent
+  return typeof parent !== 'string' || parent === ''
+})
+const entryField = inject(fieldScopeKey, null) === null
+const namesStartPage = computed(() => entryField && startPageAt(form?.startPage?.value, form?.values ?? {})?.field === (props.fieldKey ?? props.name))
+const emptyForStartPage = computed(() => namesStartPage.value && !model.value?.trim())
+const rootPlaceholder = computed(() => (emptyForStartPage.value ? t('field.slug.rootPlaceholder') : undefined))
+
+const spacesRemoved = ref(false)
+watch(model, (value) => {
+  if (value) spacesRemoved.value = isBlankAddress(value)
+}, { immediate: true })
+watch(() => props.locale, () => { spacesRemoved.value = false })
+const spacesNote = computed(() => (spacesRemoved.value && !viewOnly.value ? t('field.slug.spacesRemoved') : undefined))
 const followedLabel = computed(() => {
   const from = fromField.value
   if (!from) return ''
   return resolveLocalized(form?.fields.value[from]?.label, lang.value) ?? humanizeFieldName(from)
 })
 const builtinHint = computed(() => {
-  if (!model.value) return t('pageSettings.slugHomeHint')
+  if (emptyForStartPage.value) return t('pageSettings.slugHomeHint')
   return auto.value ? t('field.slug.following', { field: followedLabel.value }) : undefined
 })
 
-const topLevel = computed(() => {
-  const parent = form?.values.parent
-  return typeof parent !== 'string' || parent === ''
-})
 const reserved = computed(() => topLevel.value && typeof model.value === 'string' && (RESERVED_PAGE_SEGMENTS as readonly string[]).includes(model.value))
 const localeCode = computed(() => topLevel.value && typeof model.value === 'string' && locales.value.includes(model.value))
-const taken = computed(() => {
+function statementOf(startPage: boolean) {
   const conflict = preview.value?.conflict
-  if (!conflict) return undefined
-  const locale = conflict.locale.toUpperCase()
-  return capabilities.hasVerb(conflict.type, 'readAny') ? t('field.slug.taken', { path: conflict.path, locale, label: titleText(conflict.label) }) : t('editor.pathTaken', { path: conflict.path, locale })
-})
-const entryField = inject(fieldScopeKey, null) === null
+  if (!conflict || emptyForStartPage.value !== startPage) return undefined
+  const holder = capabilities.hasVerb(conflict.type, 'readAny') ? titleText(conflict.label) : undefined
+  return takenAddress(t, { startPage, path: conflict.path, locale: conflict.locale, holder })
+}
+const taken = computed(() => statementOf(false))
 const bounded = computed(() => entryField && !viewOnly.value)
 const counter = computed(() => (!bounded.value ? undefined : `${(model.value ?? '').length} / ${SLUG_MAX_LENGTH}`))
 const tooLong = computed(() => {
@@ -94,16 +106,20 @@ const refused = computed(() => {
   if (localeCode.value) return { text: t('field.slug.locale', { slug }), fix: t('field.slug.locale.fix') }
   return undefined
 })
+const homeTaken = computed(() => (viewOnly.value || form?.pristine?.value ? undefined : statementOf(true)))
 const displayError = computed(() => {
   if (tooLong.value && !unchanged.value) return tooLong.value
   if (refused.value) return refused.value.text
-  return (props.error === tooLong.value ? undefined : props.error) ?? taken.value
+  if (homeTaken.value) return homeTaken.value.message
+  return (props.error === tooLong.value ? undefined : props.error) ?? taken.value?.message
 })
 const storedTooLong = computed(() => (unchanged.value && tooLong.value ? { message: t('validation.addressTooLong.stored', { max: SLUG_MAX_LENGTH }), fix: t('validation.addressTooLong.fix') } : undefined))
 const shownError = computed(() => {
   const message = displayError.value
   if (!message || viewOnly.value) return message
   if (message === tooLong.value) return { message, fix: t('validation.addressTooLong.fix') }
+  const statement = [homeTaken.value, taken.value].find((each) => each?.message === message)
+  if (statement) return statement
   return message === refused.value?.text ? { message, fix: refused.value.fix } : message
 })
 
@@ -125,7 +141,11 @@ function describedBy(base: string | undefined): string | undefined {
 function onBlur() {
   if (viewOnly.value) return
   const cur = model.value ?? ''
-  if (!cur.trim()) return
+  if (isBlankAddress(cur)) {
+    model.value = ''
+    return
+  }
+  if (!cur) return
   const s = slugify(cur)
   if (s && s !== cur) model.value = s
 }
@@ -136,7 +156,7 @@ function onFocus(event: FocusEvent) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="joinHints(hint, builtinHint)" :error="shownError" :warning="storedTooLong ?? gap" :counter="counter" :counter-warning="!!tooLong">
+  <KestrelUiField :id="id" :label="name" :required="field.required" :hint="joinHints(hint, builtinHint)" :error="shownError" :warning="storedTooLong ?? gap" :note="spacesNote" :counter="counter" :counter-warning="!!tooLong">
     <template #default="f">
       <div class="field-slug">
         <KestrelUiClipped class="field-slug__prefix" :text="prefix"><span dir="ltr">{{ prefix }}</span></KestrelUiClipped>
@@ -147,6 +167,7 @@ function onFocus(event: FocusEvent) {
           :class="[f.class, { 'field-slug__input--auto': auto }]"
           type="text"
           :placeholder="rootPlaceholder"
+          :required="f.required"
           :aria-invalid="f['aria-invalid']"
           :aria-describedby="describedBy(f['aria-describedby'])"
           :lang="inputLang"

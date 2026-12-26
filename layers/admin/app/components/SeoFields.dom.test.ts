@@ -39,6 +39,11 @@ describe('SeoFields language of the edited content', () => {
     expect(wrapper.find('.seo-preview__title--untitled').exists()).toBe(true)
     wrapper.unmount()
   })
+  it('shows no address for an entry that has none', async () => {
+    const wrapper = await mountSuspended(SeoFields, { props: { value, locale: 'en', unaddressed: true } })
+    expect(wrapper.find('.seo-preview__url').exists()).toBe(false)
+    wrapper.unmount()
+  })
   it('shows a title written as rich text without its tags, in the preview and as the placeholder', async () => {
     const wrapper = await mountSuspended(SeoFields, { props: { value: { title: '', description: '' }, pageTitle: '<h1>Our story</h1><p>so far</p>', locale: 'en' } })
     expect(wrapper.get('.seo-preview__title').text()).toBe('Our story so far')

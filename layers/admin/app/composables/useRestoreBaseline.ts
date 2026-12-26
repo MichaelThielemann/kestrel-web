@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from 'vue'
-import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
+import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
 import type { EditorExpose } from '../utils/editor-expose'
 import type { RestoreBaseline } from '../utils/revision-restore'
 import { emptiedValues } from '../utils/stored-values'
@@ -23,7 +23,7 @@ export function useRestoreBaseline(collection: string, editor: Ref<EditorExpose 
       emptyValues: emptiedValues(def?.fields ?? {}, workflow?.field),
       blocksField: editor.value?.blocksField ?? '',
       workflow: workflow ? { field: workflow.field, live: workflow.live } : undefined,
-      homeSlug: homeSlugOf(schema.value),
+      startPage: startPageOf(schema.value, def?.name ?? ''),
       sharedFields: sharedAcrossLocales ? Object.entries(def.fields).filter(([, field]) => field.localized !== true).map(([name]) => name) : [],
       redirects: features.has('redirects'),
       delivery: features.has('delivery'),

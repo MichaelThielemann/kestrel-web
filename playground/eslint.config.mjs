@@ -196,7 +196,7 @@ export default withNuxt(
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
-        { patterns: [{ regex: '^(?!@michaelthielemann/kestrel-renderer-nuxt/static-marker$|@michaelthielemann/kestrel-delivery-static/(?:site-url|data-format|search-format)$|@michaelthielemann/kestrel-images-default/(?:framing|refit)$|@michaelthielemann/kestrel-media-default/transliterate$|@michaelthielemann/kestrel-contracts/helpers/content-schema$|@michaelthielemann/kestrel-contracts/helpers/html-allowlist$|@michaelthielemann/kestrel-contracts/helpers/mediaType$|@michaelthielemann/kestrel-contracts/helpers/blocks$|@michaelthielemann/kestrel-contracts/helpers/session-headers$)@michaelthielemann/kestrel(-[a-z0-9-]+)?(/.*)?$', allowTypeImports: false, message: 'UI code does not import Kestrel backend packages; take types from #kestrel-core/app/types/api.' }] },
+        { patterns: [{ regex: '^(?!@michaelthielemann/kestrel-renderer-nuxt/static-marker$|@michaelthielemann/kestrel-delivery-static/(?:site-url|data-format|search-format)$|@michaelthielemann/kestrel-images-default/(?:framing|refit)$|@michaelthielemann/kestrel-media-default/transliterate$|@michaelthielemann/kestrel-contracts/helpers/content-schema$|@michaelthielemann/kestrel-contracts/helpers/identifiers$|@michaelthielemann/kestrel-contracts/helpers/html-allowlist$|@michaelthielemann/kestrel-contracts/helpers/mediaType$|@michaelthielemann/kestrel-contracts/helpers/blocks$|@michaelthielemann/kestrel-contracts/helpers/session-headers$)@michaelthielemann/kestrel(-[a-z0-9-]+)?(/.*)?$', allowTypeImports: false, message: 'UI code does not import Kestrel backend packages; take types from #kestrel-core/app/types/api.' }] },
       ],
     },
   },

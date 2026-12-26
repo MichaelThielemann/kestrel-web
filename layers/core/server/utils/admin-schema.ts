@@ -28,8 +28,8 @@ export interface AdminSchemaSources {
   collectionsUi: Record<string, CollectionUi>;
   features: readonly Feature[];
   prefixPrimary: boolean;
-  /** The slug `site-default` serves at a locale's root, `homeSlug` of the preset. */
-  homeSlug: string;
+  /** The routed types of `site-default`, as {@link siteRoutesOf} reads them; none when absent. */
+  siteRoutes?: Readonly<Record<string, SiteRoute>>;
   locales: readonly string[];
   defaultLocale: string;
   customTypes?: CustomFieldTypes;
@@ -65,6 +65,23 @@ export interface AdminSchemaSources {
 
 function toCollectionModel(type: ContentType, mount: boolean): CollectionModel {
   return { kind: type.kind, fields: type.fields, ...(mount ? { mount: true } : {}) };
+}
+
+/** How `site-default` routes one type: the field that holds a document's address, and the slug it serves at a locale's root. */
+export interface SiteRoute {
+  slugField: string;
+  home?: string;
+}
+
+function addressRules(fields: AdminCollection["fields"], type: ContentType | undefined, route: SiteRoute | undefined): Pick<AdminCollection, "fields" | "startPage"> {
+  const startPage = route?.home === undefined || fields[route.slugField]?.type !== "slug" ? undefined : { field: route.slugField, slug: route.home };
+  const ruled = Object.entries(fields).map(([name, field]) => {
+    if (field.type !== "slug") return [name, field] as const;
+    const declared = type?.fields[name];
+    const required = name !== startPage?.field && (field.required || (typeof declared === "object" && declared.required === true));
+    return [name, { ...field, required }] as const;
+  });
+  return { fields: Object.fromEntries(ruled), ...(startPage === undefined ? {} : { startPage }) };
 }
 
 function blockFlags(blocks: AdminCollection["blocks"], verdict: HiddenBlockVerdict | undefined): Partial<Pick<AdminCollection, "blocks">> {
@@ -146,7 +163,7 @@ function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipelin
   return bulk === undefined ? {} : { bulk };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, homeSlug, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, bulkMaxEntries, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, bulkMaxEntries, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -171,6 +188,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
   const mediaBulk = startRoutes(mediaActions, capabilities.of);
   const collections: AdminCollection[] = serialized.map((collection) => ({
     ...collection,
+    ...addressRules(collection.fields, model.types[collection.name], siteRoutes[collection.name]),
     ...blockFlags(collection.blocks, verdicts[collection.name]),
     capabilities: capabilities.collections[collection.name] ?? {},
     ...transitionsOf(collection.name, workflows, actions, capabilities.of),
@@ -181,7 +199,6 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
   return {
     locales: { all: [...(model.locales ?? locales)], primary: model.defaultLocale ?? defaultLocale, prefixPrimary },
     collections,
-    homeSlug,
     features: [...features],
     capabilities: capabilities.global,
     ...(maxCascade === undefined ? {} : { maxCascade }),
@@ -237,6 +254,16 @@ export function schemaFromRun(run: RunResult, sources: SchemaRunSources): { stat
 }
 
 const SITE_MODULE = "@michaelthielemann/kestrel-site-default";
+
+/** The routed types of `site-default` in a module list, each with its slug field and, when the route names one, its start page slug. */
+export function siteRoutesOf(modules: readonly { use: string; config?: unknown }[]): Record<string, SiteRoute> {
+  const routes = parsedConfigOf(modules, SITE_MODULE)?.parsed?.routes;
+  if (!isRecord(routes)) return {};
+  return Object.fromEntries(Object.entries(routes).flatMap(([type, route]) => {
+    if (!isRecord(route) || typeof route.slugField !== "string") return [];
+    return [[type, { slugField: route.slugField, ...(typeof route.home === "string" ? { home: route.home } : {}) }]];
+  }));
+}
 
 /** `site-default`'s `maxCascade` in a module list, its schema's default when routes are configured without it, `undefined` without routes or when the config does not parse and names none. */
 export function maxCascadeOf(modules: readonly { use: string; config?: unknown }[]): number | undefined {

@@ -1,7 +1,8 @@
+import { shallowRef } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { LayoutNode, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
-import { editorOwnedFields, findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
+import { editorOwnedFields, findCollection, startPageOf } from '#kestrel-admin/utils/collections'
 import { mergeInFlightEdits, slugFromWire, snapshotValues } from '../utils/edit-form'
 import type { ActionDeps } from '../actions/types'
 import type { StoredRecord } from '../utils/save-conflict'
@@ -65,11 +66,16 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   const loadedUpdatedAt = ref<number | null>(null)
   const baselineGeneration = ref(0)
 
+  const readValues = (source: Record<string, unknown> | null) => storedValues(source, { fields: fields.value, locale: locale.value, primaryLocale: primaryLocale.value, statusField: workflow.value?.field })
+
+  const storedAddresses = shallowRef<Record<string, unknown>>({})
+
   function formValuesOf(source: Record<string, unknown> | null): Record<string, unknown> {
-    const next = storedValues(source, { fields: fields.value, locale: locale.value, primaryLocale: primaryLocale.value, statusField: workflow.value?.field })
+    const next = readValues(source)
     if (blocksField.value) next[blocksField.value] ??= []
 
-    for (const k of slugKeys.value) next[k] = slugFromWire(next[k], homeSlugOf(schema.value))
+    const startPage = startPageOf(schema.value, collection)
+    for (const k of slugKeys.value) next[k] = slugFromWire(next[k], startPage?.field === k ? startPage.slug : undefined)
     return next
   }
 
@@ -78,6 +84,8 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     if (source) taken?.(boundaryCast<Document>(source, 'json'))
     loadedUpdatedAt.value = typeof source?.updatedAt === 'number' ? source.updatedAt : null
     const next = formValuesOf(source)
+    const read = readValues(source)
+    storedAddresses.value = Object.fromEntries(slugKeys.value.map((key) => [key, read[key]]))
 
     const merged = sent ? mergeInFlightEdits(next, sent, snapshotValues(values)) : next
     for (const k of Object.keys(merged)) {
@@ -172,5 +180,5 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     await Promise.all([loadTranslationContext(), loadDelivery()])
   }
 
-  return { fieldKeys, formValuesOf, rebaseline, reload, init, readStored, readPage, rebaseOnto, takeRow, loadedUpdatedAt, baselineGeneration }
+  return { storedAddresses, fieldKeys, formValuesOf, rebaseline, reload, init, readStored, readPage, rebaseOnto, takeRow, loadedUpdatedAt, baselineGeneration }
 }

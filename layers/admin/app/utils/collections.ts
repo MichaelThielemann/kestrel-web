@@ -5,7 +5,6 @@ import { LAYOUT_FIELD } from '#kestrel/collections-ui'
 import { resolveLocalized } from './localized'
 import { humanizeFieldName } from './humanize'
 import { BLOCK_ALIASES_FIELD } from './block-fields'
-import { DEFAULT_HOME_SLUG } from './edit-form'
 
 /** Whether a collection's served fields hold block aliases. Without the field the blocks editor offers none. */
 export const hasBlockAliases = (fields: Record<string, unknown>): boolean => BLOCK_ALIASES_FIELD in fields
@@ -30,8 +29,8 @@ export const editorOwnedFields = (schema: AdminSchema | null, name: string): str
   return collection?.layoutField ? [...owned, LAYOUT_FIELD] : owned
 }
 
-/** The slug the site serves at a locale's root; `"home"` for a server that does not report one. */
-export const homeSlugOf = (schema: AdminSchema | null): string => schema?.homeSlug ?? DEFAULT_HOME_SLUG
+/** The start page of a collection, `undefined` for one the site serves no document of at a locale's root. */
+export const startPageOf = (schema: AdminSchema | null, name: string): AdminCollection['startPage'] => findCollection(schema, name)?.startPage
 
 export const contentLocales = (schema: AdminSchema | null): ContentLocales =>
   schema

@@ -2,14 +2,14 @@ import { requestIdOf, responseForRun } from "@michaelthielemann/kestrel";
 import fieldTypes from "#kestrel/field-types";
 import logger from "#kestrel/consumer-logger";
 import collectionsUi from "~~/shared/collections-ui";
-import { contentTypes, defaultLocale, features, homeSlug, locales, prefixPrimary } from "~~/shared/model";
+import { contentTypes, defaultLocale, features, locales, prefixPrimary } from "~~/shared/model";
 import { customFieldTypes } from "../../../collections-ui";
 import { getKestrel, getKestrelState } from "../../plugins/kestrel";
 import { accessLists, probeDetailsSetting } from "../../plugins/access";
 import { reportScopesOf } from "../../utils/report-scope";
 import { bootFailure } from "../../utils/boot-failure";
 import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
-import { bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf } from "../../utils/admin-schema";
+import { bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "../../utils/admin-schema";
 import { workflowsOf, workingCopyRulesOf } from "../../utils/workflows";
 import config from "~~/kestrel.config";
 
@@ -49,7 +49,7 @@ export default defineEventHandler((event) => {
       collectionsUi,
       features,
       prefixPrimary,
-      homeSlug,
+      siteRoutes: siteRoutesOf(config.modules),
       locales,
       defaultLocale,
       customTypes: customFieldTypes(contentTypes, fieldTypes),

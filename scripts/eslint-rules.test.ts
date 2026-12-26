@@ -132,6 +132,11 @@ describe("project-specific eslint rules have a violating fixture", () => {
     expect(schema.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
   });
 
+  it("kestrel/no-backend-in-ui-layers: allows contracts' identifiers helper subpath, which holds the corrections of typed names", async () => {
+    const identifiers = await lintVirtual('import { correctName } from "@michaelthielemann/kestrel-contracts/helpers/identifiers";\n', "layers/admin/app/probe.ts");
+    expect(identifiers.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+  });
+
   it("kestrel/no-backend-in-ui-layers: allows contracts' mediaType helper subpath in a UI layer", async () => {
     const mediaType = await lintVirtual('import { mediaTypeMatches } from "@michaelthielemann/kestrel-contracts/helpers/mediaType";\n', "layers/core/app/utils/probe.ts");
     expect(mediaType.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
