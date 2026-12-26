@@ -176,7 +176,7 @@ describe("fieldBoundSchemas", () => {
 
   it("refuses a zoneField in a row that names no field of the row", () => {
     const row = { day: { type: "datetime", options: { zoneField: "zone" } } };
-    expect(() => fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: row } } } } })).toThrow('pages.tags: the field "day" takes its time zone from zoneField "zone", but');
+    expect(() => fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: row } } } } })).toThrow('pages.tags: the field "day" takes its time zone from zoneField "zone", but the same row declares no field "zone"');
   });
 
   it("states only the bounds of the navigation and the redirects, whose schema the layer ships", () => {
@@ -309,6 +309,19 @@ describe("the preset checks the bounds of the fields it derives", () => {
     expect(other.problems.map((problem) => problem.code)).not.toContain("preset/field-bounds-schema");
     const same = checkPreset(base([authz, validate({ "pages.title": { type: ["string", "null"], maxLength: 8 } })]));
     expect([...same.problems, ...same.warnings].map((entry) => entry.code)).not.toContain("preset/field-bounds-schema");
+  });
+
+  it("asks for the navigation schema where the site declares a bound for it, and is silent about an inline one the server adds the bound to", () => {
+    const settings = {
+      collections: { settings: { kind: "single" as const, fields: { navigation: { type: "json" } } } },
+      collectionsUi: uiOf({ settings: { fieldOverrides: { navigation: { type: "repeater", options: { max: 3, fields: {} } } } } }),
+    };
+    const codes = (schemas: Record<string, unknown>) => {
+      const { problems, warnings } = checkPreset(base([authz, validate(schemas)], settings));
+      return [problems, warnings].map((entries) => entries.filter((entry) => entry.code === "preset/field-bounds-schema").length);
+    };
+    expect(codes({})).toEqual([1, 0]);
+    expect(codes({ "settings.navigation": { type: "array", items: {} } })).toEqual([0, 0]);
   });
 
   it("warns about a references-default entry that lists other media types than the preset derives", () => {

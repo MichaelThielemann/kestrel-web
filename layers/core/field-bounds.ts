@@ -1,7 +1,7 @@
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
-import { fieldsSchema, isMediaAccept, marksReferences, serializedFields } from "./block-schema";
+import { fieldBounds, fieldsSchema, isMediaAccept, marksReferences, serializedFields } from "./block-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
 import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
@@ -38,6 +38,11 @@ function shownAs(raw: unknown, override: Record<string, unknown> | undefined): {
 
 const SHIPPED_SCHEMAS = new Set(["settings.navigation", "redirects.rules"]);
 
+/** Whether the layer ships the schema of `key`, `<collection>.<field>`, or the project replaces it with a file: the server adds the bounds of `collectionsUi` to it. */
+export function hasShippedSchema(key: string): boolean {
+  return SHIPPED_SCHEMAS.has(key);
+}
+
 const isStated = (schema: Schema): boolean => Object.keys(schema).length > 0;
 
 function listLimits(options: unknown): Schema {
@@ -45,12 +50,9 @@ function listLimits(options: unknown): Schema {
   return { ...itemsBounds(options), ...(isStated(rows) ? { items: rows } : {}) };
 }
 
-function limitsOf({ type, options, relation }: SerializedField): Schema {
-  if (type === "text") return textBounds(options);
-  if (type === "number") return numberSchema(options) ?? {};
-  if (type === "repeater") return listLimits(options);
-  const multiple = type === "relation" ? relation?.many : options?.multiple;
-  return multiple === true && (type === "relation" || type === "media" || type === "choice") ? itemsBounds(options) : {};
+function limitsOf(field: SerializedField): Schema {
+  if (field.type === "number") return numberSchema(field.options) ?? {};
+  return field.type === "repeater" ? listLimits(field.options) : fieldBounds(field);
 }
 
 function rowLimits(fields: Record<string, SerializedField>): Schema {

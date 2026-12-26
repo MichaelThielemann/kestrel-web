@@ -286,10 +286,16 @@ export function zoneFieldOf(field: ZoneCheckField): string | undefined {
   return typeof name === "string" && name !== "" ? name : undefined;
 }
 
+function ownerOf(where: string): string {
+  if (where.startsWith("collection ")) return "collection";
+  return /^Block "[^"]*"$/.test(where) ? "block" : "row";
+}
+
 /**
  * The `zoneField` options of `fields` that name no usable sibling: the named field is missing, is not of type
  * `timeZone`, differs from the date field in `localized`, or belongs to a `dateRange` in mode `time`, which has no zone.
- * `where` is the owner of the fields in the messages, `Block "event"` or `collection "events"`.
+ * `where` is the owner of the fields in the messages, `Block "event"` or `collection "events"`; any other one is a
+ * row of a repeater.
  */
 export function zoneFieldProblems(fields: Record<string, ZoneCheckField>, where: string, prefix: string): ZoneFieldProblem[] {
   const problems: ZoneFieldProblem[] = [];
@@ -302,7 +308,7 @@ export function zoneFieldProblems(fields: Record<string, ZoneCheckField>, where:
       problems.push({ code, field: at, message: `${where}: the field "${name}" takes its time zone from zoneField "${zone}", but ${reason}` });
     };
     if (field.type === "dateRange" && dateRangeMode(field.options) === "time") problem("zone-field-mode", 'a date range in mode "time" holds no point in time and has no time zone; drop zoneField');
-    else if (sibling === undefined) problem("zone-field-missing", `the same ${where.startsWith("collection") ? "collection" : "block"} declares no field "${zone}"`);
+    else if (sibling === undefined) problem("zone-field-missing", `the same ${ownerOf(where)} declares no field "${zone}"`);
     else if (sibling.type !== "timeZone") problem("zone-field-type", `"${zone}" is a "${sibling.type}" field; declare it as a timeZone field`);
     else if (!!sibling.localized !== !!field.localized) problem("zone-field-localized-mismatch", `"${zone}" and "${name}" differ in \`localized\`; both must be localized or neither`);
   }

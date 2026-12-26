@@ -5,6 +5,7 @@ import type { Persistence } from "@michaelthielemann/kestrel-contracts/persisten
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { fieldBoundSchemas } from "../field-bounds";
 import { storageTypeOf } from "../field-types";
+import { HELPERS } from "./blockBodyData";
 import { docsAnchor } from "./ruleHelpers";
 import { fieldColumns, groupedFindings, listed, located, modelTypes, storedValues } from "./storedColumns";
 import { referenceSources } from "./storedReferences";
@@ -20,6 +21,16 @@ interface Hit {
 }
 
 const NULL_BRANCH = "must be null";
+const UNDECLARED_MEMBER = /^unexpected property /;
+const REFUSED = "the server refuses a save, an import and the restore of a version that carry";
+
+function suggestionFor(reasons: readonly string[]): string {
+  const undeclared = `rename the member in the stored rows, or drop it with omit() from ${HELPERS}, in a migration before the update; the admin keeps it, and ${REFUSED} such a row, naming the field`;
+  const value = `correct the value of each document in the admin or in a migration before the update; ${REFUSED} the value, naming the field`;
+  const inRows = reasons.filter((reason) => UNDECLARED_MEMBER.test(reason)).length;
+  if (inRows === 0) return value;
+  return inRows === reasons.length ? undeclared : `${value}. For a member no field declares: ${undeclared}`;
+}
 
 function rowField(path: string): string {
   return path.split("/").filter((part) => part !== "" && !/^\d+$/.test(part)).join(".");
@@ -95,8 +106,7 @@ async function scanFieldBounds(db: Persistence, model: unknown, keys: readonly s
     tier: "data",
     where: { path: key.split(" (")[0] ?? key },
     message: `${total} stored value(s) in "${key}" are outside what the field declares (${[...(hits.get(key)?.reasons ?? [])].join("; ")}): ${listed(where)}`,
-    suggestion:
-      "correct the value of each document in the admin or in a migration before the update; the server refuses a save, an import and the restore of a version that carry the value, naming the field",
+    suggestion: suggestionFor([...(hits.get(key)?.reasons ?? [])]),
     fix: { kind: "manual" },
     docs: docsAnchor("field-bounds-and-media-types"),
   }));

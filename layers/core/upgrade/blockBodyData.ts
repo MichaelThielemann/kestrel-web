@@ -19,7 +19,8 @@ import { docsAnchor } from "./ruleHelpers";
 
 const RULE = "data/block-body";
 const SHOWN = 10;
-const HELPERS = "@michaelthielemann/kestrel-migrations-default/helpers";
+/** Where a content migration takes `omit`, `renameProp` and `renameBlock` from. */
+export const HELPERS = "@michaelthielemann/kestrel-migrations-default/helpers";
 const DOCS = docsAnchor("the-generated-page-body-schema");
 const LIMITS = { maxDepth: 32, maxNodes: 20_000 };
 

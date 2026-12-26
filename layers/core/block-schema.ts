@@ -100,6 +100,14 @@ function referenceKeywords(field: SerializedField): Schema {
   return target === undefined ? {} : { [REF_KEYWORD]: target, ...(field.type === "media" ? acceptKeyword(field) : {}) };
 }
 
+/** The bounds `field` declares for its value, whether it is a block prop or a row field: the length of a text, the range and the decimal places of a number with its type, and the entries of a list. */
+export function fieldBounds({ type, options, relation }: SerializedField): Schema {
+  if (type === "text") return textBounds(options);
+  if (type === "number") return numberBounds(options);
+  const list = type === "repeater" || (type === "relation" ? relation?.many : (type === "media" || type === "choice") && options?.multiple);
+  return list ? itemsBounds(options) : {};
+}
+
 const orNull = (schema: unknown): Schema => ({ anyOf: [schema, { type: "null" }] });
 
 function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string, place: FieldsPlace): Schema {
@@ -107,17 +115,17 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
     case "richtext":
       return orNull({ type: "string", format: "html" });
     case "text":
-      return orNull({ type: "string", ...textBounds(field.options) });
+      return orNull({ type: "string", ...fieldBounds(field) });
     case "media":
     case "relation": {
       const multiple = field.type === "media" ? field.options?.multiple : field.relation?.many;
       const id: Schema = { type: "string", ...referenceKeywords(field) };
-      return orNull(multiple ? { type: "array", items: id, ...itemsBounds(field.options) } : id);
+      return orNull(multiple ? { type: "array", items: id, ...fieldBounds(field) } : id);
     }
     case "slug":
-      return orNull({ type: "string", pattern: "^[a-z0-9]+(-[a-z0-9]+)*$" });
+      return orNull({ type: "string", pattern: "^([a-z0-9]+(-[a-z0-9]+)*)?$" });
     case "number":
-      return orNull(numberBounds(field.options));
+      return orNull(fieldBounds(field));
     case "datetime":
       if (field.options?.precision === "time") throw new Error(`${where}: ${TIME_PRECISION_REMOVED}`);
       return orNull({ type: "number" });
@@ -132,12 +140,12 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
     case "choice": {
       const choices = boundaryCast<{ value: string }[] | undefined>(field.options?.choices, "json") ?? [];
       const values = { type: "string", enum: choices.map((c) => c.value) };
-      return orNull(field.options?.multiple ? { type: "array", items: values, ...itemsBounds(field.options) } : values);
+      return orNull(field.options?.multiple ? { type: "array", items: values, ...fieldBounds(field) } : values);
     }
     case "link":
       return orNull(linkValueSchema());
     case "repeater":
-      return orNull({ type: "array", items: fieldsSchema(repeaterFields(field) ?? {}, fieldTypes, where, place), ...itemsBounds(field.options) });
+      return orNull({ type: "array", items: fieldsSchema(repeaterFields(field) ?? {}, fieldTypes, where, place), ...fieldBounds(field) });
     default: {
       const custom = fieldTypes[field.type]?.schema;
       if (custom === undefined) return {};

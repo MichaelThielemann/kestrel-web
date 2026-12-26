@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
-import { fieldBoundSchemas, referenceAccept } from "../field-bounds";
+import { fieldBoundSchemas, hasShippedSchema, referenceAccept } from "../field-bounds";
 import type { FieldTypes, FieldTypesModel } from "../field-types";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
 
@@ -10,7 +10,7 @@ const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonsche
 export interface FieldBoundSchemaMismatches {
   /** The fields, as `<collection>.<field>`, whose schema the entry lacks, so a pipeline's `validate.check` step fails the boot. */
   missing: string[];
-  /** The fields whose inline schema is not the derived one. A schema given as a file path is not compared. */
+  /** The fields whose inline schema is not the derived one. A schema given as a file path is not compared, nor one the server adds the bounds to (`settings.navigation`, `redirects.rules`). */
   different: string[];
 }
 
@@ -29,7 +29,7 @@ export function fieldBoundSchemaMismatches(
     for (const schemas of configured) {
       const own = schemas[key];
       if (own === undefined) missing.push(key);
-      else if (typeof own !== "string" && !isDeepStrictEqual(own, schema)) different.push(key);
+      else if (typeof own !== "string" && !hasShippedSchema(key) && !isDeepStrictEqual(own, schema)) different.push(key);
     }
   }
   return { missing: [...new Set(missing)], different: [...new Set(different)] };

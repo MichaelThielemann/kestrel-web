@@ -3485,7 +3485,7 @@ the reference index holds links too.
 `kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field, and a field in its
 rows, that a save would refuse, with what is broken and the documents, `data/media-type` for a file of another type than a collection field, a field in its rows, a declared field type or a block prop accepts, and `data/block-body`
 for block props outside their bounds. Run it before you deploy a new or tighter bound, and before an update that adds one, and
-correct those documents first, in the admin or with a migration; a migration that writes such a document is refused as well and stops the start. Stored
+correct those documents first, in the admin or with a migration; a migration that writes such a value stops the start, one that writes only other fields of the document passes. Stored
 content outside a bound stays readable and is delivered; a write that carries the field must meet the bound,
 and restoring a version of such a document or importing it is refused, naming the field. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
 content like any other afterwards. One bound still holds there: an entry whose slug is longer than 255 characters stays in

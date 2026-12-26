@@ -12,7 +12,8 @@
   affected. Fix: write the condition without the construct (a negative look-ahead becomes `not`), or make the field
   optional. Upgrade rule: `blocks/condition`, by hand.
 - The server checks the lower bounds, whole numbers and decimal places a field declares, in blocks and in collections. Before,
-  only the admin did, so a write through the API could store anything. What changes for a site:
+  the admin alone checked `minLength` and whole numbers, so a write through the API could store anything. Nothing checked
+  `decimals` or the `min` of a repeater, so an entry saved in the admin can be outside them as well. What changes for a site:
   - A number field takes whole numbers only, unless it declares `integer: false` or `decimals`. This also goes for a
     `number` field of the model without any options. Fix: `decimals: 2`, or `integer: false`, in `numberField()` or in
     `fieldOverrides.<field>.options`.
@@ -26,9 +27,14 @@
   - An entry of `kestrel-validate-jsonschema` written by hand needs the derived schema of every number field and of every
     field shown as a repeater, or the start stops with `preset/field-bounds-schema`. Fix: take the schemas from
     `presetSchemas()`.
+  - An override of a pipeline that writes entries, such as `createPage` or `updatePage`, needs the new step
+    `validate.check:<collection>.<field>` for every number field, every field shown as a repeater and every field with a
+    lower bound, or the start stops with `preset/override-drops-guard`. Fix: add each step the message names, as in the
+    list `kestrel explain <pipeline>` prints without the override.
   A save, a restore of a version, a working copy, an import and a copy are refused naming the field; the trash gives an entry
   back as it was stored. Upgrade rule: `kestrel upgrade data` lists the stored values as `data/field-bounds` and
-  `data/block-body`. Run it and correct them before the update: a migration that writes a document outside a bound stops the start.
+  `data/block-body`. Run it and correct them before the update: a migration that writes such a value stops the start, one that writes
+  only other fields of the document passes.
 - A row of a collection's repeater, a `json` field the admin shows as `repeater`, is judged like a row in a block, at any
   depth: each field takes only values of its type and within its bounds, and a member that no field declares is refused.
   Before, the server checked only the files and entries in it, and the bounds of its fields stayed with the admin. A field of
@@ -3289,6 +3295,8 @@
 ### Fixed
 
 - `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
+- An empty slug field that is not required no longer refuses the save of a block or a row: the server takes the empty text the
+  admin writes for it. A required one is a gap, like every other required field.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait
@@ -4333,6 +4341,8 @@
   `data/block-body`, in the admin or with a migration: the server refuses a write that carries a field outside its bound, the restore of such a
   version or its import, and a file of another type than its field accepts (see Breaking). Give a media `ref` field of a collection that holds
   other files `accept: "any"` in its `collectionsUi` override.
+- Add the new `validate.check:<collection>.<field>` steps to your own overrides of write pipelines: run `kestrel check`, which
+  names each missing one as `preset/override-drops-guard`, before you deploy (see Breaking).
 - Look at what `kestrel upgrade data` lists as `data/missing-reference`: fields, rows and blocks whose file or entry does not
   exist. Choose another one or remove the reference in the admin. Only a `ref` field of the entry itself stops a save, and
   only one that carries it.
