@@ -2,6 +2,8 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h, nextTick, ref, type VNode } from 'vue'
 import { useNuxtApp } from '#imports'
+import { readFileSync } from 'node:fs'
+import { compileString } from 'sass'
 import BlockRenderer from './BlockRenderer.vue'
 import { BLOCK_ERROR_MARK } from '../utils/block-error-mark'
 
@@ -11,6 +13,7 @@ vi.mock('#kestrel/blocks', async () => {
     blockComponents: {
       shell: defineComponent({ setup: (_, { slots }) => () => h('section', { class: 'shell' }, slots.default?.()) }),
       plain: defineComponent({ props: { text: { type: String, default: '' } }, setup: (props) => () => h('p', { class: 'plain' }, props.text) }),
+      art: defineComponent({ setup: () => () => h('div', [h('picture', [h('source'), h('img', { alt: '' })]), h('svg', [h('svg')])]) }),
       boom: defineComponent({
         setup() {
           throw new Error('props.items is undefined')
@@ -19,6 +22,10 @@ vi.mock('#kestrel/blocks', async () => {
     },
   }
 })
+
+const style = /<style lang="scss">([\s\S]*?)<\/style>/.exec(readFileSync('layers/public/app/components/BlockRenderer.vue', 'utf8'))?.[1] ?? ''
+const rules = [...compileString(style).css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: (m[1] ?? '').trim(), body: m[2] ?? '' }))
+const selectorsSetting = (declaration: string): string[] => rules.filter((rule) => rule.body.includes(declaration)).map((rule) => rule.selector)
 
 const nodes = [
   { id: 'a', type: 'plain', props: { text: 'Hello' } },
@@ -90,6 +97,43 @@ describe('BlockRenderer', () => {
     expect(wrapper.html()).not.toContain('Position')
   })
 
+  it('gives a block on a page that cannot be edited nothing but its wrapper and itself', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!] } })
+
+    expect(marker(wrapper, 'plain').element.outerHTML).toBe('<div class="block-marker" data-type="plain"><!--v-if--><p class="plain">Hello</p></div>')
+  })
+
+  it('takes only a text as the name of a select button', async () => {
+    for (const markers of [null, { a: {} }]) {
+      const mark = ref({ label: '', names: { lang: 'de', byType: {}, markers } })
+      const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [nodes[0]!], editable: true }, global: { provide: { [BLOCK_ERROR_MARK]: mark } } })
+
+      expect(wrapper.find('.block-marker__select').attributes('aria-label')).toBe('Plain')
+      expect(wrapper.find('.block-marker__select').attributes('lang')).toBeUndefined()
+    }
+  })
+
+  it('fades each picture of a hidden block once, also an art directed one and a drawing inside a drawing', async () => {
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: [{ id: 'a', type: 'art', props: {}, hidden: true }], editable: true }, attachTo: document.body })
+    const fading = selectorsSetting('opacity: 0.5')
+    const faded = [...wrapper.element.parentElement!.querySelectorAll('.block-marker *')].filter((element) => fading.some((selector) => element.matches(selector)))
+
+    expect(faded.map((element) => element.tagName.toLowerCase())).toEqual(['img', 'svg'])
+    wrapper.unmount()
+  })
+
+  it('marks a hidden block inside a hidden one, selected or not', async () => {
+    const tree = [{ id: 'o', type: 'shell', props: {}, hidden: true, slots: { default: [{ id: 'i', type: 'plain', props: {}, hidden: true }] } }]
+    const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: tree, editable: true, hiddenLabel: 'Hidden', selectedId: null }, attachTo: document.body })
+    const chips = () => [...wrapper.element.parentElement!.querySelectorAll('.block-marker__hidden')]
+    const shown = () => chips().filter((chip) => !selectorsSetting('display: none').some((selector) => chip.matches(selector)))
+
+    expect(shown()).toHaveLength(2)
+    await wrapper.setProps({ selectedId: 'i' })
+    expect(shown()).toHaveLength(2)
+    wrapper.unmount()
+  })
+
   it('leaves the marker of a throwing block and of an unknown type empty without labels, and renders the rest', async () => {
     const wrapper = await mountSuspended(BlockRenderer, { props: { nodes } })
 
@@ -100,7 +144,7 @@ describe('BlockRenderer', () => {
 
   describe('where the server left a block out', () => {
     const LEFT_OUT = '<!--kestrel:left-out-->'
-    const markerHtml = (type: string, inner: string) => `<div class="block-marker" data-type="${type}"><!----><!----><!---->${inner}</div>`
+    const markerHtml = (type: string, inner: string) => `<div class="block-marker" data-type="${type}"><!---->${inner}</div>`
     const listHtml = (...markers: string[]) => `<!--[-->${markers.join('')}<!--]-->`
     const healthy = '<!--[--><p class="plain">Hello</p><!--]-->'
 

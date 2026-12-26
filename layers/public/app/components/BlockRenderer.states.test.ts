@@ -40,7 +40,7 @@ describe('block preview marker states', () => {
 
   it('fades only the pictures of a hidden block, so that its text keeps its contrast', () => {
     const fading = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /opacity: 0\.5;/.test(m[2] ?? '')).map((m) => (m[1] ?? '').trim())
-    expect(fading).toEqual(['.block-marker--hidden :is(img, picture, video, canvas, iframe, svg)'])
+    expect(fading).toEqual(['.block-marker--hidden :is(img, video, canvas, iframe, svg):not(svg *)'])
   })
 
   it('hovers only the innermost block', () => {
