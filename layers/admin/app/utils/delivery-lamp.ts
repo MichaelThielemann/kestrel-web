@@ -95,7 +95,7 @@ export function withdrawalLamp(t: Translate, entry: DeliveryEntry, rights: Rende
     word: t('editorStatus.word.error'),
     detail: t(retried ? 'editorStatus.delivery.withdrawRetrying' : 'editorStatus.delivery.withdrawFailed'),
     ...(retried ? {} : { fix: nextStepText(t, rights.publishAll) }),
-    ...causeLines(t, entry, !retried && rights.publishAll),
+    ...causeLines(t, entry, !retried && rights.publishAll, rights),
     ...(reference === undefined ? {} : { reference }),
   }
 }

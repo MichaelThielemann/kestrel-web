@@ -48,7 +48,7 @@ describe('the reason of a failed delivery', () => {
     const failed = entry({ state: 'live', stale: true, staleFailed: true, staleError: 'full', staleReason: 'storage-full', reason: 'render-threw' })
 
     expect(givenUpLamp(t, failed, {}, rights)).toMatchObject({ cause: en['reason.storage.storage-full'], fix: en['reason.askAdministrator'] })
-    expect(retryingLamp(t, { ...failed, staleFailed: false }, {})).toMatchObject({ cause: en['reason.storage.storage-full'] })
+    expect(retryingLamp(t, { ...failed, staleFailed: false }, {}, rights)).toMatchObject({ cause: en['reason.storage.storage-full'] })
     expect(withdrawalLamp(t, failed, rights)).toMatchObject({ cause: en['reason.storage.storage-full'] })
     expect(givenUpLamp(t, entry({ reason: 'no-path' }), {}, rights)).toMatchObject({ cause: en['reason.delivery.no-path'], fix: en['reason.delivery.no-path.fix'] })
   })
@@ -69,7 +69,7 @@ describe('the fix of a lamp', () => {
   const failed = (reason: NonNullable<DeliveryEntry['reason']>, over: Partial<DeliveryEntry> = {}) => entry({ reason, stale: true, staleFailed: true, staleError: 'x', staleReason: reason, ...over })
 
   it('is left out while a retry is running', () => {
-    expect(retryingLamp(t, failed('render-unavailable', { staleFailed: false }), {}).fix).toBeUndefined()
+    expect(retryingLamp(t, failed('render-unavailable', { staleFailed: false }), {}, rights).fix).toBeUndefined()
     expect(withdrawalLamp(t, failed('storage-busy', { staleFailed: false }), rights).fix).toBeUndefined()
   })
 
@@ -89,7 +89,7 @@ describe('a cause that rendering again does not repair', () => {
   it.each(['reserved', 'storage-full'] as const)('keeps its fix for %s while a retry is running', (reason) => {
     const retried = entry({ reason, stale: true, staleFailed: false, staleError: 'x', staleReason: reason })
 
-    expect(retryingLamp(t, retried, {}).fix).toBeDefined()
+    expect(retryingLamp(t, retried, {}, rights).fix).toBeDefined()
     expect(withdrawalLamp(t, retried, rights).fix).toBeDefined()
   })
 })
