@@ -1,6 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { historySize, readSnapshot, takeSnapshot } from '../utils/history-snapshot'
 import type { HistorySnapshot } from '../utils/history-snapshot'
+import { restoreRowMemory, type RowMemory } from '../utils/row-memory'
 import type { ValueVersionsHandle } from './useValueVersions'
 
 const COALESCE_MS = 600
@@ -10,12 +11,18 @@ const HISTORY_SIZE_LIMIT = 8_000_000
 export interface UseEditFormHistoryOptions {
   values: Record<string, unknown>
   versions: ValueVersionsHandle
+  /** The memory of the lists of the form, whose keys an undo brings back with the rows. */
+  rowMemory?: Map<string, RowMemory>
   onRestore: () => void
   /** Called before every edit with the number of undo steps. */
   onRecord?: (depth: number) => void
 }
 
-function bounded(stack: HistorySnapshot[]): HistorySnapshot[] {
+interface HistoryStep extends HistorySnapshot {
+  rowMemory: ReadonlyMap<string, RowMemory>
+}
+
+function bounded(stack: HistoryStep[]): HistoryStep[] {
   let out = stack.slice(-HISTORY_LIMIT)
   while (out.length > 1 && historySize(out) > HISTORY_SIZE_LIMIT) out = out.slice(1)
   return out
@@ -24,16 +31,16 @@ function bounded(stack: HistorySnapshot[]): HistorySnapshot[] {
 export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
   const { values, versions, onRestore } = opts
 
-  const past = shallowRef<HistorySnapshot[]>([])
-  const future = shallowRef<HistorySnapshot[]>([])
+  const past = shallowRef<HistoryStep[]>([])
+  const future = shallowRef<HistoryStep[]>([])
   const canUndo = computed(() => past.value.length > 0)
   const canRedo = computed(() => future.value.length > 0)
   const restores = ref(0)
   let coalesceKey = ''
   let coalesceAt = 0
 
-  function pushCurrent(stack: HistorySnapshot[]): HistorySnapshot[] {
-    return bounded([...stack, takeSnapshot(values, versions.snapshot(), stack.at(-1))])
+  function pushCurrent(stack: HistoryStep[]): HistoryStep[] {
+    return bounded([...stack, { ...takeSnapshot(values, versions.snapshot(), stack.at(-1)), rowMemory: new Map(opts.rowMemory) }])
   }
 
   function recordHistory(name: string) {
@@ -58,8 +65,9 @@ export function useEditFormHistory(opts: UseEditFormHistoryOptions) {
     return snap && readSnapshot(snap)
   }
 
-  function restore(snap: HistorySnapshot) {
+  function restore(snap: HistoryStep) {
     const fresh = readSnapshot(snap)
+    if (opts.rowMemory) restoreRowMemory(opts.rowMemory, snap.rowMemory)
     for (const k of Object.keys(fresh)) values[k] = fresh[k]
     for (const k of Object.keys(values)) if (!(k in fresh)) Reflect.deleteProperty(values, k)
     versions.restore(snap.versions)

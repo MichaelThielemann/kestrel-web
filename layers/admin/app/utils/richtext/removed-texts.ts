@@ -9,7 +9,7 @@ import { detectRichtextLoss, stillLost, type RichtextLoss } from '../richtext-lo
 import { buildRichtextExtensions } from '../richtext-extensions'
 import { resolveRichtextConfig } from '../richtext-options'
 import type { RowMemory } from '../row-memory'
-import { changedRowPairs, copySource, pairedByWords } from '../row-pairs'
+import { copySource, pairedByWords, rowHeirs } from '../row-pairs'
 import { BLOCK_SCOPE_PREFIX } from '../editor-form-context'
 import { beyond, keepsWords, NO_LOSS, removesAnything } from './gone-content'
 
@@ -46,6 +46,7 @@ export interface RemovedTextsInput {
 export type BlockOrigins = ReadonlyMap<string, string | null>
 
 type Fields = Record<string, SerializedField>
+type Values = Readonly<Record<string, unknown>>
 interface PlacedBlock { id: string, at: number, node: BlockNode, value: unknown, pointer: string }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -68,20 +69,18 @@ function placedBlocks(blocks: unknown, pointer: string, found = new Map<string, 
   return found
 }
 
-function blockPairs(before: ReadonlyMap<string, PlacedBlock>, after: ReadonlyMap<string, PlacedBlock>, origins: BlockOrigins): [PlacedBlock, PlacedBlock][] {
-  const kept = [...before.values()].flatMap((block): [PlacedBlock, PlacedBlock][] => {
-    const now = after.get(block.id)
-    return now ? [[block, now]] : []
+interface Heir { now: Values, pointer: string, block: string | null, place: string }
+
+function blockHeirs(before: ReadonlyMap<string, PlacedBlock>, after: ReadonlyMap<string, PlacedBlock>, origins: BlockOrigins): [PlacedBlock, PlacedBlock[]][] {
+  const added = [...after.values()].filter(({ id }) => !before.has(id)).map((block) => ({ block, from: copySource(block.id, origins, before) }))
+  const known = [...before.values()].map((one): [PlacedBlock, PlacedBlock[]] => {
+    const itself = after.get(one.id)
+    return [one, [...(itself ? [itself] : []), ...added.filter(({ from }) => from === one.id).map(({ block }) => block)].filter(({ node }) => node.type === one.node.type)]
   })
-  const gone = [...before.values()].filter(({ id }) => !after.has(id))
-  const added = gone.length > 0 ? [...after.values()].filter(({ id }) => !before.has(id)) : []
-  const copies = pairedByWords(gone, added, (one, other, like) => {
-    if (one.node.type !== other.node.type) return null
-    const from = copySource(other.id, origins, before)
-    if (from !== undefined) return from === one.id ? 1 : null
-    return like > 0 ? like : null
-  })
-  return [...kept.filter(([one, now]) => one.node.type === now.node.type), ...copies]
+  const gone = known.flatMap(([one, heirs]) => (heirs.length === 0 && !after.has(one.id) ? [one] : []))
+  const unknown = gone.length > 0 ? added.flatMap(({ block, from }) => (from === undefined ? [block] : [])) : []
+  const alike = pairedByWords(gone, unknown, (one, other, like) => (one.node.type === other.node.type && like > 0 ? like : null))
+  return [...known, ...alike.map(([one, other]): [PlacedBlock, PlacedBlock[]] => [one, [other]])]
 }
 
 /**
@@ -115,35 +114,45 @@ export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[
   return ({ before, after, keys, blocksField, schema, rowMemory, blockOrigins = new Map() }) => {
     const removed: RemovedText[] = []
 
-    const compare = (fields: Fields, old: Readonly<Record<string, unknown>>, now: Readonly<Record<string, unknown>>, names: readonly string[], base: string, block: string | null, place: (name: string) => string): void => {
+    const compare = (fields: Fields, old: Values, heirs: readonly Heir[], names: readonly string[]): void => {
+      const [first] = heirs
+      if (!first) return
       for (const name of names) {
         const field = fields[name]
         const from = old[name]
-        const to = now[name]
+        const to = first.now[name]
         if (!field || from === to) continue
-        const pointer = `${base}/${step(name)}`
         if (field.type === 'richtext' && typeof from === 'string') {
           const text = typeof to === 'string' ? to : ''
           const loss = removedFrom(field, from, text)
-          if (loss) removed.push({ pointer, place: place(name), block, name, before: from, after: text, loss, keepsWords: keepsWords(from, text) })
-        } else if (field.type === 'repeater' && Array.isArray(from) && Array.isArray(to)) {
-          const inside = subFields(field)
-          for (const pair of changedRowPairs(from, to, rowMemory?.get(place(name)))) {
-            const row: unknown = from[pair.from]
-            const next: unknown = to[pair.to]
-            if (isRecord(row) && isRecord(next)) compare(inside, row, next, Object.keys(inside), `${pointer}/${pair.to}`, block, (inner) => `${place(name)}#${pair.key ?? `@${pair.to}`}/${inner}`)
-          }
-        }
+          if (loss) removed.push({ pointer: `${first.pointer}/${step(name)}`, place: `${first.place}/${name}`, block: first.block, name, before: from, after: text, loss, keepsWords: keepsWords(from, text) })
+        } else if (field.type === 'repeater' && Array.isArray(from)) compareRows(subFields(field), from, name, heirs)
       }
     }
 
-    compare(schema.fields, before, after, keys.filter((key) => key !== blocksField), '', null, (name) => `${name}/${name}`)
+    const compareRows = (fields: Fields, rows: readonly unknown[], name: string, holders: readonly Heir[]): void => {
+      const lists = holders.flatMap((holder) => {
+        const list: unknown = holder.now[name]
+        const place = `${holder.place}/${name}`
+        return Array.isArray(list) ? [{ holder, place, list, heirs: rowHeirs(rows, list, rowMemory?.get(place)) }] : []
+      })
+      rows.forEach((row, i) => {
+        const heirs = lists.flatMap(({ holder, place, list, heirs }) => (heirs[i] ?? []).map(({ at, key, changed }) => {
+          const now: unknown = list[at]
+          return { changed, now, pointer: `${holder.pointer}/${step(name)}/${at}`, block: holder.block, place: `${place}#${key ?? `@${at}`}` }
+        }))
+        if (!heirs[0]?.changed || !isRecord(row)) return
+        compare(fields, row, heirs.flatMap((heir) => (isRecord(heir.now) ? [{ ...heir, now: heir.now }] : [])), Object.keys(fields))
+      })
+    }
+
+    for (const name of keys) if (name !== blocksField) compare(schema.fields, before, [{ now: after, pointer: '', block: null, place: name }], [name])
     if (blocksField !== '' && keys.includes(blocksField) && before[blocksField] !== after[blocksField]) {
-      const now = placedBlocks(after[blocksField], `/${step(blocksField)}`)
+      const root = `/${step(blocksField)}`
       const defs = new Map(schema.blocks.map((def) => [def.name, def.fields]))
-      for (const [{ node }, { id, node: next, pointer }] of blockPairs(placedBlocks(before[blocksField], `/${step(blocksField)}`), now, blockOrigins)) {
+      for (const [{ node }, heirs] of blockHeirs(placedBlocks(before[blocksField], root), placedBlocks(after[blocksField], root), blockOrigins)) {
         const fields = defs.get(node.type)
-        if (fields) compare(fields, node.props ?? {}, next.props ?? {}, Object.keys(fields), `${pointer}/props`, id, (name) => `${BLOCK_SCOPE_PREFIX}${id}/${name}`)
+        if (fields) compare(fields, node.props ?? {}, heirs.map((heir) => ({ now: heir.node.props ?? {}, pointer: `${heir.pointer}/props`, block: heir.id, place: `${BLOCK_SCOPE_PREFIX}${heir.id}` })), Object.keys(fields))
       }
     }
     return removed

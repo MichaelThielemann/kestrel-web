@@ -42,7 +42,7 @@ import { useFieldUploads } from './useFieldUploads'
 import type { WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
-import { rowsAreStored } from '../utils/row-memory'
+import { copyRowMemory, rowsAreStored } from '../utils/row-memory'
 import { canRestoreStored } from '../utils/stored-version'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -158,6 +158,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const { canUndo, canRedo, recordHistory, ownStep, peek, undo, redo, resetHistory, depth, restores } = useEditFormHistory({
     values,
     versions,
+    rowMemory,
     onRecord: (count) => edited(count),
     onRestore: () => {
       for (const k of Object.keys(errors)) Reflect.deleteProperty(errors, k)
@@ -571,6 +572,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
 
   const blockOrigins = new Map<string, string | null>()
+  function blockAdded(id: string, copiedFrom: string | null) {
+    blockOrigins.set(id, copiedFrom)
+    if (copiedFrom !== null) copyRowMemory(rowMemory, `${BLOCK_SCOPE_PREFIX}${copiedFrom}`, `${BLOCK_SCOPE_PREFIX}${id}`)
+  }
   const removedContent = useRemovedContent({
     t: deps.t,
     lang: () => deps.lang?.() ?? 'en',
@@ -1111,7 +1116,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     kept,
     uploads,
     rowMemory,
-    blockOrigins,
+    blockAdded,
     limitBlocks,
     limitPlaces,
     placeSchema,

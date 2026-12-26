@@ -11,7 +11,7 @@ import { useRowDisclosure } from '../../composables/useRowDisclosure'
 import { useRowRemoval } from '../../composables/useRowRemoval'
 import { useRowReorder } from '../../composables/useRowReorder'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
-import { rowMemoryKey, rowPathKey, rowsReplacedKey } from '../../utils/row-memory'
+import { copyRowMemory, rowMemoryKey, rowPathKey, rowsReplacedKey } from '../../utils/row-memory'
 import { rowHeading, rowSummary } from '../../utils/row-title'
 import { rowNotesKey } from '../../utils/row-notes'
 import { rowGapText } from '../../utils/row-gaps'
@@ -43,7 +43,7 @@ const path = `${inject(rowPathKey, null) ?? scope ?? ''}/${props.fieldKey ?? pro
 const memory = inject(rowMemoryKey, null)
 const saved = memory?.get(path)
 const form = inject(editorFormContextKey, null)
-const { rows, keys, nextKey, atStart, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved, form?.ownStep)
+const { rows, keys, nextKey, atStart, addRow, removeRow, restoreRow, move, setCell, insertRow, duplicateRow, onReplaced } = useRepeater(model, subFields, saved, form?.ownStep, () => memory?.get(path))
 const { t, lang } = useT()
 const viewOnly = useViewOnly()
 const hintId = `${useId()}-repeater-hint`
@@ -99,16 +99,15 @@ onReplaced((change) => {
   holdFocus()
   replacements.value++
   disclosure.replaced(change)
-  remember(change)
+  remember(change.known ? undefined : change)
 })
-function remember({ added, changed, inPlace }: Partial<RowsReplaced> = {}) {
+function remember(change?: Pick<RowsReplaced, 'added' | 'changed'>) {
   const known = memory?.get(path)
-  const unsure = inPlace ? changed?.filter((key) => !known?.stored?.keys.includes(key)) : changed
-  const guessed = [...new Set([...known?.guessed ?? [], ...unsure ?? []])]
-  const brought = [...known?.brought ?? [], ...added ?? []]
+  const guessed = [...new Set([...known?.guessed ?? [], ...change?.changed ?? []])]
+  const brought = [...known?.brought ?? [], ...change?.added ?? []]
   memory?.set(path, { stored: { rows: rows.value, keys: keys.value }, ...known, rows: rows.value, keys: keys.value, guessed, brought, copies: copiedFrom, next: nextKey(), open: disclosure.openKeys() })
 }
-remember({ ...atStart, inPlace: false })
+remember(atStart)
 watch([rows, keys], () => remember())
 onBeforeUnmount(() => remember())
 const collapsible = computed(() => rows.value.length > 3)
@@ -197,6 +196,7 @@ function duplicateRowAt(i: number) {
   const { name } = focus.naming(i)
   duplicateRow(i)
   copiedFrom.set(keys.value[i + 1]!, keys.value[i]!)
+  if (memory) copyRowMemory(memory, `${path}#${keys.value[i]}`, `${path}#${keys.value[i + 1]}`)
   say(t('field.repeater.duplicated', { n: i + 1, row: name }))
   openNewRow(i + 1, focusHead)
 }

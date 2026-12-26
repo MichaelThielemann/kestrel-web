@@ -10,7 +10,7 @@ import RichtextToolbar from './RichtextToolbar.vue'
 
 const TABLE = '<p>Before</p><table><tbody><tr><td>Mon</td><td>9</td></tr></tbody></table>'
 const AS_TEXT = '<p>Before</p><p>Mon | 9</p>'
-const GONE: RemovedText = { pointer: '/text', block: null, name: 'text', before: '<p>Quay<img src="/a.png" alt="Harbour"></p>', after: '<p>Quay new</p>', loss: { ...NO_LOSS, pictures: [{ alt: 'Harbour' }] }, keepsWords: true }
+const GONE: RemovedText = { place: 'text/text', pointer: '/text', block: null, name: 'text', before: '<p>Quay<img src="/a.png" alt="Harbour"></p>', after: '<p>Quay new</p>', loss: { ...NO_LOSS, pictures: [{ alt: 'Harbour' }] }, keepsWords: true }
 
 async function mountEditor(modelValue: string, props: Record<string, unknown> = {}) {
   const wrapper = await mountSuspended(UiRichtext, { props: { modelValue, locale: 'en', ...props }, attachTo: document.body })

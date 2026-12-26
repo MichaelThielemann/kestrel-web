@@ -7,12 +7,18 @@ import { useEchoGuard } from './useEchoGuard'
 import { reconcileKeys } from '../utils/repeater-keys'
 import { cloneDefault, emptyForField } from '../utils/edit-form'
 
-/** What a value from outside did to the rows; see `reconcileKeys` for `added`, `changed` and `inPlace`. */
+/** What a value from outside did to the rows; see `reconcileKeys` for `added` and `changed`. */
 export interface RowsReplaced {
   wasEmpty: boolean
   added: number[]
   changed: number[]
-  inPlace: boolean
+  /** Whether the keys are the ones the form had given these very rows, not found by comparing them. */
+  known: boolean
+}
+
+interface KeptRows {
+  rows: Record<string, unknown>[]
+  keys: number[]
 }
 
 export interface UseRepeater {
@@ -37,9 +43,11 @@ export interface UseRepeater {
 export function useRepeater(
   model: Ref<Record<string, unknown>[] | null | undefined>,
   subFields: Ref<Record<string, FieldDef>>,
-  saved?: { rows: Record<string, unknown>[], keys: number[], next?: number },
+  saved?: KeptRows & { next?: number },
   /** Runs the write of a row action, so that the undo history can keep it apart from typing. */
   asStep: (write: () => void) => void = (write) => write(),
+  /** The rows an undo or redo brings back with the keys they had, or those of the list itself. */
+  kept: () => KeptRows | undefined = () => undefined,
 ): UseRepeater {
   let seq = saved ? Math.max(saved.next ?? 0, ...saved.keys.map((key) => key + 1)) : 0
   let replaced: ((change: RowsReplaced) => void) | undefined
@@ -60,10 +68,13 @@ export function useRepeater(
   function reseed(v: Record<string, unknown>[] | null | undefined): void {
     const next = cloneRows(v)
     const wasEmpty = rows.value.length === 0
-    const { keys: nextKeys, added, changed, inPlace } = reconcileKeys(rows.value, keys.value, next, () => seq++)
+    const found = reconcileKeys(rows.value, keys.value, next, () => seq++)
+    const before = kept()
+    const known = before !== undefined && JSON.stringify(before.rows) === JSON.stringify(next)
+    const keyOf = (key: number): number => (known ? before.keys[found.keys.indexOf(key)] ?? key : key)
     rows.value = next
-    keys.value = nextKeys
-    replaced?.({ wasEmpty, added, changed, inPlace })
+    keys.value = found.keys.map(keyOf)
+    replaced?.({ wasEmpty, added: found.added.map(keyOf), changed: found.changed.map(keyOf), known })
   }
 
   useEchoGuard(model, () => rows.value, reseed, [])

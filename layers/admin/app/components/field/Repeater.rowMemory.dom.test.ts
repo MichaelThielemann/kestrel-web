@@ -3,7 +3,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { rowMemoryKey, rowsAreStored, type RowMemory } from '../../utils/row-memory'
-import { changedRowPairs } from '../../utils/row-pairs'
+import { rowHeirs } from '../../utils/row-pairs'
 import Repeater from './Repeater.vue'
 
 const field: FieldDef = { type: 'repeater', options: { fields: { label: { type: 'text' } } } }
@@ -28,7 +28,7 @@ async function mount(modelValue: Record<string, unknown>[], memory: Map<string, 
 }
 
 describe('the keys of the rows, compared with the stored rows', () => {
-  const pairs = (memory: Map<string, RowMemory>, now: Record<string, unknown>[]) => changedRowPairs(STORED, now, memory.get('items/items')).map(({ from, to }) => [from, to])
+  const pairs = (memory: Map<string, RowMemory>, now: Record<string, unknown>[]) => rowHeirs(STORED, now, memory.get('items/items')).flatMap(([first], from) => (first?.changed ? [[from, first.at]] : []))
 
   it('does not go by the places of rows that a restored draft moved and changed', async () => {
     const memory = new Map<string, RowMemory>()

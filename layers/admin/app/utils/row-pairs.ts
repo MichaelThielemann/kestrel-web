@@ -59,12 +59,12 @@ export function copySource<Name>(name: Name, copies: ReadonlyMap<Name, Name | nu
   return from
 }
 
-/** A row of the first list and what became of it in the second. */
-export interface RowPair {
-  from: number
-  to: number
-  /** The key the form gives the row it became, where it knows that one. */
+/** A row that a stored one became, or a copy of it. */
+export interface RowHeir {
+  at: number
+  /** The key the form gives it, where it knows the row. */
   key?: number
+  changed: boolean
 }
 
 interface KeyedRow extends Candidate {
@@ -87,44 +87,43 @@ function keyedRows(rows: readonly unknown[], known: Pick<RowMemory, 'rows' | 'ke
 }
 
 const SAME_KEY = 1e-6
-const COPY = 2
 
 function rowScore(one: KeyedRow, other: KeyedRow, like: number): number | null {
-  if (one.key !== undefined && other.copyOf === one.key) return COPY
   if (one.sure && (other.sure || (other.own && like === 0))) return null
-  return one.key === other.key ? like + SAME_KEY : like
+  return other.key !== undefined && (one.key === other.key || one.key === other.copyOf) ? like + SAME_KEY : like
 }
 
 /**
- * The rows of `before` that are another row in `after`. The form knows its rows by the keys in `memory`, but those it
- * guessed for a value from outside; of the others, rows equal in both are left out wherever they moved, and the two
- * that share the most words belong together, or the nearest ones. The copy of a removed row stands for it; any other
- * row the person added does so only when its key is guessed and they share words. A row of
- * `before` without a partner was removed.
+ * For each row of `before` the ones of `after` that stand for it: the row it became first, then its copies. The form
+ * knows its rows by the keys in `memory`, but those it guessed for a value from outside. For a row without its key and
+ * without a copy an equal one stands wherever it moved, else the one that shares the most words with it, or the nearest;
+ * a row the person added does so only when its key is guessed and they share words. A row of `before` that nothing
+ * stands for was removed.
  */
-export function changedRowPairs(before: readonly unknown[], after: readonly unknown[], memory?: RowMemory): RowPair[] {
-  const rowsBefore = before.map((row) => JSON.stringify(row))
-  const rowsAfter = after.map((row) => JSON.stringify(row))
+export function rowHeirs(before: readonly unknown[], after: readonly unknown[], memory?: RowMemory): RowHeir[][] {
+  const texts = after.map((row) => JSON.stringify(row))
+  const old = keyedRows(before, memory?.stored).map((row) => ({ ...row, text: JSON.stringify(row.value), heirs: new Set<KeyedRow>() }))
   const now = keyedRows(after, memory)
-  const places = new Map(now.flatMap(({ at, key, sure }) => (sure && key !== undefined ? [[key, at] as const] : [])))
-  const old = keyedRows(before, memory?.stored)
-  const placeOf = ({ key, sure }: KeyedRow): number | undefined => (sure && key !== undefined ? places.get(key) : undefined)
-  const known = old.flatMap((row) => {
-    const to = placeOf(row)
-    return to === undefined || row.key === undefined ? [] : [{ from: row.at, to, key: row.key }]
-  })
-  const used = new Set(known.map(({ to }) => to))
-  const equal = new Map<string, number[]>()
-  rowsAfter.forEach((row, i) => { if (!used.has(i)) equal.set(row, [...equal.get(row) ?? [], i]) })
-  const open = old.filter((row) => {
-    if (placeOf(row) !== undefined) return false
-    const same = equal.get(rowsBefore[row.at] ?? '')?.shift()
-    if (same !== undefined) used.add(same)
-    return same === undefined
-  })
-  const paired = pairedByWords(open, now.filter(({ at }) => !used.has(at)), rowScore)
-  return [
-    ...known.filter((pair) => rowsBefore[pair.from] !== rowsAfter[pair.to]),
-    ...paired.map(([one, other]) => ({ from: one.at, to: other.at, ...(other.copyOf !== undefined && other.copyOf === one.key ? { key: other.key } : {}) })),
-  ].sort((a, b) => a.from - b.from || a.to - b.to)
+  const used = new Set<KeyedRow>()
+  const take = (one: typeof old[number], other: KeyedRow): void => {
+    one.heirs.add(other)
+    used.add(other)
+  }
+  const byKey = new Map(old.flatMap((row) => (row.sure && row.key !== undefined ? [[row.key, row] as const] : [])))
+  const lineage = (copies: boolean) => {
+    for (const other of now) {
+      const one = other.sure && !used.has(other) ? byKey.get((copies ? other.copyOf : other.key) ?? NaN) : undefined
+      if (one) take(one, other)
+    }
+  }
+  lineage(false)
+  lineage(true)
+  const equal = new Map<string, KeyedRow[]>()
+  for (const other of now) if (!used.has(other)) equal.set(texts[other.at] ?? '', [...equal.get(texts[other.at] ?? '') ?? [], other])
+  for (const one of old) {
+    const same = one.heirs.size === 0 ? equal.get(one.text)?.shift() : undefined
+    if (same) take(one, same)
+  }
+  for (const [one, other] of pairedByWords(old.filter(({ heirs }) => heirs.size === 0), now.filter((row) => !used.has(row)), rowScore)) take(one, other)
+  return old.map(({ heirs, text }) => [...heirs].map(({ at, key }) => ({ at, changed: texts[at] !== text, ...(key === undefined || key < 0 ? {} : { key }) })))
 }

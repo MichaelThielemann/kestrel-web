@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { RowMemory } from './row-memory'
-import { changedRowPairs } from './row-pairs'
+import { rowHeirs } from './row-pairs'
 
-const pairs = (...given: Parameters<typeof changedRowPairs>) => changedRowPairs(...given).map(({ from, to }) => [from, to])
+const changedPairs = (...given: Parameters<typeof rowHeirs>) => rowHeirs(...given).flatMap(([first], from) => (first?.changed ? [{ from, to: first.at, key: first.key }] : []))
+const pairs = (...given: Parameters<typeof rowHeirs>) => changedPairs(...given).map(({ from, to }) => [from, to])
 const row = (text: string, more: Record<string, unknown> = {}) => ({ text: `<p>${text}</p>`, ...more })
 
-describe('changedRowPairs', () => {
+describe('rowHeirs', () => {
   it('pairs the one changed row and leaves out the equal ones', () => {
     expect(pairs([row('one'), row('two'), row('three')], [row('one'), row('two more'), row('three')])).toEqual([[1, 1]])
   })
@@ -52,7 +53,7 @@ describe('changedRowPairs', () => {
 
     it('follows each row by its key whatever its words became', () => {
       const now = [row('quay'), row('gate and quay')]
-      expect(changedRowPairs(old, now, memory(old, [0, 1, 2], now, [2, 0]))).toEqual([{ from: 0, to: 1, key: 0 }])
+      expect(changedPairs(old, now, memory(old, [0, 1, 2], now, [2, 0]))).toEqual([{ from: 0, to: 1, key: 0 }])
     })
 
     it('takes a row without its key for removed, not for one that is new', () => {
@@ -63,7 +64,7 @@ describe('changedRowPairs', () => {
 
     it('goes by the words of a row a value from outside brought back under another key', () => {
       const back = [row('gate more')]
-      expect(changedRowPairs(old, back, memory(old, [0, 1, 2], back, [5], [5], [5]))).toEqual([{ from: 1, to: 0 }])
+      expect(changedPairs(old, back, memory(old, [0, 1, 2], back, [5], [5], [5]))).toEqual([{ from: 1, to: 0, key: 5 }])
       const beside = [row('gate by night'), row('gate more')]
       expect(pairs(old, beside, memory(old, [0, 1, 2], beside, [5, 6], [6], [6]))).toEqual([[1, 1]])
     })
@@ -91,7 +92,7 @@ describe('changedRowPairs', () => {
       const stored = [row(''), row('gate')]
       const now = [row('gate'), row('harbour')]
       const known = memory(stored, [0, 1], now, [1, 6])
-      expect(changedRowPairs(stored, now, { ...known, copies: new Map([[5, 0], [6, 5]]) })).toEqual([{ from: 0, to: 1, key: 6 }])
+      expect(changedPairs(stored, now, { ...known, copies: new Map([[5, 0], [6, 5]]) })).toEqual([{ from: 0, to: 1, key: 6 }])
       expect(pairs(stored, now, known)).toEqual([])
       expect(pairs(stored, [row(''), row('gate'), row('harbour')], { ...memory(stored, [0, 1], [row(''), row('gate'), row('harbour')], [0, 1, 6]), copies: new Map([[6, 0]]) })).toEqual([])
     })
@@ -102,7 +103,7 @@ describe('changedRowPairs', () => {
 
     it('goes by the words of a stored row the form never showed', () => {
       const now = [row('gate more'), row('quay')]
-      expect(changedRowPairs([row('gate'), row('quay')], now, memory([row('quay')], [2], now, [1, 2]))).toEqual([{ from: 0, to: 0 }])
+      expect(changedPairs([row('gate'), row('quay')], now, memory([row('quay')], [2], now, [1, 2]))).toEqual([{ from: 0, to: 0, key: 1 }])
     })
   })
 })

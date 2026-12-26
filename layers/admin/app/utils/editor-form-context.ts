@@ -124,8 +124,8 @@ export interface EditorFormContext {
   followRetry?: () => void
   /** What a save takes from the stored text that `value` replaces in the field `name` of the block `block`, `null` for one of the entry; undefined when that is nothing. */
   removedFrom?: (block: string | null, name: string, value: string) => RemovedText | undefined
-  /** The id of the block each block added to the form was copied from, null for one that is new. */
-  blockOrigins?: Map<string, string | null>
+  /** Called for every block added to the form with the id of the one it was copied from, null for one that is new. */
+  blockAdded?: (id: string, copiedFrom: string | null) => void
   /** Holds that input while its field is off the screen. */
   kept?: KeptInputs
   /** The uploads into media fields, which go on while their field is off the screen. */

@@ -30,6 +30,21 @@ export function rowsAreStored(memory: ReadonlyMap<string, RowMemory>): void {
   }
 }
 
+/** Gives the lists in a copied block or row the memory of those they were copied from; `from` and `to` are the paths of the two. */
+export function copyRowMemory(memory: Map<string, RowMemory>, from: string, to: string): void {
+  for (const [path, entry] of [...memory]) if (path.startsWith(`${from}/`)) memory.set(`${to}${path.slice(from.length)}`, { ...entry, copies: new Map(entry.copies) })
+}
+
+/** Gives the lists the rows and keys they had in `before`, for an undo or redo that brings their values back. */
+export function restoreRowMemory(memory: Map<string, RowMemory>, before: ReadonlyMap<string, RowMemory>): void {
+  for (const [path, entry] of before) {
+    const now = memory.get(path)
+    if (!now) continue
+    const { stored, copies, open } = now
+    memory.set(path, { ...entry, ...(stored === entry.stored ? {} : { guessed: [], brought: [] }), stored, copies, open, next: Math.max(now.next, entry.next) })
+  }
+}
+
 /** The memory of the repeaters of one form, by the path of the repeater; the editor provides it for as long as it shows a record. */
 export const rowMemoryKey = Symbol('kestrel.rowMemory') as InjectionKey<Map<string, RowMemory>>
 

@@ -37,7 +37,7 @@ export function useBlockTree(
   setContent?: (value: unknown[], coalesceAs: string) => void,
   aliases?: Ref<Record<string, string> | undefined>,
   setAliases?: (value: Record<string, string>, coalesceAs: string) => void,
-  origins?: Map<string, string | null>,
+  added?: (id: string, copiedFrom: string | null) => void,
 ) {
   const clone = (v: unknown): BlockRow[] => {
     const parsed = Array.isArray(v) ? boundaryCast<BlockRow[]>(JSON.parse(JSON.stringify(v)), 'json') : []
@@ -50,7 +50,7 @@ export function useBlockTree(
   let emitted: { from: BlockRow[]; content: BlockRow[] } | null = null
   const current = (): BlockRow[] => (emitted?.from === toRaw(blocks.value) ? emitted.content : stripAliases(blocks.value, stripped))
   const selectedId = ref<string | null>(null)
-  const noteCopy = (from: string, to: string): void => { origins?.set(to, from) }
+  const noteCopy = (from: string, to: string): void => { added?.(to, from) }
 
   function emit(coalesceAs: string): void {
     const content = stripAliases(blocks.value, stripped)
@@ -121,7 +121,7 @@ export function useBlockTree(
 
   function add(parentId: string | null, slotName: string | null, type: string): void {
     const { tree, newId } = addBlock(blocks.value, parentId, slotName, type, schemas.value, genId)
-    origins?.set(newId, null)
+    added?.(newId, null)
     blocks.value = tree
     selectedId.value = newId
     emit(`content:add:${parentId}:${slotName}:${type}`)
