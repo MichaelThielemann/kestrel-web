@@ -92,6 +92,11 @@ export interface ApiErrorDetails {
   /** The collections assigned to a page, which block its removal. */
   mounted?: string[]
   retryAfterSeconds?: number
+  /** How far the server is with what it has to finish first, beside `reason: "reference-index-building"`. */
+  done?: number
+  total?: number
+  /** The ids of the migrations not applied, beside `reason: "reference-index-migration-pending"`. */
+  migrations?: readonly string[]
   /** The part of the server's memory for request bodies that had no room, beside `reason: "body-budget"`. */
   pot?: 'files' | 'json'
   /** The size of the snapshot a restore found missing: the version was too large to store. */

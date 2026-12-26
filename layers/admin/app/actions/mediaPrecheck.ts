@@ -5,6 +5,7 @@ import { defineAction } from '#kestrel-core/app/utils/actions'
 import { apiErrorDisplay, withOwnFix } from '../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { routeFrom } from '../utils/capabilities'
+import { pauseOf, type ServerPause } from '../utils/server-pause'
 import { countMessage } from '../utils/count-message'
 import { inBlocks } from '../utils/in-blocks'
 import { defineUiStep } from './define'
@@ -47,6 +48,8 @@ export interface DeletePrecheck {
   tracked: boolean
   /** Why a lookup request failed, worded by `apiErrorDisplay`; null when none failed. */
   failure: DisplayText | null
+  /** The lookup met a server that is not ready to say; asking again later can tell. */
+  pause: ServerPause | null
 }
 
 async function filesBelow(deps: ActionDeps, path: string): Promise<MediaItem[]> {
@@ -85,7 +88,7 @@ async function lookup(input: PreviewMediaDeleteInput, ids: readonly string[], { 
 
 const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.precheck', async (ctx) => {
   const { deps, tracked } = ctx.input
-  const report: DeletePrecheck = { references: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], read: false, folders: null, checked: false, unchecked: 0, tracked, failure: null }
+  const report: DeletePrecheck = { references: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], read: false, folders: null, checked: false, unchecked: 0, tracked, failure: null, pause: null }
   ctx.result = report
   if (!tracked && !ctx.input.listFolders) return
   const paths = ctx.input.folderPaths ?? []
@@ -100,6 +103,7 @@ const precheck = defineUiStep<PreviewMediaDeleteInput, DeletePrecheck>('media.pr
     await lookup(ctx.input, ids, report, (count) => { answered += count })
     report.checked = true
   } catch (e) {
+    report.pause = pauseOf(toApiError(e))
     report.unchecked = answered === 0 ? 0 : ids.length - answered
     const failure = !report.read
       ? apiErrorDisplay(deps.t, e, countMessage(deps.t, 'media.remove.unread', paths.length))

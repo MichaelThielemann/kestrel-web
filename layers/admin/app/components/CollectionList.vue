@@ -114,7 +114,7 @@ const liveLabel = computed(() => {
 
 const rowName = (id: string) => entryOf(id)?.name ?? (treeNames.value[id] || undefined)
 const {
-  busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, leftOut, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, confirmDelete,
+  busy: opsBusy, error: opsError, errorTone: opsErrorTone, startError, leftOut, deleteOpen, deleteReport, deleteName, deleteNameOf, checking, deleteConflicts, deleteFailures, deleteDone, askDelete, recheckDelete, confirmDelete,
   deleteFacts, publishFacts, steps: bulkSteps, step: bulkStep, notes: bulkNotes, offline: bulkOffline, publishLive, askStep, setStatus, publishOpen, publishIds, publishLocale, publishFailures, publishDone, publishUpdatedAt, publishName, confirmPublish,
 } = useListBatchActions(collection, refresh, workflow, {
   nameOf: rowName, updatedAtOf: (id) => entryOf(id)?.updatedAt ?? null, stateOf: (id) => entryOf(id)?.state, copyOf: (id) => entryOf(id)?.workingCopy, total: () => entries.value,
@@ -331,6 +331,7 @@ await fetchRows()
         :start-failure="startError"
         @update:open="deleteOpen = $event"
         @confirm="confirmDelete"
+        @retry-pause="recheckDelete"
       />
       <KestrelCollectionPublishDialog
         :open="publishOpen"

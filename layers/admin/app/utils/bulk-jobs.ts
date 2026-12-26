@@ -4,7 +4,7 @@ import { transitionBulkAction } from '#kestrel-core/app/utils/bulk-action'
 import { boundaryCast } from '#kestrel/cast'
 import type { EachItemResult, Translate } from '../actions/types'
 import { filesVerb, worksOnFiles } from './bulk-files'
-import { actionLabel, doneText, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
+import { actionLabel, doneText, notRunTitle, outcomeText, outcomeTitle, partlyDone, type BulkVerb } from './bulk-outcome'
 import type { JobTrouble } from './bulk-job-poll'
 import { answeredMessage, errorIdPart, isAnsweredRefusal, isScopeTimeout, isUnexpectedServerError, withDetail, type Answer, type FailureTrace } from './api-failure'
 import { fixOf, isUnworded, withFix, withMessage, type DisplayText, type FailureParts } from './display-text'
@@ -83,8 +83,10 @@ function phaseOf(job: BulkJob): 'rests' | 'cancelling' | 'running' | 'cancelled'
 }
 
 /** The heading over the result of a job. */
-export function jobTitle(t: Translate, job: BulkJob, verb: BulkVerb): string {
-  return job.state === 'finished' && job.failed > 0 ? outcomeTitle(t, verb, job) : t(`bulkJob.title.${phaseOf(job)}`, { action: actionLabel(t, verb) })
+export function jobTitle(t: Translate, job: BulkJob, verb: BulkVerb, notRun = 0): string {
+  if (job.state !== 'finished' || job.failed === 0) return t(`bulkJob.title.${phaseOf(job)}`, { action: actionLabel(t, verb) })
+  const failed = job.failed - notRun
+  return failed > 0 ? outcomeTitle(t, verb, { failed, total: job.total }) : notRunTitle(t, verb, notRun)
 }
 
 /** What there is to say about a job that did not finish, below its `jobTitle`: how far it is or got, why, and what to do. */

@@ -10,6 +10,7 @@ import { referrersOf } from './references'
 import { isMountOnlyReferrer, isMountReferrer, referrerKey } from './referrer-label'
 import { isVersionUnknown } from './save-conflict'
 import { serverReasonKeys } from './server-reasons'
+import { pauseOf, pauseText } from './server-pause'
 
 /** An entry a run over several failed on. */
 export interface EntryFailure {
@@ -25,6 +26,8 @@ export interface EntryFailure {
   refs?: readonly ReferenceTo[]
   /** The entry no longer exists. */
   gone?: boolean
+  /** The server was not ready for the change, so that the run did not do it. */
+  notRun?: boolean
 }
 
 /** A failed entry as its row in the result shows it. */
@@ -47,6 +50,12 @@ export type WaitingRow = Pick<ResultRow, 'id' | 'name' | 'to' | 'icon'>
 
 /** A part of an entry that failed on its own, such as a translation. */
 export type ResultPart = Pick<ResultRow, 'id' | 'reason' | 'refs' | 'refsLabel'>
+
+function notRunMarks(item: EachItemResult<unknown>): { notRun?: true, triable?: false } {
+  const pause = pauseOf(item)
+  if (pause === null) return {}
+  return { notRun: true, ...(pause.retryable ? {} : { triable: false }) }
+}
 
 /** Whether running a failed entry again can go through: not after a refusal, and not where the change is stored already. */
 export const isTriable = (item: EachItemResult<unknown>): boolean => item.written !== true && item.code !== 'NOT_FOUND' && !isVersionUnknown(item) && (item.retryable === true || !isAnsweredRefusal(item))
@@ -85,6 +94,8 @@ export function withErrorId(t: Translate, item: EachItemResult<unknown>, said: F
  * nothing words. `own` is the cause where the caller has words of its own for it.
  */
 export const resultReason = (t: Translate, item: EachItemResult<unknown>, own?: FailureParts): FailureParts => {
+  const pause = pauseOf(item)
+  if (pause) return pauseText(t, pause)
   const said = own ?? causeOf(t, item)
   return seesServerDetail() || said.unworded ? withErrorId(t, item, said) : said
 }
@@ -135,6 +146,6 @@ export function entryFailure(item: EachItemResult<unknown>, reason: DisplayText)
   const refs = referrersOf(item.details)
   return {
     id: item.id, reason, triable: isTriable(item),
-    ...(item.written === true ? { written: true } : {}), ...(item.unknown === true ? { unknown: true } : {}), ...(refs.length > 0 ? { refs } : {}), ...(item.code === 'NOT_FOUND' ? { gone: true } : {}),
+    ...(item.written === true ? { written: true } : {}), ...(item.unknown === true ? { unknown: true } : {}), ...(refs.length > 0 ? { refs } : {}), ...(item.code === 'NOT_FOUND' ? { gone: true } : {}), ...notRunMarks(item),
   }
 }

@@ -131,9 +131,9 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     state.value = removalState('trash', { ...counts(), entries, folderRows: foldersOf(report), ...checkOf(report) })
   }
 
-  function checkOf({ failure, read, tracked, checked, unchecked }: DeletePrecheck) {
+  function checkOf({ failure, read, tracked, checked, unchecked, pause }: DeletePrecheck) {
     const checkFailure = failure !== null && !read && tracked ? withMessage(failure, (message) => `${message} ${t('media.remove.unverified')}`) : failure
-    return { unverified: failure !== null || (tracked && !checked), unchecked, checkFailure }
+    return { unverified: failure !== null || (tracked && !checked), unchecked, checkFailure, pause }
   }
 
   function deleteFacts(report: DeletePrecheck): Partial<RemovalDialogState> {
@@ -280,9 +280,19 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     else opts.onSettled?.()
   }
 
+  async function recheck() {
+    const current = state.value
+    if (!current?.pause || current.finished || current.checking || current.rechecking || opts.ops.busy()) return
+    const my = request
+    const report = await precheck(true)
+    if (my !== request || state.value?.pause !== current.pause) return
+    entries = withReferences(report)
+    state.value = current.mode === 'delete' ? { ...state.value, ...deleteFacts(report) } : { ...state.value, entries, folderRows: foldersOf(report), ...checkOf(report) }
+  }
+
   async function confirm(recursive: boolean) {
     const current = state.value
-    if (!current || current.finished || current.checking || current.rechecking || opts.ops.busy()) return
+    if (!current || current.finished || current.checking || current.rechecking || current.pause || opts.ops.busy()) return
     if (current.mode === 'trash') await moveToTrash()
     else if (current.mode === 'delete' && (current.folders === 0 || await holdsWhatWasNamed(current, recursive))) await deleteForGood(recursive)
   }
@@ -315,5 +325,5 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
     fromViewer = false
   }
 
-  return { state, startFailure: jobs.failure, open: computed(() => state.value !== null), askRemove, confirm, cancel, undoHeld, heldUndo: undo.held, undoNotice: undo.notice, dismissUndo: undo.dismiss }
+  return { state, startFailure: jobs.failure, open: computed(() => state.value !== null), askRemove, recheck, confirm, cancel, undoHeld, heldUndo: undo.held, undoNotice: undo.notice, dismissUndo: undo.dismiss }
 }

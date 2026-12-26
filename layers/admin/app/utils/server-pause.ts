@@ -1,0 +1,106 @@
+import type { ApiErrorDetails } from '#kestrel-admin/types/api'
+import type { Translate } from '../actions/types'
+import type { CatalogKey } from '../i18n/define'
+import type { FailureParts } from './display-text'
+import { isWordedReason, seesServerDetail, type ReasonText } from './reason-text'
+
+interface PauseWords {
+  cause: CatalogKey
+  fix: CatalogKey
+  adminFix?: CatalogKey
+  measured?: CatalogKey
+  failed?: Pick<PauseWords, 'cause' | 'fix' | 'adminFix'>
+  names?: 'migrations'
+}
+
+const PAUSES: Readonly<Record<string, PauseWords>> = {
+  'reference-index-building': {
+    cause: 'pause.indexBuilding',
+    measured: 'pause.indexBuilding.percent',
+    fix: 'pause.wait.fix',
+    failed: { cause: 'pause.indexFailed', fix: 'pause.indexFailed.fix', adminFix: 'pause.indexFailed.adminFix' },
+  },
+  'reference-index-migration-pending': {
+    cause: 'pause.migrationPending',
+    fix: 'pause.informAdmin.fix',
+    adminFix: 'pause.migrationPending.fix',
+    names: 'migrations',
+  },
+}
+
+/** What a 503 of a reason this admin has words for says: how far the server is, and when to ask again. */
+export interface ServerPause {
+  reason: string
+  done?: number
+  total?: number
+  failed: boolean
+  retryAfterSeconds?: number
+  retryable: boolean
+  /** The ids of what the server waits for. */
+  names?: readonly string[]
+}
+
+/** What `pauseOf` and `unknownPause` read of a failed request. */
+export interface PauseTrace {
+  status?: number
+  reached?: boolean
+  retryable?: boolean
+  step?: string
+  message?: string
+  details?: ApiErrorDetails
+}
+
+/** The pause a failed request ran into; `null` for any other failure. */
+export function pauseOf(trace: PauseTrace): ServerPause | null {
+  const details = trace.details
+  const reason = details?.reason
+  if (trace.status !== 503 || trace.reached === false || details === undefined || reason === undefined || !Object.hasOwn(PAUSES, reason)) return null
+  const failed: unknown = details.failed
+  const member = PAUSES[reason]!.names
+  const listed: unknown = member === undefined ? undefined : Reflect.get(details, member)
+  const names = Array.isArray(listed) ? listed.filter((id): id is string => typeof id === 'string') : []
+  return {
+    ...(names.length === 0 ? {} : { names }),
+    reason,
+    failed: failed === true,
+    retryable: trace.retryable !== false,
+    ...(details.done === undefined ? {} : { done: details.done }),
+    ...(details.total === undefined ? {} : { total: details.total }),
+    ...(details.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: details.retryAfterSeconds }),
+  }
+}
+
+/** How far the work of `pause` is in whole percent, 99 at most; `undefined` while nothing is counted. */
+export function pausePercent({ done, total }: Pick<ServerPause, 'done' | 'total'>): number | undefined {
+  return done === undefined || !total ? undefined : Math.min(99, Math.max(0, Math.floor((done / total) * 100)))
+}
+
+/** The cause of `pause` and what to do about it. */
+export function pauseText(t: Translate, pause: ServerPause): ReasonText & Pick<FailureParts, 'technical'> {
+  const known = PAUSES[pause.reason]!
+  const words = pause.failed && known.failed ? known.failed : known
+  const percent = pausePercent(pause)
+  const cause = words === known && known.measured && percent !== undefined ? t(known.measured, { percent }) : t(words.cause)
+  const manages = seesServerDetail()
+  return {
+    message: cause,
+    fix: t((manages ? words.adminFix : undefined) ?? words.fix),
+    ...(manages && pause.names ? { technical: [{ text: pause.names.join(', '), server: true }] } : {}),
+  }
+}
+
+/**
+ * A 503 for a reason this admin has no words for, with the text of the server set apart for accounts that may manage
+ * the system; `null` for anything else.
+ */
+export function unknownPause(t: Translate, trace: PauseTrace, detail: string): FailureParts | null {
+  const reason = trace.details?.reason
+  if (trace.status !== 503 || trace.reached === false || !reason || Object.hasOwn(PAUSES, reason) || reason === 'scope-timeout' || isWordedReason(reason)) return null
+  const fix = trace.retryable === true ? t('pause.wait.fix') : seesServerDetail() ? undefined : t('reason.details.editor')
+  return {
+    message: t('pause.unknown'),
+    ...(fix === undefined ? {} : { fix }),
+    ...(seesServerDetail() && detail ? { technical: [{ text: detail, server: true }] } : {}),
+    unworded: 'part',
+  }
+}

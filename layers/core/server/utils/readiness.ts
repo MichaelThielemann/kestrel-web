@@ -1,4 +1,4 @@
-import type { Kestrel } from "@michaelthielemann/kestrel";
+import { publicProgress, type Kestrel, type PublicProgress } from "@michaelthielemann/kestrel";
 import type { InstanceHealth } from "@michaelthielemann/kestrel/defineModule";
 
 export interface ReadinessDegraded {
@@ -57,6 +57,15 @@ export function livenessFromHealth(kestrel: Pick<Kestrel, "health">): LivenessOk
   const failing = firstRestartRequired(health);
   const error = failing === undefined ? "instance reports it needs a restart" : `${failing.module}: ${failing.reason}`;
   return { live: false, error };
+}
+
+/**
+ * The background work of the modules for a probe answer anyone may read: its name, whole percent and whether the last
+ * attempt failed, never how many entries there are. Empty while nothing is under way.
+ */
+export function progressFromHealth(kestrel: Pick<Kestrel, "health">): { progress?: PublicProgress[] } {
+  const progress = publicProgress(kestrel.health().modules);
+  return progress.length === 0 ? {} : { progress };
 }
 
 /** Whole seconds since the server process started, the `uptimeSeconds` both probes report. */

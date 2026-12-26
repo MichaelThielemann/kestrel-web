@@ -11,6 +11,7 @@ import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditF
 import { isOutcomeUnknown } from '../../utils/api-failure'
 import { NEVER_STORED, withExpectedUpdatedAt } from '../../utils/save-conflict'
 import { sentKeys } from '../../utils/edit-form'
+import { pauseOf, type ServerPause } from '../../utils/server-pause'
 
 type WriteResponse = Document & { _events?: EventRelayStatus }
 
@@ -181,6 +182,7 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
     const refusals = new Map<string, DeleteRefusal[]>()
     let checked = true
     let translation: TranslationRefusal[] | undefined
+    let pause: ServerPause | null = null
 
     const lookUp = async (ids: readonly string[]) => {
       if (many !== undefined) {
@@ -209,6 +211,7 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
         await lookUp(block)
       } catch (e) {
         checked = false
+        pause ??= pauseOf(toApiFailure(e))
         const code = apiErrorCode(e)
         if (code === 'FORBIDDEN' || code === 'UNAUTHENTICATED') {
           opts.onDone(ctx, { byId: new Map(), refusals: new Map(), checked: false, verifiable: true, ...(code === 'UNAUTHENTICATED' ? { sessionExpired: true } : {}) })
@@ -218,6 +221,6 @@ export function referencesPrecheck<I extends WithDeps, R = unknown>(name: UiStep
       }
     }
 
-    opts.onDone(ctx, { byId, refusals, checked, verifiable: true, ...(translation === undefined ? {} : { translation }) })
+    opts.onDone(ctx, { byId, refusals, checked, verifiable: true, ...(translation === undefined ? {} : { translation }), ...(pause === null ? {} : { pause }) })
   })
 }

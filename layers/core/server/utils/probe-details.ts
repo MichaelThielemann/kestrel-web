@@ -53,12 +53,13 @@ async function mayReadDetails(event: H3Event, key: "ok" | "ready", access: Probe
 
 /**
  * A probe answer as the caller may read it: cut by `probeBody` first; under `probeDetails: "admin"`, a caller who
- * may not read the details gets the `ok` or `ready` member and `code`, when the answer has one.
+ * may not read the details gets the `ok` or `ready` member, and `code` and `progress` when the answer has them.
  */
 export async function probeAnswer(event: H3Event, body: object, key: "ok" | "ready", access: ProbeDetailsAccess): Promise<object> {
   if (answeredWithoutClientHeader(event)) return probeBody(event, body, key);
   if (access.details === "all" || (await mayReadDetails(event, key, access))) return body;
   const value: unknown = Reflect.get(body, key);
   const code: unknown = Reflect.get(body, "code");
-  return code === undefined ? { [key]: value } : { [key]: value, code };
+  const progress: unknown = Reflect.get(body, "progress");
+  return { [key]: value, ...(code === undefined ? {} : { code }), ...(progress === undefined ? {} : { progress }) };
 }

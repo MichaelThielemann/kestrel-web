@@ -1,3 +1,4 @@
+import type { ServerPause } from '../utils/server-pause'
 import type { UploadRef } from '../composables/useUploadOutcomes'
 import type { OutcomeWords } from '../utils/api-failure'
 import type { RefusedWrite } from '../utils/gap-notice'
@@ -284,6 +285,8 @@ export interface PrecheckReport {
   verifiable: boolean
   /** The check stopped because the session expired. */
   sessionExpired?: boolean
+  /** The server is not ready to say what refers to the entries; nothing may be deleted until it is. */
+  pause?: ServerPause
   /** What removing the asked translation would be refused for; absent when the answer does not say. */
   translation?: TranslationRefusal[]
 }

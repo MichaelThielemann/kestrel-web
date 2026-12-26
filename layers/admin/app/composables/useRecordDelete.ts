@@ -70,6 +70,17 @@ export function useRecordDelete(input: RecordDeleteInput) {
     }
   }
 
+  async function recheckDelete() {
+    if (!deleteOpen.value || !deleteReport.value?.pause || deleting.value) return
+    const r = await runAction(previewDeleteRecord, {
+      deps, collection: input.collection, ids: [input.id], capability: input.referrers(), many: input.referrersMany?.(),
+      translationLocale: input.others().length > 0 ? input.locale() : undefined,
+      live: liveProbe(schema.value, input.collection), locales: schema.value?.locales.all, shown: input.locale(),
+      shownState: () => input.editor()?.savedStatus || undefined,
+    })
+    if (r.ok && r.result && deleteOpen.value) deleteReport.value = r.result
+  }
+
   async function confirmDelete() {
     const release = await confirmBeforeWrite(ask)
     if (!release) return
@@ -118,5 +129,5 @@ export function useRecordDelete(input: RecordDeleteInput) {
     if (r.ok) deleteOpen.value = false
   }
 
-  return { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, onDelete, confirmDelete, confirmDeleteTranslation }
+  return { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, onDelete, recheckDelete, confirmDelete, confirmDeleteTranslation }
 }

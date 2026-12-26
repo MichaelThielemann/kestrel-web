@@ -5,6 +5,10 @@ import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { collectionLabel, fieldPathLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
+import { pauseOf, pausePercent, type ServerPause } from '#kestrel-admin/utils/server-pause'
+import { formatCount } from '#kestrel-admin/utils/count-format'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { usePauseRetry } from '#kestrel-admin/composables/usePauseRetry'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -35,6 +39,7 @@ const refs = ref<BrokenReference[]>([])
 const links = ref<BrokenLink[]>([])
 const refsError = ref<DisplayText | null>(null)
 const linksError = ref<DisplayText | null>(null)
+const refsPause = ref<ServerPause | null>(null)
 const refsBusy = ref(false)
 const linksBusy = ref(false)
 
@@ -42,9 +47,20 @@ async function loadRefs() {
   try {
     refs.value = await deps.api<BrokenReference[]>(deps.capabilities.route('brokenReferences'))
     refsError.value = null
+    refsPause.value = null
   }
-  catch (e) { refsError.value = apiErrorDisplay(t, e, t('refs.loadError')) }
+  catch (e) {
+    refsError.value = apiErrorDisplay(t, e, t('refs.loadError'))
+    refsPause.value = pauseOf(toApiError(e))
+  }
 }
+usePauseRetry(() => refsPause.value, loadRefs)
+const progress = computed(() => {
+  const pause = refsPause.value
+  if (pause === null || pause.done === undefined || !pause.total) return null
+  const text = t('refs.progress', { done: formatCount(pause.done, lang.value), total: formatCount(pause.total, lang.value) })
+  return { value: pausePercent(pause)!, text }
+})
 async function loadLinks() {
   try {
     links.value = (await deps.api<BrokenLink[]>(deps.capabilities.route('brokenLinks'))).filter((l) => l.ok === false)
@@ -110,7 +126,9 @@ function targetText(target: string, id: string): string {
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)
 
-const refsPill = computed(() => pillFor(refs.value.length, refsError.value, 'danger', refsLimited.value))
+const refsPill = computed(() => (refsPause.value !== null
+  ? { variant: 'warning' as const, text: t(refsPause.value.retryable ? 'refs.pillWaiting' : 'refs.pillUnavailable') }
+  : pillFor(refs.value.length, refsError.value, 'danger', refsLimited.value)))
 const linksPill = computed(() => pillFor(links.value.length, linksError.value, links.value.some((l) => linkProblem(l).tone === 'danger') ? 'danger' : 'warning', linksLimited.value))
 
 function pillFor(count: number, error: DisplayText | null, tone: 'warning' | 'danger', limited: boolean): { variant: 'success' | 'warning' | 'danger', text: string } {
@@ -138,8 +156,12 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
       <template v-if="canRebuildReferences" #actions>
         <KestrelUiButton type="button" size="sm" variant="secondary" icon="rotate-cw" :loading="refsBusy" @click="rebuildRefs">{{ t('refs.rebuild') }}</KestrelUiButton>
       </template>
-      <KestrelUiAlert v-if="refsError" variant="error">
+      <KestrelUiAlert v-if="refsError" :variant="refsPause ? 'warning' : 'error'">
         <KestrelUiMessageLines :text="refsError" />
+        <div v-if="progress" class="refs__progress">
+          <KestrelUiProgress :value="progress.value" :label="t('refs.progressLabel')" :value-text="progress.text" />
+          <span aria-hidden="true">{{ progress.text }}</span>
+        </div>
         <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" icon="rotate-cw" :loading="refsRetry.reloading.value" @click="refsRetry.reload">{{ t('common.retry') }}</KestrelUiButton></template>
       </KestrelUiAlert>
       <KestrelUiEmptyState v-else-if="!refs.length" icon="check" :title="emptyText.refsTitle" :description="emptyText.refsDesc" />
@@ -209,6 +231,15 @@ function linkProblem(link: BrokenLink): { text: string, tone: 'warning' | 'dange
     }
     &__target {
       color: var(--k-text-secondary);
+    }
+    &__progress {
+      display: flex;
+      flex-direction: column;
+      gap: var(--k-space-4);
+      margin-block-start: var(--k-space-8);
+      color: var(--k-text-secondary);
+      font-size: var(--k-text-sm);
+      line-height: var(--k-leading-sm);
     }
   }
 }

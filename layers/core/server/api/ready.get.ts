@@ -1,6 +1,6 @@
 import { getKestrel, getKestrelState, probeDetailsAccess } from "../plugins/kestrel";
 import { probeAnswer } from "../utils/probe-details";
-import { readinessFromHealth, uptimeSeconds } from "../utils/readiness";
+import { progressFromHealth, readinessFromHealth, uptimeSeconds } from "../utils/readiness";
 
 export default defineEventHandler(async (event) => {
   const status = getKestrelState();
@@ -13,8 +13,8 @@ export default defineEventHandler(async (event) => {
   const readiness = readinessFromHealth(kestrel);
   if (!readiness.ready) {
     setResponseStatus(event, 503);
-    return probeAnswer(event, readiness, "ready", probeDetailsAccess());
+    return probeAnswer(event, { ...readiness, ...progressFromHealth(kestrel) }, "ready", probeDetailsAccess());
   }
 
-  return probeAnswer(event, { ready: true, uptimeSeconds: uptimeSeconds() }, "ready", probeDetailsAccess());
+  return probeAnswer(event, { ready: true, uptimeSeconds: uptimeSeconds(), ...progressFromHealth(kestrel) }, "ready", probeDetailsAccess());
 });

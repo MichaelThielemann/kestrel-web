@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { pauseOf, type ServerPause } from '#kestrel-admin/utils/server-pause'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { usePauseRetry } from '#kestrel-admin/composables/usePauseRetry'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
@@ -41,6 +44,7 @@ const usersCount = ref<number | null>(null)
 const usersCountError = ref<DisplayText | null>(null)
 const brokenCount = ref(0)
 const brokenError = ref<DisplayText | null>(null)
+const brokenPause = ref<ServerPause | null>(null)
 
 const presence = usePresenceMarks(() => cards.value.filter((c) => c.mode === 'single').map((c) => ({ collection: c.name })))
 
@@ -90,11 +94,14 @@ async function loadBroken() {
     ])
     brokenCount.value = refs.length + links.filter((l) => l.ok === false).length
     brokenError.value = null
+    brokenPause.value = null
   } catch (e) {
     brokenCount.value = 0
     brokenError.value = apiErrorDisplay(t, e, t('refs.loadError'))
+    brokenPause.value = pauseOf(toApiError(e))
   }
 }
+usePauseRetry(() => brokenPause.value, loadBroken)
 
 const loading = ref(true)
 void Promise.all([loadCounts(), loadBroken()]).finally(() => { loading.value = false })
@@ -117,7 +124,7 @@ const noCollectionsDefined = computed(() => collections.value.length === 0)
     <div class="dash__body">
       <div class="dash__notices">
         <KestrelUiAlert v-if="countFailures.length > 0" variant="error" band><div v-for="f in countFailures" :key="f.label" class="dash__failure"><strong>{{ f.label }}:</strong> <KestrelUiMessageLines :text="f.message" /></div></KestrelUiAlert>
-        <KestrelUiAlert v-if="brokenError" variant="error" band><KestrelUiMessageLines :text="brokenError" /></KestrelUiAlert>
+        <KestrelUiAlert v-if="brokenError" :variant="brokenPause ? 'warning' : 'error'" band><KestrelUiMessageLines :text="brokenError" /></KestrelUiAlert>
         <NuxtLink v-else-if="brokenCount" to="/admin/system?tab=references" class="dash__alert">
           <KestrelUiIcon :name="noticeIcon.warning" :size="16" />
           <span class="dash__title">{{ t(`refs.dashAlert_${pluralRule(lang, brokenCount)}`, { n: brokenCount }) }}<KestrelUiIcon name="chevron-right" :size="14" /></span>

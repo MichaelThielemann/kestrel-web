@@ -1,3 +1,4 @@
+import { pauseOf, pauseText, type PauseTrace, type ServerPause } from './server-pause'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
 import type { DeleteItemsResult } from '../actions/media'
 import { MOVE_FAILED, PURGE_UNFINISHED, type BulkFailure, type BulkReport, PURGE_INCOMPLETE, PURGE_NOT_TRIED } from '../actions/mediaTrash'
@@ -37,7 +38,7 @@ export function holdsMore(before: readonly RemovalFolder[], now: readonly Remova
 }
 
 /** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, and `inUse` marks a file kept because a page uses it, and `refs` are those pages when they are known. */
-export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
+export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; notRun?: boolean; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean }
 
 export interface RemovalDialogState {
   mode: RemovalMode
@@ -68,6 +69,8 @@ export interface RemovalDialogState {
   inTab: boolean
   /** Why the check failed, worded by `failureText`; null when no request failed. */
   checkFailure: DisplayText | null
+  /** The server is not ready to say what uses the files; nothing can be deleted until it is. */
+  pause: ServerPause | null
   /** How many of the selected files no page uses and a final delete therefore sends; null while that is not known. */
   deletable: number | null
   /** The selected folders. */
@@ -92,7 +95,7 @@ export interface RemovalDialogState {
 }
 
 export function removalState(mode: RemovalMode, init: Partial<RemovalDialogState> = {}): RemovalDialogState {
-  return { mode, files: 0, folders: 0, entries: [], checking: false, rechecking: false, changed: 0, lateRead: false, ticked: false, recheckFailure: null, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
+  return { mode, files: 0, folders: 0, entries: [], checking: false, rechecking: false, changed: 0, lateRead: false, ticked: false, recheckFailure: null, undecided: false, unverified: false, unchecked: 0, elsewhere: 0, inTab: false, checkFailure: null, pause: null, deletable: null, folderRows: [], deletableFolders: null, outcome: null, progress: null, stoppable: false, failures: [], skipped: [], cancelled: false, finished: false, ...init }
 }
 
 /** "3 files and 1 folder", "1 file", "2 folders". */
@@ -195,17 +198,23 @@ function unexpectedWith(t: Translate, failure: BulkFailure, lead: string): Failu
   return { ...parts, message: withDetail(t, lead, parts.message) }
 }
 
+function notRunProblem(t: Translate, item: { id: string } & PauseTrace, nameOf: (id: string) => string): RemovalProblem[] {
+  const pause = pauseOf(item)
+  return pause === null ? [] : [{ id: item.id, name: nameOf(item.id), reason: pauseText(t, pause), notRun: true }]
+}
+
 /** The failed and skipped items of a bulk report, named for the dialog, each failed one with its cause: that it failed is said once, above the rows. */
 export function reportProblems(t: Translate, report: BulkReport, nameOf: (id: string) => string, refsOf?: (id: string) => readonly ReferenceTo[]): Pick<RemovalDialogState, 'failures' | 'skipped' | 'cancelled' | 'sharedRequestId'> {
   const ids = report.failed.map((f) => errorIdOf(f)).filter((id): id is string => id !== undefined)
   const shared = ids.length > 1 && ids.every((id) => id === ids[0]) ? ids[0] : undefined
+  const paused = new Set(report.failed.filter((f) => pauseOf(f) !== null).map((f) => f.id))
   return {
     ...(shared === undefined ? {} : { sharedRequestId: shared }),
-    failures: report.failed.map((f) => ({
+    failures: report.failed.filter((f) => !paused.has(f.id)).map((f) => ({
       id: f.id, name: nameOf(f.id), reason: bulkFailureText(t, f, '', shared === undefined ? {} : { id: false }),
       ...(f.requestId && shared === undefined ? { requestId: f.requestId } : {}),
     })),
-    skipped: skippedProblems(t, report, nameOf, refsOf),
+    skipped: [...skippedProblems(t, report, nameOf, refsOf), ...report.failed.flatMap((f) => notRunProblem(t, f, nameOf))],
     cancelled: report.cancelled,
   }
 }
@@ -219,6 +228,11 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
   const skipped: RemovalProblem[] = []
   for (const item of [...result.files.results, ...result.folders.results]) {
     if (item.ok) continue
+    const paused = notRunProblem(t, item, nameOf)
+    if (paused.length) {
+      skipped.push(...paused)
+      continue
+    }
     const refs = item.code === 'CONFLICT' ? referrersOf(item.details) : []
     if (refs.length) {
       skipped.push({ id: item.id, name: nameOf(item.id), reason: t('media.trash.reason.referenced'), refs: uniquePages(refs) })

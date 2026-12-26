@@ -95,6 +95,19 @@ export function useListDelete(opts: ListDeleteOptions) {
     }
   }
 
+  async function recheckDelete() {
+    const ids = deleteIds.value
+    if (!deleteOpen.value || !deleteReport.value?.pause || opts.ops.busy()) return
+    const def = opts.collection.value
+    const r = await runAction(previewBulkDelete, {
+      deps, collection: opts.name.value, ids, capability: def?.capabilities.referrers, many: def?.capabilities.referrersMany,
+      live: liveProbe(schema.value, opts.name.value), locales: schema.value?.locales.all, shown: listedIn,
+      shownState: opts.listed.stateOf, entries: opts.listed.total?.(),
+      copies: { locales: def?.translatable === true ? schema.value?.locales.all ?? [undefined] : [undefined], listed: (id) => opts.listed.copyOf?.(id) },
+    })
+    if (r.ok && r.result && deleteOpen.value && ids === deleteIds.value) deleteReport.value = r.result
+  }
+
   function remaining(): string[] {
     if (deleteFailures.value.length > 0) return deleteFailures.value.filter((failure) => failure.triable).map((failure) => failure.id)
     const staying = new Set(deleteReport.value?.blocked.map((entry) => entry.id))
@@ -133,5 +146,5 @@ export function useListDelete(opts: ListDeleteOptions) {
     if (deleteFailures.value.length === 0) deleteOpen.value = false
   }
 
-  return { deleteOpen, deleteReport, deleteFacts, deleteName, deleteNameOf: nameOf, checking, deleteConflicts, deleteFailures, deleteDone, deleteVerb, askDelete, confirmDelete }
+  return { deleteOpen, deleteReport, deleteFacts, deleteName, deleteNameOf: nameOf, checking, deleteConflicts, deleteFailures, deleteDone, deleteVerb, askDelete, recheckDelete, confirmDelete }
 }

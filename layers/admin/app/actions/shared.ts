@@ -145,7 +145,8 @@ export function previewDeleteAction(name: string): ActionDefinition<PreviewDelet
         onDone: (ctx, report) => {
           const built = buildDeleteReport([...ctx.input.ids], report.byId, report.checked, ctx.input.collection, report.verifiable, report.refusals)
           const known = report.translation === undefined ? built : { ...built, translation: report.translation }
-          ctx.result = report.sessionExpired === true ? { ...known, sessionExpired: true } : known
+          const paused = report.pause === undefined ? known : { ...known, pause: report.pause }
+          ctx.result = report.sessionExpired === true ? { ...paused, sessionExpired: true } : paused
         },
       }),
       countOffline(),

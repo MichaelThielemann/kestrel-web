@@ -5,6 +5,9 @@ import { countMessage } from '../utils/count-message'
 import { uniquePages } from '../utils/media-removal'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
+import { pauseOf, type ServerPause } from '../utils/server-pause'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { usePauseRetry } from '#kestrel-admin/composables/usePauseRetry'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -18,6 +21,7 @@ const single = computed(() => capabilities.has('mediaReferrers'))
 const available = computed(() => single.value || capabilities.has('mediaReferrersMany'))
 const refs = ref<ReferenceTo[] | null>(null)
 const failure = ref<DisplayText | null>(null)
+const pause = ref<ServerPause | null>(null)
 let request = 0
 
 async function lookUp(id: string): Promise<ReferenceTo[]> {
@@ -26,21 +30,34 @@ async function lookUp(id: string): Promise<ReferenceTo[]> {
   return found.referrers[id] ?? []
 }
 
-async function load(id: string): Promise<void> {
+async function load(id: string, quiet = false): Promise<void> {
   const mine = ++request
-  refs.value = null
-  failure.value = null
+  if (!quiet) {
+    refs.value = null
+    failure.value = null
+    pause.value = null
+  }
   try {
     const found = await lookUp(id)
-    if (mine === request) refs.value = found
+    if (mine !== request) return
+    refs.value = found
+    failure.value = null
+    pause.value = null
   } catch (e) {
-    if (mine === request) failure.value = apiErrorDisplay(t, e, t('media.usage.failed'))
+    if (mine !== request) return
+    failure.value = apiErrorDisplay(t, e, t('media.usage.failed'))
+    pause.value = pauseOf(toApiError(e))
   }
 }
 
+usePauseRetry(() => pause.value, () => (props.fileId ? load(props.fileId, true) : undefined))
+
 watch(() => [props.open, props.fileId] as const, ([open, id]) => {
   if (open && id && available.value) void load(id)
-  else request++
+  else {
+    request++
+    pause.value = null
+  }
 }, { immediate: true })
 
 const pages = computed(() => (refs.value ? uniquePages(refs.value).length : 0))

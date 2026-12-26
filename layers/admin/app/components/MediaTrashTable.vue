@@ -15,6 +15,7 @@ const props = defineProps<{
   canPurge: boolean
   now: number
   inUse: ReadonlySet<string>
+  purgeBlockedBy?: string
 }>()
 const emit = defineEmits<{ toggleRow: [id: string, on: boolean]; toggleAll: [on: boolean]; restore: [ids: string[]]; purge: [ids: string[]] }>()
 
@@ -68,7 +69,7 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canRestore && !item.deleteStarted" variant="ghost" size="sm" icon="rotate-ccw" :disabled="busy" :aria-label="t('media.trash.restoreItem', { name: item.filename })" @click="emit('restore', [item.id])" />
             <KestrelUiButton v-else-if="canRestore" variant="ghost" size="sm" icon="rotate-ccw" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
-            <KestrelUiButton v-if="canPurge" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-label="t('media.trash.purgeItem', { name: item.filename })" @click="emit('purge', [item.id])" />
+            <KestrelUiButton v-if="canPurge" variant="danger-ghost" size="sm" icon="trash" :disabled="busy" :aria-disabled="purgeBlockedBy ? true : undefined" :aria-describedby="purgeBlockedBy" :aria-label="t('media.trash.purgeItem', { name: item.filename })" @click="emit('purge', [item.id])" />
           </div>
         </td>
       </tr>

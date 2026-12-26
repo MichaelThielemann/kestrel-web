@@ -73,6 +73,9 @@ function settledText(t: Translate, verb: BulkVerb, done: number, failed: number)
 export const outcomeTitle = (t: Translate, verb: BulkVerb, counts: { failed: number, total: number }): string =>
   t('list.resultTitle', { action: actionLabel(t, verb), n: counts.failed, total: counts.total })
 
+/** The title over the entries an action did not do because the server was not ready for them. */
+export const notRunTitle = (t: Translate, verb: BulkVerb, n: number): string => t('list.notRunTitle', { action: actionLabel(t, verb), n })
+
 /** How many entries went through and how many failed; as `outcomeTitle` where none went through. */
 export const outcomeText = (t: Translate, verb: BulkVerb, { done, failed }: { done: number, failed: number }): string =>
   done === 0 ? outcomeTitle(t, verb, { failed, total: failed }) : settledText(t, verb, done, failed)

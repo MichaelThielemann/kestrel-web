@@ -1,3 +1,4 @@
+import type { ServerPause } from './server-pause'
 import type { DeleteRefusal, ReferenceTo, TranslationRefusal } from '#kestrel-admin/types/api'
 import { PARENT_FIELD } from '../composables/usePathPreview'
 import { isMountField } from './referrer-label'
@@ -30,6 +31,8 @@ export interface BatchDeleteReport {
   verifiable: boolean
   /** The ids in the order to delete them: every record after the selected ones it waits for, and those that stay last. */
   order: string[]
+  /** The server was not ready to check the references; nothing may be deleted until it is. */
+  pause?: ServerPause
   /** The reference check stopped because the session expired; nothing may be deleted until it is signed in again. */
   sessionExpired?: boolean
   /** What removing the asked translation would be refused for, empty when nothing; absent when unknown. */

@@ -313,7 +313,7 @@ defineExpose({ clearSelection: selection.clearListed, sending: () => mediaUpload
     <KestrelUiAlert v-if="opError && !removal.open.value && !renameOpen && !viewerOpen && !newFolderOpen && !detail.error.value" :variant="opErrorTone ?? 'error'"><KestrelUiMessageLines :text="opError" /></KestrelUiAlert>
     <KestrelMediaDeleteDialog
       :unsaved="removalHoldsUnsaved" :state="removal.state.value" :busy="opsBusy" :error="opError" :start-failure="removal.startFailure.value" :undo="removal.heldUndo.value"
-      @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld"
+      @confirm="removal.confirm" @cancel="removal.cancel" @undo="removal.undoHeld" @retry="removal.recheck"
     />
     <KestrelMediaMoveToDialog
       v-model:target="moveTo.target.value" :question="moveTo.question.value" :busy="opsBusy" :start-failure="moveTo.startFailure.value"

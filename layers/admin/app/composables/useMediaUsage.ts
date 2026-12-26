@@ -4,6 +4,9 @@ import type { LibraryItem } from '../utils/library'
 import { keepsForUsage, readUse, type MediaUsageFilter } from '../utils/media-use'
 import { apiErrorDisplay } from '../utils/api-failure'
 import type { DisplayText } from '../utils/display-text'
+import { pauseOf, type ServerPause } from '../utils/server-pause'
+import { toApiError } from '#kestrel-core/app/utils/api-error'
+import { usePauseRetry } from './usePauseRetry'
 import { useAdminApi } from './useAdminApi'
 import { useCapabilities } from './useCapabilities'
 import { useT } from './useT'
@@ -24,16 +27,18 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   const refs = ref<ReadonlyMap<string, ReferenceTo[]>>(new Map())
   const filter = ref<MediaUsageFilter>('all')
   const state = ref<MediaUsageState>('idle')
+  const pause = ref<ServerPause | null>(null)
   let request = 0
 
-  async function load(ids: readonly string[]): Promise<void> {
+  async function load(ids: readonly string[], quiet = false): Promise<void> {
     const mine = ++request
     if (!ids.length || !available.value) {
       refs.value = new Map()
       state.value = 'idle'
+      pause.value = null
       return
     }
-    state.value = 'loading'
+    if (!quiet) state.value = 'loading'
     let found: ReadonlyMap<string, ReferenceTo[]>
     try {
       found = await readUse(api, capabilities.route('mediaReferrersMany'), ids)
@@ -42,11 +47,13 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
       failure.value = apiErrorDisplay(t, e, t('media.usage.listFailed'))
       refs.value = new Map()
       state.value = 'failed'
+      pause.value = pauseOf(toApiError(e))
       return
     }
     if (mine !== request) return
     refs.value = found
     state.value = 'ready'
+    pause.value = null
   }
 
   function refresh(): void {
@@ -54,6 +61,7 @@ export function useMediaUsage(files: Ref<readonly MediaItem[]>) {
   }
 
   watch(files, refresh, { immediate: true })
+  usePauseRetry(() => pause.value, () => load(files.value.map((f) => f.id), true))
 
   function onFocus(): void {
     if (state.value !== 'loading') refresh()

@@ -11,6 +11,7 @@ import { referrersOf } from './references'
 import { refusalLines, type RefusalLines } from './refusal-lines'
 import { blockText } from './workflow-transitions'
 import { languageRefusal } from './language-refusal'
+import { pauseOf, pauseText, unknownPause } from './server-pause'
 
 export const withRunId = (message: string, status: number, runId?: string): string =>
   status >= 500 && runId ? `${message} (${runId})` : message
@@ -178,6 +179,7 @@ function referenceParts(t: Translate, message: string, trace: FailureTrace, opti
     return { message: message || t('error.refused'), ...(fix ? { fix: t(fix) } : {}) }
   }
   if (isScopeTimeout(trace)) return scopeTimeoutParts(t, message, trace, options)
+  if (pauseOf(trace)) return { message: message || t('error.requestFailed') }
   const block = !options.causeStated && isUnexpectedServerError(trace) ? unexpectedServerError(t) : undefined
   const said = block ? withCause(t, message || t('error.requestFailed'), block) : message
   const fix = block?.fix === undefined ? {} : { fix: block.fix }
@@ -405,6 +407,11 @@ function blockedRemoval(t: Translate, lead: string, details: ApiErrorDetails | u
 export function answeredMessage(t: Translate, err: Answer, lead: string, names: AnswerNames = {}): DisplayText {
   if (err.reached === false) return withDetail(t, lead, '')
   const reason = err.details?.reason
+  const pause = pauseOf(err)
+  if (pause) {
+    const said = pauseText(t, pause)
+    return { ...said, message: withDetail(t, lead, said.message) }
+  }
   if (reason === 'blocked' && err.details?.code !== undefined) {
     const why = blockText({ code: err.details.code, ...(err.details.details === undefined ? {} : { details: err.details.details }) }, t)
     return withDetail(t, lead, why)
@@ -415,6 +422,8 @@ export function answeredMessage(t: Translate, err: Answer, lead: string, names: 
   if (language) return { message: withDetail(t, lead, language.message), fix: language.fix }
   const worded = reasonText(t, err)
   if (worded) return withDetail(t, lead, worded.message)
+  const unknown = unknownPause(t, err, serverDetail(err.message ?? ''))
+  if (unknown) return { ...unknown, message: withDetail(t, lead, unknown.message) }
   const status = err.status ?? 0
   if (status === 409) {
     const blocked = blockedRemoval(t, lead, err.details, names.collection ?? humanizeFieldName)
@@ -466,6 +475,11 @@ export function apiErrorDisplay(t: Translate, e: unknown, lead: string, outcome?
  */
 export const retryableMessage = (t: Translate, details?: ApiErrorDetails, lead = ''): DisplayText => {
   if (details?.reason === 'scope-timeout') return t('error.reason.scopeTimeout')
+  const pause = pauseOf({ status: 503, details })
+  if (pause) {
+    const said = pauseText(t, pause)
+    return { ...said, message: withDetail(t, lead, said.message) }
+  }
   const busy = details?.reason === 'body-budget' ? reasonText(t, { details }) : null
   if (busy) return { ...busy, message: withDetail(t, lead, busy.message) }
   const seconds = details?.retryAfterSeconds

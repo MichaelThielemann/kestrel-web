@@ -1777,8 +1777,11 @@ restartRequired }`; `persistence-sqlite` is the shipped example, reporting the s
   once `health().restartRequired` is true: the process cannot recover on its own and needs to be
   replaced, which is exactly what a restart policy should act on.
 
-A start that rebuilds the reference index, as the first one after some updates does, answers neither until the rebuild is
-done. The grace period of a liveness probe has to cover it.
+A rebuild of the reference index, as the first start after some updates runs one, does not hold the start back for more
+than a second: both probes answer 200 while it runs and carry `progress`, a list of `{ what, percent, failed? }`, also for
+callers who see nothing else. Deletes, usage lists and the report of missing targets answer 503 with
+`details.reason: "reference-index-building"` until it is done; a monitor that has to wait for them waits until `progress`
+is gone.
 
 The instance lock of `persistence-sqlite` (§10) reports through the same hook: a check every 5 seconds finds a lock file
 that was deleted or replaced, and a holder record that is missing or names another process, and then the module reports

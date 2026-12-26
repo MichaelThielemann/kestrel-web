@@ -37,6 +37,9 @@ export const RESET = [
 
 /** Shared state that may outlive an account, each with the reason. */
 export const INDEPENDENT: Record<string, string> = {
+  'composables/usePauseRetry.ts:waiting': 'holds the parts of the page that wait, each gone with its view',
+  'composables/usePauseRetry.ts:timer': 'the one wait of those parts, ended with the last of them',
+  'composables/usePauseRetry.ts:reloading': 'true only while their reads are under way',
   'utils/reason-text.ts:manages': 'follows the schema, and is cleared with it',
   'kestrel-layout-hold': 'counts mounted selection bars',
   'kestrel-auth': 'the account itself',

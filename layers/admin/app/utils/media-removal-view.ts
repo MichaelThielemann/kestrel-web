@@ -3,7 +3,7 @@ import type { Translate } from '../actions/types'
 import { formatCount } from './count-format'
 import { bySort } from './count-message'
 import { withDetail } from './api-failure'
-import { withFix, type DisplayText } from './display-text'
+import { withFix, withMessage, type DisplayText } from './display-text'
 import type { IconName } from './icons'
 import { failedRowStatus, type ProgressRowStatus, type ProgressRowTone } from './progress-row'
 import { filesElsewhere } from './media-facts'
@@ -130,6 +130,7 @@ function problemRow(t: Translate, state: RemovalDialogState, problem: RemovalPro
     return { ...base, tone: 'danger', message: problem.reason, ...(status ? { status } : {}), ...(problem.requestId ? { requestId: problem.requestId } : {}) }
   }
   if (base.refs.length || problem.inUse) return { ...base, tone: 'warning', status: inUseStatus(t), ...(base.refs.length ? {} : { message: problem.reason }) }
+  if (problem.notRun) return { ...base, tone: 'default', status: { text: t('bulkJob.heading.left'), icon: 'info', tone: 'muted' } satisfies ProgressRowStatus }
   return { ...base, tone: 'default', message: problem.reason, ...(problem.gone ? {} : { status: { text: t('media.remove.kept'), icon: 'info', tone: 'muted' } satisfies ProgressRowStatus }) }
 }
 
@@ -192,6 +193,8 @@ function allInUse(t: Translate, state: RemovalDialogState): DisplayText {
 function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, partlyUsed: boolean): RemovalAlert[] {
   const alerts: RemovalAlert[] = []
   if (state.finished) {
+    const [waiting] = state.skipped.filter((p) => p.notRun)
+    if (waiting) alerts.push({ variant: 'warning', text: withMessage(waiting.reason, (message) => withDetail(t, t('media.remove.notRun'), message)) })
     const kept = state.mode === 'delete' ? state.skipped.filter((p) => p.refs?.length) : []
     if (kept.length) alerts.push({ variant: 'warning', text: counted(t, state, kept, { files: 'media.remove.keptInUse', folders: 'media.remove.keptFolders', items: 'media.remove.keptItems' }) })
     if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : failedText(t, state), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
@@ -208,7 +211,7 @@ function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, par
     if (state.undecided) alerts.push({ variant: 'warning', text: t(sendsUsed(state) ? 'media.remove.undecidedUsed' : 'media.remove.undecided') })
     else if (sendsUsed(state)) alerts.push({ variant: 'warning', text: t('media.remove.usedBreaks') })
   }
-  if (state.unverified && !state.recheckFailure && !state.rechecking) alerts.push({ variant: 'warning', text: state.checkFailure ?? t('media.remove.unverified') })
+  if (state.unverified && !state.pause && !state.recheckFailure && !state.rechecking) alerts.push({ variant: 'warning', text: state.checkFailure ?? t('media.remove.unverified') })
   return alerts
 }
 

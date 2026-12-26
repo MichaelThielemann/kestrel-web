@@ -6,10 +6,11 @@ import type { HeldUndo } from '../composables/useMediaUndo'
 import type { RemovalDialogState } from '../utils/media-removal'
 import { removalFacts, removalView } from '../utils/media-removal-view'
 import { useT } from '#kestrel-admin/composables/useT'
+import { usePauseRetry } from '#kestrel-admin/composables/usePauseRetry'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
 const props = defineProps<{ state: RemovalDialogState | null; busy?: boolean; error?: DisplayText | null; startFailure?: StartFailure | null; undo?: HeldUndo | null; unsaved?: boolean }>()
-const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: [] }>()
+const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: []; retry: [] }>()
 
 const { t, lang } = useT()
 const recursive = ref(false)
@@ -28,6 +29,10 @@ const spoken = computed(() => {
 const running = computed(() => props.busy === true && props.state !== null && !props.state.finished && !props.state.rechecking && !props.startFailure)
 
 const contentsId = useId()
+const pauseId = useId()
+const paused = computed(() => (props.state && !props.state.finished ? props.state.pause : null))
+usePauseRetry(() => paused.value, () => emit('retry'))
+const describedBy = computed(() => (paused.value ? pauseId : view.value?.nothingLeft ? contentsId : undefined))
 watch(() => props.state === null, (closed) => { if (closed) recursive.value = false })
 
 const errorBox = ref<HTMLElement | null>(null)
@@ -73,11 +78,12 @@ watch(() => props.state, (next, prev) => {
       <KestrelUiLiveStatus :message="spoken" />
       <div v-if="error && !state.failures.length && !state.skipped.length" ref="errorBox"><KestrelUiAlert variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert></div>
       <KestrelBulkStartFailure v-if="startFailure" :failure="startFailure" />
+      <KestrelUiAlert v-if="paused && state.checkFailure" :id="pauseId" variant="warning" data-test="remove-paused"><KestrelUiMessageLines :text="state.checkFailure" /></KestrelUiAlert>
     </div>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
       <KestrelUiDialogCancel ref="cancelButton" :alone="closing" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
-      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy || state?.rechecking" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || undefined" :aria-describedby="view?.nothingLeft ? contentsId : undefined" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ running ? t('media.remove.confirm.running') : view?.confirmLabel }}</KestrelUiButton>
+      <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy || state?.rechecking" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || paused !== null || undefined" :aria-describedby="describedBy" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ running ? t('media.remove.confirm.running') : view?.confirmLabel }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

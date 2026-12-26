@@ -5390,11 +5390,19 @@ of them in your `shared/admin-i18n.ts` overrides is not shown any more and `nuxt
 visible label of the link address is `richtext.linkTarget`.
 
 The first start after the update rebuilds the reference index, because the rows of the collections' repeaters are in it now.
-The process answers no request until that is done, neither `/api/ready` nor `/api/health`. How long it takes grows with the
-stored references: a synthetic run with 80 references per entry took in the order of 3 s for 2,000 entries and 20 s for
-10,000 on an idle desktop machine, and 17 s for 2,000 on a loaded one. Every later start skips it. Give the health check of
-the platform a grace period and a timeout well above that for this start, or it stops the instance in the middle and the
-next one begins again.
+The start waits one second at most; a longer rebuild runs beside the requests, so the process is ready, pages are delivered
+and editors save. Until it is done, whatever a reference could forbid answers 503 with
+`details.reason: "reference-index-building"`: deleting entries, media and folders, the usage lists, emptying the media trash
+and the report of missing targets. The admin says so in those places, locks the delete buttons, shows the progress under
+**System** and lifts the lock by itself. `/api/health` and `/api/ready` carry `progress` (the work, its percentage and
+whether the last attempt failed). A script that deletes right after a deployment repeats the request after the
+`Retry-After` of that answer. How long the rebuild takes grows with the stored references: a synthetic run with 80
+references per entry took in the order of 3 s for 2,000 entries and 20 s for 10,000 on an idle desktop machine, and 17 s
+for 2,000 on a loaded one. Every later start skips it.
+
+While a migration is not applied, the same requests answer 503 with `details.reason:
+"reference-index-migration-pending"`, the ids in `details.migrations` and `retryable: false`. Apply the migration (§10);
+waiting does not help.
 
 Four checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
 before the first boot: `collection-layout` for a collection `fieldLayout` (or a repeater layout) that leaves out a

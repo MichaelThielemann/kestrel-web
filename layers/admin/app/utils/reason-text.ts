@@ -20,6 +20,9 @@ const AREAS: readonly ReasonArea[] = ['authn', 'delivery', 'media', 'transfer', 
 const DATABASE_STEPS = /^(?:content|revisions|persistence|authn|settings|audit|site|workflow)\./
 const DATABASE_CHECKED = new Set(['storage-io-failed', 'storage-damaged'])
 
+/** Whether some part of the admin has words for `reason`. */
+export const isWordedReason = (reason: string): boolean => AREAS.some((area) => serverReasonKeys(area, reason).cause !== 'reason.unrecognised')
+
 let manages = false
 
 /** Records whether the account of the page may manage the system, which decides how much a failure says. */

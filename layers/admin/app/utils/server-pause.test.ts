@@ -1,0 +1,115 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { ApiErrorDetails } from '#kestrel-admin/types/api'
+import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
+import { de } from '../i18n/de'
+import { en } from '../i18n/en'
+import { answeredMessage, apiErrorDisplay, retryableMessage } from './api-failure'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
+import { entryFailure } from './bulk-result'
+import { messageOf, fixOf, technicalOf } from './display-text'
+import { pauseOf, pauseText } from './server-pause'
+
+const admin = vi.hoisted(() => ({ value: false }))
+
+vi.mock('./reason-text', async (original) => ({ ...(await original<typeof import('./reason-text')>()), seesServerDetail: () => admin.value }))
+
+const catalogs = { de, en }
+const building = { reason: 'reference-index-building', done: 48, total: 100, retryAfterSeconds: 5 }
+const answer = { status: 503, code: 'TRANSIENT', retryable: true, step: 'references.guard:media', message: 'references/default: the reference index cannot be read', details: building }
+
+describe.each(['de', 'en'] as const)('a 503 with a reason (%s)', (lang) => {
+  const t = catalogTranslate(lang)
+  const words = catalogs[lang]
+
+  it('reads as the lead, the cause with how far it is, and the fix apart', () => {
+    const said = answeredMessage(t, answer, 'Lead.')
+    expect(messageOf(said)).toBe(`Lead. ${words['pause.indexBuilding.percent'].replace('{percent}', '48')}`)
+    expect(fixOf(said)).toBe(words['pause.wait.fix'])
+  })
+
+  it('leaves the percentage out while nothing is counted yet', () => {
+    const said = answeredMessage(t, { ...answer, details: { ...building, done: 0, total: 0 } }, '')
+    expect(messageOf(said)).toBe(words['pause.indexBuilding'])
+  })
+
+  it('says it failed and is repeated by itself', () => {
+    const details: ApiErrorDetails = { ...building }
+    Object.assign(details, { failed: true })
+    const said = answeredMessage(t, { ...answer, details }, '')
+    expect(messageOf(said)).toBe(words['pause.indexFailed'])
+    expect(fixOf(said)).toBe(words['pause.indexFailed.fix'])
+  })
+
+  it('words a retryable answer the same way', () => {
+    const said = retryableMessage(t, building, 'Lead.')
+    expect(messageOf(said)).toContain(words['pause.indexBuilding.percent'].replace('{percent}', '48'))
+  })
+
+  it('shows the cause of the server for a reason it has no words for, never an unexpected error', () => {
+    admin.value = true
+    const said = answeredMessage(t, { ...answer, details: { reason: 'something-new' }, message: 'a new cause', retryable: false }, 'Lead.')
+    admin.value = false
+    expect(messageOf(said)).toBe(`Lead. ${words['pause.unknown']}`)
+    expect(technicalOf(said).map((part) => part.text)).toEqual(['a new cause'])
+    expect(JSON.stringify(said)).not.toContain(words['reason.serverError'])
+    expect(JSON.stringify(answeredMessage(t, { ...answer, details: { reason: 'something-new' } }, ''))).not.toContain('references/default')
+  })
+
+  it('reads as the pause through the error display too', () => {
+    const error = new ApiError(503, answer.message, 'TRANSIENT', true, undefined, answer.step, building)
+    expect(messageOf(apiErrorDisplay(t, error, 'Lead.'))).toContain(words['pause.indexBuilding.percent'].replace('{percent}', '48'))
+  })
+})
+
+describe.each(['de', 'en'] as const)('a 503 for a pending migration (%s)', (lang) => {
+  const t = catalogTranslate(lang)
+  const words = catalogs[lang]
+  const pending = { status: 503, code: 'TRANSIENT', retryable: false, message: 'x', details: { reason: 'reference-index-migration-pending', migrations: ['0001-a', '0002-b'] } }
+
+  it('tells an editor to inform an administrator, without the ids', () => {
+    const said = answeredMessage(t, pending, '')
+    expect(messageOf(said)).toBe(words['pause.migrationPending'])
+    expect(fixOf(said)).toBe(words['pause.informAdmin.fix'])
+    expect(technicalOf(said)).toEqual([])
+  })
+
+  it('tells an administrator to apply it and names the migrations', () => {
+    admin.value = true
+    const said = answeredMessage(t, pending, '')
+    admin.value = false
+    expect(fixOf(said)).toBe(words['pause.migrationPending.fix'])
+    expect(technicalOf(said).map((part) => part.text)).toEqual(['0001-a, 0002-b'])
+  })
+
+  it('is not waited for and not offered again', () => {
+    expect(pauseOf(pending)).toMatchObject({ retryable: false })
+    expect(entryFailure({ id: 'a', ok: false, ...pending }, 'reason')).toMatchObject({ notRun: true, triable: false })
+  })
+})
+
+describe('pauseOf', () => {
+  it('reads the progress and how long to wait', () => {
+    expect(pauseOf(answer)).toEqual({ reason: 'reference-index-building', done: 48, total: 100, failed: false, retryAfterSeconds: 5, retryable: true })
+  })
+
+  it.each([
+    ['another status', { ...answer, status: 409 }],
+    ['an answer that never reached the server', { ...answer, reached: false }],
+    ['a reason of another module', { ...answer, details: { reason: 'body-budget' } }],
+    ['no reason', { ...answer, details: {} }],
+  ])('is null for %s', (_case, trace) => {
+    expect(pauseOf(trace)).toBeNull()
+  })
+
+  it('keeps the text of the server out of what a pause says', () => {
+    const t = catalogTranslate('en')
+    expect(pauseText(t, pauseOf(answer)!).message).not.toContain('references/default')
+  })
+})
+
+describe('an entry of a run that met the pause', () => {
+  it('counts as not run, to be tried again', () => {
+    const failure = entryFailure({ id: 'a', ok: false, ...answer }, 'reason')
+    expect(failure).toMatchObject({ notRun: true, triable: true })
+  })
+})
