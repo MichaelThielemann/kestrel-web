@@ -30,7 +30,7 @@ import { blockLockState } from "../modules/blocks/lock-apply";
 import { configuredMigrationsDir } from "./contentMigrations";
 import { nuxtLayerRoots, nuxtSiteTimeZone } from "./layerRoots";
 import type { CollectionModel } from "../pipelines/collections";
-import { stampBlockFieldTypes, storageTypeOf as declaredStorageType, type FieldTypes, type FieldTypesModel } from "../field-types";
+import { stampBlockFieldTypes, storageTypeOf as declaredStorageType, type FieldTypes, type FieldTypesModel, fieldDefinitionOf } from "../field-types";
 import { FIELD_TYPES_ENTRY, loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { MOUNTS_FIELD, mountedCollections, parentFieldOf, routedCollections } from "../pipelines/paths";
 
@@ -460,7 +460,8 @@ function dataRoutesOf(collections: Record<string, CollectionModel>, collectionsU
   return routes;
 }
 
-function storageTypeOf(def: unknown): DataContentField["type"] {
+function storageTypeOf(written: unknown): DataContentField["type"] {
+  const def = fieldDefinitionOf(written);
   if (!isRecord(def) || typeof def.type !== "string") return undefined;
   const type = def.type;
   return Object.entries(FIELD_STORAGE).find(([name]) => name === type)?.[1];

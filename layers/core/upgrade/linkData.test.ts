@@ -56,6 +56,17 @@ describe("stored link values the link target rule refuses", () => {
     }
   });
 
+  it("reads a field written as its type name", async () => {
+    const db = await seeded({ settings: [{ id: "s", navigation__de: [{ label: "x", link: { type: "external", url: "vbscript:x" } }] }] });
+    try {
+      const written = { ...model, types: { settings: { kind: "single", fields: { navigation__de: "json" } } } };
+      const findings = await linkDataFindings(db, { ...written, locales: [] });
+      expect(findings.map((f) => f.where.path)).toEqual(["settings.navigation__de"]);
+    } finally {
+      db.close();
+    }
+  });
+
   it("reads the column of a region locale such as de-CH", async () => {
     const dir = tempDir("kestrel-link-data-");
     dirs.push(dir);

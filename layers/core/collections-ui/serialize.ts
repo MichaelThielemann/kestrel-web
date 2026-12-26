@@ -1,9 +1,10 @@
 import type { LayoutNode, SerializedField, SerializedCollection } from "../app/types/kestrel";
-import { TIME_PRECISION_REMOVED, type CustomFieldTypes } from "../field-types";
+import { fieldDefinitionOf, TIME_PRECISION_REMOVED, type CustomFieldTypes } from "../field-types";
 import { duplicateLayoutFields, layoutFieldNames, layoutGaps, quoteNames } from "../field-layout";
 import { MOUNTS_FIELD } from "../mount-path";
 import { richtextOptionsProblem } from "../richtext-options";
 import type { CollectionUi } from "./index";
+import { boundaryCast } from "../app/utils/cast";
 import { resolveWorkflow, validateWorkflow } from "./workflow";
 
 /** Whether the preset routed and/or published a collection, as `#kestrel/pipelines` composed it; never derived from the collection's name or field shape here. */
@@ -325,12 +326,26 @@ const UNDECLARED_LABELS: Readonly<Record<string, CollectionUi["label"]>> = {
   redirects: { singular: { en: "Redirects", de: "Weiterleitungen" }, plural: { en: "Redirects", de: "Weiterleitungen" } },
 };
 
+function spelledOut(field: unknown): unknown {
+  return field === "ref" || field === "enum" ? field : fieldDefinitionOf(field);
+}
+
+function withFieldObjects(contentTypes: Record<string, ContentType>): Record<string, ContentType> {
+  return Object.fromEntries(
+    Object.entries(contentTypes).map(([name, def]) => {
+      const fields = Object.entries(def.fields).map(([field, written]) => [field, spelledOut(written)]);
+      return [name, { ...def, fields: boundaryCast<ContentType["fields"]>(Object.fromEntries(fields), "json") }];
+    }),
+  );
+}
+
 export function serializeCollections(
-  contentTypes: Record<string, ContentType>,
+  written: Record<string, ContentType>,
   uiMap: Record<string, CollectionUi>,
   routing: Readonly<Record<string, CollectionRouting>>,
   customTypes: CustomFieldTypes = {},
 ): SerializedCollection[] {
+  const contentTypes = withFieldObjects(written);
   for (const name of Object.keys(uiMap)) {
     if (!(name in contentTypes)) {
       throw new Error(`collections: "${name}" has a UI entry but no content type`);

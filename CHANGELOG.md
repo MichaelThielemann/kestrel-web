@@ -3570,9 +3570,12 @@
   shown as a declared field type holds where the type marks it with `x-kestrel-ref`, can no longer be deleted unnoticed: the
   delete is refused with 409, for one item and in the bulk action, and "Used in" names the entry. Stored content counts
   without being saved again: the reference index rebuilds at the first start.
-- The files and entries that a field written by its type name alone holds, `cover: "json"` or `card: "card"` instead of
-  `{ type: "json" }`, are in the reference index as well. Before, the server left such a field out without a word, so a file
-  only it used could be deleted, although its schema marks it with `x-kestrel-ref`.
+- A field written by its type name alone, `cover: "json"` or `card: "card"` instead of `{ type: "json" }`, counts like
+  the object. Before, its schema was missing from the reference index without a warning, so a file only it used could be
+  deleted and did not show under missing references; the admin schema failed for such a `body` or `title` field, and
+  `kestrel upgrade data` passed over such fields. The index is rebuilt by itself at the first start. It does not restore
+  what was deleted meanwhile: `kestrel upgrade data` lists what still points to it as `data/missing-reference` at once,
+  the admin's report after the nightly `scanReferences`.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait

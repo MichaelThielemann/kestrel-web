@@ -115,6 +115,11 @@ function fieldTypeName(field: unknown): string | undefined {
   return typeof field.type === "string" ? field.type : undefined;
 }
 
+/** A model field as the object it stands for: the string shorthand `"json"` is `{ type: "json" }`. */
+export function fieldDefinitionOf(raw: unknown): unknown {
+  return typeof raw === "string" ? { type: raw } : raw;
+}
+
 /** The storage type behind a model field or its string shorthand; a name nothing declares is returned as it is. */
 export function storageTypeOf(field: unknown, declared: FieldTypes): string | undefined {
   const type = fieldTypeName(field);

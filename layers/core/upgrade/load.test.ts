@@ -53,6 +53,19 @@ describe("loadDataModel", () => {
     }
   });
 
+  it("gives a field written as its type name the type the object form gets", async () => {
+    const root = tempDir("kestrel-data-model-");
+    try {
+      mkdirSync(join(root, "shared"));
+      const types = { events: { kind: "multi", fields: { starts: "date", body: "json" } } };
+      writeFileSync(join(root, "shared", "model.ts"), `export const contentModel = ${JSON.stringify({ locales: ["en"], defaultLocale: "en", types })};\n`);
+      const model = await loadDataModel(root);
+      expect(model?.types.events?.fields).toEqual({ starts: { localized: false, type: "number" }, body: { localized: false, type: "json" } });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("marks every field stored as a slug as one, by shorthand or through a type of the project too", async () => {
     const root = tempDir("kestrel-data-model-");
     try {

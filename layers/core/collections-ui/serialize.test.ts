@@ -37,6 +37,16 @@ describe("serializeCollections labels for collections without a UI entry", () =>
   });
 });
 
+describe("serializeCollections of fields written as their type names", () => {
+  it("serializes them like the objects that say only the type", () => {
+    const written = boundaryCast<Record<string, ContentType>>({ talks: { kind: "multi", fields: { title: "text", slug: "slug", body: "json" } } }, "host");
+    const spelled: Record<string, ContentType> = { talks: { kind: "multi", fields: { title: { type: "text" }, slug: { type: "slug" }, body: { type: "json" } } } };
+
+    const ui: Record<string, CollectionUi> = { talks: { label: { singular: "Talk", plural: "Talks" }, editor: "blocks" } };
+    expect(serializeCollections(written, ui, routingFor(written))).toEqual(serializeCollections(spelled, ui, routingFor(spelled)));
+  });
+});
+
 describe("serializeCollections golden fixture", () => {
   it("matches today's frozen playground output", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
