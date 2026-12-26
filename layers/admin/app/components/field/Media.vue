@@ -20,20 +20,17 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { reorderShown } from '#kestrel-admin/utils/reorder'
-import { causeAndFix, pluralRule } from '#kestrel-admin/utils/validation-text'
+import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { rowPathKey } from '../../utils/row-memory'
 import { fitNotice, uploadedEntries } from '../../utils/uploaded-entries'
+import { useMediaFileProblems } from '#kestrel-admin/composables/useMediaFileProblems'
 import { useMediaFieldUpload } from '#kestrel-admin/composables/useMediaFieldUpload'
 import type { UploadField } from '#kestrel-admin/composables/useFieldUploads'
 import { useUploadRowFocus } from '#kestrel-admin/composables/useUploadRowFocus'
 import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { uploadQuestion } from '../../utils/questions'
 import { leavesContent } from '../../utils/route-update'
-import { matchesMediaAccept, mediaAcceptPatterns } from '#kestrel-core/app/utils/media-accept'
-import { mediaTypeFieldText } from '#kestrel-admin/utils/media-type-text'
-import { missingFieldText } from '#kestrel-admin/utils/refusal-lines'
-import { MEDIA_TARGET } from '#kestrel-core/held-references'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()
@@ -121,23 +118,11 @@ const limitWarning = computed(() => {
   if (limit.value.over) return t('field.media.over_limit', { n: ids.value.length, max: max.value })
   return limit.value.full ? t(`field.media.limit_reached_${pluralRule(lang.value, max.value)}`, { count: max.value }) : undefined
 })
-const refusals = computed(() => {
-  const patterns = mediaAcceptPatterns(accept.value)
-  return Object.fromEntries(resolved.value.flatMap(({ id, item }) => (item === null || matchesMediaAccept(item.contentType, patterns) ? [] : [[id, mediaTypeFieldText(t, patterns ?? [], item.contentType)]])))
-})
-const typeWarning = computed(() => (viewOnly.value ? undefined : resolved.value.map(({ id }) => refusals.value[id]).find((text) => text !== undefined)))
-const missingWarning = computed(() => {
-  const n = ids.value.filter((id) => absent.value.has(id)).length
-  if (n === 0 || viewOnly.value) return undefined
-  if (!multiple.value) return missingFieldText(t, [MEDIA_TARGET])
-  const rule = pluralRule(lang.value, n)
-  return causeAndFix(t, t(`field.media.missingInList_${rule}`, { n }), t(`field.media.missingInList.fix_${rule}`))
+const { typeWarning, missingWarning, marks, refusedWhole, problemOf } = useMediaFileProblems({
+  files: resolved, absent, trashed, accept: () => accept.value, multiple: () => multiple.value, viewOnly: () => viewOnly.value, error: () => props.error,
 })
 const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? typeWarning.value ?? missingWarning.value ?? limitWarning.value ?? props.gap)
-const altMissing = (id: string) => {
-  const item = meta.value[id]
-  return !!item && item.contentType.startsWith('image/') && !(item.alt ?? '').trim()
-}
+const addable = computed(() => multiple.value && !!ids.value.length && !viewOnly.value && canLibrary.value)
 const listed = computed(() => (loadFailure.value !== null ? resolved.value.filter((r) => r.item !== null || trashed.value[r.id] !== undefined) : resolved.value))
 
 async function refresh(id: string) {
@@ -214,10 +199,6 @@ onMediaFramed(onFramed)
 const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed.value[id] ?? t('field.media.notFound')
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
-function problemOf({ id, item }: { id: string, item: MediaItem | null }): string | undefined {
-  if (item === null) return absent.value.has(id) ? missingFieldText(t, [MEDIA_TARGET]) : t(trashed.value[id] === undefined ? 'field.media.notFound' : 'field.media.trashed')
-  return refusals.value[id] ?? (altMissing(id) ? t('media.altMissing') : undefined)
-}
 const warnings = computed(() => Object.fromEntries(listed.value.flatMap((entry) => {
   const text = problemOf(entry)
   return text === undefined ? [] : [[entry.id, text]]
@@ -287,8 +268,10 @@ async function onConfirm(picked: string[]) {
           removable
           :warnings="Object.keys(warnings)"
           :warning-labels="warnings"
+          :marks="marks"
           :described-by="f['aria-describedby']"
           :invalid="!!error"
+          :framed="refusedWhole && !addable"
           @move="moveItem"
           @remove="removeId"
         >
@@ -311,7 +294,7 @@ async function onConfirm(picked: string[]) {
         </KestrelUiSortList>
         <KestrelFieldMediaSingleRow
           v-for="(r, index) in (multiple && !viewOnly ? [] : listed)" :key="r.id" :item="r.item" :name="name" :trashed-name="trashed[r.id]" :disabled="disabled" :readonly="viewOnly"
-          :can-crop="canCrop(r.item)" :can-replace="canLibrary" :control-id="index === 0 ? f.id : undefined" :describedby="f['aria-describedby']" :invalid="!!error"
+          :can-crop="canCrop(r.item)" :can-replace="canLibrary" :control-id="index === 0 ? f.id : undefined" :describedby="f['aria-describedby']" :invalid="!!error" :warning="!!f.class"
           @crop="r.item && openCrop(r.item)" @replace="pickerOpen = true" @remove="removeId(r.id)"
         />
         <KestrelUiTextInput v-if="viewOnly && !ids.length" :id="f.id" class="field-media__read" model-value="" readonly :aria-describedby="f['aria-describedby']" />
@@ -321,7 +304,7 @@ async function onConfirm(picked: string[]) {
           :control-id="f.id" :describedby="f['aria-describedby']" @library="pickerOpen = true" @files="onFiles"
         />
         <KestrelUiButton
-          v-if="multiple && ids.length && !viewOnly && canLibrary"
+          v-if="addable"
           :id="f.id"
           type="button"
           variant="secondary"
@@ -330,7 +313,7 @@ async function onConfirm(picked: string[]) {
           :disabled="disabled"
           :aria-disabled="atLimit || undefined"
           :aria-label="name ? `${t('field.media.add')}, ${name}` : undefined"
-          :aria-invalid="limit.over ? undefined : f['aria-invalid']"
+          :aria-invalid="refusedWhole && !limit.over ? f['aria-invalid'] : undefined"
           :aria-describedby="f['aria-describedby']"
           @click="pickerOpen = true"
         >

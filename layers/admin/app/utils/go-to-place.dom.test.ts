@@ -86,6 +86,21 @@ describe('going to a place a notice names', () => {
     expect(document.activeElement).toBe(form.querySelector('[aria-invalid="true"]'))
   })
 
+  it('goes past a list or a group that is refused as a whole to what takes the focus: the marked entry, the add control or the first option', async () => {
+    const form = document.createElement('form')
+    const list = (entry: string, add: string) => `<ul class="ui-sort-list__rows" role="list" aria-invalid="true"><li class="ui-sort-row"><button>Move</button></li><li class="ui-sort-row${entry}"><button>Move</button><span class="ui-sort-row__warning" tabindex="0"></span></li></ul>${add}`
+    form.innerHTML = `<div data-field-key="file">${list(' is-invalid', '<button class="add">Add</button>')}</div>
+      <div data-field-key="count">${list(' is-warning', '<button class="add" aria-invalid="true">Add</button>')}</div>
+      <div data-field-key="full">${list('', '')}</div>
+      <div data-field-key="choice"><div role="group" aria-invalid="true"><input type="checkbox"><input type="checkbox"></div></div>`
+    document.body.append(form)
+    unmount.push(() => form.remove())
+    for (const [name, target] of [['file', '.is-invalid .ui-sort-row__warning'], ['count', '.add'], ['full', 'button'], ['choice', 'input']] as const) {
+      await goToPlace(form, `/${name}`, { blocksField: '', values: {}, showBlock: () => {} })
+      expect(document.activeElement).toBe(form.querySelector(`[data-field-key="${name}"] ${target}`))
+    }
+  })
+
   it('shows the block a place lies in, at any depth of slots', async () => {
     const form = document.createElement('form')
     form.innerHTML = '<div class="block-fields" data-history-panel="inner"><div data-field-key="heading"><input></div></div>'

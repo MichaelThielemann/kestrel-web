@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { AdminSchema } from '#kestrel-admin/types/api'
 import { RAIL_COLLAPSED } from '#kestrel-admin/utils/rail'
 import AdminNav from './AdminNav.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const events: AdminSchema['collections'][number] = {
   name: 'events',
@@ -44,7 +45,7 @@ describe('AdminNav', () => {
 
   it('names the collection in a tooltip on focus while the rail is collapsed', async () => {
     const wrapper = await mountSuspended(AdminNav, { attachTo: document.body, global: { provide: { [RAIL_COLLAPSED]: ref(true) } } })
-    await wrapper.get('.admin-nav__link').trigger('focus')
+    await keyboardFocus(wrapper.get('.admin-nav__link'))
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Termine und Veranstaltungen'))
     wrapper.unmount()
     document.body.innerHTML = ''

@@ -5,6 +5,8 @@ import { viewOnlyKey } from '../../composables/useViewOnly'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
 import type { FieldDef } from '#kestrel-admin/types/kestrel'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/composables/useT'
+import { mediaTypeFieldText } from '../../utils/media-type-text'
 import FieldMedia from './Media.vue'
 
 function stubMatchMedia() {
@@ -232,5 +234,49 @@ describe('field/Media shown to a reader who may not write', () => {
     expect(wrapper.find('.field-media__row-crop').exists()).toBe(false)
     expect(wrapper.find('.field-media__pick').exists()).toBe(false)
     expect(wrapper.findAll('button:disabled')).toHaveLength(0)
+  })
+})
+
+describe('field/Media marks', () => {
+  const t = (key: string, params?: Record<string, unknown>) => interpolate((en as Record<string, string>)[key] ?? key, params)
+  const images = (multiple: boolean): FieldDef => ({ type: 'media', label: 'Pictures', options: { multiple, accept: 'image' } })
+  const wrongType = mediaTypeFieldText(t, ['image/*'], 'application/pdf')
+  const plan = item('m2', 'plan.pdf', { contentType: 'application/pdf', width: null, height: null })
+  const mounted = (field: FieldDef, modelValue: string | string[], error?: string) => mountSuspended(FieldMedia, { props: { field, name: 'Pictures', locale: 'en', modelValue, error } })
+  type Mounted = Awaited<ReturnType<typeof mounted>>
+  const marksOf = (wrapper: Mounted, selector: string) => wrapper.findAll(selector).map((row) => row.classes().filter((name) => name === 'is-invalid' || name === 'is-warning'))
+
+  it('marks the file a single field holds with the error of the field, and with its warning before a save', async () => {
+    apiHandler.items = [plan]
+    const wrapper = await mounted(images(false), 'm2')
+    await vi.waitFor(() => expect(marksOf(wrapper, '.field-media__item')).toEqual([['is-warning']]))
+    await wrapper.setProps({ error: 'This field is required.' })
+    expect(marksOf(wrapper, '.field-media__item')).toEqual([['is-invalid']])
+    await wrapper.setProps({ field: { ...images(false), options: { multiple: false, accept: 'any' } }, error: undefined })
+    expect(marksOf(wrapper, '.field-media__item')).toEqual([[]])
+  })
+
+  it('marks the refused file of a list and neither the other files nor the add button', async () => {
+    apiHandler.items = [item('m1', 'one.jpg'), plan]
+    const wrapper = await mounted(images(true), ['m1', 'm2'])
+    await vi.waitFor(() => expect(marksOf(wrapper, 'li')).toEqual([[], ['is-warning']]))
+    await wrapper.setProps({ error: wrongType })
+    expect(marksOf(wrapper, 'li')).toEqual([[], ['is-invalid']])
+    expect(wrapper.get('.field-media__pick').attributes('aria-invalid')).toBeUndefined()
+    expect(wrapper.find('.ui-sort-list--marked').exists()).toBe(false)
+  })
+
+  it('marks the add button for an error that is not about one file, and the list where there is no such button', async () => {
+    apiHandler.items = [item('m1', 'one.jpg'), plan]
+    const wrapper = await mounted(images(true), ['m1', 'm2'], 'At least 3 are needed.')
+    await vi.waitFor(() => expect(marksOf(wrapper, 'li')).toEqual([[], ['is-warning']]))
+    expect(wrapper.get('.field-media__pick').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('.ui-sort-list--marked').exists()).toBe(false)
+    wrapper.unmount()
+
+    delete schema.capabilities.listMediaFolders
+    const without = await mounted(images(true), ['m1'], 'At least 3 are needed.')
+    expect(without.find('.field-media__pick').exists()).toBe(false)
+    expect(without.find('.ui-sort-list--marked').exists()).toBe(true)
   })
 })

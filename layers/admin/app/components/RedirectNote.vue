@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import UiIcon from './ui/Icon.vue'
 import { noticeIcon } from '../utils/notice-icon'
+import { fieldText } from '../utils/validation-text'
 import { useT } from '#kestrel-admin/composables/useT'
 
 defineProps<{
@@ -18,10 +19,10 @@ const { t } = useT()
   <div :id="id" class="redirect-note">
     <UiIcon :name="noticeIcon.warning" :size="14" class="redirect-note__icon" />
     <div class="redirect-note__body">
-      <p class="redirect-note__text">
-        {{ text }}
+      <div class="redirect-note__text">
+        <KestrelUiMessageLines :text="fieldText(t, text)" />
         <NuxtLink v-if="link" to="/admin/system?tab=redirects" class="redirect-note__link">{{ t('redirects.note.open') }}</NuxtLink>
-      </p>
+      </div>
       <ul v-if="items?.length" class="redirect-note__items">
         <li v-for="item in items" :key="item">{{ item }}</li>
         <li v-if="more">{{ t('redirects.rule.moreCovered', { n: more }) }}</li>

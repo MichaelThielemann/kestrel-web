@@ -44,7 +44,7 @@ import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { formOrder, gapList, type GapGroup, type GapSchema } from '../utils/gap-places'
+import { formOrder, gapList, listedPlaces, placesInWords, type GapGroup, type GapSchema } from '../utils/gap-places'
 import { useGapRefusal } from './useGapRefusal'
 import { isGapMessage } from '../utils/row-gaps'
 import { incompleteNotice, placesElsewhere } from '../utils/gap-notice'
@@ -103,6 +103,12 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
+  const placeSchema = (): GapSchema => ({
+    fields: fields.value,
+    blocks: useBlocks().blocks.value,
+    order: formOrder(fields.value, fieldLayout.value, findCollection(schema.value, collection)?.seoFields),
+  })
+
   const { errors, errorReasons, gaps, blockErrors, rowErrors, validateOne, validateAll, refuseEmpty, emptyPlaces, markGaps, refusedGaps, stillEmpty, quiet, openGaps, validateBlocksClientSide, markInvalid, holdsInput, heldPlaces, heldCause, kept, rowMemory, limitPlaces, limitBlocked, limitBlocks, blockReveal, revealLimitBlock, showBlock } = useEditFormValidation({
     fields,
     values,
@@ -114,6 +120,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     mayBeEmpty,
     creates: () => id === 'new',
     savesLive,
+    placeSchema,
     mediaTypes: async (ids) => {
       if (!capabilities.has('listMedia')) return {}
       const items = await lookUpMedia(deps.api, capabilities.route('listMedia'), ids, locale.value)
@@ -121,11 +128,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const placeSchema = (): GapSchema => ({
-    fields: fields.value,
-    blocks: useBlocks().blocks.value,
-    order: formOrder(fields.value, fieldLayout.value, findCollection(schema.value, collection)?.seoFields),
-  })
   const namedPlaces = (groups: GapGroup[]) => [groups, values, placeSchema(), deps.lang?.() ?? 'en', deps.t, locale.value] as const
   const gapRefusal = useGapRefusal({
     formError,
@@ -830,17 +832,10 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
   onUnmounted(() => question.value?.answer('cancel'))
 
-  function refusedFields(): string[] {
-    const keys = Object.keys(errors).filter((key) => errors[key])
-    keys.push(...Object.keys(rowErrors).filter((key) => !keys.includes(key)))
-    if (blockErrors.value.size > 0 && !keys.includes(blocksField.value)) keys.push(blocksField.value)
-    return keys.map((key) => (key === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', key, fields.value[key])))
-  }
-
   function takeRefusal(): DisplayText {
-    const named = refusedFields()
-    const reason = named.length
-      ? deps.t('workflow.refusedFields', { fields: named.join(', ') })
+    const refusedPlaces = listedPlaces((actions.port().markedPlaces?.() ?? []).map(({ label }) => ({ label })))
+    const reason = refusedPlaces.lines.length
+      ? deps.t('workflow.refusedFields', { fields: placesInWords(deps.t, refusedPlaces) })
       : conflict.value !== null
         ? deps.t('editor.conflictOverlap')
         : compactText({ message: deps.t('workflow.saveRefused'), technical: technicalOf(formError.value) })
@@ -1081,6 +1076,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     rowMemory,
     limitBlocks,
     limitPlaces,
+    placeSchema,
     writtenKeys,
     addressUntouched,
     limitBlocked,

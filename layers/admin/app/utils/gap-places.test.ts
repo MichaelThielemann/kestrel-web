@@ -132,9 +132,11 @@ describe('markedPlaces', () => {
     ])
   })
 
-  it('takes the name and the target of a mark that brings its own', () => {
-    expect(markedPlaces([{ pointer: '/title', cause: 'Gone.', label: 'Title (hidden)', leads: '/days', hiddenBy: ['Days'] }], document, schema, 'en', t))
-      .toEqual([{ label: 'Title (hidden)', pointer: '/days', place: '/title', cause: 'Gone.', hiddenBy: ['Days'] }])
+  it('takes the name of a mark that brings its own, and leads past what a condition hides', () => {
+    const layout: SerializedField = { type: 'text', label: 'Layout', required: false, unique: false }
+    const hides = { ...schema, fields: { ...schema.fields, layout, note: { ...layout, label: 'Note', condition: { field: 'layout', is: 'wide' } } } }
+    expect(markedPlaces([{ pointer: '/note', cause: 'Gone.', label: 'Remark' }], { ...document, layout: 'plain' }, hides, 'en', t))
+      .toEqual([{ label: 'Remark (hidden, depends on Layout)', pointer: '/layout', place: '/note', cause: 'Gone.', hiddenBy: ['Layout'] }])
   })
 })
 

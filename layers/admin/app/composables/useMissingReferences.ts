@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, shallowRef, watch, type ComputedRef } from 'vue'
 import type { EditorFormContext } from '../utils/editor-form-context'
-import { documentReferences, referencePlace, type DocumentForm, type ReferencePlace } from '../utils/document-references'
+import { documentReferences, referencePlace, type DocumentForm, type DocumentReference, type ReferencePlace } from '../utils/document-references'
+import { inFormOrder } from '../utils/gap-places'
 import { MEDIA_TARGET, refusedWhenMissing } from '#kestrel-core/held-references'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -19,11 +20,11 @@ export interface MissingPlace extends ReferencePlace {
   blocking: boolean
 }
 
-type MissingForm = Pick<EditorFormContext, 'fields' | 'values' | 'blocksField' | 'writtenKeys'>
+type MissingForm = Pick<EditorFormContext, 'fields' | 'values' | 'blocksField' | 'writtenKeys' | 'placeSchema'>
 
 /**
- * The places of the document in `form` whose file or entry does not exist: in its fields, in repeater rows and in
- * blocks, also where a condition hides the field. A file in the trash exists. An id the account may not look up, or
+ * The places of the document in `form` whose file or entry does not exist, in the order of the form: in its fields, in
+ * repeater rows and in blocks, also where a condition hides the field. A file in the trash exists. An id the account may not look up, or
  * whose lookup failed, is not listed, nor is a file the account may not look for in the trash or that may lie in a part
  * of the trash that is not read.
  */
@@ -60,18 +61,19 @@ export function useMissingReferences(form: MissingForm): ComputedRef<MissingPlac
 
   return computed(() => {
     const written = form.writtenKeys?.value ?? []
-    const byField = new Map<string, MissingPlace>()
+    const document = documentForm()
+    const byField = new Map<string, DocumentReference>()
     for (const reference of references.value) {
-      const { target, id, pointer, carrier } = reference
+      const { target, id, pointer } = reference
       const missing = target === MEDIA_TARGET ? goneFiles.value.has(id) : isGone({ type: target, id, fields: [] })
-      if (!missing || byField.has(pointer)) continue
-      byField.set(pointer, {
-        ...referencePlace(reference, documentForm(), lang.value, t),
-        key: pointer,
-        kind: target === MEDIA_TARGET ? 'file' : 'entry',
-        blocking: refusedWhenMissing(reference) && written.includes(carrier),
-      })
+      if (missing && !byField.has(pointer)) byField.set(pointer, reference)
     }
-    return [...byField.values()]
+    const schema = form.placeSchema?.() ?? { fields: document.fields, blocks: document.blocks }
+    return inFormOrder([...byField.values()], ({ pointer }) => pointer, document.values, schema, lang.value, t).map((reference) => ({
+      ...referencePlace(reference, document, lang.value, t),
+      key: reference.pointer,
+      kind: reference.target === MEDIA_TARGET ? 'file' : 'entry',
+      blocking: refusedWhenMissing(reference) && written.includes(reference.carrier),
+    }))
   })
 }

@@ -14,6 +14,7 @@ import { rowNotesKey } from '../../utils/row-notes'
 import { rowMemoryKey } from '../../utils/row-memory'
 import { useToast } from '../../composables/useToast'
 import Repeater from './Repeater.vue'
+import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
 
 const subFields: Record<string, FieldDef> = { label: { type: 'text' }, size: { type: 'number' } }
 const field: FieldDef = { type: 'repeater', options: { fields: subFields } }
@@ -264,10 +265,10 @@ describe('Repeater rows that collapse', () => {
     const cut = wrapper.findAll('.ui-repeater__title')[0]!.element
     Object.defineProperty(cut, 'clientWidth', { configurable: true, value: 40 })
     Object.defineProperty(cut, 'scrollWidth', { configurable: true, value: 400 })
-    await toggles(wrapper)[1]!.trigger('focus')
+    await keyboardFocus(toggles(wrapper)[1]!)
     await nextTick()
     expect(document.querySelector('.ui-tooltip')).toBeNull()
-    await toggles(wrapper)[0]!.trigger('focus')
+    await keyboardFocus(toggles(wrapper)[0]!)
     await nextTick()
     expect(document.querySelector('.ui-tooltip')?.textContent).toContain('A title far longer than its header')
   })

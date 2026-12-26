@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import TranslationStaleBanner from './TranslationStaleBanner.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const props = { sourceLocale: 'de', canConfirm: true, canWrite: true, dirty: false, busy: false, refusal: '' }
 
@@ -26,7 +27,7 @@ describe('TranslationStaleBanner', () => {
     expect(wrapper.emitted('confirm')).toBeUndefined()
     const hint = wrapper.get('.ui-disabled-hint')
     expect(hint.attributes('tabindex')).toBe('0')
-    await hint.trigger('focus')
+    await keyboardFocus(hint)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['editor.translationCurrentUnsaved']))
     wrapper.unmount()
   })

@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import DisabledHint from './DisabledHint.vue'
+import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
 
 const button = '<button type="button" disabled>Save</button>'
 
@@ -17,7 +18,7 @@ describe('KestrelUiDisabledHint', () => {
     const hint = wrapper.get('.ui-disabled-hint')
 
     expect(hint.attributes('tabindex')).toBe('0')
-    await hint.trigger('focus')
+    await keyboardFocus(hint)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Nothing changed'))
     wrapper.unmount()
   })

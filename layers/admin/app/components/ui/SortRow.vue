@@ -19,6 +19,7 @@ const props = defineProps<{
   dropAfter?: boolean
   warning?: boolean
   warningLabel?: string
+  mark?: 'error' | 'warning'
   note?: string
   noteId?: string
   as?: 'li' | 'div'
@@ -56,7 +57,7 @@ function step(dir: -1 | 1) {
   <component
     :is="as ?? 'li'"
     class="ui-sort-row"
-    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'ui-sort-row--expandable': !!slots.body || !!note, 'is-dragging': dragging || lifted }"
+    :class="{ 'ui-sort-row--lead': !!slots.lead, 'ui-sort-row--fixed': !reorderable, 'ui-sort-row--expandable': !!slots.body || !!note, 'is-invalid': mark === 'error', 'is-warning': mark === 'warning', 'is-dragging': dragging || lifted }"
   >
     <div v-if="dropBefore" class="ui-sort-row__drop is-drop-target" aria-hidden="true"></div>
     <div class="ui-sort-row__head">
@@ -172,6 +173,14 @@ function step(dir: -1 | 1) {
 
     &--lead {
       min-height: calc(var(--k-h-row-lg) + var(--k-space-4));
+    }
+
+    &.is-warning {
+      @include mixins.warning-frame;
+    }
+
+    &.is-invalid {
+      @include mixins.invalid-frame;
     }
 
     &.is-dragging {

@@ -19,7 +19,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../../utils/schema-messages'
 import { mediaTypeFieldText, fixApart } from '../../utils/media-type-text'
 import { gapMarks } from '../../utils/gap-marks'
-import { gapGroups, listedPlaces, placeLines, type ListedPlaces, type MarkedPlace } from '../../utils/gap-places'
+import { countOf, gapGroups, listedPlaces, placeLines, type ListedPlaces, type MarkedPlace } from '../../utils/gap-places'
 import { placesElsewhere, answeredList, incompleteNotice, type RefusedWrite } from '../../utils/gap-notice'
 import { causeAndFix, pluralRule } from '../../utils/validation-text'
 import { humanizeFieldName } from '../../utils/humanize'
@@ -73,7 +73,10 @@ function placesText(t: Translate, said: string, places: ListedPlaces, lead: stri
   return { message: [...(lead === undefined ? [] : [lead]), said].join(' '), ...(listed.length ? { lines: listed } : {}), ...(fix === undefined ? {} : { fix }), ...(links.length ? { places: links } : {}) }
 }
 
-const markedFix = (t: Translate, places: readonly MarkedPlace[], own?: string): string => own ?? t(places.length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix')
+function markedFix(t: Translate, lang: string | undefined, places: readonly MarkedPlace[], own?: string): string {
+  const fix = own ?? t(countOf(listedPlaces(places)) === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix')
+  return [fix, hiddenFix(t, lang ?? 'en', places)].filter(Boolean).join(' ')
+}
 
 function refuseLost(t: Translate, lang: string | undefined, form: EditFormPort, lost: readonly LostPlace[], marked: { causes: readonly string[], lead?: string, fix?: string }, unsaid: string[], refuse: Refuse): void {
   const found = lostPlaces(t, lang, form, lost)
@@ -85,8 +88,10 @@ function refuseLost(t: Translate, lang: string | undefined, form: EditFormPort, 
     refuse(placesText(t, t(`editor.refusedRow_${pluralRule(lang, n)}`, { n }), listedPlaces(places), marked.lead, t(n === 1 ? 'editor.refusedRow.fix_one' : 'editor.refusedRow.fix')), found.causes, true)
     return
   }
-  const fixes = [...(own.problems.length ? [markedFix(t, own.problems, marked.fix ?? own.fix)] : []), ...(seesServerDetail() ? [t('editor.refusedPlace.adminFix')] : [])]
-  refuse(placesText(t, t(`editor.refusedPlace_${pluralRule(lang, places.length)}`, { n: places.length }), listedPlaces(places), marked.lead, fixes.join(' ') || undefined), marked.causes)
+  const fixes = [...(own.problems.length ? [markedFix(t, lang, own.problems, marked.fix ?? own.fix)] : []), ...(seesServerDetail() ? [t('editor.refusedPlace.adminFix')] : [])]
+  const listed = listedPlaces(places)
+  const n = countOf(listed)
+  refuse(placesText(t, t(`editor.refusedPlace_${pluralRule(lang, n)}`, { n }), listed, marked.lead, fixes.join(' ') || undefined), marked.causes)
 }
 
 function markedText(t: Translate, lang: string | undefined, form: EditFormPort, lead: string | undefined, said: readonly string[] = [], fix?: string): DisplayText {
@@ -95,7 +100,7 @@ function markedText(t: Translate, lang: string | undefined, form: EditFormPort, 
   const own = fixApart(t, marked)
   const all = [...own.problems, ...said.map((label) => ({ label }))]
   const places = listedPlaces(all)
-  return placesText(t, t(`editor.invalidFields_${pluralRule(lang, all.length)}`), { ...places, links: places.links.filter(({ label }) => !said.includes(label)) }, lead, markedFix(t, marked, fix ?? own.fix))
+  return placesText(t, t(`editor.invalidFields_${pluralRule(lang, countOf(places))}`), { ...places, links: places.links.filter(({ label }) => !said.includes(label)) }, lead, markedFix(t, lang, own.problems, fix ?? own.fix))
 }
 
 const causesOf = (marks: BlockErrors): string[] => [...marks.values()].flatMap((list) => list.map((mark) => mark.message))
@@ -187,8 +192,7 @@ function mapMissingReferences(t: Translate, lang: string | undefined, form: Edit
   const targets = new Map<string, string[]>()
   for (const { field, to } of held) targets.set(field, [...(targets.get(field) ?? []), to])
   for (const [field, missing] of targets) form.setFieldError(field, missingFieldText(t, missing))
-  const hidden = (form.markedPlaces?.() ?? []).map(({ hiddenBy = [] }) => ({ hiddenBy }))
-  const fix = [missingFix(t, held.map(({ to }) => to)), hiddenFix(t, lang ?? 'en', hidden)].filter(Boolean).join(' ')
+  const fix = missingFix(t, held.map(({ to }) => to))
   const causes = held.map(({ to }) => missingText(t, to))
   const lead = refusedLead(t, form, change)
   if (lost.length) refuseLost(t, lang, form, lost, { causes, lead, fix }, unsaid, refuse)
@@ -359,7 +363,7 @@ function mapRedirectRule(t: Translate, lang: string | undefined, form: EditFormP
   const rejected = form.collection === 'redirects' ? redirectRuleError(t, details) : null
   if (!rejected) return false
 
-  const text = rejected.fix === undefined ? rejected.text : causeAndFix(t, rejected.text, rejected.fix)
+  const text = causeAndFix(t, rejected.text, rejected.fix)
   const lead = refusedLead(t, form, change)
   const { list = countedList(form, failure), path } = redirectRulePlace(details)
   const place = list !== undefined && isList(form, list) && (path[0] === undefined || hasRow(form, list, Number(path[0]))) ? placeIn(form, list, path) : null

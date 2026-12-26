@@ -20,9 +20,11 @@ const props = withDefaults(defineProps<{
   numbered?: boolean
   warnings?: readonly string[]
   warningLabels?: Readonly<Record<string, string>>
+  marks?: Readonly<Record<string, 'error' | 'warning'>>
   describedBy?: string
   invalid?: boolean
-}>(), { disabled: false, removable: false, reorderable: true, numbered: false, warnings: () => [], warningLabels: () => ({}), describedBy: undefined, invalid: false })
+  framed?: boolean
+}>(), { disabled: false, removable: false, reorderable: true, numbered: false, warnings: () => [], warningLabels: () => ({}), marks: () => ({}), describedBy: undefined, invalid: false, framed: false })
 
 const emit = defineEmits<{
   move: [from: number, to: number]
@@ -121,7 +123,7 @@ const setList = (el: unknown) => {
 </script>
 
 <template>
-  <div ref="rootRef" class="ui-sort-list" :class="{ 'ui-sort-list--empty': !shown.length }" tabindex="-1">
+  <div ref="rootRef" class="ui-sort-list" :class="{ 'ui-sort-list--empty': !shown.length, 'ui-sort-list--marked': framed }" tabindex="-1">
     <ul v-show="shown.length" :ref="setList" class="ui-sort-list__rows" role="list" :aria-label="label" :aria-describedby="describedBy" :aria-invalid="invalid ? 'true' : undefined">
       <UiSortRow
         v-for="(item, i) in shown"
@@ -141,6 +143,7 @@ const setList = (el: unknown) => {
         :drop-after="i === shown.length - 1 && showsGap(shown.length)"
         :warning="warnings.includes(item.key)"
         :warning-label="warningLabels[item.key]"
+        :mark="marks[item.key]"
         :style="dragIndex === i ? { transform: `translateY(${dragOffset}px)` } : undefined"
         @grip-keydown="onGripKeydown(item.key, $event)"
         @grip-blur="onGripBlur"
@@ -184,6 +187,10 @@ const setList = (el: unknown) => {
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .ui-sort-list--marked > .ui-sort-list__rows {
+    @include mixins.group-frame;
   }
 
   .ui-sort-list__vh {

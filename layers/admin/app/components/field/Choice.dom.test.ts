@@ -114,6 +114,34 @@ describe('field/Choice sortable', () => {
     wrapper.unmount()
   })
 
+  it('marks the entry that is no longer a choice, before a save too, and the add control for any other error', async () => {
+    const marksOf = (wrapper: Awaited<ReturnType<typeof mountChoice>>['wrapper']) => wrapper.findAll('li').map((row) => row.classes().filter((name) => name === 'is-invalid' || name === 'is-warning'))
+    const added = (wrapper: Awaited<ReturnType<typeof mountChoice>>['wrapper']) => wrapper.get('[role="combobox"]').attributes('aria-invalid')
+    for (const [error, mark, invalid] of [[undefined, 'is-warning', undefined], [en['validation.invalidSelection'], 'is-invalid', undefined], [en['validation.allowedValue'], 'is-invalid', undefined], ['Pick more', 'is-warning', 'true']] as const) {
+      const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'fax'], { error })
+      expect(marksOf(wrapper)).toEqual([[], [mark]])
+      expect(added(wrapper)).toBe(invalid)
+      expect(wrapper.find('.ui-sort-list--marked').exists()).toBe(false)
+      wrapper.unmount()
+    }
+    const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['red', 'green', 'blue'], { error: 'Pick fewer' })
+    expect(wrapper.find('.ui-sort-list--marked').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('draws no frame of a warning around the options while the largest number is chosen, but around too many', async () => {
+    const at = async (display: string | undefined, value: string[]) => {
+      const { wrapper } = await mountChoice({ multiple: true, max: 2, ...(display === undefined ? {} : { display }) }, value)
+      const marked = wrapper.get('.ui-btngroup, .ui-checkbox-group').classes().includes('is-warning')
+      wrapper.unmount()
+      return marked
+    }
+    for (const display of [undefined, 'buttons']) {
+      expect(await at(display, ['red', 'green'])).toBe(false)
+      expect(await at(display, ['red', 'green', 'blue'])).toBe(true)
+    }
+  })
+
   it('keeps the controls in place and locks them while the field is disabled', async () => {
     const { wrapper } = await mountChoice({ multiple: true, sortable: true }, ['blue', 'red'], { disabled: true })
     for (const control of ['[data-sort="grip"]', '[data-sort="remove"]', '[role="combobox"]']) {

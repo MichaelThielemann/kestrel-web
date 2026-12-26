@@ -14,7 +14,7 @@ export function missingKind(kinds: readonly ('file' | 'entry')[]): 'file' | 'ent
 }
 
 /** The step that brings the hidden places among `places` on screen; undefined where none is hidden. */
-export function hiddenFix(t: Translate, lang: string, places: readonly { hiddenBy: readonly string[] }[]): string | undefined {
-  const fields = [...new Set(places.flatMap((place) => place.hiddenBy))]
+export function hiddenFix(t: Translate, lang: string, places: readonly { hiddenBy?: readonly string[] }[]): string | undefined {
+  const fields = [...new Set(places.flatMap((place) => place.hiddenBy ?? []))]
   return fields.length === 0 ? undefined : t('editor.places.fix.hidden', { fields: new Intl.ListFormat(lang, { type: 'conjunction' }).format(fields) })
 }

@@ -13,7 +13,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
 import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
-import { firstPointer, type DisplayText } from '../utils/display-text'
+import { pointersOf, type DisplayText } from '../utils/display-text'
 import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { KeptReason } from '../utils/block-merge'
@@ -114,7 +114,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   }
 
   function revealError() {
-    if (firstPointer(formError.value) === undefined) revealErrorFn?.()
+    if (pointersOf(formError.value).length === 0) revealErrorFn?.()
   }
 
   const marks = () => formMarks({ errors, rowErrors, blockErrors: blockErrors.value, held: opts.heldPlaces(), heldCause: opts.heldCause, values, blocksField: blocksField.value, schema: opts.placeSchema() }, deps.lang?.() ?? 'en', deps.t)

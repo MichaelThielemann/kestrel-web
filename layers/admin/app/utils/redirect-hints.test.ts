@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PageTreeNode, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
 import { livePages, ruleNotes } from './redirect-hints'
+import { causeAndFix } from './validation-text'
 
 const t = (key: string, params?: Record<string, unknown>) => `${key}:${JSON.stringify(params ?? {})}`
 
@@ -55,7 +56,7 @@ describe('redirect rule hints', () => {
     const notes = ruleNotes(t, livePages(tree, 'en'), skipped)
     expect(Object.keys(notes)).toEqual(['1'])
     expect(notes[1]?.field).toBe('from')
-    expect(notes[1]?.text).toContain('redirects.rule.skipped')
+    expect(notes[1]?.text).toBe(causeAndFix(t, t('redirects.rule.skipped', { reason: t('redirects.reason.from.blank') }), t('redirects.reason.blank.fix')))
   })
 
   it('words a page without a title by its path, never by its id', () => {

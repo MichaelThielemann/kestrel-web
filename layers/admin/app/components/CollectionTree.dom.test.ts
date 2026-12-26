@@ -5,6 +5,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, PageTreeNode } from '#kestrel-admin/types/api'
 import { useSchema } from '../composables/useSchema'
 import CollectionTree from './CollectionTree.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const schema: AdminSchema = {
   locales: { all: ['de', 'en'], primary: 'de', prefixPrimary: false },
@@ -123,7 +124,7 @@ describe('CollectionTree', () => {
     expect(fallback.text()).toBe('DE')
     expect(fallback.attributes('title')).toBeUndefined()
     expect(fallback.attributes('tabindex')).toBe('0')
-    await fallback.trigger('focus')
+    await keyboardFocus(fallback)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en['list.missingTranslation']))
     expect(queried).toEqual(['en'])
     wrapper.unmount()

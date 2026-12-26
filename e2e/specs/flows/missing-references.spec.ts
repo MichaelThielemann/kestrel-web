@@ -1,4 +1,4 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
 import { violations } from "../../support/axe.ts";
 import { saveButton } from "../../support/editor.ts";
@@ -9,6 +9,23 @@ import { blankPng } from "../../support/png.ts";
 test.use({ storageState: ADMIN_STATE });
 
 const GONE = "3f0c1d52-7a64-4b0e-9d1e-5b8a2c6f4e10";
+
+const VALIDATION = { code: "VALIDATION", retryable: false };
+
+async function openHolding(page: Page, person: string, held: Record<string, string>, answer: object): Promise<void> {
+  await page.route((url) => new RegExp(`^/api/(admin/)?team/${person}$`).test(url.pathname), async (route) => {
+    if (route.request().method() !== "GET") return route.fulfill({ status: 400, json: { ...VALIDATION, ...answer } });
+    const response = await route.fetch();
+    const stored: unknown = await response.json();
+    return route.fulfill({ response, json: { ...(typeof stored === "object" ? stored : {}), ...held } });
+  });
+  await page.goto(`/admin/team/${person}?locale=de`);
+}
+
+const frame = (target: Locator): Promise<string> => target.evaluate((element) => {
+  const { borderTopColor, boxShadow } = getComputedStyle(element);
+  return `${borderTopColor} ${boxShadow}`;
+});
 
 function outline(target: Locator): Promise<string> {
   return target.evaluate((element) => getComputedStyle(element).outlineStyle);
@@ -84,5 +101,54 @@ test("a save refused for an entry deleted meanwhile lists the field with its cau
   } finally {
     await adminApi.raw("DELETE", `/team/${person}`);
     await adminApi.raw("DELETE", `/departments/${department}`);
+  }
+});
+
+test("a field that holds a file which is gone wears the frame of every other field, and both notices keep the order of the form", async ({ page, adminApi }) => {
+  const person = idOf(await adminApi.call("POST", "/team", { locale: "de", name: "Jonas Steg", status: "draft" }));
+  try {
+    await openHolding(page, person, { photo: GONE, department: GONE }, {
+      code: "DANGLING_REF", error: "team: dangling", step: "references.check:team",
+      details: {
+        fields: [{ field: "photo", message: "references media/x which does not exist" }, { field: "department", message: "references departments/x which does not exist" }],
+        refs: [{ field: "photo", to: "media", id: GONE }, { field: "department", to: "departments", id: GONE }],
+      },
+    });
+    const photo = page.locator('[data-field-key="photo"] .field-media__item');
+    const department = page.locator('[data-field-key="department"] .ui-combobox__anchor');
+    await expect(page.locator(".editor__limits-alert").getByRole("link")).toHaveText(["Abteilung", "Foto"]);
+    const before = await frame(department);
+    expect(await frame(photo)).toBe(before);
+
+    await page.getByRole("textbox", { name: "Interne Telefonnummer" }).fill("4711");
+    await saveButton(page).click();
+    await expect(page.locator(".editor__error").getByRole("link")).toHaveText(["Abteilung", "Foto"]);
+    await expect.poll(() => frame(department)).not.toBe(before);
+    expect(await frame(photo)).toBe(await frame(department));
+  } finally {
+    await adminApi.raw("DELETE", `/team/${person}`);
+  }
+});
+
+test("a save refused by mouse puts the focus ring on the button that replaces the file and opens no tooltip over it", async ({ page, adminApi }) => {
+  const picture = idOf(await adminApi.upload("steg-foto.png", blankPng(24, 16)));
+  const person = idOf(await adminApi.call("POST", "/team", { locale: "de", name: "Jonas Steg", status: "draft" }));
+  try {
+    await openHolding(page, person, { photo: picture }, { error: "team: photo is refused", step: "content.update:team", details: { fields: [{ field: "photo", message: "is refused" }] } });
+    await page.getByRole("textbox", { name: "Interne Telefonnummer" }).fill("4711");
+    await saveButton(page).click();
+    const replace = page.locator('[data-field-key="photo"]').getByRole("button", { name: "steg-foto.png ersetzen" });
+    await expect(replace).toBeFocused();
+    await expect(replace).toHaveCSS("outline-style", "solid");
+    await page.waitForTimeout(600);
+    await expect(page.locator(".ui-tooltip")).toHaveCount(0);
+
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(replace).toBeFocused();
+    await expect(page.locator(".ui-tooltip")).toHaveText(/steg-foto\.png ersetzen/);
+  } finally {
+    await adminApi.raw("DELETE", `/team/${person}`);
+    await adminApi.raw("DELETE", `/media/${picture}`);
   }
 });

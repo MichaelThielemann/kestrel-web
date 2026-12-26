@@ -1,6 +1,7 @@
 import type { PageTreeNode, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
 import { redirectRuleError } from './redirect-rule-errors'
 import type { RowNote } from './row-notes'
+import { causeAndFix } from './validation-text'
 
 const PAGES_LISTED = 5
 
@@ -30,7 +31,7 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
   const notes: Record<number, RowNote> = {}
   for (const { row, field, reason, path } of answer.skippedRules) {
     const wording = redirectRuleError(t, { row, ...(field ? { field } : {}), reason, ...(path ? { path } : {}) })
-    if (wording) notes[row - 1] = { text: t('redirects.rule.skipped', { reason: [wording.text, wording.fix].filter(Boolean).join(' ') }), field: field ?? 'from' }
+    if (wording) notes[row - 1] = { text: causeAndFix(t, t('redirects.rule.skipped', { reason: wording.text }), wording.fix), field: field ?? 'from' }
   }
   const byPath = new Map<string, LivePage>()
   for (const page of pages) if (!byPath.has(page.path)) byPath.set(page.path, page)

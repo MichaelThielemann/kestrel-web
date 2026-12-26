@@ -19,6 +19,7 @@ import FieldMedia from './Media.vue'
 import FieldNumber from './Number.vue'
 import MediaSingleRow from './MediaSingleRow.vue'
 import FieldTime from './Time.vue'
+import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
 
 const { schema, media } = vi.hoisted(() => {
   const schema = {
@@ -153,7 +154,7 @@ describe('a long value in a read-only text field', () => {
     const client = vi.spyOn(HTMLInputElement.prototype, 'clientWidth', 'get').mockReturnValue(100)
     const wrapper = await mountSuspended(UiTextInput, { props: { modelValue: 'https://example.test/a/very/long/address' }, attrs: { readonly: true }, attachTo: document.body })
     await flushPromises()
-    await wrapper.get('input').trigger('focus')
+    await keyboardFocus(wrapper.get('input'))
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('https://example.test/a/very/long/address'))
     wrapper.unmount()
     width.mockRestore()
@@ -295,7 +296,7 @@ describe('a read-only value without a hint', () => {
     const client = vi.spyOn(HTMLInputElement.prototype, 'clientWidth', 'get').mockReturnValue(100)
     const wrapper = await mountSuspended(UiTextInput, { props: { modelValue: 'a very long value' }, attrs: { readonly: true }, attachTo: document.body })
     await flushPromises()
-    await wrapper.get('input').trigger('focus')
+    await keyboardFocus(wrapper.get('input'))
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')).not.toBeNull())
     expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
     wrapper.unmount()

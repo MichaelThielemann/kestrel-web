@@ -9,7 +9,7 @@ import type { Translate } from '../actions/types'
 import { invalidJsonText, validationText } from '../utils/validation-text'
 import { formGaps } from '#kestrel-core/app/utils/form-gaps'
 import { gapMarks, nestedGaps } from '../utils/gap-marks'
-import { placeName } from '../utils/gap-places'
+import { inFormOrder, placeName, type GapSchema } from '../utils/gap-places'
 import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import { findInTree, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
@@ -45,6 +45,8 @@ export interface UseEditFormValidationOptions {
   creates?: () => boolean
   /** Whether the next save makes the content live or leaves it live; absent, every save counts as live. */
   savesLive?: () => boolean
+  /** The definitions the order of the places comes from; absent, they stand as their fields are declared. */
+  placeSchema?: () => GapSchema
   /** The content type of each of the files, by id, that the library holds; the form checks stored files against the types their fields accept with it. */
   mediaTypes?: (ids: string[]) => Promise<Record<string, string>>
 }
@@ -74,7 +76,7 @@ export interface LimitPlace {
 }
 
 export function useEditFormValidation(opts: UseEditFormValidationOptions) {
-  const { fields, values, blocksField, t, lang, written, mediaTypes } = opts
+  const { fields, values, blocksField, t, lang, written, placeSchema, mediaTypes } = opts
   const savesLive = opts.savesLive ?? (() => true)
 
   const errors = reactive<Record<string, string>>({})
@@ -422,15 +424,14 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   const limitPlaces = computed(() => {
     const form = documentForm()
-    const types = typePlaces()
+    const schema = placeSchema?.() ?? { fields: form.fields, blocks: form.blocks }
     const found: LimitPlace[] = []
     for (const { block, name, field, value, pointer } of spots()) {
       const message = overLimit(field, value)
-      const where = block ? placeName(pointer, values, { fields: form.fields, blocks: form.blocks }, lang?.() ?? 'en', t) : fieldName(name, field)
+      const where = block ? placeName(pointer, values, schema, lang?.() ?? 'en', t) : fieldName(name, field)
       if (message !== undefined) found.push({ where, message, ...carried(block ? blocksField.value : name), ...(block ? { blockId: block.id } : {}), key: pointer, place: pointer, pointer, hiddenBy: [], kind: 'limit' })
-      found.push(...types.filter(({ key, hiddenBy }) => hiddenBy.length === 0 && key.startsWith(`${pointer}/`)))
     }
-    return [...found, ...types.filter(({ hiddenBy }) => hiddenBy.length > 0)]
+    return inFormOrder([...found, ...typePlaces()], ({ place }) => place, values, schema, lang?.() ?? 'en', t)
   })
   const blockReveal = ref<BlockReveal | null>(null)
   const reveal = (id: string, inStructure: boolean) => { blockReveal.value = { id, n: (blockReveal.value?.n ?? 0) + 1, inStructure } }

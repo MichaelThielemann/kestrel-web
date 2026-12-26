@@ -76,6 +76,13 @@ function onUpdate(v: unknown) {
     max-width: 100%;
     background: var(--k-bg-active);
 
+    @include mixins.group-frame;
+
+    &:not(.ui-btngroup--pills):is([aria-invalid='true'], .is-warning) {
+      padding: calc(var(--k-space-2) - var(--k-line));
+      margin: 0;
+    }
+
     &__item {
       display: inline-flex;
       flex: 1 1 auto;
@@ -143,9 +150,18 @@ function onUpdate(v: unknown) {
 
     &--pills {
       gap: var(--k-space-6);
-      padding: 0;
-      border-radius: 0;
       background: transparent;
+
+      &:not([aria-invalid='true'], .is-warning) {
+        padding: 0;
+        border-radius: 0;
+      }
+
+      &:is([aria-invalid='true'], .is-warning) {
+        max-width: calc(100% + 2 * var(--k-space-4));
+        padding: calc(var(--k-space-4) - var(--k-line));
+        margin: calc(-1 * var(--k-space-4));
+      }
 
       .ui-btngroup__item {
         flex: 0 1 auto;

@@ -70,6 +70,7 @@ provide(heldRowKey, (token, holds) => {
 })
 const invalid = computed(() => props.error || held.size > 0)
 const marked = computed(() => invalid.value || !!props.gapText)
+const mark = computed(() => (props.open ? undefined : invalid.value ? 'error' : props.gapText ? 'warning' : undefined))
 const closedNote = computed(() => (props.open || invalid.value ? undefined : props.note))
 const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled: props.disabled, duplicateBlocked: props.duplicateBlocked }))
 </script>
@@ -78,7 +79,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
   <UiSortRow
     as="div"
     class="ui-repeater__row"
-    :class="{ 'is-open': open, 'is-invalid': invalid && !open, 'ui-repeater__row--readonly': readonly, 'ui-repeater__row--marked': marked }"
+    :class="{ 'is-open': open, 'ui-repeater__row--readonly': readonly, 'ui-repeater__row--marked': marked }"
     role="group"
     :aria-label="name"
     :data-row-invalid="invalid || undefined"
@@ -94,6 +95,7 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
     :dragging="dragging"
     :drop-before="dropBefore"
     :drop-after="dropAfter"
+    :mark="mark"
     :note="closedNote"
     :note-id="noteId"
     :up-label="t('field.repeater.move_up', named)"
@@ -147,10 +149,8 @@ const actions = computed(() => ({ name: name.value, n: props.index + 1, disabled
     &__row {
       min-inline-size: 0;
 
-      &.ui-sort-row { border-color: var(--k-border); }
       &.ui-sort-row.is-open { border-color: var(--k-border-strong); }
       &.ui-sort-row.is-dragging { border-color: var(--k-accent); }
-      &.ui-sort-row.is-invalid { @include mixins.invalid-frame; }
     }
 
     @include mixins.sort-list-narrow {

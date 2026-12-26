@@ -552,6 +552,15 @@ describe('the notice of a refused save and a held number in a row', () => {
     expect(form.formError.value).toMatchObject({ lines: [`Links › Row 1 › Amount: ${en['numberInput.tooLarge']}`, `Links › Row 2 › Amount: ${unreadable}`], fix: en['editor.invalidFields.fix'] })
   })
 
+  it('names the same places in the same order before the page is taken offline', async () => {
+    const form = await mountNumbers(() => [{ amount: 1 }, { amount: 2 }])
+    await enter('abc', 1)
+    form.setField('title', '')
+    await form.submit()
+
+    expect(form.takeRefusal()).toBe(en['workflow.refusedFields'].replace('{fields}', 'Title, Links › Row 2 › Amount'))
+  })
+
   it('names the held text where the server refuses the same place', async () => {
     let answer: () => void = () => {}
     const asked = new Promise<void>((resolve) => { answer = resolve })

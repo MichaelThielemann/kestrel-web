@@ -367,6 +367,16 @@ describe('useEditFormValidation stored limits', () => {
     expect(validation.limitPlaces.value).toMatchObject([{ where: 'Cover (hidden, depends on Kind)', pointer: '/kind', hiddenBy: ['Kind'], blocking: true }])
   })
 
+  it('lists the places in the order of the form, also those a condition hides', async () => {
+    const image = (label: string, extra: Partial<SerializedField> = {}) => field('media', { label, options: { accept: 'image' }, ...extra })
+    const defs = { cover: image('Cover'), hidden: image('Hidden', { condition: { field: 'kind', is: 'image' } }), gallery: field('media', { label: 'Gallery', options: { multiple: true, max: 1 } }), kind: field('text', { label: 'Kind' }) }
+    const values = reactive<Record<string, unknown>>({ cover: 'f1', hidden: 'f1', gallery: ['a', 'b'], kind: '' })
+    const placeSchema = () => ({ fields: defs, blocks: [], order: ['hidden', 'gallery', 'kind', 'cover'] })
+    const validation = useEditFormValidation({ fields: ref(defs), values, blocksField: computed(() => ''), t: catalogTranslate('en'), lang: () => 'en', written: () => [], placeSchema, mediaTypes: () => Promise.resolve({ f1: 'application/pdf' }) })
+    await vi.waitFor(() => expect(validation.limitPlaces.value).toHaveLength(3))
+    expect(validation.limitPlaces.value.map(({ fieldLabel }) => fieldLabel)).toEqual(['Hidden', 'Gallery', 'Cover'])
+  })
+
   it('gives each text of a block once, however many of its fields break the same rule', async () => {
     blocks.definitions.length = 0
     const icon = field('media', { label: 'Icon', options: { accept: 'image' } })

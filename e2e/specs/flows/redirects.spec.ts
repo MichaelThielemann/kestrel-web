@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { submitSave } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { ringCut } from "../../support/focus-ring.ts";
 
 test.use({ storageState: ADMIN_STATE });
 
@@ -15,11 +16,14 @@ test("a redirect source under a path the server answers itself is refused at its
   const response = await submitSave(page);
   expect(response.status()).toBe(400);
   const reason = "„Von“ kann auf den reservierten Pfad /admin passen, den der Server selbst beantwortet.";
-  await expect(page.locator(".ui-repeater__row").first().locator(".ui-field__error")).toHaveText(reason);
-  await expect(from).toHaveAccessibleDescription(reason);
+  const fix = "Lösung: Einen anderen Pfad eingeben.";
+  const error = page.locator(".ui-repeater__row").first().locator(".ui-field__error");
+  await expect(error.locator(".ui-message-lines__message")).toHaveText(reason);
+  await expect(error.locator(".fix-line")).toHaveText(fix);
+  await expect(from).toHaveAccessibleDescription(`${reason} ${fix}`);
   const notice = page.locator(".editor__error");
   await refusedAt(page, `Regeln › Zeile 1 › Von: ${reason}`);
-  await expect(notice.locator(".fix-line")).toHaveText("Lösung: Das markierte Feld korrigieren.");
+  await expect(notice.locator(".fix-line")).toHaveText(fix);
   await expect(from).toBeFocused();
   await page.getByRole("textbox", { name: "Nach" }).focus();
   await notice.getByRole("link", { name: "Regeln › Zeile 1 › Von" }).click();
@@ -102,6 +106,14 @@ test("a rule that redirects in a circle says what to do about it at the field an
   const error = page.locator(".ui-repeater__row").last().locator(".ui-field__error");
   await expect(error.locator(".ui-message-lines__message")).toHaveText(cause);
   await expect(error.locator(".fix-line")).toHaveText(fix);
+});
+
+test("rules refused as a whole show the whole focus ring of the button that adds one", async ({ page }) => {
+  await refuseLastRow(page, () => ({ error: "redirects: too complex", step: "redirects.validate", details: { reason: "too-complex", fields: [{ field: "rules", path: "/rules", message: "too complex" }] } }));
+  const add = page.getByRole("button", { name: "Zeile hinzufügen" });
+  await expect(add).toBeFocused();
+  await expect(add).toHaveCSS("outline-style", "solid");
+  expect(await ringCut(add)).toBe(0);
 });
 
 test("a row the server refuses without words is named and opened", async ({ page }) => {

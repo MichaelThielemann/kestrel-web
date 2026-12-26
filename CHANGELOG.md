@@ -3377,11 +3377,26 @@
   the blocks. It names three and counts the others, also where fields, rows and blocks are refused together, and names a
   fourth instead of counting it. A refused save takes the focus to the first place listed, and every place says what is
   wrong there. A refused publish says "Not published." before them. The notice about content that breaks the rules of its field
-  leaves out the places the refusal below it names.
+  leaves out the places the refusal below it names. The notices about limits and about files and entries that do not exist
+  keep the same order, before a save and after it, and the count is that of the places listed.
+- The question before a page with unsaved changes is taken offline names the places that stop the save as the notice does: in the
+  order of the form, the row and the block included, and also a number that cannot be read.
+- A place that a condition hides, in any field, is named with the fields that hide it, and its link and a refused save lead to
+  the one of them that is on screen. Before, only a file or an entry was; for any other field the focus went nowhere. Where none
+  can be reached, both go on to the next place listed.
+- A field that holds something is framed like every other field in red for an error and in amber for a warning: a media field with a
+  file, a choice shown as buttons, pills or checkboxes, yes/no, and the selects of the collection addresses. In a list of files
+  and in a choice that can be sorted the frame is around the entry the message is about; the button or the select that adds one
+  has it for a message about the list.
 - A field that shows an error or a warning says what to do about it on a line of its own ("Fix:"), as a notice does. A field that
   misses a file and an entry names both.
 - A refused redirect rule is listed like every other refused place, with a link to its row and what to do about it. The list of
-  rules is read from the answer of the server and from the fields of the redirects instead of being taken as `rules`.
+  rules is read from the answer of the server and from the fields of the redirects instead of being taken as `rules`. The field
+  itself says what to do about every reason, under a new key `redirects.reason.*.fix` for each.
+- The focus ring of a control as wide as the form, such as the button that adds a row, is no longer cut off at the sides in
+  the settings and in the redirects.
+- A tooltip opens on a focus the browser shows, such as that of the Tab key, and no longer when a script moves the focus after a
+  click, for example to the field a refused save names.
 - A block property the server refuses and the type of the block does not have is named as one the form lacks. Before, the
   block was marked, with the advice to correct a field it does not show.
 - A refused restore, of a version or from the trash, names the row and the field of a file of a type its field does not take.

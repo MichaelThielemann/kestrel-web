@@ -17,6 +17,7 @@ const props = defineProps<{
   controlId?: string
   describedby?: string
   invalid?: boolean
+  warning?: boolean
 }>()
 const emit = defineEmits<{ crop: []; replace: []; remove: [] }>()
 
@@ -43,7 +44,7 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
 <template>
   <div class="field-media-row">
     <div
-      :id="readonly ? controlId : undefined" class="field-media__item" :class="{ 'field-media__item--readonly': readonly }" :role="readonly ? 'group' : undefined" :tabindex="readonly ? 0 : undefined"
+      :id="readonly ? controlId : undefined" class="field-media__item" :class="{ 'field-media__item--readonly': readonly, 'is-invalid': invalid, 'is-warning': warning }" :role="readonly ? 'group' : undefined" :tabindex="readonly ? 0 : undefined"
       :aria-label="readonly ? `${name}: ${[shownName, meta].filter(Boolean).join(', ')}` : undefined" :aria-describedby="readonly ? description : undefined"
     >
       <KestrelMediaThumb :path="item?.path ?? null" :version="item ?? undefined" class="field-media-row__thumb" :content-type="item?.contentType" :alt="''" />
@@ -88,6 +89,9 @@ const description = computed(() => [props.describedby, trashed.value ? trashedId
   @include media-row.box;
 }
 .field-media__item--readonly { background: var(--k-bg-subtle); }
+.field-media__item.is-warning { @include mixins.warning-frame; }
+.field-media__item.is-invalid { @include mixins.invalid-frame; }
+.field-media__replace[aria-invalid='true']:focus { @include mixins.field-ring; }
 .field-media-row__thumb {
   display: grid;
   place-items: center;

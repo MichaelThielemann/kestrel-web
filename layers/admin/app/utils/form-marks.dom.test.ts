@@ -83,4 +83,26 @@ describe('formMarks', () => {
     expect(formMarks(form({ errors: { photo: 'Gone.' } }), 'en', t)).toEqual([{ label: 'Photo (hidden, depends on Layout)', pointer: '/layout', place: '/photo', cause: 'Gone.', hiddenBy: ['Layout'] }])
     expect(formMarks(form({ errors: { photo: 'Gone.' }, values: { layout: 'wide', photo: 'm1' } }), 'en', t)).toEqual([{ label: 'Photo', pointer: '/photo', cause: 'Gone.' }])
   })
+
+  it('leads to the field that decides about any other hidden field as well, in the document, in a row and in a block', () => {
+    const wide = { condition: { field: 'layout', is: 'wide' } }
+    const cells = { layout: field('text', 'Layout'), note: field('text', 'Note', wide) }
+    const schema = {
+      fields: { ...cells, links: field('repeater', 'Links', { options: { fields: cells } }), body: field('blocks', 'Body') },
+      blocks: [boundaryCast<SerializedBlock>({ name: 'hero', label: 'Hero', fields: cells }, 'json')],
+    }
+    const marked = formMarks(form({
+      schema,
+      values: { layout: 'plain', links: [{ note: 'x' }], body: [{ id: 'a', type: 'hero', props: {} }] },
+      errors: { note: 'Too long.' },
+      rowErrors: { links: { 0: { fields: { note: 'Too long.' } } } },
+      blockErrors: new Map([['a', [{ field: 'note', message: 'Too long.' }]]]),
+    }), 'en', t)
+    const hidden = { cause: 'Too long.', hiddenBy: ['Layout'] }
+    expect(marked).toEqual([
+      { label: 'Note (hidden, depends on Layout)', pointer: '/layout', place: '/note', ...hidden },
+      { label: 'Links › Row 1 › Note (hidden, depends on Layout)', pointer: '/links/0/layout', place: '/links/0/note', ...hidden },
+      { label: 'Hero (position 1) › Note (hidden, depends on Layout)', pointer: '/body/0/props/layout', place: '/body/0/props/note', ...hidden },
+    ])
+  })
 })

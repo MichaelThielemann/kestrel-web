@@ -38,6 +38,7 @@ function toggle(value: string, checked: boolean) {
 </template>
 
 <style lang="scss">
+@use '../../assets/scss/mixins';
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
@@ -45,6 +46,8 @@ function toggle(value: string, checked: boolean) {
     display: flex;
     flex-direction: column;
     gap: var(--k-space-2);
+
+    @include mixins.group-frame;
   }
 }
 </style>

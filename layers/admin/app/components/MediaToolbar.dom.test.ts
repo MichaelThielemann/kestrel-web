@@ -5,6 +5,7 @@ import { boundaryCast } from '#kestrel/cast'
 import type { MediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaToolbar from './MediaToolbar.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 async function fileAccept(accept: MediaAccept | undefined) {
   const wrapper = await mountSuspended(MediaToolbar, { props: { view: 'grid', search: '', canUpload: true, canCreateFolder: false, accept } })
@@ -59,7 +60,7 @@ describe('MediaToolbar filter row', () => {
     const items = wrapper.findAll('.media-toolbar__views > .ui-btngroup .ui-btngroup__item')
     expect(items.map((item) => item.get('.ui-btngroup__vh').text())).toEqual(['Grid', 'Table'])
     expect(items.map((item) => item.attributes('aria-pressed'))).toEqual(['true', 'false'])
-    await items[1]?.trigger('focus')
+    await keyboardFocus(items[1]!)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Table'))
   })
 })
@@ -201,7 +202,7 @@ describe('MediaToolbar count line that does not fit', () => {
     await wrapper.setProps({ resultCount: 25, namesOnly: true })
     await vi.waitFor(() => expect(summary.attributes('tabindex')).toBe('0'))
 
-    await summary.trigger('focus')
+    await keyboardFocus(summary)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('25 files · Searched file names only'))
   })
 })

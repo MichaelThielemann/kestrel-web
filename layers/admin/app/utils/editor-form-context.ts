@@ -5,6 +5,7 @@ import type { FieldDef, LayoutNode, SerializedField } from '#kestrel-admin/types
 import type { BlockErrors } from '../composables/useEditFormValidation'
 import type { RowErrorMap } from './row-errors'
 import type { StartPage } from './edit-form'
+import type { GapSchema } from './gap-places'
 import type { KeptReason } from './block-merge'
 import type { DisplayText } from './display-text'
 import type { KeptInputs } from './kept-inputs'
@@ -93,6 +94,8 @@ export interface EditorFormContext {
   startPage?: Readonly<Ref<StartPage | undefined>>
   /** Whether the entry is new and nothing has been entered yet. */
   pristine?: Readonly<Ref<boolean>>
+  /** The definitions the names and the order of the places of the form come from. */
+  placeSchema?: () => GapSchema
 
   renderable: ComputedRef<Record<string, FieldDef>>
   undo: () => void

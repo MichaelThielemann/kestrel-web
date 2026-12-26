@@ -2,8 +2,8 @@
 import { computed, inject, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import type { LimitPlace } from '../composables/useEditFormValidation'
 import { useT } from '#kestrel-admin/composables/useT'
-import { placesOf, type DisplayText } from '../utils/display-text'
-import { goToPlace } from '../utils/go-to-place'
+import { placesOf, pointersOf, type DisplayText } from '../utils/display-text'
+import { goToReachable } from '../utils/go-to-place'
 import { useHeldHeight } from '../composables/useHeldHeight'
 import { editorFormContextKey } from '../utils/editor-form-context'
 
@@ -21,7 +21,8 @@ const { t } = useT()
 
 const said = computed(() => placesOf(props.error ?? '').places ?? [])
 const named = computed(() => said.value.flatMap(({ place, pointer }) => place ?? pointer ?? []))
-const offersJump = computed(() => props.jumps && !said.value.some((place) => place.pointer !== undefined))
+const pointers = computed(() => pointersOf(props.error ?? ''))
+const offersJump = computed(() => props.jumps && pointers.value.length === 0)
 
 const box = useTemplateRef<HTMLElement>('box')
 const height = useHeldHeight(box, () => props.error)
@@ -32,7 +33,7 @@ const form = inject(editorFormContextKey, null)
 const alert = useTemplateRef<ComponentPublicInstance>('alert')
 function lead(pointer: string) {
   const root = alert.value?.$el instanceof Element ? alert.value.$el.closest('form') : null
-  if (root && form) void goToPlace(root, pointer, { blocksField: form.blocksField.value, values: form.values, showBlock: (id) => form.revealBlock?.(id) })
+  if (root && form) void goToReachable(root, pointers.value, { blocksField: form.blocksField.value, values: form.values, showBlock: (id) => form.revealBlock?.(id) }, { from: pointer })
 }
 </script>
 

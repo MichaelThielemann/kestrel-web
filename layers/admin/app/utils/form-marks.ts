@@ -1,7 +1,6 @@
 import type { Translate } from '../actions/types'
 import type { BlockErrors, RowErrors } from '../composables/useEditFormValidation'
 import { findInTree } from './block-tree'
-import { documentReferences, referencePlace } from './document-references'
 import { blocksOf } from './edit-form'
 import { fieldLabel } from './field-label'
 import { blockPointers } from './gap-marks'
@@ -24,16 +23,9 @@ export interface MarkedDocument {
   schema: GapSchema
 }
 
-function fieldMarks({ errors, values, blocksField, schema }: MarkedDocument, lang: string, t: Translate): FormMark[] {
-  const document = { fields: schema.fields, values, blocksField, blocks: [] }
-  const hidden = documentReferences(document).filter((reference) => reference.hidden !== undefined)
-  return Object.entries(errors).filter(([, cause]) => cause).map(([name, cause]) => {
-    const pointer = `/${name}`
-    const reference = hidden.find((held) => held.pointer === pointer)
-    if (!reference) return { pointer, cause, label: name === blocksField ? t('editor.conflictBlocks') : fieldLabel(t, lang, name, schema.fields[name]) }
-    const { where, pointer: leads, hiddenBy } = referencePlace(reference, document, lang, t)
-    return { pointer, cause, label: where, leads, hiddenBy }
-  })
+function fieldMarks({ errors, blocksField, schema }: MarkedDocument, lang: string, t: Translate): FormMark[] {
+  return Object.entries(errors).filter(([, cause]) => cause).map(([name, cause]) =>
+    ({ pointer: `/${name}`, cause, label: name === blocksField ? t('editor.conflictBlocks') : fieldLabel(t, lang, name, schema.fields[name]) }))
 }
 
 function blockMarks({ blockErrors, heldCause, values, blocksField, schema }: MarkedDocument): FormMark[] {

@@ -6,6 +6,7 @@ import { interpolate } from '#kestrel-admin/composables/useT'
 import { en } from '#kestrel-admin/i18n/en'
 import type { BlockRow, BlockTreeCtx } from '../utils/block-tree'
 import BlockTree from './BlockTree.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const heroBlock: SerializedBlock = { name: 'hero', label: 'Hero', fields: {} }
 const containerBlock: SerializedBlock = { name: 'container', label: 'Container', slots: ['items'], fields: {} }
@@ -203,7 +204,7 @@ describe('BlockTree', () => {
     const excerpt = wrapper.get('.block-tree__node-excerpt')
     expect(excerpt.text()).toBe('The quick brown fox jumps over the lazy…')
     expect(excerpt.attributes('title')).toBeUndefined()
-    await wrapper.get('.block-tree__node-label').trigger('focus')
+    await keyboardFocus(wrapper.get('.block-tree__node-label'))
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(long))
     wrapper.unmount()
   })

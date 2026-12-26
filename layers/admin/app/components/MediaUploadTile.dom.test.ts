@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { UploadItem } from '../composables/useMediaUpload'
 import { en } from '../i18n/en'
 import MediaUploadTile from './MediaUploadTile.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 function item(over: Partial<UploadItem> = {}): UploadItem {
   return { id: 'u1', file: new File(['x'], 'a.png'), filename: 'a.png', folder: '', status: 'uploading', progress: 50, ...over }
@@ -12,7 +13,7 @@ describe('MediaUploadTile', () => {
   it('says what to do in the tooltip of a refused file', async () => {
     const wrapper = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'skipped', progress: 0, message: { message: 'The name is taken.', fix: 'Rename the file.' } }) }, attachTo: document.body })
 
-    await wrapper.get('.media-upload-tile__badge').trigger('focus')
+    await keyboardFocus(wrapper.get('.media-upload-tile__badge'))
 
     await vi.waitFor(() => expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('Rename the file.'))
     wrapper.unmount()
@@ -129,20 +130,21 @@ describe('MediaUploadTile', () => {
   it('offers the full refusal of a skipped tile as a tooltip on a tab stop, also where the tile shows a short one', async () => {
     const short = await mountSuspended(MediaUploadTile, {
       props: { item: item({ status: 'skipped', code: 'TOO_LARGE', message: 'The image is larger than the allowed 20 MB', shortMessage: 'Over 20 MB' }), retryable: false },
+      attachTo: document.body,
     })
     const badge = short.get('.media-upload-tile__badge--text')
     expect(badge.text()).toContain('Over 20 MB')
     expect(badge.attributes('tabindex')).toBe('0')
     expect(badge.attributes('title')).toBeUndefined()
-    await badge.trigger('focus')
+    await keyboardFocus(badge)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('The image is larger than the allowed 20 MB'))
     short.unmount()
 
     const long = 'The server refused the file because it does not accept files of this kind in this folder'
-    const plain = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'skipped', code: 'REFUSED', message: long }), retryable: false } })
+    const plain = await mountSuspended(MediaUploadTile, { props: { item: item({ status: 'skipped', code: 'REFUSED', message: long }), retryable: false }, attachTo: document.body })
     const plainBadge = plain.get('.media-upload-tile__badge--text')
     expect(plainBadge.attributes('tabindex')).toBe('0')
-    await plainBadge.trigger('focus')
+    await keyboardFocus(plainBadge)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(long))
     plain.unmount()
 

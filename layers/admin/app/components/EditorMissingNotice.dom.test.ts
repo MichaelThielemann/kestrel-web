@@ -54,10 +54,10 @@ mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { 
   return stored.offices.has(id) ? Promise.resolve({ id }) : Promise.reject(new ApiError(404, 'NOT_FOUND', 'not found', false))
 })
 
-interface Opened { fields?: Record<string, SerializedField>, written?: string[], blocksField?: string, namedInRefusal?: string[] }
+interface Opened { fields?: Record<string, SerializedField>, order?: string[], written?: string[], blocksField?: string, namedInRefusal?: string[] }
 
-async function opened(values: Record<string, unknown>, { fields = { panels }, written = [], blocksField = '', namedInRefusal = [] }: Opened = {}) {
-  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, blocksField: computed(() => blocksField), writtenKeys: computed(() => written) }, 'host')
+async function opened(values: Record<string, unknown>, { fields = { panels }, order, written = [], blocksField = '', namedInRefusal = [] }: Opened = {}) {
+  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, blocksField: computed(() => blocksField), writtenKeys: computed(() => written), placeSchema: () => ({ fields, blocks: [hero], ...(order ? { order } : {}) }) }, 'host')
   const wrapper = await mountSuspended(EditorMissingNotice, { props: { namedInRefusal }, global: { provide: { [editorFormContextKey]: context } } })
   await flushPromises()
   return wrapper
@@ -88,6 +88,16 @@ describe('EditorMissingNotice', () => {
     expect(wrapper.get('.fix-line').text()).toContain(en['editor.missing.fix.any'])
     await wrapper.findAll('a.ui-place-link')[1]?.trigger('click')
     expect(wrapper.emitted('jump')).toMatchObject([[{ pointer: '/panels/1/office' }]])
+    wrapper.unmount()
+  })
+
+  it('names the places in the order of the form, blocks last, however the fields are declared', async () => {
+    const wrapper = await opened(reactive({ body: [{ id: 'h1', type: 'hero', props: { image: 'gone' } }], photo: 'gone', office: 'closed', panels: [{ office: 'closed' }] }), {
+      fields: { body: field('blocks', { label: 'Body' }), photo: field('media', { label: 'Photo' }), office: field('relation', { label: 'Office', relation: { collection: 'offices', many: false } }), panels },
+      order: ['panels', 'office', 'photo'],
+      blocksField: 'body',
+    })
+    expect(linksOf(wrapper)).toEqual(['Panels › Row 1 › Office', 'Office', 'Photo', 'Hero (position 1) › Image'])
     wrapper.unmount()
   })
 

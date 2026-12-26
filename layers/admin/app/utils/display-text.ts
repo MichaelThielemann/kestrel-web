@@ -51,8 +51,8 @@ export const placesOf = (...texts: readonly DisplayText[]): { places?: readonly 
   return places.length ? { places } : {}
 }
 
-/** Where the first link of a notice leads, as a JSON Pointer; undefined where it leads nowhere. */
-export const firstPointer = (text: DisplayText): string | undefined => placesOf(text).places?.find(({ pointer }) => pointer !== undefined)?.pointer
+/** Where the links of a notice lead, as JSON Pointers in their order. */
+export const pointersOf = (text: DisplayText): string[] => (placesOf(text).places ?? []).flatMap(({ pointer }) => pointer ?? [])
 
 /** Whether the admin has no words at all for why `text` failed, which makes a refusal a failure. */
 export const isUnworded = (text: DisplayText): boolean => typeof text !== 'string' && text.unworded === 'all'

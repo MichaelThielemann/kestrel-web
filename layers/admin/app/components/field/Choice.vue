@@ -71,6 +71,9 @@ const pickable = computed(() => cfg.value.choices.map((c) => ({ ...c, disabled: 
 const labelOf = (value: string) => cfg.value.choices.find((c) => c.value === value)?.label ?? value
 const sortItems = computed(() => multi.value.map((value) => ({ key: value, label: labelOf(value) })))
 const unavailable = computed(() => multi.value.filter((value) => !cfg.value.choices.some((c) => c.value === value)))
+const refusesValue = computed(() => [t('validation.invalidSelection'), t('validation.allowedValue')].some((text) => props.error?.includes(text)) && unavailable.value.length > 0)
+const refusedWhole = computed(() => !!props.error && !refusesValue.value)
+const marks = computed(() => Object.fromEntries(unavailable.value.map((value) => [value, refusesValue.value ? 'error' as const : 'warning' as const])))
 const remaining = computed(() => cfg.value.choices.filter((c) => !multi.value.includes(c.value)))
 const addChoice = (value: string | null | undefined) => {
   if (value && !multi.value.includes(value) && !atLimit.value) multi.value = [...multi.value, value]
@@ -104,7 +107,9 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
           removable
           :described-by="f['aria-describedby']"
           :invalid="!!error"
+          :framed="refusedWhole && !remaining.length"
           :warnings="unavailable"
+          :marks="marks"
           numbered
           @move="moveChoice"
           @remove="removeChoice"
@@ -121,7 +126,7 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
           :placeholder="t('field.choice.add')"
           :aria-label="t('field.choice.addTo', { name })"
           :aria-describedby="f['aria-describedby']"
-          :aria-invalid="f['aria-invalid']"
+          :aria-invalid="refusedWhole ? f['aria-invalid'] : undefined"
           :class="f.class"
           @update:model-value="addChoice"
         />
@@ -137,14 +142,14 @@ const removeChoice = (value: string) => { multi.value = multi.value.filter((v) =
         :multiple="cfg.multiple"
         :block="!cfg.multiple"
         :disabled="disabled"
-        v-bind="f"
+        v-bind="limit.full ? { ...f, class: undefined } : f"
       />
       <UiCheckboxGroup
         v-else
         v-model="multi"
         :options="pickable"
         :disabled="disabled"
-        v-bind="f"
+        v-bind="limit.full ? { ...f, class: undefined } : f"
       />
     </template>
   </UiFieldset>

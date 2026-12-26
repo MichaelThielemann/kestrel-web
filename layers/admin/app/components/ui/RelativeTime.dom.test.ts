@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { spyOnTimer } from '../../utils/__fixtures__/timers'
 import RelativeTime from './RelativeTime.vue'
+import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
 
 const FIVE_MINUTES_AGO = Date.now() - 5 * 60_000
 
@@ -35,7 +36,7 @@ describe('KestrelUiRelativeTime', () => {
     expect(time.attributes('tabindex')).toBe('0')
     expect(time.attributes('title')).toBeUndefined()
 
-    await time.trigger('focus')
+    await keyboardFocus(time)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(new Date(FIVE_MINUTES_AGO).getFullYear().toString()))
     wrapper.unmount()
   })

@@ -5,6 +5,7 @@ import { en } from '#kestrel-admin/i18n/en'
 import { configCategory } from '../utils/insights-config'
 import InsightsConfigStatus from './InsightsConfigStatus.vue'
 import InsightsConfigVariables from './InsightsConfigVariables.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 const variables: InsightsConfigVariable[] = [
   { path: 'set.explicit', type: 'string', required: true, secret: false, set: true, status: 'set' },
@@ -121,7 +122,7 @@ describe('InsightsConfigVariables', () => {
 
     expect(pill.attributes('data-variant')).toBe('muted')
     expect(row.text()).toContain(en['insights.config.statusDefaultFrom'].replace('{source}', en['insights.source.preset']))
-    await pill.trigger('focus')
+    await keyboardFocus(pill)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Value the Preset supplies'))
     wrapper.unmount()
   })

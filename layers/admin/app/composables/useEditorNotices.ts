@@ -1,8 +1,8 @@
 import { nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
-import { goToPlace, type PlaceForm } from '../utils/go-to-place'
+import { goToPlace, goToReachable, refusedControl, type PlaceForm } from '../utils/go-to-place'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
-import { firstPointer, type DisplayText } from '../utils/display-text'
+import { pointersOf, type DisplayText } from '../utils/display-text'
 import { revealInvalid } from '../utils/reveal'
 import type { LimitPlace } from './useEditFormValidation'
 
@@ -12,7 +12,7 @@ export interface UseEditorNoticesOptions {
   revealBlock: (blockId: string) => void
   /** What the editor's document holds, to lead to a place in it. */
   form: () => Omit<PlaceForm, 'showBlock'>
-  /** The notice of the form, whose first place a refused save leads to. */
+  /** The notice of the form; a refused save leads to the first of its places that is on screen. */
   notice?: () => DisplayText
 }
 
@@ -20,12 +20,10 @@ export interface UseEditorNoticesOptions {
 export function useEditorNotices(opts: UseEditorNoticesOptions) {
   const formEl = ref<HTMLFormElement | null>(null)
 
-  async function go(pointer: string, how?: { marks: boolean }) {
-    if (formEl.value) await goToPlace(formEl.value, pointer, { ...opts.form(), showBlock: opts.revealBlock }, how)
-  }
+  const placeForm = (): PlaceForm => ({ ...opts.form(), showBlock: opts.revealBlock })
 
   function leadTo(pointer: string) {
-    void go(pointer)
+    if (formEl.value) void goToPlace(formEl.value, pointer, placeForm())
   }
 
   function showLimit(place: LimitPlace) {
@@ -36,13 +34,12 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     await nextTick()
     if (formEl.value) revealInvalid(formEl.value)
     await nextTick()
-    const listed = firstPointer(opts.notice?.() ?? '')
-    if (listed !== undefined) return go(listed, { marks: false })
+    if (formEl.value && await goToReachable(formEl.value, pointersOf(opts.notice?.() ?? ''), placeForm(), { marks: false })) return
     if (opts.blocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
       formEl.value?.querySelector<HTMLElement>('.editor__limits-places a')?.focus()
       return
     }
-    const target = formEl.value?.querySelector<HTMLElement>('[aria-invalid="true"]:not([data-block-id])')
+    const target = (formEl.value && refusedControl(formEl.value))
       ?? formEl.value?.querySelector<HTMLElement>('[data-row-invalid] > .ui-sort-row__head > .ui-repeater__toggle')
     if (!target) {
       const notice = formEl.value?.querySelector<HTMLElement>('.editor__notices [role="alert"]')

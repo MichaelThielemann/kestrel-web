@@ -181,15 +181,14 @@ const treeCtx: BlockTreeCtx = {
 
 const directErrorIds = computed(() => new Set(ctx.blockErrors.value.keys()))
 const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorIds.value))
-const markTexts = computed(() => {
-  return new Map([...ctx.blockErrors.value].map(([id, list]) => [id, blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)]))
-})
+type MarkTexts = ReturnType<typeof blockMarkTexts>
+const textsByBlock = (marks: ReadonlyMap<string, Parameters<typeof blockMarkTexts>[0]> | undefined) => new Map([...(marks ?? [])].map(([id, list]) =>
+  [id, blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)] as const))
+const namesByBlock = (texts: ReadonlyMap<string, MarkTexts>) => new Map([...texts].flatMap(([id, { name }]) => (name === undefined ? [] : [[id, name] as const])))
+const markTexts = computed(() => textsByBlock(ctx.blockErrors.value))
 const errorMessages = computed(() => new Map([...markTexts.value].map(([id, texts]) => [id, texts.lines])))
-const markNames = computed(() => new Map([...markTexts.value].flatMap(([id, texts]) => (texts.name === undefined ? [] : [[id, texts.name] as const]))))
-const gapNames = computed(() => new Map([...(ctx.blockGaps?.value ?? [])].flatMap(([id, list]) => {
-  const { name } = blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)
-  return name === undefined ? [] : [[id, name] as const]
-})))
+const markNames = computed(() => namesByBlock(markTexts.value))
+const gapNames = computed(() => namesByBlock(textsByBlock(ctx.blockGaps?.value)))
 const gapIds = computed(() => errorBearingIds(tree.blocks.value, new Set(gapNames.value.keys())))
 const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
 

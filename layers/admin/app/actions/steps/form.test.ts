@@ -575,14 +575,17 @@ describe('formMapErrors on a rejected redirect rule', () => {
   const serverText = 'redirects: Row 2: from can match the reserved path /admin'
   const rejected = (details: ApiErrorDetails, message = serverText): SaveFailure => ({ status: 400, code: 'VALIDATION', retryable: false, message, requestId: 'a1b2c3d4e5f6', details })
   const text = 'redirects.reason.from.reservedPath:{"path":"/admin"}'
+  const fix = 'redirects.reason.from.reservedPath.fix'
+  const mark = `${text}\nfix.label: ${fix}`
+  const tooMany = 'redirects.reason.tooManyRules\nfix.label: redirects.reason.tooManyRules.fix'
 
   const reserved = { row: 2, field: 'from', reason: 'reserved-path', path: '/admin' }
   const named = (path: string) => ({ fields: [{ field: 'rules', path, message: serverText }] })
-  const banner = (line: string, rest: Partial<ReturnType<typeof partsOf>> = {}) => ({ message: 'editor.notSaved editor.invalidFields_one', lines: [line], fix: 'editor.invalidFields.fix_one', ...rest })
+  const banner = (line: string, rest: Partial<ReturnType<typeof partsOf>> = {}) => ({ message: 'editor.notSaved editor.invalidFields_one', lines: [line], fix, ...rest })
 
   it('shows the translated reason at the place the answer names and lists it in the notice with a way there', () => {
     const state = runMapErrors(rejected({ ...reserved, ...named('/rules/1/from') }), fullAccessCapabilities, redirects)
-    expect(state.rowErrors).toEqual({ rules: { 1: { fields: { from: text } } } })
+    expect(state.rowErrors).toEqual({ rules: { 1: { fields: { from: mark } } } })
     expect(state.formError).toEqual(banner(`/rules/1/from: ${text}`, { places: [{ label: '/rules/1/from', pointer: '/rules/1/from' }] }))
     expect(state.tone).toBe('warning')
     expect(state.fieldErrors).toEqual({})
@@ -591,19 +594,19 @@ describe('formMapErrors on a rejected redirect rule', () => {
   it('takes the list from the answer, whatever it is called, and only where the form has it', () => {
     const answer = (field: string) => rejected({ ...reserved, fields: [{ field, path: `/${field}/1/from`, message: serverText }] })
     const fields = { moves: field('repeater', { from: field('text'), to: field('text') }), others: list }
-    expect(runMapErrors(answer('moves'), fullAccessCapabilities, { collection: 'redirects', fields }).rowErrors).toEqual({ moves: { 1: { fields: { from: text } } } })
+    expect(runMapErrors(answer('moves'), fullAccessCapabilities, { collection: 'redirects', fields }).rowErrors).toEqual({ moves: { 1: { fields: { from: mark } } } })
     const lost = runMapErrors(answer('gone'), fullAccessCapabilities, { collection: 'redirects', fields })
     expect(lost.rowErrors).toEqual({})
     expect(lost.formError).toMatchObject({ message: 'editor.notSaved editor.refusedPlace_one:{"n":1}', lines: [`editor.refusedPlace.unknown: ${text}`] })
   })
 
   it('finds the place by the position and the field of the rule for an answer that names no list, where the form has only one', () => {
-    expect(runMapErrors(rejected(reserved), fullAccessCapabilities, redirects).rowErrors).toEqual({ rules: { 1: { fields: { from: text } } } })
+    expect(runMapErrors(rejected(reserved), fullAccessCapabilities, redirects).rowErrors).toEqual({ rules: { 1: { fields: { from: mark } } } })
     const two = runMapErrors(rejected(reserved), fullAccessCapabilities, { collection: 'redirects', fields: { moves: list, others: list } })
     expect(two.rowErrors).toEqual({})
   })
 
-  it('gives the way out of a reason that has one on a line of its own, and once in the notice', () => {
+  it('gives the way out of a reason on a line of its own, and once in the notice', () => {
     const state = runMapErrors(rejected({ row: 1, field: 'to', reason: 'redirect-loop', path: '/a', ...named('/rules/0/to') }), fullAccessCapabilities, redirects)
     const cause = 'redirects.reason.to.redirectLoop:{"path":"/a"}'
     expect(state.rowErrors).toEqual({ rules: { 0: { fields: { to: `${cause}\nfix.label: redirects.reason.to.chain.fix` } } } })
@@ -612,11 +615,11 @@ describe('formMapErrors on a rejected redirect rule', () => {
 
   it('shows a reason that belongs to no field at the row, and one about all rules at the list', () => {
     const row = runMapErrors(rejected({ row: 3, reason: 'too-many-rules', ...named('/rules/2') }), fullAccessCapabilities, redirects)
-    expect(row.rowErrors).toEqual({ rules: { 2: { message: 'redirects.reason.tooManyRules' } } })
+    expect(row.rowErrors).toEqual({ rules: { 2: { message: tooMany } } })
     const whole = runMapErrors(rejected({ reason: 'too-many-rules', ...named('/rules') }), fullAccessCapabilities, redirects)
     expect(whole.rowErrors).toEqual({})
-    expect(whole.fieldErrors).toEqual({ rules: 'redirects.reason.tooManyRules' })
-    expect(whole.formError).toEqual(banner('Rules: redirects.reason.tooManyRules', { places: [{ label: 'Rules', pointer: '/rules' }] }))
+    expect(whole.fieldErrors).toEqual({ rules: tooMany })
+    expect(whole.formError).toEqual(banner('Rules: redirects.reason.tooManyRules', { fix: 'redirects.reason.tooManyRules.fix', places: [{ label: 'Rules', pointer: '/rules' }] }))
   })
 
   it('names a rule the form no longer holds and marks nothing', () => {
@@ -1155,6 +1158,12 @@ describe('formMapErrors on a form with several lists', () => {
     const state = runMapErrors(refusal({ code: 'MEDIA_TYPE_NOT_ACCEPTED', details: { refs } }), fullAccessCapabilities, { fields: { ...lists, body: field('blocks') }, blocksField: 'body' })
     expect(state.rowErrors).toEqual({})
     expect(linesOf(state.formError).map((line) => line.replace(/: field\.media.*$/, ''))).toEqual(['editor.refusedPlace.unknown', beyond(`Links › ${row(2)}`), beyond('Body')])
+  })
+
+  it('counts places that read alike once, as it lists them', () => {
+    const problem = (path: string) => ({ path, message: 'must NOT have more than 12 characters' })
+    const state = runMapErrors(refusal({ step: 'validate.check:pages.links', details: { problems: [problem('/1/colour'), problem('/1/shape')] } }), fullAccessCapabilities, { fields: lists })
+    expect(state.formError).toMatchObject({ message: 'editor.notSaved editor.refusedPlace_one:{"n":1}', lines: [`${beyond(`Links › ${row(2)}`)}: ${tooLong}`] })
   })
 
   it('lists what it could not place after what it marks, and counts what is left', () => {

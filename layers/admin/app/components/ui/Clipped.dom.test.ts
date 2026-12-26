@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Clipped from './Clipped.vue'
+import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
 
 class ResizeObserverStub implements ResizeObserver {
   constructor(private readonly callback: ResizeObserverCallback) {}
@@ -37,7 +38,7 @@ describe('KestrelUiClipped', () => {
 
     expect(label.classes()).toContain('row-label')
     expect(label.attributes('tabindex')).toBe('0')
-    await label.trigger('focus')
+    await keyboardFocus(label)
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('A rather long label'))
     wrapper.unmount()
   })

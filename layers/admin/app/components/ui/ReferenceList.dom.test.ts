@@ -2,6 +2,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
 import { en } from '#kestrel-admin/i18n/en'
 import ReferenceList from './ReferenceList.vue'
+import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
 
 const items = [
   { key: 'a', label: 'Startseite', to: '/admin/pages/p1' },
@@ -79,7 +80,7 @@ describe('KestrelUiReferenceList', () => {
     const more = wrapper.get('.ui-reference-list__more')
     expect(more.text()).toBe(en['refs.referencedByMore'].replace('{n}', '5'))
     expect(more.attributes('title')).toBeUndefined()
-    await more.get('[tabindex="0"]').trigger('focus')
+    await keyboardFocus(more.get('[tabindex="0"]'))
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Test, Kontakt'))
     wrapper.unmount()
   })

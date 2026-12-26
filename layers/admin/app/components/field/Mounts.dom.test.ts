@@ -57,6 +57,16 @@ describe('field/Mounts', () => {
     wrapper.unmount()
   })
 
+  it('marks each select with the error of the field and names it there', async () => {
+    const wrapper = await mounted({ blog: 'p1' })
+    expect(wrapper.get('[role="combobox"]').attributes('aria-invalid')).toBeUndefined()
+    await wrapper.setProps({ error: 'Not a page.' })
+    const select = wrapper.get('[role="combobox"]')
+    expect(select.attributes('aria-invalid')).toBe('true')
+    expect((select.attributes('aria-describedby') ?? '').split(' ').map((id) => wrapper.find(`[id="${id}"]`).exists() && wrapper.get(`[id="${id}"]`).text())).toContain('Not a page.')
+    wrapper.unmount()
+  })
+
   it('puts the instruction under the legend, then the select, the example address and the count, in that order', async () => {
     const wrapper = await mounted({ blog: 'p1' })
     await vi.waitFor(() => expect(wrapper.find('.ui-field__hint').exists()).toBe(true))

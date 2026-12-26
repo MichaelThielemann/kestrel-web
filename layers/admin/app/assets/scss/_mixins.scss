@@ -278,6 +278,23 @@
   }
 }
 
+@mixin group-frame {
+  &:is([aria-invalid='true'], .is-warning) {
+    padding: calc(var(--k-space-4) - var(--k-line));
+    margin: calc(-1 * var(--k-space-4));
+    border: var(--k-line) solid;
+    border-radius: var(--k-radius-md);
+  }
+
+  &.is-warning {
+    @include warning-frame;
+  }
+
+  &[aria-invalid='true'] {
+    @include invalid-frame;
+  }
+}
+
 @mixin input-base {
   min-block-size: var(--k-h-control);
   padding: var(--k-space-4) var(--k-space-8);

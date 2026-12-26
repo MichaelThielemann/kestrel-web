@@ -44,6 +44,13 @@ describe('redirectRuleError', () => {
     expect(english?.text).not.toMatch(/^redirects\./)
   })
 
+  it.each([...RULES, ...WHOLE.map((reason) => ({ field: undefined, reason }))])('says what to do about $field $reason in both admin languages', ({ field, reason }) => {
+    const details = wire({ ...(field === undefined ? {} : { row: 3, field }), reason, path: '/admin' })
+    const [english, german] = [redirectRuleError(tEn, details)?.fix, redirectRuleError(tDe, details)?.fix]
+    for (const fix of [english, german]) expect(fix).toMatch(/^(?!redirects\.).+\.$/)
+    expect(german).not.toBe(english)
+  })
+
   it('fills the reserved prefix into the text', () => {
     const details = { row: 1, field: 'from', reason: 'reserved-path', path: '/admin' }
     expect(redirectRuleError(tDe, wire(details))?.text).toContain('/admin')

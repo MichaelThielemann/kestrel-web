@@ -81,11 +81,11 @@ const uid = useId()
 const intro = computed(() => (viewOnly.value ? props.hint : joinHints(props.hint, t('field.mounts.hint'))))
 const introId = `${uid}-intro`
 const pathId = (name: string) => `${uid}-path-${name}`
-const describedBy = (name: string, own: string | undefined) => [intro.value ? introId : undefined, pathId(name), own].filter(Boolean).join(' ')
+const describedBy = (name: string, ...own: (string | undefined)[]) => [intro.value ? introId : undefined, pathId(name), ...own].filter(Boolean).join(' ')
 </script>
 
 <template>
-  <KestrelUiFieldset :label="t('field.mounts.label')" :error="error" class="field-mounts">
+  <KestrelUiFieldset v-slot="whole" :label="t('field.mounts.label')" :error="error" class="field-mounts">
     <p v-if="intro" :id="introId" class="field-mounts__intro">{{ intro }}</p>
     <div v-for="collection in mounted" :key="collection" class="field-mounts__row">
       <KestrelUiField
@@ -103,7 +103,8 @@ const describedBy = (name: string, own: string | undefined) => [intro.value ? in
             :options="options"
             :disabled="disabled"
             v-bind="f"
-            :aria-describedby="describedBy(collection, f['aria-describedby'])"
+            :aria-invalid="whole['aria-invalid']"
+            :aria-describedby="describedBy(collection, f['aria-describedby'], whole['aria-describedby'])"
             @update:model-value="(v) => assign(collection, v ?? null)"
           />
           <p :id="pathId(collection)" class="field-mounts__path">{{ t('field.mounts.path', { path: resultingPath(collection) }) }}</p>

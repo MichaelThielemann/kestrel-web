@@ -61,3 +61,27 @@ describe('useEditorNotices showLimit', () => {
     wrapper.unmount()
   })
 })
+
+describe('a place of the notice that is not on screen', () => {
+  const refused = { message: 'Not saved.', places: [{ label: 'Circle', pointer: '/circle' }, { label: 'Title', pointer: '/title' }] }
+
+  async function mountForm() {
+    let notices: ReturnType<typeof useEditorNotices> | undefined
+    const Host = defineComponent({
+      setup() {
+        notices = useEditorNotices({ places: ref([]), blocked: ref(false), revealBlock: () => {}, form: () => ({ blocksField: '', values: {} }), notice: () => refused })
+        const cell = (name: string) => h('div', { 'data-field-key': name }, [h('input', { 'id': name, 'aria-invalid': 'true' })])
+        return () => h('form', { ref: notices!.formEl }, [cell('other'), cell('title')])
+      },
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    return { notices: notices!, wrapper }
+  }
+
+  it('makes a refused save go on to the next one that is', async () => {
+    const { notices, wrapper } = await mountForm()
+    await notices.focusFirstInvalid()
+    expect(document.activeElement?.id).toBe('title')
+    wrapper.unmount()
+  })
+})

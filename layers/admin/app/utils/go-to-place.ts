@@ -11,7 +11,7 @@ export interface PlaceForm {
   showBlock: (id: string) => void
 }
 
-const CONTROLS = 'input:not([type="hidden"]):not([type="file"]), textarea, select, button:not([disabled], .ui-field-help), [contenteditable="true"], [tabindex]'
+const CONTROLS = 'input:not([type="hidden"]):not([type="file"]), textarea, select, button:not([disabled], .ui-field-help), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
 const MARK = 'data-place-mark'
 
 function located(pointer: string, form: PlaceForm): { block: string, path: string[] } {
@@ -52,7 +52,24 @@ function mark(root: Element, place: Element): void {
 
 const inRow = (held: Element, row: Element | null, selector: string) => [...held.querySelectorAll<HTMLElement>(selector)].find((found) => found.closest('.ui-repeater__row') === row)
 
-const refusedItself = (held: Element, row: Element | null) => inRow(held, row, '[aria-invalid="true"]') ?? (inRow(held, row, '.ui-repeater[data-invalid="true"]') && inRow(held, row, '.ui-repeater__add'))
+const MARKED = '[aria-invalid="true"]:not([data-block-id]), .ui-sort-list__rows > .is-invalid'
+
+function takesFocus(marked: HTMLElement): HTMLElement | null {
+  if (marked.matches('.ui-sort-row')) return marked.querySelector<HTMLElement>('.ui-sort-row__warning')
+  if (marked.matches(CONTROLS)) return marked
+  return marked.matches('[role="list"]') ? null : marked.querySelector<HTMLElement>(CONTROLS)
+}
+
+/** The control that takes the focus for the first mark under `scope`, past a list or a group that carries the mark as a whole. */
+export function refusedControl(scope: Element, within: (marked: HTMLElement) => boolean = () => true): HTMLElement | undefined {
+  for (const marked of scope.querySelectorAll<HTMLElement>(MARKED)) {
+    const control = within(marked) ? takesFocus(marked) : null
+    if (control) return control
+  }
+  return undefined
+}
+
+const refusedItself = (held: Element, row: Element | null) => refusedControl(held, (marked) => marked.closest('.ui-repeater__row') === row) ?? (inRow(held, row, '.ui-repeater[data-invalid="true"]') && inRow(held, row, '.ui-repeater__add'))
 
 const reveal = (target: Element) => target.dispatchEvent(new CustomEvent(REVEAL_EVENT, { bubbles: true }))
 
@@ -72,15 +89,16 @@ let chosen = 0
 /**
  * Takes the editor to the place a JSON Pointer of the document names and marks it until the focus leaves it: its block,
  * its field or, where it ends at a row or at a file of a list, that row or file. The rows around it open. A list that is
- * refused itself is gone to before what is refused in its rows. `marks: false` leaves the mark out.
+ * refused itself is gone to before what is refused in its rows. `marks: false` leaves the mark out. Returns whether the
+ * place is on screen, also where another was asked for meanwhile.
  */
-export async function goToPlace(root: Element, pointer: string, form: PlaceForm, { marks = true }: { marks?: boolean } = {}): Promise<void> {
+export async function goToPlace(root: Element, pointer: string, form: PlaceForm, { marks = true }: { marks?: boolean } = {}): Promise<boolean> {
   const choice = ++chosen
   const { block, path } = located(pointer, form)
   form.showBlock(block)
   await nextTick()
   const scope = await rendered(() => (block ? root.querySelector(`.block-fields[data-history-panel="${CSS.escape(block)}"]`) : root))
-  if (!scope) return
+  if (!scope) return choice !== chosen
   let row: Element | null = null
   let ended: Element | undefined
   let cell = path[0] === undefined ? undefined : await rendered(() => cellOf(scope, null, path[0] ?? ''))
@@ -102,13 +120,24 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm,
   await nextTick()
   const held: Element | undefined = ended ?? cell
   const cause = ended?.matches('.ui-repeater__row') ? null : ended?.querySelector<HTMLElement>('.ui-sort-row__warning')
-  const control = held && (cause ?? await rendered(() => (ended?.querySelector('[data-field-key]') ?? held).querySelector<HTMLElement>(CONTROLS)))
-  const invalid = (held && refusedItself(held, row)) ?? (held ?? (path.length ? undefined : scope))?.querySelector<HTMLElement>('[aria-invalid="true"]')
+  const from = ended?.querySelector('[data-field-key]') ?? held
+  const control = from && (cause ?? await rendered(() => from.querySelector<HTMLElement>(CONTROLS) ?? from.querySelector<HTMLElement>('[tabindex]')))
+  const refused = held ?? (path.length ? undefined : scope)
+  const invalid = (held && refusedItself(held, row)) ?? (refused && refusedControl(refused))
   const retry = held?.querySelector<HTMLElement>('.media-upload-row__retry')
   const title = scope.querySelector<HTMLElement>('.block-fields__title')
   const target = invalid ?? retry ?? control ?? title
-  if (!target || choice !== chosen) return
+  if (choice !== chosen) return true
+  if (!target) return false
   if (marks) mark(root, held ?? target.closest('[data-field-key]') ?? target)
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))
+  return true
+}
+
+/** Goes to the first of `pointers` that is on screen, from `from` on and past the last to those before it. Returns whether there is one. */
+export async function goToReachable(root: Element, pointers: readonly string[], form: PlaceForm, { from, marks }: { from?: string, marks?: boolean } = {}): Promise<boolean> {
+  const start = Math.max(0, from === undefined ? 0 : pointers.indexOf(from))
+  for (const pointer of [...pointers.slice(start), ...pointers.slice(0, start)]) if (await goToPlace(root, pointer, form, { marks })) return true
+  return false
 }

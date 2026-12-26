@@ -12,6 +12,7 @@ const ctx = useEditorFormContext()
 </template>
 
 <style lang="scss">
+@use '../assets/scss/mixins';
 @use '../assets/scss/scope' as *;
 
 #{$root} {
@@ -22,6 +23,8 @@ const ctx = useEditorFormContext()
     display: flex;
     flex-direction: column;
     gap: var(--k-space-10);
+
+    @include mixins.focus-room;
   }
 }
 </style>

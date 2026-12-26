@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from '../i18n/en'
 import type { AdminSchema, EventDeliveryStatus } from '#kestrel-admin/types/api'
 import AdminLayout from './admin.vue'
+import { keyboardFocus } from '../utils/__fixtures__/keyboard-focus'
 
 beforeEach(() => {
   window.matchMedia = (query: string): MediaQueryList => ({
@@ -206,7 +207,7 @@ describe('the admin rail system mark', () => {
 
   it('names the areas in the tooltip of the wide rail too', async () => {
     const wrapper = await mountRail()
-    await wrapper.get('a[href="/admin/system"]').trigger('focus')
+    await keyboardFocus(wrapper.get('a[href="/admin/system"]'))
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(needs(en['system.tabs.events'])))
     wrapper.unmount()
   })
@@ -223,7 +224,7 @@ describe('the admin rail system mark', () => {
       const wrapper = await mountRail()
       const link = wrapper.get('a[href="/admin/system"]')
       expect(accessibleName(link.element)).toBe(`System ${needs(en['system.tabs.events'])}`)
-      await link.trigger('focus')
+      await keyboardFocus(link)
       await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(needs(en['system.tabs.events'])))
       wrapper.unmount()
     } finally {
@@ -297,7 +298,7 @@ describe('the admin frame', () => {
     const wrapper = await mountFrame()
     const dashboard = wrapper.get('a.rail__item--dashboard')
     expect(dashboard.attributes('title')).toBeUndefined()
-    await dashboard.trigger('focus')
+    await keyboardFocus(dashboard)
     const label = dashboard.get('.rail__label').text()
     await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(label))
     wrapper.unmount()
@@ -305,7 +306,7 @@ describe('the admin frame', () => {
 
   it('shows no tooltip on an expanded rail entry, whose label is visible', async () => {
     const wrapper = await mountFrame()
-    await wrapper.get('a.rail__item--dashboard').trigger('focus')
+    await keyboardFocus(wrapper.get('a.rail__item--dashboard'))
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(document.body.querySelector('.ui-tooltip')).toBeNull()
     wrapper.unmount()

@@ -1,6 +1,7 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Badge from './Badge.vue'
+import { keyboardFocus } from '../../utils/__fixtures__/keyboard-focus'
 
 describe('KestrelUiBadge', () => {
   it('renders its slot text in a muted badge by default', async () => {
@@ -135,7 +136,7 @@ describe('KestrelUiBadge', () => {
       const label = wrapper.get('.ui-badge__label')
       expect(label.attributes('tabindex')).toBe('0')
 
-      await label.trigger('focus')
+      await keyboardFocus(label)
       await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain('Scheduled for publication'))
       wrapper.unmount()
     })

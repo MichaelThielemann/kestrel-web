@@ -50,7 +50,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <TooltipProvider :delay-duration="delay" :disabled="disabled">
+  <TooltipProvider :delay-duration="delay" :disabled="disabled" ignore-non-keyboard-focus>
     <TooltipRoot :open="open" :disable-closing-trigger="keepOpen" @update:open="setOpen">
       <TooltipTrigger as-child @pointerdown="onPointerdown" @pointerup="onPointerup" @click="onClick">
         <slot />
