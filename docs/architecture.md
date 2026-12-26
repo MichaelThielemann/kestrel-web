@@ -35,6 +35,9 @@ Every layer has one named entry; relative paths never cross a layer.
 | `#kestrel-admin/*` | `layers/admin/app` | `layers/admin` only; the lint rule limits the alias inside this repo, while the imports from it that the consumer guide documents are versioned |
 | `#kestrel/*` | the core entries (`pipelines`, `modules`, `collections-ui`, `cast`, `config`) and the virtual ids of the Nuxt modules (`blocks`, `block-images`, `image-sizes`, `layouts`, `build-assets`, `migrations`, `migration-files`, `schemas`, `optional-modules`, `consumer-pipelines`, `consumer-modules`, `consumer-logger`, `consumer-block-tags`, `consumer-site-i18n`, `consumer-data`) | everyone; the main surface documented for consumers, next to the documented parts of `#kestrel-admin/*` |
 
+`#kestrel-core/condition-engine` holds the pattern engine; the admin imports it dynamically, as a part of the bundle of
+its own, and code that runs in Node imports it where it judges conditions.
+
 `layers/public` has no alias: nothing imports the public layer. The aliases are registered in
 `layers/core/nuxt.config.ts` (Nuxt, Vite and Nitro resolvers), `layers/admin/nuxt.config.ts` and
 `vitest.config.ts`. Four ESLint rules in `playground/eslint.config.mjs` enforce the boundaries in CI:
@@ -47,7 +50,8 @@ dependency-free subpaths, among them the renderer's `static-marker`, delivery-st
 version `useCollectionData()` reads the data files by, and `search-format`, whose functions give an entry in the site
 search the texts and the address the export gives it, contracts'
 `helpers/html-allowlist`, whose lists and attribute rules `useSanitizedHtml()` shares with the backend's
-HTML sanitizer, contracts' `helpers/markup`, whose limits it reads a text to in the browser as on the server, contracts'
+HTML sanitizer, contracts' `helpers/value-rules`, the rules on the input of a text, which the admin judges as the server does,
+contracts' `helpers/markup`, whose limits it reads a text to in the browser as on the server, contracts'
 `helpers/mediaType`, whose matching the media picker shares with the
 backend's media type check, contracts' `helpers/session-headers`, the request headers and their reason that
 `useAdminApi()` shares with the backend's authentication, and images-default's `framing`, whose crop functions the

@@ -1,7 +1,8 @@
-import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
+import { fieldIs, type FieldDef, type FieldOf, type Localized } from '#kestrel-admin/types/kestrel'
+import { brokenValueRules, type ValueKind } from '@michaelthielemann/kestrel-contracts/helpers/value-rules'
 import { SLUG_MAX_LENGTH } from '@michaelthielemann/kestrel-contracts/helpers/content-schema'
 import { isDecimals, textLength, withinDecimals } from '@michaelthielemann/kestrel-contracts/helpers/field-bounds'
-import { lengthBound, valueBound } from '#kestrel-core/bound-keywords'
+import { lengthBound, valueBound, valueRules } from '#kestrel-core/bound-keywords'
 import { TIME_OF_DAY_PATTERN } from '#kestrel-core/field-type-names'
 import { boundaryCast } from '#kestrel/cast'
 import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
@@ -11,6 +12,7 @@ import { isEmptyValue } from './empty-value'
 import { dateRangeMode, dateRangeProblem } from './date-range-value'
 import { entryLimits } from './entry-limits'
 import { isKnownZone } from '../time-zones'
+import { ruleMatcher } from '../rule-matcher'
 
 const LIST_PROBLEMS = {
   repeater: { under: 'validation.underItems', over: 'validation.overItems' },
@@ -29,6 +31,8 @@ export interface ValidationProblem {
   params?: Record<string, number>
   /** Whether the field may stay empty, the other way out of too few entries. */
   mayStayEmpty?: true
+  /** What the pattern of a broken pattern rule allows, in the words of the website. */
+  allows?: Localized
 }
 
 export const REQUIRED: ValidationProblem = { key: 'validation.required' }
@@ -60,6 +64,20 @@ export function overLength(text: string, max: number | undefined): ValidationPro
   return max !== undefined && n > max ? { key: 'validation.overLength', params: { n, max } } : null
 }
 
+function allowsOf(options: { rules?: readonly unknown[] } | undefined, pattern: string): Localized | undefined {
+  const rule = boundaryCast<{ pattern: string, description?: Localized }[]>(options?.rules ?? [], 'host').find((one) => one.pattern === pattern)
+  return rule?.description
+}
+
+function ruleProblem(field: FieldOf<'text'> | FieldOf<'richtext'>, value: string, kind: ValueKind): ValidationProblem | null {
+  const [broken] = brokenValueRules(value, valueRules(field.options), kind, ruleMatcher.value)
+  if (broken === undefined) return null
+  const mayStayEmpty = field.required ? {} : { mayStayEmpty: true as const }
+  if (typeof broken === 'string') return { key: `validation.rule.${broken}`, ...mayStayEmpty }
+  const allows = allowsOf(field.options, broken.pattern)
+  return allows === undefined ? { key: 'validation.rule.patternRefused', ...mayStayEmpty } : { key: 'validation.rule.pattern', allows, ...mayStayEmpty }
+}
+
 /** What is wrong with `value` in `field`, or null; of several causes the first of `fieldProblems`. */
 export function validateField(field: FieldDef, value: unknown, options: { entryField?: boolean } = {}): ValidationProblem | null {
   if (fieldIs(field, 'dateRange')) {
@@ -84,8 +102,10 @@ export function validateField(field: FieldDef, value: unknown, options: { entryF
     if (typeof value !== 'string') return null
     const min = lengthBound(field.options?.minLength)
     if (min !== undefined && textLength(value) < min) return { key: 'validation.minLength', params: { min } }
-    return overLength(value, lengthBound(field.options?.maxLength))
+    return overLength(value, lengthBound(field.options?.maxLength)) ?? ruleProblem(field, value, 'text')
   }
+
+  if (fieldIs(field, 'richtext')) return typeof value === 'string' ? ruleProblem(field, value, 'html') : null
 
   if (fieldIs(field, 'number')) {
     if (typeof value !== 'number' || Number.isNaN(value)) return { key: 'validation.number' }

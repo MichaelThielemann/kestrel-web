@@ -38,6 +38,7 @@ export const RESET = [
 /** Shared state that may outlive an account, each with the reason. */
 export const INDEPENDENT: Record<string, string> = {
   'composables/usePatternEngine.ts:engine': 'whether a part of the bundle has loaded, the same for every account',
+  'utils/rule-matcher.ts:ruleMatcher': 'whether a part of the bundle has loaded, the same for every account',
   'composables/usePictureJudge.ts:loading': 'counts the originals on their way',
   'composables/usePictureJudge.ts:waiting': 'loads of originals in the queue, each gone once its picture is read',
   'composables/usePauseRetry.ts:waiting': 'holds the parts of the page that wait, each gone with its view',

@@ -6,7 +6,7 @@ import { BODY_FIELD, SEO_FIELD } from "./collections-ui/serialize";
 import { choiceSchema, fieldBounds, fieldsSchema, isMediaAccept, requiredKeywords } from "./block-schema";
 import { linkValueSchema, serializedFields } from "./block-shape";
 import { declaredPart, declaredSchema, holdsProtected, HTML_TEXT, marksHtml, marksReferences, orNull, shownSchema, declaredFieldSchema } from "./declared-schema";
-import { itemsBounds, numberBounds, textBounds, withBoundsOn } from "./bound-keywords";
+import { itemsBounds, numberBounds, rulesKeyword, textBounds, withBoundsOn } from "./bound-keywords";
 import { adminTypeForStorage, fieldTypeSchemas, STORAGE_FIELD_TYPES, type FieldTypeDefinition, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
 type Schema = Record<string, unknown>;
@@ -111,7 +111,7 @@ function boundsOf(shown: Shown, fieldTypes: FieldTypes, where: string): Schema |
   const definition = Object.hasOwn(fieldTypes, type) ? fieldTypes[type] : undefined;
   const declared = definition === undefined ? undefined : shownAsDeclared(stored, type, definition, where);
   if (stored === "richtext") return htmlSchema(shown, declared);
-  if (type === "richtext") return HTML_TEXT;
+  if (type === "richtext") return { ...HTML_TEXT, ...rulesKeyword(options) };
   if (definition !== undefined) return declared;
   if (isChoice(shown)) return shownChoiceSchema(options);
   if ((stored === "text" || stored === "slug") && type === "text") return withNull("string", textBounds(options));
@@ -135,7 +135,8 @@ function statedBounds({ stored, type, options }: Shown): Schema | undefined {
 function htmlSchema(shown: Shown, declared: Schema | undefined): Schema {
   const bounds = shown.type === "text" ? statedBounds(shown) : undefined;
   const parts = [declared, bounds].filter((part) => part !== undefined);
-  return parts.length > 0 ? { ...HTML_TEXT, allOf: parts } : HTML_TEXT;
+  const html = shown.type === "richtext" ? { ...HTML_TEXT, ...rulesKeyword(shown.options) } : HTML_TEXT;
+  return parts.length > 0 ? { ...html, allOf: parts } : html;
 }
 
 function overriddenSchema(raw: unknown, override: Record<string, unknown> | undefined, fieldTypes: FieldTypes, where: string): Schema | undefined {

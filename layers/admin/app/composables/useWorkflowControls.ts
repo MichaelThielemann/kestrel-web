@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import { preparePatterns } from './usePatternEngine'
 import type { AdminCollection } from '#kestrel-admin/types/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { EditorExpose } from '../utils/editor-expose'
@@ -193,6 +194,8 @@ export function useWorkflowControls(opts: UseWorkflowControlsOptions) {
   }
 
   async function explainBlock(name: string, asked: WorkflowDialogRequest | null): Promise<void> {
+    const preparing = preparePatterns(opts.collection.value?.fields ?? {}, blocks.value)
+    if (preparing) await preparing
     blocked.value = reasonFor(name, {})
     await state.reload()
     if (request.value !== asked || state.failed.value) return

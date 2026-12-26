@@ -101,6 +101,8 @@ export interface UseEditFormActionsOptions {
   confirmRemoval?: EditFormPort['confirmRemoval']
   /** Called after each save that went through. */
   onSaved?: () => void
+  /** What a write waits for before it judges the values; `null` where there is nothing to wait for. */
+  beforeWrite?: () => Promise<void> | null
 }
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
@@ -299,6 +301,13 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   async function write(run: () => Promise<ActionResult<SaveOutcome>>): Promise<SubmitResult> {
     const afterExpiry = sessionExpired.value
     dismissFailureToasts()
+    const waiting = opts.beforeWrite?.()
+    if (waiting) {
+      if (opts.saving.value) return { ok: false }
+      opts.saving.value = true
+      await waiting
+      opts.saving.value = false
+    }
     const result = await run()
     toastUnexpected(deps, result)
     dismissSessionToast()

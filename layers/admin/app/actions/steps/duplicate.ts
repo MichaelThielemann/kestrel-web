@@ -1,4 +1,5 @@
 import type { Document } from '#kestrel-admin/types/api'
+import { preparePatterns } from '../../composables/usePatternEngine'
 import type { SerializedBlock, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { ActionStep } from '#kestrel-core/app/utils/actions'
@@ -95,6 +96,8 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
     }
 
     const skipped = skippedUniqueFields(fields, source).map((name) => fieldLabel(fields, name, deps.lang?.()))
+    const preparing = preparePatterns(fields, blocks)
+    if (preparing) await preparing
     const { values: known, strays } = withoutStrays(source, Object.keys(source), blocksEnabled ? BLOCKS_FIELD : '', { fields, blocks, fieldTypes }, { dropBlocks: true })
     const leftOut = strayPlaces(deps.t, deps.lang?.() ?? 'en', strays, source, { fields, blocks }).map((place) => strayLine(deps.t, place))
     const body = copyBody({ fields, source: known, locale, translatable, workflow, blocksEnabled, titleSuffix, genId })

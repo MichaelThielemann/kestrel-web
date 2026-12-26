@@ -5,13 +5,13 @@ import { asFieldDef } from '../utils/edit-form'
 import { formSpots, type FormSpot } from '../utils/form-spots'
 
 const OVER_LIMIT_KEYS: ReadonlySet<string> = new Set(['validation.overItems', 'validation.overFiles', 'validation.overChoices', 'validation.overEntries', 'validation.overLength'])
-const BELOW_KEYS: ReadonlySet<string> = new Set(['validation.minLength', 'validation.min', 'validation.underItems', 'validation.underFiles', 'validation.underChoices', 'validation.underEntries'])
+const BELOW_KEYS: ReadonlySet<string> = new Set(['validation.minLength', 'validation.min', 'validation.underItems', 'validation.underFiles', 'validation.underChoices', 'validation.underEntries', 'validation.rule.noEmptyContent', 'validation.rule.email', 'validation.rule.url', 'validation.rule.pattern', 'validation.rule.patternRefused'])
 const OTHER_BOUND_KEYS: ReadonlySet<string> = new Set(['validation.addressTooLong', 'validation.max', 'validation.integer', 'validation.decimals'])
 
 /** Whether the value is a list or a text above its maximum, which the field itself shows with its counter. */
 export const isOverLimit = ({ key }: ValidationProblem): boolean => OVER_LIMIT_KEYS.has(key)
 
-/** Whether the value is below a minimum, which it also is while an editor is still entering it. */
+/** Whether the value is below a minimum or breaks a rule on its input, which it also does while an editor is still entering it. */
 export const isBelow = ({ key }: ValidationProblem): boolean => BELOW_KEYS.has(key)
 
 /** Whether the value is outside a bound of its field, which the server refuses only in a write that carries it. */

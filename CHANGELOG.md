@@ -4,6 +4,9 @@
 
 ### Breaking
 
+- The admin matches `regexp` conditions with the engine the server checks with, which reads a `u` pattern as the
+  language standard defines it, not as the browser's engine does. A form with such a condition shows its fields only once
+  that engine is loaded. Upgrade rule: none.
 - A block component receives only the stored values named exactly like one of its props. A site whose blocks relied on
   other keys falling through to the root element or `$attrs` (possible with a content schema of its own that leaves
   `props` open) no longer gets them. Fix: declare each such value as a prop of the block, for example `title: String`.
@@ -1032,6 +1035,10 @@
   until the form is left.
 
 ### Added
+
+- `rules` on `textField`, `richtextField` and on text and rich text fields of a collection (`fieldOverrides`):
+  `noEmptyContent`, `email`, `url` and, for text, `{ pattern, description }` in RE2 syntax with `maxLength`. The admin and
+  the server check them; `kestrel upgrade data` lists stored values that break one.
 
 - Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`). A refused
   save marks the block, the row or the field, and names the language where the text stands in another one; the workflow says it at a

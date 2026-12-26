@@ -102,6 +102,24 @@ describe("stored collection values checked against their declared bounds", () =>
     }
   });
 
+  it("names the rule a stored value breaks, an empty value breaking none", async () => {
+    const root = project();
+    const db = await seeded(root, [
+      { id: "p1", title__de: "a@b.de", title__en: "" },
+      { id: "p2", title__de: "nobody" },
+      { id: "p3", title__de: "   " },
+    ]);
+    try {
+      const findings = await fieldBoundFindings(db, root, model, { pages: { fieldOverrides: { title: { options: { rules: ["noEmptyContent", "email"] } } } } });
+      expect(findings.map((f) => f.id)).toEqual(["data/field-bounds:pages.title"]);
+      expect(findings[0]?.message).toContain('2 stored value(s) in "pages.title"');
+      expect(findings[0]?.message).toContain("(rule noEmptyContent)");
+      expect(findings[0]?.message).toContain("(rule email)");
+    } finally {
+      db.close();
+    }
+  });
+
   it("finds nothing when every value is within its bound or no field declares one", async () => {
     const root = project();
     const db = await seeded(root, [{ id: "p1", title__de: "short", title__en: "", score: 5, tags: [{}] }]);

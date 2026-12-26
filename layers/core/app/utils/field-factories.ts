@@ -4,7 +4,7 @@ import { FieldOptionsError } from "../../field-options-error";
 import { boundaryCast } from "./cast";
 import type { MediaAccept } from "./media-accept";
 import type { ImageSizeDecl } from "./define-image-sizes";
-import type { Condition, DateRangeFieldDefOptions, LayoutNode, LinkType, LinkValue, Localized, RichtextFieldDefOptions, SerializedField } from "../types/kestrel";
+import type { Condition, DateRangeFieldDefOptions, LayoutNode, LinkType, LinkValue, Localized, RichtextFieldDefOptions, SerializedField, TextRule } from "../types/kestrel";
 
 export const KESTREL_FIELD = Symbol.for("kestrel.field");
 
@@ -67,6 +67,8 @@ export interface TextFieldOptions extends BaseFieldOptions {
   /** The most characters the text has, checked by the admin and the server. */
   maxLength?: number;
   multiline?: boolean;
+  /** Which input the field allows, checked by the admin and the server: `noEmptyContent`, `email`, `url` or a pattern in RE2 syntax with a description, which needs `maxLength`. An empty text breaks no rule. */
+  rules?: TextRule[];
 }
 export const textField = (opts: TextFieldOptions = {}): FieldProp<string | null> => prop(serialize("text", opts), String);
 

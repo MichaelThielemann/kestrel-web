@@ -35,6 +35,7 @@ import { useEditFormDelivery } from './useEditFormDelivery'
 import { useEditFormLocale } from './useEditFormLocale'
 import { useEditFormValidation } from './useEditFormValidation'
 import { useEditFormLoad } from './useEditFormLoad'
+import { patternRulesReady, preparePatterns } from '#kestrel-admin/composables/usePatternEngine'
 import { useEditFormActions } from './useEditFormActions'
 import { useRemovedContent } from './useRemovedContent'
 import { useEditDraft } from './useEditDraft'
@@ -295,11 +296,17 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
+  const unjudgeable = ref(false)
+  const prepare = (declared: Record<string, SerializedField>) =>
+    preparePatterns(declared, useBlocks().blocks.value)?.then((failed) => {
+      unjudgeable.value = failed
+    }) ?? null
+
   const { storedAddresses, fieldKeys, formValuesOf, rebaseline, reload: readAgain, init, readStored, readPage, rebaseOnto: rebaseValuesOnto, takeRow, loadedUpdatedAt, baselineGeneration } = useEditFormLoad({
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, storedNulls, fields: declaredFields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(),
+    setTranslations, loadTranslationContext, loadDelivery, overlay: workingCopy.overlay, taken: workingCopy.commit, replaced: () => uploads.valuesReplaced(), prepare,
   })
 
   let readsStarted = 0
@@ -458,7 +465,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     && !capabilities.hasVerb(collection, 'getAny'),
   )
   const canWrite = computed(() => {
-    if (partialRead.value) return false
+    if (partialRead.value || unjudgeable.value) return false
     const writeVerb = mode.value === 'single' ? 'set' : id === 'new' ? 'create' : 'update'
     return capabilities.hasVerb(collection, writeVerb)
   })
@@ -691,6 +698,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     savedRows = undefined
   }, { flush: 'post' })
   const actions = useEditFormActions({
+    beforeWrite: () => patternRulesReady(fields.value, useBlocks().blocks.value),
     noticedFields: () => unshownFields(fields.value, renderableFields.value, blocksField.value).filter((name) => namesRefusal(fields.value[name])),
     heldPlaces,
     heldCause,
@@ -1211,6 +1219,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     /** The fields take no input while the form is written. */
     locked: saving,
     ready,
+    unjudgeable,
     setField,
     ownStep,
     validateAll,

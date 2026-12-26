@@ -1,4 +1,5 @@
 import { isDecimals, MAX_DECIMALS } from "@michaelthielemann/kestrel-contracts/helpers/field-bounds";
+import { VALUE_RULES, type ValueRule, type ValueRuleName } from "@michaelthielemann/kestrel-contracts/helpers/value-rules";
 
 type Schema = Record<string, unknown>;
 
@@ -31,11 +32,29 @@ function atLeast(keyword: "minLength" | "minItems", least: number | undefined): 
   return least === undefined || least < 2 ? {} : { if: { [keyword]: 1 }, then: { [keyword]: least } };
 }
 
-/** The JSON Schema keywords the options of a text field state: its longest length, and its shortest for a text that is not empty. */
+const isRuleName = (rule: unknown): rule is ValueRuleName => VALUE_RULES.some((name) => name === rule);
+
+/** The rules the options of a field declare, in their order; an entry that is no rule is left out. */
+export function valueRules(options: unknown): ValueRule[] {
+  const declared: unknown = isObject(options) ? options.rules : undefined;
+  if (!Array.isArray(declared)) return [];
+  return declared.flatMap((rule: unknown): ValueRule[] => {
+    if (isRuleName(rule)) return [rule];
+    return isObject(rule) && typeof rule.pattern === "string" ? [{ pattern: rule.pattern }] : [];
+  });
+}
+
+/** The JSON Schema keyword the rules of a field state, without their descriptions, which the schema has no place for. */
+export function rulesKeyword(options: unknown): Schema {
+  const rules = valueRules(options);
+  return rules.length === 0 ? {} : { "x-kestrel-rules": rules };
+}
+
+/** The JSON Schema keywords the options of a text field state: its longest length, its shortest for a text that is not empty, and its rules. */
 export function textBounds(options: unknown): Schema {
   const { minLength, maxLength } = isObject(options) ? options : {};
   const most = lengthBound(maxLength);
-  return { ...(most === undefined ? {} : { maxLength: most }), ...atLeast("minLength", lengthBound(minLength)) };
+  return { ...(most === undefined ? {} : { maxLength: most }), ...atLeast("minLength", lengthBound(minLength)), ...rulesKeyword(options) };
 }
 
 /** The JSON Schema type and keywords the options of a number field state: whole numbers or its decimal places, its smallest and its largest value. */

@@ -7,7 +7,7 @@ import { blockList, blockNode, closedObject, linkValueSchema, serializedFields }
 import { declaredPart, declaredSchema, orNull } from "./declared-schema";
 import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
-import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
+import { itemsBounds, numberBounds, rulesKeyword, textBounds } from "./bound-keywords";
 import { defaultFillsRequired } from "./prop-default";
 
 type Schema = Record<string, unknown>;
@@ -52,7 +52,7 @@ export function choiceSchema(options: SerializedField["options"]): Schema {
 function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string, place: FieldsPlace): Schema {
   switch (field.type) {
     case "richtext":
-      return orNull({ type: "string", format: "html" });
+      return orNull({ type: "string", format: "html", ...rulesKeyword(field.options) });
     case "text":
       return orNull({ type: "string", ...fieldBounds(field) });
     case "media":

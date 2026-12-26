@@ -125,6 +125,11 @@ describe("project-specific eslint rules have a violating fixture", () => {
     expectMessage(persistence, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
   });
 
+  it("kestrel/no-backend-in-ui-layers: allows contracts' value rules helper subpath, which holds the rules on the input of a text", async () => {
+    const rules = await lintVirtual('import { brokenValueRules } from "@michaelthielemann/kestrel-contracts/helpers/value-rules";\n', "layers/admin/app/probe.ts");
+    expect(rules.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+  });
+
   it("kestrel/no-backend-in-ui-layers: allows contracts' markup helper subpath, which holds the limits a text is read to", async () => {
     const markup = await lintVirtual('import { cleaningGuard } from "@michaelthielemann/kestrel-contracts/helpers/markup";\n', "layers/public/app/probe.ts");
     expect(markup.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);

@@ -15,6 +15,8 @@ import { apiErrorCode } from '#kestrel-core/app/utils/api-error'
 
 export interface UseEditFormLoadOptions {
   deps: ActionDeps
+  /** What has to be there before a form with these fields judges its values; `null` where nothing has. */
+  prepare?: (fields: Record<string, SerializedField>) => Promise<void> | null
   schema: Ref<AdminSchema | null>
   collection: string
   id: string
@@ -57,7 +59,7 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
     deps, schema, collection, id, locale, primaryLocale, values, versions, savedVersions, storedNulls, fields, fieldLayout, mode, translatable,
     blocksEnabled, workflow, editorType, editorOwned, stored, baseline,
     blocksField, slugKeys, derived, following, blockErrors, rowErrors, resetHistory,
-    setTranslations, loadTranslationContext, loadDelivery, overlay, taken, replaced,
+    setTranslations, loadTranslationContext, loadDelivery, overlay, taken, replaced, prepare,
   } = opts
   const { api, capabilities } = deps
 
@@ -171,6 +173,8 @@ export function useEditFormLoad(opts: UseEditFormLoadOptions) {
   async function init() {
     const def = findCollection(schema.value, collection)
     if (!def) throw createError({ statusCode: 404, statusMessage: `Unknown collection: ${collection}` })
+    const preparing = prepare?.(def.fields)
+    if (preparing) await preparing
     fields.value = def.fields
     fieldLayout.value = def.fieldLayout
     mode.value = def.mode

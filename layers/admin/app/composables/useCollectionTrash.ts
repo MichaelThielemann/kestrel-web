@@ -1,4 +1,5 @@
 import { joinTexts, type DisplayText, type FailureParts } from '../utils/display-text'
+import { preparePatterns } from './usePatternEngine'
 import { computed, onMounted, ref, type Ref } from 'vue'
 import type { CollectionTrashPage } from '#kestrel-admin/types/api'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
@@ -194,7 +195,9 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     if (!chosen.length) return
     remember()
     const reported: { outcomes?: TrashRestoreOutcome[] } = {}
-    const r = await restoringWhile(runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, fields: opts.fields?.value, blockDefinitions: blocks.value, workflow: opts.workflow?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } }))
+    const run = () => runAction(restoreTrash, { deps, collection: collection.value, items: chosen, confirmed, fields: opts.fields?.value, blockDefinitions: blocks.value, workflow: opts.workflow?.value, refresh: load, report: (report) => { reported.outcomes = report.outcomes } })
+    const preparing = preparePatterns(opts.fields?.value ?? {}, blocks.value)
+    const r = await restoringWhile(preparing ? preparing.then(run) : run())
     toastUnexpected(deps, r)
     const outcomes = (r.ok ? r.result?.outcomes : undefined) ?? reported.outcomes
     if (!outcomes) return

@@ -3099,7 +3099,12 @@ cannot check: the server matches with RE2, which has no look-ahead, no look-behi
 most 1000 times (nested counts multiplied) and knows of the `\p{…}` names the general categories, `Script=…` with the
 long script name, `Any` and `ASCII`. Write the pattern as for the `u` flag, not in RE2 syntax: the build rewrites
 `\u…`, `\s`, `.`, named groups and the other forms RE2 reads differently. Make such a
-prop optional or use another condition. The admin evaluates every `regexp` condition with the `u` flag, so a
+prop optional or use another condition. The admin evaluates every `regexp` condition with the `u` flag, as the language
+standard defines it and not as the engine of the browser does, with the engine the server matches with. The one
+exception is a pattern of an optional field that engine cannot state, such as one with look-ahead: the server never
+judges it, and the admin reads it with the browser's engine. A form with such
+a condition shows its fields once that engine is loaded, and says so instead of showing them where it fails to load.
+A
 pattern that is not valid with it (such as `\-` outside a character class) fails the build for any block prop,
 required or not, and the boot for a condition in `collectionsUi` `fieldOverrides`, naming the block or collection
 and the field. A condition that is not of the condition shape (such as `{ and: "x" }`, or a rule without `field`)
@@ -3576,6 +3581,7 @@ Who checks which bound:
 | `min`, `max`, whole numbers | `numberField`, a number field of a collection | the server, and the admin |
 | `decimals` | `numberField`, a number field of a collection | the server, and the admin |
 | `min`, `max` | `repeaterField`, `mediaField({ multiple: true })`, `choiceField({ multiple: true })`, `relationField({ many: true })`, a collection `json` field the admin shows as a repeater, as several files or as a multiple choice | the server, and the admin |
+| `rules` | `textField`, `richtextField`, a text or rich text field of a collection | the server, and the admin |
 | `choices` | `choiceField`, a collection `text` or `json` field the admin shows as a choice | the server, and the admin |
 | `accept` | `mediaField`, a collection `ref` to the media target, a collection `json` field shown as a media field (with `multiple` every file of the list), a media field in the rows of a collection field shown as `repeater` | the server, and the admin (`"any"` and a single string other than `"image"` stay unchecked) |
 | `required`, non-blank | any | the admin, and the server when content goes live (see "Required fields of live content") |
@@ -3673,6 +3679,53 @@ the trash. Everything else is checked as in a save: its media types and referenc
 the form of each value, except in a `text` or `json` field shown as a choice, which comes back with whatever it held. An entry with a refused one stays in the trash, and the admin names the field. Nothing in the trash can
 be edited, so the way out is to create the entry again with an allowed value. Before you restrict a field, restore and
 correct the entries in the trash you still need.
+
+#### Rules on the input of a text
+
+`rules` says which input a text or rich text field allows. Without it nothing changes.
+
+```ts
+defineProps({
+  contact: textField({ rules: ['noEmptyContent', 'email'] }),
+  code: textField({ maxLength: 6, rules: [{ pattern: '^[A-Z]{2}\\d{4}$', description: { en: 'Two capital letters and four digits', de: 'Zwei Großbuchstaben und vier Ziffern' } }] }),
+  intro: richtextField({ rules: ['noEmptyContent'] }),
+})
+```
+
+A collection field takes the same list in `collectionsUi` `fieldOverrides.<field>.options.rules`, a repeater row in
+the options of its field.
+
+| rule | allows |
+|---|---|
+| `noEmptyContent` | at least one character that is not white space; in rich text, that or an image. `&nbsp;` and other references to white space count as white space, zero-width characters count as content |
+| `email` | exactly one address as the HTML standard defines a valid e-mail address, checked for spelling only; spaces around it and umlauts make it invalid |
+| `url` | an absolute `http://` or `https://` address without white space or control characters. For a link to a page use a link field |
+| `{ pattern, description }` | a text that holds a match of `pattern` |
+
+An empty field breaks no rule; whether it may stay empty is the matter of `required`. No rule changes the value. The
+rules are checked in every write that carries the field. The admin names the first broken rule in list order, on leaving
+the field and on save; the server names every one.
+
+`description` says what is allowed, in one language or per language; the admin shows it as help at the field and in the
+message. The build and the start refuse a rule they cannot use, naming the field: an unknown rule, a rule on a field
+that does not know it, `email` or `url` beside `multiline`, a rule named twice, and a pattern without `description`,
+without `maxLength` or not in RE2 syntax. A value longer than `maxLength` is not matched.
+
+A pattern is written in RE2 syntax and matches in time linear in the text, on the server and in the admin. It differs
+from a JavaScript pattern:
+
+- no look-ahead, look-behind or back-reference;
+- `\s` matches ASCII white space only;
+- `.` matches every character but the newline;
+- write the character itself instead of `\u…`;
+- at most 1000 repetitions.
+
+The admin loads the pattern engine only for a form that has a pattern. Where it fails to load, the admin does not judge
+a pattern rule and the server checks it.
+
+After you set a rule on a field that holds content already, run `kestrel upgrade data`: it lists the stored values that
+break it. Such a value stays readable and is delivered, a change of status passes, and a write that carries the field is
+refused.
 
 ### Emptied texts
 

@@ -196,6 +196,9 @@ names up to three of them in the notice, and the names lead to the field. The ru
 (`emptyFields()`, `openGaps()`, `validateBlocksClientSide()`); `utils/form-gaps.ts` finds the places and is held to the
 server's `completeness@1` by a test.
 
+`textField` and `richtextField` take `rules`, a list of checks on the input, which the server enforces as well; see
+[Rules on the input of a text](consuming-kestrel-web.md#rules-on-the-input-of-a-text).
+
 `serialize()` puts `required`, `unique`, `label`, `hint`, `default` and `condition` at the top level of the
 `SerializedField` and packs every other option key into `options` — so `textField({ maxLength: 80 })`
 becomes `options: { maxLength: 80 }`. `hint` is a localized help text

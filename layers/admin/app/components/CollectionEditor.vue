@@ -239,7 +239,14 @@ async function onCopyTranslation(source: string) {
 </script>
 
 <template>
-  <form v-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave" @focusout="onFocusOut">
+  <div v-if="f.unjudgeable.value" class="editor">
+    <div class="editor__notices">
+      <KestrelUiAlert variant="error">
+        <KestrelUiMessageLines :text="{ message: t('editor.patternEngine.failed'), fix: t('editor.patternEngine.fix') }" />
+      </KestrelUiAlert>
+    </div>
+  </div>
+  <form v-else-if="!missing" :id="formId" ref="formEl" class="editor" novalidate @submit.prevent="onSave" @focusout="onFocusOut">
     <div class="editor__notices">
       <div class="editor__refusals">
         <KestrelEditorRefusal :places="canWrite ? limitPlaces : []" :blocked="limitBlocked" :error="heldNotice || formError" :tone="heldNotice ? 'warning' : formErrorTone" :unread="unreadView" :marked="markedPointers" :jumps="blockErrors.size > 0 && revealMoves" :corrected="f.corrected.value?.notice" @jump="showLimit" @lead="leadTo" @reveal="revealError" @dismiss-corrected="f.corrected.value = null" />

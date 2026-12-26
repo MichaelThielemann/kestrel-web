@@ -1,4 +1,5 @@
 import { decimalsOfSentence } from '@michaelthielemann/kestrel-contracts/helpers/field-bounds'
+import { valueRuleOfSentence } from '@michaelthielemann/kestrel-contracts/helpers/value-rules'
 import { SAFE_LINK_URL_PATTERN } from '#kestrel-core/app/utils/link-url'
 import type { Translate } from '../actions/types'
 import { REQUIRED, type ValidationProblem } from './kestrel/field-validate'
@@ -47,6 +48,8 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
 /** The catalog key and values of a JSON-schema message the server sent, or null for a message no rule knows. */
 export function schemaMessageProblem(message: string): ValidationProblem | null {
   if (message === LINK_ADDRESS) return { key: 'validation.linkAddress' }
+  const rule = valueRuleOfSentence(message)
+  if (rule !== undefined) return { key: typeof rule === 'string' ? `validation.rule.${rule}` : 'validation.rule.patternRefused' }
   const decimals = decimalsOfSentence(message)
   if (decimals !== undefined) return decimals === 0 ? { key: 'validation.integer' } : { key: 'validation.decimals', params: { count: decimals } }
   for (const [pattern, render] of RULES) {

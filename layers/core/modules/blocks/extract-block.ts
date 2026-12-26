@@ -10,6 +10,7 @@ import { FieldOptionsError } from "../../field-options-error";
 import { normalizeImageSize } from "./image-sizes";
 import { normalizeFieldImageSizes } from "./field-sizes";
 import { richtextOptionsProblem } from "../../richtext-options";
+import { valueRuleProblems } from "../../value-rule-problems";
 import { isLegacyMediaAccept, legacyMediaAcceptWarning, mediaAcceptProblem } from "../../app/utils/media-accept";
 import type { LayoutNode, SerializedBlock, SerializedField } from "../../app/types/kestrel";
 
@@ -60,6 +61,13 @@ function checkRichtextOptions(fields: Record<string, SerializedField>, where: st
     if (problem) throw new Error(`${where}: richtext field "${key}": ${problem}`);
     const nested = field.type === "repeater" ? boundaryCast<{ fields?: Record<string, SerializedField> } | undefined>(field.options, "json")?.fields : undefined;
     if (nested) checkRichtextOptions(nested, where);
+  }
+}
+
+function checkValueRules(fields: Record<string, SerializedField>, where: string): void {
+  for (const [key, field] of Object.entries(fields)) {
+    const problem = valueRuleProblems(field.type, field.options, key)[0];
+    if (problem) throw new Error(`${where}: field "${problem.path}": ${problem.cause}; ${problem.hint}`);
   }
 }
 
@@ -249,6 +257,7 @@ export function extractBlockDef(
   }
 
   checkRichtextOptions(fields, fileBase);
+  checkValueRules(fields, fileBase);
   checkMediaAccept(fields, fileBase, onWarning);
   normalizeFieldImageSizes(fields, fileBase);
 

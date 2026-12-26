@@ -102,7 +102,24 @@ export const RICHTEXT_FORMATS = [
 export type RichtextFormat = (typeof RICHTEXT_FORMATS)[number]
 export type RichtextHeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
+/** A pattern in RE2 syntax the value must hold a match of; `description` says what is allowed, at the field and in the message. */
+export type PatternFieldRule = { pattern: string; description: Localized }
+/** A rule on the input of a text field: a built-in one by name, or a pattern, which needs `maxLength` beside it. */
+export type TextRule = 'noEmptyContent' | 'email' | 'url' | PatternFieldRule
+/** A rule on the input of a rich text field. */
+export type RichtextRule = 'noEmptyContent'
+
+export type TextFieldDefOptions = {
+  minLength?: number
+  maxLength?: number
+  multiline?: boolean
+  /** Which input the field allows, checked by the admin and the server. An empty text breaks no rule, which only `required` refuses. */
+  rules?: TextRule[]
+}
+
 export type RichtextFieldDefOptions = {
+  /** Which input the field allows, checked by the admin and the server. */
+  rules?: RichtextRule[]
   /** Heading levels the editor offers; `[]` offers the paragraph only. Absent: H1 to H6. */
   headings?: RichtextHeadingLevel[]
   /** Formats the editor offers and keeps; absent: all of them. */
@@ -110,7 +127,7 @@ export type RichtextFieldDefOptions = {
 }
 
 export type FieldDef =
-  | (BaseFieldDef & { type: 'text'; options?: { minLength?: number; maxLength?: number; multiline?: boolean } })
+  | (BaseFieldDef & { type: 'text'; options?: TextFieldDefOptions })
   | (BaseFieldDef & { type: 'slug'; options?: { from?: string; prefix?: string } })
   | (BaseFieldDef & { type: 'richtext'; options?: RichtextFieldDefOptions })
   | (BaseFieldDef & { type: 'number'; options?: { min?: number; max?: number; integer?: boolean; decimals?: number; unit?: string; units?: string[] } })

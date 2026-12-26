@@ -2,6 +2,7 @@ import type { Translate } from '../actions/types'
 import type { DisplayText } from './display-text'
 import type { ValidationKey, ValidationProblem } from './kestrel/field-validate'
 import { writeNumberText } from './number-text'
+import { resolveLocalized } from './localized'
 
 /** The plural form the catalogs of the shipped languages distinguish: one, or every other count. */
 export function pluralRule(lang: string | undefined, count: number): 'one' | 'other' {
@@ -46,6 +47,11 @@ const FIX_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
   'validation.overChoices': 'validation.overChoices.fix',
   'validation.overEntries': 'validation.overEntries.fix',
   'validation.overLength': 'validation.overLength.fix',
+  'validation.rule.noEmptyContent': 'validation.rule.noEmptyContent.fix',
+  'validation.rule.email': 'validation.rule.email.fix',
+  'validation.rule.url': 'validation.rule.url.fix',
+  'validation.rule.pattern': 'validation.rule.pattern.fix',
+  'validation.rule.patternRefused': 'validation.rule.patternRefused.fix',
 }
 
 const FIX_OR_EMPTY_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
@@ -53,6 +59,11 @@ const FIX_OR_EMPTY_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
   'validation.underFiles': 'validation.underFiles.fixOrEmpty',
   'validation.underChoices': 'validation.underChoices.fixOrEmpty',
   'validation.underEntries': 'validation.underEntries.fixOrEmpty',
+  'validation.rule.noEmptyContent': 'validation.rule.noEmptyContent.fixOrEmpty',
+  'validation.rule.email': 'validation.rule.email.fixOrEmpty',
+  'validation.rule.url': 'validation.rule.url.fixOrEmpty',
+  'validation.rule.pattern': 'validation.rule.pattern.fixOrEmpty',
+  'validation.rule.patternRefused': 'validation.rule.patternRefused.fixOrEmpty',
 }
 
 const fixKey = ({ key, mayStayEmpty }: ValidationProblem): ValidationKey | undefined => (mayStayEmpty ? FIX_OR_EMPTY_KEYS[key] : undefined) ?? FIX_KEYS[key]
@@ -63,6 +74,8 @@ export function validationKeys(problem: ValidationProblem): string[] {
   const fix = fixKey(problem)
   return [...(plural ? [plural.one, plural.other] : [problem.key]), ...(fix === undefined ? [] : [fix])]
 }
+
+const sentence = (text: string): string => (/[.!?…]$/.test(text) ? text : `${text}.`)
 
 const fixMark = (t: Translate) => `\n${t('fix.label')}: `
 
@@ -78,7 +91,7 @@ export function validationText(t: Translate, lang: string | undefined, problem: 
   const plural = PLURAL_KEYS[problem.key]
   const count = problem.params?.count
   const key = plural ? plural[pluralRule(lang, count ?? 0)] : problem.key
-  const cause = t(key, params)
+  const cause = t(key, problem.allows === undefined ? params : { ...params, allows: sentence(resolveLocalized(problem.allows, lang ?? 'en') ?? '') })
   const fix = fixKey(problem)
   return fix === undefined ? cause : causeAndFix(t, cause, t(fix))
 }

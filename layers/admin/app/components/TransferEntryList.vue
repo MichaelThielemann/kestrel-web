@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { preparePatterns } from '../composables/usePatternEngine'
+import { ruleMatcher } from '../utils/rule-matcher'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
@@ -46,6 +48,8 @@ function statusName(item: TransferReportItem, value: string): string {
 
 function incomplete(item: TransferReportItem): string | null {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields ?? {}
+  void preparePatterns(fields, blocks.value)
+  void ruleMatcher.value
   return incompleteLine(item, t, lang.value, { fields, blocks: blocks.value }, (value) => statusName(item, value), props.choice)
 }
 

@@ -1,5 +1,5 @@
 import type { Condition, ConditionOperator, ConditionRule } from "./app/types/kestrel";
-import { conditionMatcher } from "./condition-matcher";
+import { conditionMatcher, hasConditionMatcher } from "./condition-matcher";
 import { isEmptyValue } from "./empty-value";
 
 /** The name of the field beside a condition that `path` refers to (`title` or `./title`); `undefined` for any other path. */
@@ -96,7 +96,8 @@ export function evaluateCondition(condition: Condition, scope: Record<string, un
   return evaluateRule(condition, scope);
 }
 
-/** Whether a field is shown beside the values in `scope`; one without a condition always is. */
+/** Whether a field is shown beside the values in `scope`; one without a condition, or with a `regexp` nothing can judge yet, is. */
 export function isFieldVisible(field: { condition?: Condition } | null | undefined, scope: Record<string, unknown>): boolean {
-  return !field?.condition || evaluateCondition(field.condition, scope);
+  if (!field?.condition || (usesRegexp(field.condition) && !hasConditionMatcher())) return true;
+  return evaluateCondition(field.condition, scope);
 }

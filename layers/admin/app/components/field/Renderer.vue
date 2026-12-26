@@ -12,6 +12,7 @@ import { strayLabel } from '../../utils/stray-note'
 import { heldStrays, type StrayValue } from '../../utils/stray-values'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
+import { namedRules, patternDescriptions } from '../../utils/pattern-descriptions'
 import { readsSiteZone } from '../../utils/kestrel/datetime-value'
 import { siteZoneInHelpKey } from '../../utils/kestrel/zone-field'
 import { siteTimeZone } from '#kestrel-core/app/utils/field-date'
@@ -30,7 +31,11 @@ const label = computed(() => resolveLocalized(props.field.label, lang.value) ?? 
 const siteZone = siteTimeZone()
 const siteZoneInHelp = inject(siteZoneInHelpKey, null)
 const zoneHint = computed(() => (siteZone.state === 'set' && siteZoneInHelp?.value && readsSiteZone(props.field) ? t('field.datetime.zone_hint', { zone: siteZone.name }) : undefined))
-const hint = computed(() => joinHints(resolveLocalized(props.field.hint, lang.value), zoneHint.value))
+const allowed = computed(() => [
+  ...namedRules(props.field).map((rule) => t(`field.rule.${rule}_hint`)),
+  ...patternDescriptions(props.field).map((text) => resolveLocalized(text, lang.value)),
+])
+const hint = computed(() => joinHints(resolveLocalized(props.field.hint, lang.value), ...allowed.value, zoneHint.value))
 
 const lookup = useStrayLookup()
 const strays = computed(() => lookup.straysAt(lookup.placeOf(props.name)))

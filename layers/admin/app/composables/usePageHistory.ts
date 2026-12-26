@@ -1,4 +1,5 @@
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
+import { preparePatterns } from './usePatternEngine'
 import { labelRevision, loadRevisions, readRevision, restoreRevision, type RestorePort } from '../actions/revisions'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { BusyPort } from '../actions/types'
@@ -189,6 +190,13 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
     const blocks = snapshot?.[opts.blocksField()]
     const named = { fields: findCollection(schema.value, opts.collection)?.fields ?? {}, blocks: blockDefinitions.value }
     const lang = deps.lang?.() ?? 'en'
+    const preparing = preparePatterns(named.fields, named.blocks)
+    if (preparing) {
+      if (busy.value) return false
+      busy.value = true
+      await preparing
+      busy.value = false
+    }
     const result = await runAction(restoreRevision, {
       ...scope(),
       revisionId,
