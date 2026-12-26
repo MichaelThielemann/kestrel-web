@@ -161,7 +161,7 @@ const REASONS = {
     tooDeep: { cause: 'reason.site.tooDeep', fix: 'reason.site.tooDeep.fix', adminFix: 'reason.site.tooDeep.adminFix' },
     parentWithoutSlug: { cause: 'reason.site.parentWithoutSlug', fix: 'reason.site.parentWithoutSlug.fix' },
     publishedBelowLosePath: { cause: 'reason.site.publishedBelowLosePath', fix: 'reason.site.publishedBelowLosePath.fix' },
-    'value-too-deep': { cause: 'reason.site.value-too-deep', named: { param: 'field', cause: 'reason.site.value-too-deep.named' }, fix: 'reason.site.value-too-deep.fix' },
+    'value-too-deep': { cause: 'reason.site.value-too-deep', named: { param: 'field', cause: 'reason.site.value-too-deep.named' } },
     cascadeTooLarge: { cause: 'reason.site.cascadeTooLarge', adminFix: 'reason.site.cascadeTooLarge.adminFix' },
     ownSlugMissing: { cause: 'reason.site.ownSlugMissing', fix: 'reason.site.ownSlugMissing.fix' },
     translationIncomplete: { cause: 'reason.site.translationIncomplete', fix: 'reason.site.translationIncomplete.fix' },

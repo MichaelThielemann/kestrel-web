@@ -81,7 +81,8 @@ function undeclaredInFile(item: TransferReportItem): string | null {
   if (item.outcome === 'skipped' && item.reason !== 'undeclared-in-file') return null
   const imported = item.outcome === 'created' || item.outcome === 'updated' || (item.outcome === null && props.choice?.removeUndeclared === true)
   const n = found.total
-  const said = t(`transfer.entry.${imported ? 'undeclaredLeftOut' : 'undeclaredInFile'}_${n === 1 ? 'one' : 'other'}`, { n })
+  const left = item.outcome === null ? 'undeclaredLeavingOut' : 'undeclaredLeftOut'
+  const said = t(`transfer.entry.${imported ? left : 'undeclaredInFile'}_${n === 1 ? 'one' : 'other'}`, { n })
   if (!imported || found.unhidden === 0) return said
   return `${said} ${t(`transfer.confirm.undeclaredUnhidden_${found.unhidden === 1 ? 'one' : 'other'}`, { n: found.unhidden })}`
 }

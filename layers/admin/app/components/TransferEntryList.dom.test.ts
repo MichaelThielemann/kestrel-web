@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { AdminSchema, TransferReportItem } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
+import { interpolate } from '#kestrel-admin/i18n/translate'
 import { useSchema } from '../composables/useSchema'
 import { holdSystemManager } from '../utils/reason-text'
 import TransferEntryList from './TransferEntryList.vue'
@@ -257,6 +258,17 @@ describe('TransferEntryList for entries with empty required fields', () => {
     expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'changed', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteSkippedKept', { places })])
     expect(await lines({ outcome: 'skipped', reason: 'incomplete', check: 'new', problems: problems('skip') })).toEqual([filled('transfer.entry.incompleteSkipped', { places })])
   })
+})
+
+it('says what is left out of an entry before the import as to come, and in the report as done', async () => {
+  const problems = { undeclaredInFile: { total: 2, unhidden: 0 } }
+  const choice = { conflictMode: 'overwrite' as const, includeBroken: false, removeHiddenBlocks: false, removeUndeclared: true }
+  const wrapper = await mountSuspended(TransferEntryList, { props: { items: [item({ outcome: null, check: 'new', problems })], total: 1, areaOf, choice } })
+  expect(wrapper.text()).toContain(interpolate(en['transfer.entry.undeclaredLeavingOut_other'], { n: 2 }))
+  await wrapper.setProps({ items: [item({ outcome: 'created', check: 'new', problems })], choice: undefined })
+  expect(wrapper.text()).toContain(interpolate(en['transfer.entry.undeclaredLeftOut_other'], { n: 2 }))
+  expect(wrapper.text()).not.toContain(interpolate(en['transfer.entry.undeclaredLeavingOut_other'], { n: 2 }))
+  wrapper.unmount()
 })
 
 it('names what an import corrected in an entry, with how many more there are', async () => {
