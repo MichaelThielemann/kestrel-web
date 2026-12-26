@@ -3304,7 +3304,7 @@ An exported page is refreshed when content it shows changes. The recording and t
   the last index export, named by the files the admin schema says are written (`robots` and `sitemap` from
   `robotsOf()` and `sitemapOf()` in `server/utils/admin-schema.ts`), and, while the schema carries
   `llmsFull: true` (`llmsFullOf()`, from delivery-static's `llms.full`), the last llms-full.txt export from its
-  `exports` (`SystemDeliveryExports.vue`), and `DashDeliveryStaleAlert.vue`; the same list carries one line for the
+  `exports` (`SystemDeliveryExports.vue`) with the pages it lists without their text, which `pageTypeStatus` names, and `DashDeliveryStaleAlert.vue`; the same list carries one line for the
   robots.txt policy from the schema's `robotsPolicy` (`robotsPolicyOf()`: `policy` and `source`, `config` for a
   `robots.policy` in the entry's own config, `env` for one the preset took from `KESTREL_ROBOTS_POLICY` or one in the config that equals it, `default`
   for none, where the module decides by the running process's `NODE_ENV`), with a warning for a default that lets

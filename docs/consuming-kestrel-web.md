@@ -1699,7 +1699,9 @@ it like this:
   `pagesStaleStatus` (`GET /admin/publish-status/pages`) answers `{ stale, failed,
   rendering, unknown, oldestStaleAt, abandoned, exports, undelivered, orphans, withheld, failures, removals }`,
   `exports` holding the outcome of the last index export and the last `llms-full.txt` export
-  (`{ at, entries, error, skipped }` or `null`), which System → Delivery shows. `undelivered` is `{ at, outputs }`,
+  (`{ at, entries, error, skipped }` or `null`), which System → Delivery shows. `llmsFull` also has `withoutText`, how many
+  pages the file lists without their text, while there is one; `pageTypeStatus` names them, and System → Delivery shows them with a link to
+  the entry, the cause and the fix. `undelivered` is `{ at, outputs }`,
   the outputs taken offline because their type or locale is no longer delivered (`outputs` lists
   `{ type, locale, count }`), or `null` when the last change took none offline, which System → Delivery names by
   time, type and language; `orphans` is `{ at, count }` of the last scan for page files no status row owns, or `null`
@@ -4497,7 +4499,7 @@ Next to the pages, `delivery-static` writes up to these files under its `prefix`
 | `sitemap.xml` | one `<url>` per page and language: `<loc>`, `<lastmod>` from the document's `updatedAt`, and `hreflang` alternates (with `x-default` for the default locale) for a page in several languages | the database |
 | `robots.txt` | `Allow: /` or `Disallow: /` by the robots policy, the `extra` lines, and `Sitemap: <siteUrl>/sitemap.xml` when a sitemap is written | the config |
 | `llms.txt` | the index of https://llmstxt.org: H1 = `settings.title`, blockquote = `settings.description` (§3.5), then one section per delivered type with each page's `seo.title`/`title`, URL and `seo.description` | the database |
-| `llms-full.txt` | with `llms.full`, every page's `<main>` content as Markdown | the rendered HTML |
+| `llms-full.txt` | with `llms.full`, every page's `<main>` content as Markdown; a page whose lists, quotes or formatted texts are inside each other too deep is listed without its text, which System → Delivery names | the rendered HTML |
 | `_search/<locale>.json` | with `search`, every page's address, title, description, headings and `<main>` text, per language (§8.5, "Site search") | the rendered HTML |
 | `_data/<collection>/<locale>.json` | with `data`, the public entries of a collection with the fields you name, per language (§8.5, "Collections as data files") | the database |
 

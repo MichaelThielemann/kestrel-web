@@ -455,7 +455,7 @@ describe('useStaleStatus', () => {
   it('shows the counts and the other types while the request of one type fails', async () => {
     schema.collections = ['pages', 'posts'].map((name) => boundaryCast<AdminSchema['collections'][number]>({ name, capabilities: { typeStatus: { method: 'GET', path: `/admin/delivery-status/${name}` } } }, 'json'))
     const counts = staleStatus({ failed: 1, failures: { total: 1, retrying: 0, withoutType: 0 } })
-    const listed = { failures: { total: 1, outputs: [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'x', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] } }
+    const listed = { failures: { total: 1, outputs: [{ type: 'pages', docId: 'a', locale: '', path: '/a', what: 'render', error: 'x', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] }, withoutText: { total: 0, outputs: [] } }
     apiHandler.fn = (path) => path.endsWith('/publish-status/pages') ? Promise.resolve(counts) : path.endsWith('/posts') ? Promise.reject(new Error('boom')) : Promise.resolve(listed)
 
     const { wrapper, api } = await mountProbe()
@@ -469,7 +469,7 @@ describe('useStaleStatus', () => {
 
   describe('with the lists of the content types', () => {
     const collection = (name: string) => boundaryCast<AdminSchema['collections'][number]>({ name, capabilities: { typeStatus: { method: 'GET', path: `/admin/delivery-status/${name}` } } }, 'json')
-    const listed = (path: string): TypeStatus => ({ failures: { total: 1, outputs: [{ type: 'pages', docId: path, locale: '', path: '/a', what: 'render', error: 'boom', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] } })
+    const listed = (path: string): TypeStatus => ({ failures: { total: 1, outputs: [{ type: 'pages', docId: path, locale: '', path: '/a', what: 'render', error: 'boom', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] }, withoutText: { total: 0, outputs: [] } })
     const failing = (total: number): StaleStatus => staleStatus({ stale: 1, failed: total, failures: { total, retrying: 0, withoutType: 0 } })
 
     beforeEach(() => { schema.collections = [collection('pages'), collection('posts')] })
@@ -507,7 +507,7 @@ describe('useStaleStatus', () => {
       schema.features = ['redirects']
       schema.keepsPreviousAddress = true
       schema.capabilities = { ...schema.capabilities, matchRedirects: { method: 'POST', path: '/admin/redirects/match' } }
-      const moved = (type: string): TypeStatus => ({ failures: { total: 1, outputs: [{ type, docId: type, locale: '', path: `/old-${type}`, failedPath: '/new', what: 'render', error: 'boom', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] } })
+      const moved = (type: string): TypeStatus => ({ failures: { total: 1, outputs: [{ type, docId: type, locale: '', path: `/old-${type}`, failedPath: '/new', what: 'render', error: 'boom', since: 1, attemptsLeft: 1 }] }, withheld: { redirected: 0, gone: 0, outputs: [] }, withoutText: { total: 0, outputs: [] } })
       const rule = { row: 1, from: '/old-posts', to: '/x', status: 301 }
       apiHandler.fn = (path) => {
         if (path === '/admin/publish-status/pages') return Promise.resolve(failing(2))

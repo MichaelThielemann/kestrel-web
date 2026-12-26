@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
 import { codeSegments, exportFormat, exportStatusPill, fileNameSegments, exportLines, robotsPolicyLine, type IndexFiles } from '../utils/export-messages'
+import type { WithheldRow } from '../utils/withheld-messages'
+import DeliveryRows from './DeliveryRows.vue'
 import { useT } from '#kestrel-admin/composables/useT'
 
-const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles, robotsPolicy?: AdminRobotsPolicy }>()
+const props = defineProps<{ exports: StaleStatus['exports'], files: IndexFiles, robotsPolicy?: AdminRobotsPolicy, withoutText?: WithheldRow[] }>()
 
 const { t, lang } = useT()
 const format = computed(() => exportFormat(lang.value))
-const lines = computed(() => exportLines(t, props.exports, format.value, props.files))
+const lines = computed(() => exportLines(t, props.exports, format.value, props.files, props.withoutText))
 const pill = computed(() => exportStatusPill(t, lines.value))
 const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.robotsPolicy) : null))
 </script>
@@ -24,6 +26,7 @@ const policy = computed(() => (props.robotsPolicy ? robotsPolicyLine(t, props.ro
           <span class="delivery-exports__name"><template v-for="(part, index) in fileNameSegments(line.name)" :key="index"><KestrelUiCode v-if="part.code">{{ part.text }}</KestrelUiCode><template v-else>{{ part.text }}</template></template></span>
           <span class="delivery-exports__text">{{ line.text }}</span>
           <KestrelUiFailureLines v-if="line.cause || line.fix || line.error" class="delivery-exports__failure" :cause="line.cause" :fix="line.fix" :server="line.error" />
+          <DeliveryRows v-if="line.pages" :rows="line.pages.rows" :more="line.pages.more" />
           <span v-if="line.hint" class="delivery-exports__hint">{{ line.hint }}</span>
         </div>
       </li>

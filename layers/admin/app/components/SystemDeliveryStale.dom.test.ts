@@ -58,12 +58,13 @@ describe('SystemDeliveryStale', () => {
   const unregisterAll: (() => void)[] = []
   let listedWithheld: TypeStatus['withheld']['outputs'] = []
   let listedFailures: TypeStatus['failures']['outputs'] = []
+  let listedWithoutText: TypeStatus['withoutText']['outputs'] = []
 
   async function mountWith(...answers: StaleStatus[]) {
     let call = 0
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => schema }))
     unregisterAll.push(registerEndpoint('/api/admin/publish-status/pages', { method: 'GET', handler: () => answers[Math.min(call++, answers.length - 1)] }))
-    unregisterAll.push(registerEndpoint('/api/admin/delivery-status/pages', { method: 'GET', handler: () => ({ failures: { total: listedFailures.length, outputs: listedFailures }, withheld: { redirected: 0, gone: 0, outputs: listedWithheld } }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/delivery-status/pages', { method: 'GET', handler: () => ({ failures: { total: listedFailures.length, outputs: listedFailures }, withheld: { redirected: 0, gone: 0, outputs: listedWithheld }, withoutText: { total: listedWithoutText.length, outputs: listedWithoutText } }) }))
     const typeStatus = { method: 'GET' as const, path: '/admin/delivery-status/pages' }
     const pages = schema.collections.find((collection) => collection.name === 'pages') ?? { ...pageEditing, capabilities: {} }
     schema.collections = [...schema.collections.filter((collection) => collection !== pages), { ...pages, capabilities: { ...pages.capabilities, typeStatus } }]
@@ -82,6 +83,7 @@ describe('SystemDeliveryStale', () => {
     schema.collections = []
     listedWithheld = []
     listedFailures = []
+    listedWithoutText = []
     for (const toast of [...useToast().items]) useToast().dismiss(toast.id)
   })
 
@@ -306,6 +308,19 @@ describe('SystemDeliveryStale', () => {
     expect(rows[1]?.get('.delivery-exports__name').text()).toBe('llms-full.txt')
     expect(rows[1]?.get('.delivery-exports__text').text()).toBe(text('delivery.indexExportWrittenOne', { at: time, n: 1 }))
     for (const row of rows) expect(row.find('svg').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('leads from llms-full.txt to the pages it holds without their text', async () => {
+    const at = Date.UTC(2026, 10, 13, 9, 0, 0)
+    schema.collections = [pageEditing]
+    listedWithoutText = [{ type: 'pages', docId: 'a', locale: '', path: '/a' }]
+    const wrapper = await mountWith(staleStatus({ exports: { indexes: { at, entries: 3, error: null, skipped: false }, llmsFull: { at, entries: 3, error: null, skipped: false, withoutText: 2 }, search: null, data: null } }))
+    const row = await vi.waitFor(() => wrapper.get('.delivery-exports__row[data-tone="warning"]'))
+    await vi.waitFor(() => expect(row.findAll('.delivery-rows li').map((item) => item.text())).toEqual(['/a', text('delivery.withheldMore', { n: 1 })]))
+    expect(row.get('.delivery-rows a').attributes('href')).toBe('/admin/pages/a')
+    expect(row.text()).toContain(en['delivery.withoutTextCause'])
+    expect(row.text()).toContain(en['delivery.withoutTextFix'])
     wrapper.unmount()
   })
 

@@ -78,7 +78,7 @@ export function useStaleStatus() {
   }
 
   async function listTypes(next: StaleStatus): Promise<TypeStatus[]> {
-    if (next.failures.total + next.withheld.redirected + next.withheld.gone === 0) return []
+    if (next.failures.total + next.withheld.redirected + next.withheld.gone + (next.exports.llmsFull?.withoutText ?? 0) === 0) return []
     const managed = (schema.value?.collections ?? []).filter((collection) => capabilities.hasVerb(collection.name, 'typeStatus'))
     const answers = await Promise.allSettled(managed.map((collection) => api<TypeStatus>(capabilities.verbRoute(collection.name, 'typeStatus'), { background: true })))
     return answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []))
@@ -169,6 +169,7 @@ export function useStaleStatus() {
   })
 
   const withheldOutputs = computed(() => types.value.flatMap((type) => type.withheld.outputs))
+  const withoutText = computed(() => types.value.flatMap((type) => type.withoutText.outputs))
 
-  return { withheldOutputs, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy, watch, reload: tick }
+  return { withheldOutputs, withoutText, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy, watch, reload: tick }
 }

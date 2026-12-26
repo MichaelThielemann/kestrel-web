@@ -4,7 +4,7 @@ import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import type { BusyPort } from '#kestrel-admin/actions/types'
 import { languageName, staleLines, staleProgressText, staleStatusPill, undeliveredLines } from '../utils/stale-messages'
 import { exportFormat } from '../utils/export-messages'
-import { withheldGroups } from '../utils/withheld-messages'
+import { withheldGroups, withoutTextRows } from '../utils/withheld-messages'
 import { deliveryNotes, failuresSaidByNotes } from '../utils/delivery-failures'
 import { collectionTypeLabel } from '../utils/referrer-label'
 import { runAction } from '#kestrel-core/app/utils/actions'
@@ -17,7 +17,7 @@ import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 const { t, lang } = useT()
 const deps = useActionDeps()
 const stale = useStaleStatus()
-const { withheldOutputs, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy } = stale
+const { withheldOutputs, withoutText, failedOutputs, status, loadError, announcement, available, progress, files, robotsPolicy } = stale
 const panel = ref<{ focusTitle: () => void } | null>(null)
 const { reloading, recovered, reload } = useLoadRetry(stale.reload, () => loadError.value !== null, panel)
 
@@ -111,7 +111,7 @@ async function onRetry() {
       </div>
     </template>
   </KestrelUiPanel>
-  <KestrelSystemDeliveryExports v-if="available && status" :exports="status.exports" :files="files" :robots-policy="robotsPolicy" />
+  <KestrelSystemDeliveryExports v-if="available && status" :exports="status.exports" :files="files" :robots-policy="robotsPolicy" :without-text="withoutTextRows(withoutText, canOpen)" />
 </template>
 
 <style lang="scss">

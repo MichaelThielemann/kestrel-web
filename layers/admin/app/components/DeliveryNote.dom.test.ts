@@ -28,6 +28,6 @@ describe('DeliveryNote', () => {
     const wrapper = await mountSuspended(DeliveryNote, { props: { tone: 'failed', text: 'One page.', rows: [{ key: 'a', path: '/new', note: 'no more tries', visitors: 'It stays at /old.' }], more: 0 } })
 
     expect(wrapper.get('li').text()).toMatch(/^\/new \(no more tries\)\s*It stays at \/old\.$/)
-    expect(wrapper.get('li .delivery-note__visitors').text()).toBe('It stays at /old.')
+    expect(wrapper.get('li .delivery-rows__visitors').text()).toBe('It stays at /old.')
   })
 })

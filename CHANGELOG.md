@@ -985,6 +985,8 @@
   For an SVG file the upload says at the file why it is refused (`markup-too-deep`, `style-too-complex`, `copied-styles-too-large`).
   New texts: `reason.markup.*`, `reason.svg.*`, `workflow.blocked.*`, `workflow.scheduleFix.*`, `workflow.missedFix.*`,
   `transfer.unreadFix.*`, `editorStatus.failure.text`, `editorStatus.failure.fixText` and `editorStatus.failure.fixFrames`.
+- Admin: System → Delivery says at llms-full.txt how many pages it lists without their text, why and what to do, and links them.
+  The badge of the index files then reads "Incomplete". New texts: `delivery.withoutText*` and `delivery.statusIncomplete`.
 - `kestrel-renderer-nuxt`: a `RenderProblem` can have the kind `text`, for a text in HTML that is left out, with `field`, the JSON
   Pointer to it, and as `code` the reason a write with it is refused with. `renderFailureOf()` reads both back, in `blocks` or, for a
   text outside the blocks, in `texts`.

@@ -95,6 +95,26 @@ describe('exportLines', () => {
     expect(exportLines(tFor(en), written, format, all)[0]?.hint).toBeNull()
   })
 
+  it('names the pages llms-full.txt holds without their text, why and what to do, and how many more there are', () => {
+    const rows = [{ key: 'pages/a/', path: '/a', to: '/admin/pages/a' }]
+    const of = (withoutText: number, listed = rows) => exportLines(tFor(en), exports({ llmsFull: { at: 7, entries: 40, error: null, skipped: false, withoutText } }), format, all, listed)[1]
+    expect(of(3)).toMatchObject({
+      tone: 'warning', icon: 'triangle-alert', text: 'Exported at <7>, 40\u00a0entries. 3 pages are in it without their text.', error: null,
+      cause: en['delivery.withoutTextCause'], fix: en['delivery.withoutTextFix'], pages: { rows, more: 2 },
+    })
+    expect(of(1)).toMatchObject({ text: 'Exported at <7>, 40\u00a0entries. 1 page is in it without its text.', pages: { rows, more: 0 } })
+    expect(of(2, [])?.pages).toEqual({ rows: [], more: 0 })
+    expect(of(0)).toEqual({ id: 'llmsFull', name: 'llms-full.txt', tone: 'current', icon: 'check', text: 'Exported at <7>, 40\u00a0entries.', error: null, hint: null })
+  })
+
+  it('says of a file that lacks a text that it is incomplete, unless an export failed or was skipped', () => {
+    const ok = { at: 1, entries: 2, error: null, skipped: false }
+    const pill = (indexes: StaleStatus['exports']['indexes']) => exportStatusPill(tFor(en), exportLines(tFor(en), exports({ indexes, llmsFull: { ...ok, withoutText: 1 } }), format, all))
+    expect(pill(ok)).toEqual({ variant: 'warning', text: 'Incomplete' })
+    expect(pill({ ...ok, skipped: true })?.text).toBe(en['delivery.statusSkipped'])
+    expect(pill({ ...ok, error: 'x' })?.variant).toBe('danger')
+  })
+
   it('says the files are written only when every one of them was', () => {
     const ok = { at: 1, entries: 2, error: null, skipped: false }
     const pill = (over: Partial<StaleStatus['exports']>, files = { ...all, search: true }) => exportStatusPill(tFor(en), exportLines(tFor(en), exports(over), format, files))

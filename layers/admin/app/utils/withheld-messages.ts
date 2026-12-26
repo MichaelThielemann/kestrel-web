@@ -36,6 +36,11 @@ export function entryLink(output: { type: string, docId: string, locale: string 
   return `/admin/${output.type}/${output.docId}${output.locale === '' ? '' : `?locale=${output.locale}`}`
 }
 
+/** A row for each page llms-full.txt lists without its text. */
+export function withoutTextRows(pages: TypeStatus['withoutText']['outputs'], canOpen: (type: string) => boolean): WithheldRow[] {
+  return pages.map((page) => ({ key: `${page.type}/${page.docId}/${page.locale}`, path: page.path, to: entryLink(page, canOpen) }))
+}
+
 /** The sentence under `key` for `n` pages, taking the key ending in `One` for exactly one. */
 export function counted(t: Translate, key: string, n: number): string {
   return t(n === 1 ? `${key}One` : key, { n })

@@ -1,5 +1,6 @@
 import type { AdminRobotsPolicy, StaleStatus } from '#kestrel-admin/types/api'
 import { readerFailure } from './reason-text'
+import { counted, type WithheldRow } from './withheld-messages'
 import type { IconName } from './icons'
 
 type Translate = (key: string, params?: Record<string, unknown>) => string
@@ -10,7 +11,7 @@ export type ExportOutcome = NonNullable<StaleStatus['exports']['indexes']>
 export interface ExportLine {
   id: keyof StaleStatus['exports']
   name: string
-  tone: 'current' | 'failed' | 'skipped' | 'none'
+  tone: 'current' | 'warning' | 'failed' | 'skipped' | 'none'
   icon: IconName
   text: string
   error: string | null
@@ -19,7 +20,12 @@ export interface ExportLine {
   /** Why the export failed and what to do, where the server names a reason the admin words. */
   cause?: string | null
   fix?: string
+  /** The pages the text is about, as far as the account may see them, and how many more there are. */
+  pages?: PageRows
 }
+
+/** Listed pages and how many more there are. */
+export interface PageRows { rows: WithheldRow[], more: number }
 
 /** The line naming the policy robots.txt carries and where it comes from. */
 export interface PolicyLine {
@@ -72,13 +78,31 @@ function line(t: Translate, id: keyof StaleStatus['exports'], name: string, outc
   return { id, name, tone: 'current', icon: 'check', text: t(key, { at, n: outcome.entries }), error: null, hint: null }
 }
 
+function withoutTextLine(t: Translate, written: ExportLine, count: number, rows: WithheldRow[]): ExportLine {
+  return {
+    ...written,
+    tone: 'warning',
+    icon: 'triangle-alert',
+    text: `${written.text} ${counted(t, 'delivery.withoutText', count)}`,
+    cause: t('delivery.withoutTextCause'),
+    fix: t('delivery.withoutTextFix'),
+    pages: { rows, more: rows.length === 0 ? 0 : Math.max(0, count - rows.length) },
+  }
+}
+
+function llmsFullLine(t: Translate, outcome: StaleStatus['exports']['llmsFull'], format: ExportFormat, withoutText: WithheldRow[]): ExportLine {
+  const written = line(t, 'llmsFull', 'llms-full.txt', outcome, format, (at) => skippedText(t, at, ['llms-full.txt'], format))
+  const count = outcome?.withoutText ?? 0
+  return written.tone === 'current' && count > 0 ? withoutTextLine(t, written, count, withoutText) : written
+}
+
 /**
  * One line for the last export of the index files the site writes (sitemap.xml, robots.txt, llms.txt) and, while
  * `files.llmsFull`, `files.search` or `files.data` says the site writes them, one each for llms-full.txt, the search
  * index and the data files of all collections: when, how many entries, or why not. A skipped index export keeps
- * sitemap.xml and llms.txt and still writes robots.txt.
+ * sitemap.xml and llms.txt and still writes robots.txt. `withoutText` holds the pages llms-full.txt lists without their text.
  */
-export function exportLines(t: Translate, exports: StaleStatus['exports'], format: ExportFormat, files: IndexFiles): ExportLine[] {
+export function exportLines(t: Translate, exports: StaleStatus['exports'], format: ExportFormat, files: IndexFiles, withoutText: WithheldRow[] = []): ExportLine[] {
   const kept = [...(files.sitemap ? ['sitemap.xml'] : []), 'llms.txt']
   const written = [...(files.sitemap ? ['sitemap.xml'] : []), ...(files.robots ? ['robots.txt'] : []), 'llms.txt']
   const indexes = line(t, 'indexes', format.list(written), exports.indexes, format, (at) => {
@@ -86,7 +110,7 @@ export function exportLines(t: Translate, exports: StaleStatus['exports'], forma
     return files.robots ? `${text} ${t('delivery.indexExportRobotsWritten')}` : text
   })
   const llmsFull = files.llmsFull
-    ? [line(t, 'llmsFull', 'llms-full.txt', exports.llmsFull, format, (at) => skippedText(t, at, ['llms-full.txt'], format))]
+    ? [llmsFullLine(t, exports.llmsFull, format, withoutText)]
     : []
   const search = files.search
     ? [line(t, 'search', t('delivery.searchIndexName'), exports.search, format, (at) => t('delivery.searchExportSkipped', { at }))]
@@ -173,10 +197,11 @@ export function exportsRecordedSince(since: StaleStatus['exports'] | null, next:
   return ids.every((id) => recordedSince(since?.[id], next[id]))
 }
 
-/** The one-word state of the index exports: a failure first, then a skipped export, then that every file was written; none while one has no recorded export. */
+/** The one-word state of the index exports: a failure first, then a skipped export, then one that lacks a text, then that every file was written; none while one has no recorded export. */
 export function exportStatusPill(t: Translate, lines: readonly ExportLine[]): { variant: 'success' | 'warning' | 'danger', text: string } | null {
   if (lines.some((entry) => entry.tone === 'failed')) return { variant: 'danger', text: t('delivery.statusFailed') }
   if (lines.some((entry) => entry.tone === 'skipped')) return { variant: 'warning', text: t('delivery.statusSkipped') }
+  if (lines.some((entry) => entry.tone === 'warning')) return { variant: 'warning', text: t('delivery.statusIncomplete') }
   if (lines.length > 0 && lines.every((entry) => entry.tone === 'current')) return { variant: 'success', text: t('delivery.statusWritten') }
   return null
 }

@@ -3350,6 +3350,10 @@ export const en = {
   'delivery.indexExportsTitle': 'Index files',
   'delivery.indexExportWrittenOne': 'Exported at {at}, {n}\u00a0entry.',
   'delivery.indexExportWritten': 'Exported at {at}, {n}\u00a0entries.',
+  'delivery.withoutText': '{n} pages are in it without their text.',
+  'delivery.withoutTextOne': '1 page is in it without its text.',
+  'delivery.withoutTextCause': 'Lists, quotes or formatted texts are inside each other too deep there to be converted to Markdown.',
+  'delivery.withoutTextFix': 'Take out levels of the lists and quotes, then publish the page again.',
   'delivery.indexExportFailed': 'Export failed at {at}:',
   'delivery.indexExportFailedHint': 'Retried automatically.',
   'delivery.exportSkippedOne': 'Skipped at {at}: published pages have no rendered output yet, so {file} was left as it is.',
@@ -3375,6 +3379,7 @@ export const en = {
   'delivery.statusUnknown': 'Unknown',
   'delivery.statusUnavailable': 'Status unavailable',
   'delivery.statusWritten': 'Written',
+  'delivery.statusIncomplete': 'Incomplete',
   'delivery.statusSkipped': 'Skipped',
 
   'system.tabs.replication': 'Replication',

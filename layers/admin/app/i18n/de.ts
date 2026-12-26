@@ -3352,6 +3352,10 @@ export const de: Record<CatalogKey, string> = {
   'delivery.indexExportsTitle': 'Indexdateien',
   'delivery.indexExportWrittenOne': 'Exportiert am {at}, {n}\u00a0Eintrag.',
   'delivery.indexExportWritten': 'Exportiert am {at}, {n}\u00a0Einträge.',
+  'delivery.withoutText': '{n} Seiten stehen ohne ihren Text darin.',
+  'delivery.withoutTextOne': '1 Seite steht ohne ihren Text darin.',
+  'delivery.withoutTextCause': 'Listen, Zitate oder formatierte Texte sind dort zu tief ineinander verschachtelt für die Umwandlung in Markdown.',
+  'delivery.withoutTextFix': 'Ebenen der Listen und Zitate entfernen und die Seite neu veröffentlichen.',
   'delivery.indexExportFailed': 'Export am {at} fehlgeschlagen:',
   'delivery.indexExportFailedHint': 'Neuer Versuch automatisch.',
   'delivery.exportSkippedOne': 'Am {at} übersprungen: Veröffentlichte Seiten haben noch keine gerenderte Ausgabe, {file} bleibt unverändert.',
@@ -3377,6 +3381,7 @@ export const de: Record<CatalogKey, string> = {
   'delivery.statusUnknown': 'Unbekannt',
   'delivery.statusUnavailable': 'Status nicht verfügbar',
   'delivery.statusWritten': 'Geschrieben',
+  'delivery.statusIncomplete': 'Unvollständig',
   'delivery.statusSkipped': 'Übersprungen',
 
   'system.tabs.replication': 'Replikation',
