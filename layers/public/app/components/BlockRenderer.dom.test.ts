@@ -123,7 +123,7 @@ describe('BlockRenderer', () => {
   })
 
   it('marks a hidden block inside a hidden one, selected or not', async () => {
-    const tree = [{ id: 'o', type: 'shell', props: {}, hidden: true, slots: { default: [{ id: 'i', type: 'plain', props: {}, hidden: true }] } }]
+    const tree = [{ id: 'o', type: 'shell', props: {}, hidden: true as const, slots: { default: [{ id: 'i', type: 'plain', props: {}, hidden: true as const }] } }]
     const wrapper = await mountSuspended(BlockRenderer, { props: { nodes: tree, editable: true, hiddenLabel: 'Hidden', selectedId: null }, attachTo: document.body })
     const chips = () => [...wrapper.element.parentElement!.querySelectorAll('.block-marker__hidden')]
     const shown = () => chips().filter((chip) => !selectorsSetting('display: none').some((selector) => chip.matches(selector)))

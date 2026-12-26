@@ -1668,7 +1668,8 @@
     content; it is one undo step and announced to screen readers. **Show** stays available for a hidden block where
     the collection does not allow hiding, and pasting a hidden block there says it stays hidden and can be shown. The tree marks a hidden block with a grey line and
     an eye-off icon named "Hidden", and the blocks inside it with a dashed grey line; the selection line wins. The
-    preview next to the editor shows a hidden block with a dashed outline, its pictures dimmed, and a "Hidden" label; the preview tab shows the visitor
+    preview next to the editor shows a hidden block with a dashed outline, its pictures dimmed, and a "Hidden" label;
+    the preview tab shows the visitor
     view and says how many hidden blocks it leaves out, independent of `previewBanner`. The new site texts are
     `previewHiddenBlock`, `previewHiddenBlocks` and `previewHiddenBlocksOne`. Duplicating or pasting a block, duplicating an entry and copying from another language
     keep blocks hidden. The revision history names blocks hidden or shown in the editor, and the restore confirmation
