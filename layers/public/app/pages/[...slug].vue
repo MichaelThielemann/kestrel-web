@@ -6,7 +6,7 @@ import * as siteModel from '~~/shared/model'
 import { untranslatedPagesOf } from '../utils/site-model-defaults'
 import { isFallbackDocument, primaryPathOf } from '../utils/untranslated'
 import { resolvePageLayout } from '../utils/page-layout'
-import { isPageResponse, isRedirectResponse, isRouteHint, redirectNavigation } from '../utils/site-redirect'
+import { isPageResponse, isRedirectResponse, isRouteHint, redirectCacheControl, redirectNavigation } from '../utils/site-redirect'
 import { sitePath } from '../utils/site-path'
 import { absoluteUrl, canonicalUrl } from '#kestrel-core/app/utils/canonical'
 import { toPublicSiteResponse } from '../utils/public-shapes'
@@ -50,6 +50,8 @@ const response = boundaryCast<Ref<PublicSiteResponse | null | undefined>>(data, 
 const redirectHit = response.value && isRedirectResponse(response.value) ? response.value.redirect : null
 
 if (redirectHit) {
+  const cacheControl = redirectCacheControl(redirectHit)
+  if (cacheControl !== null) useRequestEvent()?.node.res.setHeader('cache-control', cacheControl)
   await navigateTo(...redirectNavigation(redirectHit))
 }
 

@@ -2222,6 +2222,13 @@
 
 ### Changed
 
+- A browser keeps the redirect of a moved page for an hour, not for good: the Node origin sends it with
+  `Cache-Control: private, max-age=3600`, so a page moved back to its old address opens there again after an hour at the
+  latest. `private` keeps the redirect out of a page cache in front of the server. The seconds are the option `autoMaxAge` of `redirects-default`, `false`
+  leaves the header out; the redirects of rules are sent as before. Needs kestrel 7. A static host sends the header
+  itself, from `maxAge` in `redirects.json`: take the current `examples/nginx-njs`, or the script for a generated `map`
+  and its `server` lines from "Redirects at the edge" (`docs/consuming-kestrel-web.md` §8). The script given there before
+  wrote a file that nginx refuses inside a `server` block.
 - Admin: an address derived from a title, numbered for a duplicate or copied into a translation is shortened to 255
   characters, at a hyphen in the second half where there is one. An address you type is never shortened.
 - Admin: a reserved or language-code address names its step apart (`field.slug.reserved.fix`, `field.slug.locale.fix`);

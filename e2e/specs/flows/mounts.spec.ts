@@ -15,6 +15,9 @@ test("a collection mounted in the settings is reachable under its page and keeps
   await expect.poll(async () => (await visitor.get("/projekte/hallo", { maxRedirects: 0 })).status(), { timeout: 10_000 }).toBe(301);
   const moved = await visitor.get("/projekte/hallo", { maxRedirects: 0 });
   expect(new URL(moved.headers().location ?? "", "http://127.0.0.1").pathname).toBe("/aktuelles/hallo");
+  const answer: unknown = await (await visitor.get("/api/site/projekte/hallo")).json();
+  const maxAge = isRecord(answer) && isRecord(answer.redirect) ? answer.redirect.maxAge : undefined;
+  expect(moved.headers()["cache-control"]).toBe(typeof maxAge === "number" ? `private, max-age=${maxAge}` : undefined);
 
   await page.getByRole("link", { name: "EN bearbeiten" }).click();
   const title = page.getByRole("textbox", { name: "Website-Titel" });

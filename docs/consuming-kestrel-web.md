@@ -4666,9 +4666,10 @@ since it renders the new address from the content. The admin says at which addre
 the redirects wait and no rule of an editor covers that address.
 
 The file is an array of
-`{ from, pattern, target, status }`: `from` the rule's wildcard path (`*` one segment, `**` one or
+`{ from, pattern, target, status, maxAge? }`: `from` the rule's wildcard path (`*` one segment, `**` one or
 more), `pattern` the same rule as an anchored regex, and `target` its replacement with `$1`, `$2`, … for
-the wildcards. A static host serves files; nothing there reads this list unless
+the wildcards. `maxAge` stands on the redirects of moved pages only: whatever answers one sends it as
+`Cache-Control: private, max-age=<maxAge>` (§9, "How long a browser keeps a redirect"). A static host serves files; nothing there reads this list unless
 something in front of it does. Three ways to do that, in the order to prefer them:
 
 **Default: an edge handler.**
@@ -4687,33 +4688,42 @@ module (`nginx-module-njs` on Alpine/Debian) at version 0.8.1 or newer — `njs 
 reports it.
 
 **Without njs: a generated `map`.** `pattern` and `target` are already nginx `map`-compatible regex and
-replacement syntax, so a deploy step can turn `redirects.json` straight into one:
+replacement syntax, so a deploy step can turn `redirects.json` straight into three: the status, the target and the
+`Cache-Control` header of the first rule that matches.
 
 ```js
 // redirects-to-nginx-map.mjs — node redirects-to-nginx-map.mjs <redirects.json> <out.conf>
 import { readFileSync, writeFileSync } from "node:fs";
 
 const rules = JSON.parse(readFileSync(process.argv[2], "utf8"));
-const byStatus = new Map();
-for (const { pattern, target, status } of rules) {
-  if (!byStatus.has(status)) byStatus.set(status, []);
-  byStatus.get(status).push(`    ~${pattern}  ${target};`);
-}
-const maps = [...byStatus].map(
-  ([status, lines]) => `map $uri $redirect_${status} {\n    default "";\n${lines.join("\n")}\n}`,
+const map = (name, valueOf) => {
+  const lines = rules.map((rule) => `  "~${rule.pattern}" "${valueOf(rule)}";`);
+  return `map $uri $${name} {\n  default "";\n${lines.join("\n")}\n}\n`;
+};
+writeFileSync(
+  process.argv[3],
+  map("redirect_status", ({ status }) => status) +
+    map("redirect_target", ({ target }) => target) +
+    map("redirect_cache_control", ({ maxAge }) => (maxAge === undefined ? "" : `private, max-age=${maxAge}`)),
 );
-const ifs = [...byStatus.keys()].map(
-  (status) => `  if ($redirect_${status}) { return ${status} $redirect_${status}; }`,
-);
-writeFileSync(process.argv[3], `${maps.join("\n\n")}\n\nserver {\n${ifs.join("\n")}\n}\n`);
 ```
 
-nginx groups the rules by status because `return` needs a literal status code, not a variable. A
-regex engine can take time that grows steeply with the path length for a rule with several wildcards in
+Run the script after every deploy (or whenever redirects change) and `include` its output in the `http` context; a
+file in `/etc/nginx/conf.d/` is included there. The `server` block that serves the static host gets these lines, ahead
+of `location /`:
+
+```nginx
+  add_header Cache-Control $redirect_cache_control;
+  if ($redirect_status = 301) { return 301 $redirect_target; }
+  if ($redirect_status = 302) { return 302 $redirect_target; }
+  if ($redirect_status = 307) { return 307 $redirect_target; }
+  if ($redirect_status = 308) { return 308 $redirect_target; }
+```
+
+There is one line per status because `return` needs a literal status code, not a variable, and nginx sends no
+header whose value is empty. A regex engine can take time that grows steeply with the path length for a rule with several wildcards in
 one segment (`/p/*-*-*`) on a path that almost matches; keep nginx's request line limit
-(`large_client_header_buffers`) small, or prefer the njs handler. Run the
-script after every deploy (or whenever redirects change) and `include` its output inside the `server`
-block that serves the static host, ahead of `location /`.
+(`large_client_header_buffers`) small, or prefer the njs handler.
 
 **Last resort: HTML stubs.** Where no edge configuration is reachable at all, write one HTML file per
 *fixed* redirect at deploy time — `<from>/index.html` with `<meta http-equiv="refresh" content="0;
@@ -5218,13 +5228,23 @@ enable the `redirects` feature (§4) to let editors manage SEO redirects. `prese
 then adds `@michaelthielemann/kestrel-redirects-default` with the `site/` prefix, and the preset wires
 the pipelines, triggers and `redirects.rules` schema; you only own the content type. A hand-written
 `modules` list has to carry the module itself (see the long form in §3). Rules are edited under **System → Redirects** as a repeater (`from` / `to` /
-`status`); a matching request to `GET /site/*path` is answered with `{ redirect: { to, status } }` instead
+`status`); a matching request to `GET /site/*path` is answered with `{ redirect: { to, status, maxAge? } }` instead
 of a page, and `[...slug].vue` turns that into a real 30x via `navigateTo`. See
 `docs/architecture.md#redirects`.
 
 This is the Node origin's own resolution and needs nothing further. With static delivery (§8), the same
 rules are also exported as `redirects.json` for a plain static host to apply — see "Redirects at the
 edge" in §8.
+
+**How long a browser keeps a redirect.** A browser may keep a 301 or 308 without a `Cache-Control` header for good;
+Chromium keeps it across a restart. A page that is moved and later moved back would then send it to and fro between the
+kept redirect and the new one. The redirect of a moved page therefore carries `maxAge`, and the Node origin sends it as
+`Cache-Control: private, max-age=3600`, so that this ends after an hour at the latest. Change the seconds with
+`overrides: { "@michaelthielemann/kestrel-redirects-default": { autoMaxAge: 600 } }`, let a browser keep nothing with
+`0`, or leave the header out with `false`. `private` keeps the redirect out of a shared cache in front of the server,
+which would answer every visitor with it for that long (`docs/deployment.md` §7.5). The rules of an editor are sent
+without the header: for an address that may get a page again, choose the status 302 or 307, which a browser asks for
+each time.
 
 **Reserved sources.** An edge handler (§8) answers every request through `redirects.json` before the static host or the
 Node server sees it, so a rule that took over a path the server serves itself would redirect the site's own

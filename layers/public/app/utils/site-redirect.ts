@@ -18,6 +18,11 @@ export function redirectNavigation(hit: RedirectHit): [string, { redirectCode: n
   return [hit.to, { redirectCode: hit.status, replace: true, external: /^https?:/.test(hit.to) }];
 }
 
+/** `Cache-Control` for a redirect with `maxAge`, `null` for one without. `private`, because a shared cache in front of the server would answer every visitor with the redirect for that long. */
+export function redirectCacheControl(hit: RedirectHit & { maxAge?: number }): string | null {
+  return typeof hit.maxAge === "number" ? `private, max-age=${hit.maxAge}` : null;
+}
+
 /** Whether `resolvePage` handed the path on to a mounted collection's own resolve route. */
 export function isRouteHint(value: SiteResponse | PublicSiteResponse): value is RouteHint {
   if ("id" in value || !("route" in value)) return false;

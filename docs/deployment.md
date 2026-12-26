@@ -1462,6 +1462,10 @@ What to know before relying on it:
   background, and because the 404 that the refresh receives is never stored, an unpublished page would keep
   being served for as long as visitors keep asking. The key holds the path, so a scan of unknown paths still
   costs a render each.
+- **The redirect of a moved page is not stored.** The process sends it with `Cache-Control: private, max-age=3600`: the
+  visitor's browser keeps it for an hour, nginx not at all. It would follow a `max-age` without `private` over
+  `proxy_cache_valid`, and a page moved back to its old address would stay unreachable there for an hour, for every
+  visitor. The redirect of a rule has no such header and is stored like a page.
 - **Following a link inside the site is not cached.** The cache holds pages opened as documents: a first
   visit, a reload, a crawler. A visitor who clicks on to the next page loads that page's data from
   `/api/site/…` in the browser, and `/api` stays outside the cache, so every click reaches the process. The

@@ -3552,10 +3552,12 @@ or `"notFound"` (404) — so a consumer never serves a page whose content for th
 
 ### Redirects
 When a `redirects` content type is configured (`kestrel-redirects-default`), `GET /site/*path` may
-answer `{ redirect: { to, status } }` instead of a document — a rule matched ahead of page resolution.
+answer `{ redirect: { to, status, maxAge? } }` instead of a document — a rule matched ahead of page resolution.
 `[...slug].vue` checks the `/site` response for a `redirect` key before treating it as a page
 and calls `navigateTo(to, { redirectCode: status, external: /^https?:/.test(to) })`, which answers a
-real 30x during SSR and performs the equivalent navigation client-side. Rules are edited under
+real 30x during SSR and performs the equivalent navigation client-side. With `maxAge`, which only the
+redirect of a moved page has, the 30x carries `Cache-Control: private, max-age=<maxAge>`
+(`redirectCacheControl`). Rules are edited under
 **System → Redirects** (a `field/Repeater.vue` over the `rules` json field); a 400 from `PUT /redirects`
 (`redirects: Row N: …`) is mapped back to that row by `useEditForm`.
 

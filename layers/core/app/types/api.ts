@@ -258,7 +258,8 @@ export interface RedirectRule { from: string; to: string; status?: string }
 /** The redirects single; `rules` has this shape with the layer's default `redirects.rules` schema, which every write is validated against. A project that replaces that schema owns the shape of its rules. */
 export type RedirectsDocument = Omit<FullOf<'getRedirects'>, 'rules'> & { rules?: RedirectRule[] | null }
 
-export interface PublicRedirectRule { from: string; pattern: string; target: string; status: number }
+/** A rule of `redirects.json`; `maxAge` are the seconds a browser may keep the redirect of a moved page, a rule of an editor has none. */
+export interface PublicRedirectRule { from: string; pattern: string; target: string; status: number; maxAge?: number }
 
 /** The settings single as a caller with every field receives it, plus the fields a project adds to its own settings model. */
 export type SettingsDocument = FullOf<'getSettings'> & { [field: string]: unknown }

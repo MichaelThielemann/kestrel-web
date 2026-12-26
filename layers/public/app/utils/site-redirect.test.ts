@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boundaryCast } from "#kestrel/cast";
 import type { PageDocument, RedirectHit, SiteResponse } from "#kestrel-core/app/types/api";
-import { isPageResponse, isRedirectResponse, isRouteHint, redirectNavigation } from "./site-redirect";
+import { isPageResponse, isRedirectResponse, isRouteHint, redirectCacheControl, redirectNavigation } from "./site-redirect";
 
 const REDIRECT_STATUSES = [301, 302, 307, 308] as const;
 
@@ -86,6 +86,17 @@ describe("redirectNavigation", () => {
   it("treats a site-relative target as internal, not external", () => {
     const [, options] = redirectNavigation(hit(302, "/neu"));
     expect(options.external).toBe(false);
+  });
+});
+
+describe("redirectCacheControl", () => {
+  it("lets the visitor's browser alone keep a redirect with maxAge, for that long", () => {
+    expect(redirectCacheControl({ ...hit(301), maxAge: 3600 })).toBe("private, max-age=3600");
+    expect(redirectCacheControl({ ...hit(301), maxAge: 0 })).toBe("private, max-age=0");
+  });
+
+  it("says nothing about a redirect without maxAge", () => {
+    expect(redirectCacheControl(hit(301))).toBeNull();
   });
 });
 
