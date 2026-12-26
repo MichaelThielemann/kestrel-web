@@ -6,12 +6,13 @@ import { configSchema as bulkDefaultConfig } from "@michaelthielemann/kestrel-bu
 import { configSchema as revisionsDefaultConfig } from "@michaelthielemann/kestrel-revisions-default";
 import { configSchema as siteDefaultConfig } from "@michaelthielemann/kestrel-site-default";
 import { pipelineSteps } from "@michaelthielemann/kestrel/definePipeline";
-import { checkPreset, definePreset, presetBulkConfig, resolveWorkflowDefinitions } from "#kestrel/pipelines";
+import { checkPreset, definePreset, presetBulkConfig, presetSchemas, resolveWorkflowDefinitions } from "#kestrel/pipelines";
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
 import { buildAdminSchema, type AdminSchemaSources, bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
+import { fieldSchemasOf } from "./bundled-schemas";
 import { contentModel, contentTypes, defaultLocale, features, locales, prefixPrimary } from "../../../../playground/shared/model";
 import fieldTypes from "../../../../playground/shared/field-types";
 import { customFieldTypes } from "../../collections-ui";
@@ -84,6 +85,7 @@ const sources = {
   locales,
   defaultLocale,
   customTypes,
+  fieldSchemas: fieldSchemasOf([{ use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: presetSchemas({ features, collections: contentTypes, fieldTypes, collectionsUi }) } }], { mode: "none", schemas: {} }),
   triggers,
   access: {},
   collections: contentTypes,
@@ -94,6 +96,13 @@ describe("buildAdminSchema", () => {
   it("matches the frozen playground fixture", () => {
     const fixture = readJson<unknown>(new URL("../__fixtures__/admin-schema.json", import.meta.url));
     expect(schema).toEqual(fixture);
+  });
+
+  it("gives each field stored as json the schema the server checks it with, and no other field one", () => {
+    const text = { type: "text" };
+    const built = buildAdminSchema({ ...sources, fieldSchemas: { "team.bio": text, "settings.navigation": { type: "array" }, "settings.other": text } });
+    const withSchema = built.collections.flatMap(({ name, fields }) => Object.entries(fields).flatMap(([field, { schema: own }]) => (own === undefined ? [] : [[`${name}.${field}`, own]])));
+    expect(withSchema).toEqual([["settings.navigation", { type: "array" }]]);
   });
 
   it("orders collections like the model's types", () => {

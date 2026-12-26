@@ -188,12 +188,16 @@ const errorIds = computed(() => errorBearingIds(tree.blocks.value, directErrorId
 type MarkTexts = ReturnType<typeof blockMarkTexts>
 const textsOf = (list: BlockMarks, id: string) => blockMarkTexts(list, byName.value[findInTree(tree.blocks.value, id)?.block.type ?? '']?.fields ?? {}, t, lang.value)
 const namesByBlock = (texts: ReadonlyMap<string, MarkTexts>) => new Map([...texts].flatMap(([id, { name }]) => (name === undefined ? [] : [[id, name] as const])))
+const goneTypes = computed(() => (ctx.canWrite.value ? ctx.strays?.value ?? [] : []).flatMap(({ block, kind }) => (kind === 'type' && block !== null ? [block] : [])))
 const markTexts = computed(() => perBlock(ctx.blockErrors.value, textsOf))
 const errorMessages = computed(() => new Map([...markTexts.value].map(([id, texts]) => [id, texts.lines])))
-const markNames = computed(() => namesByBlock(markTexts.value))
+const markNames = computed(() => new Map([...goneTypes.value.map((id) => [id, t('stray.type.text')] as const), ...namesByBlock(markTexts.value)]))
 const gapNames = computed(() => namesByBlock(perBlock(ctx.blockGaps?.value ?? new Map<string, BlockMarks>(), textsOf)))
 const gapIds = computed(() => errorBearingIds(tree.blocks.value, new Set(gapNames.value.keys())))
-const limitMessages = computed(() => new Map([...(ctx.limitBlocks?.value ?? [])].map(([id, list]) => [id, [...new Set(list)]])))
+const limitMessages = computed(() => new Map([
+  ...[...(ctx.limitBlocks?.value ?? [])].map(([id, list]): [string, string[]] => [id, [...new Set(list)]]),
+  ...goneTypes.value.map((id): [string, string[]] => [id, [t('stray.type.text')]]),
+]))
 
 const uploadingIds = computed(() => ctx.uploads?.uploadingBlocks.value ?? new Set<string>())
 const failedBlocks = computed(() => ctx.failedBlocks?.value ?? new Map<string, FailedBlockText>())

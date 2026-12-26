@@ -7,7 +7,7 @@ import type { ActionDeps, EditFormPort, SaveFailure, SaveOutcome } from "../laye
 import { fixOf, linesOf, messageOf, type DisplayText } from "../layers/admin/app/utils/display-text";
 import { restoreProblems, type ProblemWording } from "../layers/admin/app/utils/revision-restore";
 import { schemaMessageProblem } from "../layers/admin/app/utils/schema-messages";
-import { linkValueSchema } from "../layers/core/block-schema";
+import { linkValueSchema } from "../layers/core/block-shape";
 import { boundaryCast } from "../layers/core/app/utils/cast";
 import type { ActionContext } from "../layers/core/app/utils/actions";
 

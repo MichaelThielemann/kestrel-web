@@ -34,7 +34,7 @@ async function run(action: UnshownAction) {
 </script>
 
 <template>
-  <div ref="box" class="editor__limits" :class="{ 'editor__limits--held': isHeld }" role="status" aria-live="polite" @mousedown="keepFocus">
+  <div ref="box" class="editor__limits" :class="{ 'editor__limits--held': isHeld, 'editor__limits--quiet': !groups.length && !pending.length }" role="status" aria-live="polite" @mousedown="keepFocus">
     <KestrelUiAlert v-if="groups.length || pending.length" :variant="groups.length ? 'warning' : 'info'" live="off" class="editor__unshown">
       <template v-for="group in groups" :key="group.key">
         <p class="editor__unshown-lead" tabindex="-1" :data-stops-save="group.stops || undefined">{{ group.lead }}</p>

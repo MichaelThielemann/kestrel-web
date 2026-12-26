@@ -1,7 +1,8 @@
 import type { Document } from '#kestrel-admin/types/api'
-import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
+import type { SerializedBlock, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { ActionStep } from '#kestrel-core/app/utils/actions'
+import type { FieldTypes } from '#kestrel-core/field-types'
 import { failureText, outcomeWords } from '../../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
 import { copyBody, hasTranslation, MAX_SLUG_ATTEMPTS, skippedUniqueFields, slugFieldsOf } from '../../utils/duplicate-record'
@@ -9,6 +10,9 @@ import { numberedAddress } from '../../utils/kestrel/address'
 import { fieldErrorsFromDetails } from '../../utils/edit-form'
 import { humanizeFieldName } from '../../utils/humanize'
 import { mediaTypeText } from '../../utils/media-type-text'
+import { BLOCKS_FIELD } from '../../utils/block-fields'
+import { strayLine, strayPlaces } from '../../utils/stray-note'
+import { withoutStrays } from '../../utils/stray-values'
 import { defineUiStep } from '../define'
 import type { ActionDeps, ApiFailure, Translate, WithDeps } from '../types'
 import { toastFailure } from './notify'
@@ -19,6 +23,8 @@ export interface DuplicateOutcome {
   copy?: Document
   /** Labels of the unique fields the copy left empty. */
   skipped?: string[]
+  /** What the copy leaves out because the website no longer knows it, each with its place. */
+  leftOut?: string[]
 }
 
 export interface DuplicateTarget extends WithDeps {
@@ -28,6 +34,8 @@ export interface DuplicateTarget extends WithDeps {
   fields: Record<string, SerializedField>
   workflow?: Workflow
   blocksEnabled: boolean
+  blocks: readonly SerializedBlock[]
+  fieldTypes: FieldTypes
   titleSuffix: string
   genId: () => string
 }
@@ -76,7 +84,7 @@ const isPathConflict = (failure: Failure): boolean => failure.code === 'CONFLICT
  */
 export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, DuplicateOutcome> {
   return defineUiStep<I, DuplicateOutcome>('duplicate.create', async (ctx) => {
-    const { deps, collection, locale, translatable, fields, workflow, blocksEnabled, titleSuffix, genId } = ctx.input
+    const { deps, collection, locale, translatable, fields, workflow, blocksEnabled, blocks, fieldTypes, titleSuffix, genId } = ctx.input
     const source = ctx.result?.source
     if (!source) throw new Error('duplicate.create needs the record read first')
 
@@ -87,7 +95,9 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
     }
 
     const skipped = skippedUniqueFields(fields, source).map((name) => fieldLabel(fields, name, deps.lang?.()))
-    const body = copyBody({ fields, source, locale, translatable, workflow, blocksEnabled, titleSuffix, genId })
+    const { values: known, strays } = withoutStrays(source, Object.keys(source), blocksEnabled ? BLOCKS_FIELD : '', { fields, blocks, fieldTypes }, { dropBlocks: true })
+    const leftOut = strayPlaces(deps.t, deps.lang?.() ?? 'en', strays, source, { fields, blocks }).map((place) => strayLine(deps.t, place))
+    const body = copyBody({ fields, source: known, locale, translatable, workflow, blocksEnabled, titleSuffix, genId })
     const slugFields = slugFieldsOf(fields).filter((name) => typeof body[name] === 'string' && body[name] !== '')
     const bases = new Map(slugFields.map((name) => [name, String(body[name])]))
     const route = deps.capabilities.verbRoute(collection, 'create')
@@ -97,7 +107,7 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
       const attemptBody = { ...body, ...Object.fromEntries([...bases].map(([name, base]) => [name, numberedAddress(base, attempt + 1)])) }
       try {
         const copy = await deps.api<Document>(route, { body: attemptBody })
-        ctx.result = { ...ctx.result, skipped, copy }
+        ctx.result = { ...ctx.result, skipped, leftOut, copy }
         return
       } catch (e) {
         const failure = toApiError(e)

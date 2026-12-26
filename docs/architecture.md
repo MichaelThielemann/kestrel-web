@@ -229,7 +229,9 @@ throws the same 503 the `/api/**` handler throws — `bootFailure()` in `server/
 one shape.
 
 `AdminSchema` and `AdminSchemaLocales` live in `layers/core/app/types/api.ts`, so the admin imports them
-from `#kestrel-admin/types/api`. The model comes from the run result (the backend's own config), the UI
+from `#kestrel-admin/types/api`. A field stored as `json` carries the schema the booted `validate-jsonschema` checks it with
+(`fieldSchemasOf`, `server/utils/bundled-schemas.ts`), all but those checked against the generated block schema, which the admin
+builds from its own block definitions (`blockShape`, `layers/core/block-shape.ts`). The model comes from the run result (the backend's own config), the UI
 hints from `~~/shared/collections-ui` and `features`/`prefixPrimary` plus the fallback locales from
 `~~/shared/model` — all server-side, the same way `server/plugins/kestrel.ts` imports `~~/kestrel.config`.
 `layers/core/server/__fixtures__/admin-schema.json` freezes the playground's answer for an admin role with no
@@ -1498,7 +1500,10 @@ Kit inventory:
   opens and closes it from outside.
 - `FailureLines.vue` — one failure in three parts: the cause in the text colour, the fix as a "Fix" line (`FixLine.vue`) and, folded, the English message of the server (`ServerMessage.vue`). A `cause` of `null` is one that is not known and
   is drawn as the dash of a missing value. The font size is the one of its container.
-- `CopyBox.vue` — a text of the server or a technical detail in a box with a button that copies it.
+- `CopyBox.vue` — a text of the server or a technical detail in a box with a button that copies it; `value` for a stored
+  value, in the language and the font of the admin.
+- `HintRemove.vue` — the button of a hint at a field that removes what the hint names; `name` says what. `useHintRemoval()`
+  runs the removal, announces it and moves the focus on when the button goes with the hint.
 - `FactList.vue` — a `dl` of labels and values in two columns; each pair is a `div` with `dt` and `dd`.
   `values="end"` aligns the values to the end, `labels="secondary"` gives the labels the stronger text colour a
   tinted surface needs.
@@ -1547,7 +1552,10 @@ Kit inventory:
 - `RemovalNotice.vue` — the warning beside a value of which a save removes something that is stored: a `heading` and the
   `text` that says what goes; `harmless` where it is only not shown and nothing goes. The default slot takes what lets
   that content be read or copied before it goes. The question before the save is `removalQuestion`
-  (`utils/questions.ts`), asked by the step `guard.removal`.
+  (`utils/questions.ts`), asked by the step `guard.removal`. `StrayValues.vue` is the one for values without a field: in
+  the panel of a block and in a row. `EditorStrayNotice.vue` names them all above the form. What counts as such a value is
+  decided in one place, `withoutStrays()` (`utils/stray-values.ts`), which also makes the body of a save, the copy of an
+  entry and both sides of the comparison of versions.
 - `ProgressRow.vue` — one row of a progress list: `leading` slot, truncated title with a tooltip, meta text at
   the end of its line, a thin bar, the status as icon and text with `tone` `default|muted|success|warning|danger` (or the
   `status` slot), a message line and an `actions` slot. The message of a warned or
@@ -2546,10 +2554,9 @@ Normalization is a pure function, `normalizeClipboardBlocks` (`layers/admin/app/
 unit-tested): every node gets a fresh id via the same injectable generator `useBlockTree`'s `add`/
 `duplicate` use (`crypto.randomUUID` by default), a node whose `type` isn't in the target project's
 current block registry is dropped (recursively, together with its own children) and its type name is
-collected for a "n blocks skipped: …" toast, and every kept node's `props` are filtered down to the keys
-its current `SerializedBlock.fields` still declares — the same reconciliation `pruneBlockProps`
-(`layers/admin/app/utils/edit-form.ts`) applies before a save. A prop the schema no longer has is
-dropped; a field the schema newly requires but the clipboard node lacks stays absent, so client
+collected for a "n blocks skipped: …" toast, and every kept node keeps its `props`. A prop, a row field or a slot the
+schema does not have comes along, so that the notice at the block names it and the question before the save asks
+about it; an unknown slot without blocks is left out. A field the schema newly requires but the clipboard node lacks stays absent, so client
 validation reports it same as an empty field on a freshly added block. Media and link references are
 left untouched (same referenced id/instance). An alias names one block, so a duplicate (`duplicateById`, children included)
 never takes the alias along and its info toast says which aliases it left out. A node's `hidden: true` travels with

@@ -6,6 +6,7 @@ import { diffRevision } from '../utils/revision-diff'
 import { asBlocks } from '../utils/revision-normalize'
 import { fieldNames } from '../utils/revision-restore'
 import { blockPropDiffs, type FieldChange, type WholeValueDiff } from '../utils/revision-value-diff'
+import fieldTypes from '#kestrel/field-types'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -86,9 +87,8 @@ export function useRevisionComparison(source: ComparisonSource) {
   const diff = computed(() => {
     const snapshot = source.snapshot()
     if (!snapshot) return null
-    const fieldsByType = Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def.fields]))
     const unset = source.against() === 'editor' ? source.emptyValues() : undefined
-    return diffRevision(snapshot, source.values(), source.fieldKeys(), source.blocksField(), fieldsByType, unset, source.locale())
+    return diffRevision(snapshot, source.values(), source.fieldKeys(), source.blocksField(), { fields: source.fieldDefs(), blocks: blockDefinitions.value, fieldTypes }, unset, source.locale())
   })
 
   const changedFields = computed(() => fieldNames(diff.value?.fields, source.fieldLabels()))

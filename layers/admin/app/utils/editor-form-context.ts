@@ -11,6 +11,8 @@ import type { DisplayText } from './display-text'
 import type { KeptInputs } from './kept-inputs'
 import type { FieldUploads } from '../composables/useFieldUploads'
 import type { RemovedText } from './richtext/removed-texts'
+import type { StrayValue } from './stray-values'
+import type { ValuePath } from '#kestrel-core/held-references'
 
 /** A request to show a block: in its fields on a phone, or in the structure; `n` tells repeated requests for one block apart. */
 export interface BlockReveal {
@@ -91,6 +93,10 @@ export interface EditorFormContext {
   blocksField: ComputedRef<string>
   /** The keys of the fields the next write carries. */
   writtenKeys?: ComputedRef<readonly string[]>
+  /** The stored values the form has no field for any more. */
+  strays?: ComputedRef<readonly StrayValue[]>
+  /** Takes one of `strays` out of the form as an undo step of its own. */
+  removeStray?: (stray: StrayValue) => void
   /** The collection's start page, `undefined` for one without. */
   startPage?: Readonly<Ref<StartPage | undefined>>
   /** Whether the entry is new and nothing has been entered yet. */
@@ -146,6 +152,9 @@ export const BLOCK_SCOPE_PREFIX = 'blocks:'
 
 /** The key under which a field below a repeater or a block reports `markInvalid`, in place of its own key. */
 export const fieldScopeKey = Symbol('kestrel.fieldScope') as InjectionKey<string>
+
+/** The way from the block or the entry down to the row or the list around a field, for what stands in it. */
+export const fieldPlaceKey = Symbol('kestrel.fieldPlace') as InjectionKey<() => ValuePath>
 
 /** How a container around fields learns that one of them holds input the model cannot carry, or no longer does; `token` tells the fields apart. */
 export const heldRowKey = Symbol('kestrel.heldRow') as InjectionKey<(token: symbol, held: boolean) => void>

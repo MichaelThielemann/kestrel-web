@@ -23,6 +23,7 @@ export interface RowMemory {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const sameRows = (one: readonly unknown[], other: readonly unknown[]): boolean => JSON.stringify(one) === JSON.stringify(other)
+const rowsIn = (value: unknown): Record<string, unknown>[] | undefined => (Array.isArray(value) ? value.map((row) => (isRecord(row) ? row : {})) : undefined)
 
 /**
  * Notes for every repeater the rows that are stored now and their keys, after the record was read or saved. `holderOf`
@@ -37,8 +38,7 @@ export function rowsAreStored(memory: Map<string, RowMemory>, holderOf: (scope: 
     const [, list, key] = /^(.*)#(-?\d+)$/.exec(holder) ?? []
     const around = list === undefined ? undefined : memory.get(list)?.stored
     const values = list === undefined ? holderOf(holder) : around?.rows[around.keys.indexOf(Number(key))]
-    const rows = values?.[name]
-    return Array.isArray(rows) ? rows.map((row) => (isRecord(row) ? row : {})) : undefined
+    return rowsIn(values?.[name])
   }
   for (const [path, entry] of [...memory].sort(([one], [other]) => one.length - other.length)) {
     const rows = storedRows(path)
@@ -60,6 +60,22 @@ export function rowsAreStored(memory: Map<string, RowMemory>, holderOf: (scope: 
 /** Gives the lists in a copied block or row the memory of those they were copied from; `from` and `to` are the paths of the two. */
 export function copyRowMemory(memory: Map<string, RowMemory>, from: string, to: string): void {
   for (const [path, entry] of [...memory]) if (path.startsWith(`${from}/`)) memory.set(`${to}${path.slice(from.length)}`, { ...entry, copies: new Map(entry.copies) })
+}
+
+/**
+ * Lets the rows of `after` keep the keys of those of `before` at the same places, in the lists inside them too, when the
+ * form changes the values of rows itself. Lists that hold other rows than `before` are left alone.
+ */
+export function rowsStayed(memory: Map<string, RowMemory>, scope: string, before: Readonly<Record<string, unknown>>, after: Readonly<Record<string, unknown>>): void {
+  for (const [name, rows] of Object.entries(after)) {
+    const path = `${scope}/${name}`
+    const entry = memory.get(path)
+    const old = rowsIn(before[name])
+    const now = rowsIn(rows)
+    if (!entry || !old || now?.length !== old.length || !sameRows(entry.rows, old)) continue
+    memory.set(path, { ...entry, rows: now })
+    now.forEach((row, at) => { rowsStayed(memory, `${path}#${entry.keys[at]}`, old[at] ?? {}, row) })
+  }
 }
 
 /** Gives the lists the rows and keys they had in `before`, for an undo or redo that brings their values back. */

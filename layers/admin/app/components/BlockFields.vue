@@ -16,6 +16,10 @@ import { blockScopeKey } from '../composables/useEditFormValidation'
 import { asFieldDef } from '#kestrel-admin/utils/edit-form'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
+import { useHintRemoval } from '../composables/useHintRemoval'
+import { useStrayLookup } from '../composables/useStrayLookup'
+import { strayLabel } from '../utils/stray-note'
+import type { StrayValue } from '../utils/stray-values'
 
 const props = defineProps<{
   block: BlockRow
@@ -83,6 +87,13 @@ provide(blockImageSizesKey, blockSizeNames)
 provide(singlePictureSizesKey, computed(() => (pictureFieldCount(subFields.value) === 1 ? blockSizeNames.value : null)))
 
 const titleEl = ref<HTMLElement | null>(null)
+const lookup = useStrayLookup()
+const strays = computed(() => lookup.straysAt([], props.block.id))
+const removedNote = ref('')
+const removeHinted = useHintRemoval((message) => { removedNote.value = message })
+function removeStray(stray: StrayValue): void {
+  removeHinted(strayLabel(t, stray), () => lookup.remove(stray), () => titleEl.value)
+}
 function onHiddenChange(hidden: boolean): void {
   emit('update-hidden', hidden)
   if (!hidden && !props.hideable) void nextTick(() => titleEl.value?.focus())
@@ -118,6 +129,8 @@ function onHiddenChange(hidden: boolean): void {
     </div>
     <div class="block-fields__body">
       <slot name="notice" />
+      <KestrelStrayValues v-if="strays.length" :parts="strays" :disabled="disabled" @remove="removeStray" />
+      <KestrelUiLiveStatus :message="removedNote" />
       <p v-for="(msg, i) in blockAlerts" :key="i" class="block-fields__alert" role="alert">{{ msg }}</p>
       <p v-if="def?.offered === false && !viewOnly" class="block-fields__note">{{ t('blocks.notOfferedNote') }}</p>
       <p v-if="showVisibility" :id="visibilityNoteId" class="block-fields__note" :class="{ 'block-fields__note--described': hideable }">{{ visibilityNote }}</p>

@@ -1,4 +1,4 @@
-@mixin scroll-fade($gap: 0px, $end: 0px) {
+@mixin scroll-fade($gap: 0px, $end: 0px, $surface: var(--k-bg-surface)) {
   scroll-padding-block-end: var(--k-space-24);
 
   &[data-more]::after {
@@ -9,7 +9,7 @@
     flex: none;
     block-size: var(--k-space-24);
     margin-block-start: calc(-1 * (var(--k-space-24) + #{$gap}));
-    background: linear-gradient(to bottom, transparent, var(--k-bg-surface));
+    background: linear-gradient(to bottom, transparent, #{$surface});
     pointer-events: none;
 
     @media (forced-colors: active) {

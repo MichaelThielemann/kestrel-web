@@ -1,7 +1,7 @@
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/utils/actions'
 import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
-import { compactText, fixOf, messageOf, partsOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
+import { compactText, fixOf, linesOf, messageOf, partsOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
 import { passesByItself, pauseOf } from '../../utils/server-pause'
 import { defineUiStep } from '../define'
@@ -139,21 +139,30 @@ export function toastFailure(deps: ToastDeps, message: DisplayText, trace: Failu
 
 /**
  * Toasts `done` and what was `corrected` in the process as one toast, or either of them alone; `null` stands for nothing
- * to say. A correction stays until it is dismissed, since nothing else says it.
+ * to say. A correction stays until it is dismissed, since nothing else says it, and so does `done` where it names
+ * something line by line.
  */
-export function toastDone({ t, toast }: { t: Translate, toast: Pick<ToastPort, 'success' | 'info'> }, done: string | null, corrected: DisplayText | null, tone: 'success' | 'info' = 'success'): unknown {
-  if (corrected === null) return done === null ? undefined : toast[tone](done)
+export function toastDone({ t, toast }: { t: Translate, toast: Pick<ToastPort, 'success' | 'info'> }, done: DisplayText | null, corrected: DisplayText | null, tone: 'success' | 'info' = 'success'): unknown {
+  const named = done === null ? [] : linesOf(done)
+  if (corrected === null) return done === null ? undefined : named.length > 0 ? toast[tone](done, FAILURE_TOAST_MS) : toast[tone](done)
   const { places: _places, ...said } = partsOf(corrected)
   if (done === null) return toast.info(compactText(said), FAILURE_TOAST_MS)
-  return toast[tone]({ ...said, message: withNote(done, t('corrections.alongLead')) }, FAILURE_TOAST_MS)
+  const lead = t('corrections.alongLead')
+  if (named.length > 0) return toast[tone]({ ...said, message: messageOf(done), lines: [...named, lead, ...linesOf(said)] }, FAILURE_TOAST_MS)
+  return toast[tone]({ ...said, message: withNote(messageOf(done), lead) }, FAILURE_TOAST_MS)
 }
 
-/** Toasts the message `pick` names, together with what `corrected` answers, see `toastDone`. */
-export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, tone?: 'info' } | null, corrected?: (ctx: ActionContext<I, R>) => DisplayText | null): ActionStep<I, R> {
+/**
+ * Toasts the message `pick` names, followed by what is `listed` with a line for each, together with what `corrected`
+ * answers, see `toastDone`.
+ */
+export function toastSuccess<I extends WithDeps, R = unknown>(pick: (ctx: ActionContext<I, R>) => { key: string, params?: Record<string, unknown>, listed?: { lead: string, lines: readonly string[] }, tone?: 'info' } | null, corrected?: (ctx: ActionContext<I, R>) => DisplayText | null): ActionStep<I, R> {
   return defineUiStep<I, R>('toast.success', (ctx) => {
     const message = pick(ctx)
     const { deps } = ctx.input
-    toastDone(deps, message && deps.t(message.key, message.params), corrected?.(ctx) ?? null, message?.tone)
+    const said = message && deps.t(message.key, message.params)
+    const listed = message?.listed
+    toastDone(deps, said !== null && listed ? { message: withNote(said, listed.lead), lines: listed.lines } : said, corrected?.(ctx) ?? null, message?.tone)
   })
 }
 

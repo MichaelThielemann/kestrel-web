@@ -3,12 +3,13 @@ import { isAccountChanged } from '../utils/account-state'
 import type { Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import { deliveryFailedText, followWrite, isWithdrawn, ownDeliveryStatus, RETRY_TOAST_MS } from '../actions/steps/delivery'
 import { boundaryCast } from '#kestrel/cast'
+import { flattenBlockTree } from '../utils/block-flatten'
 import { findInTree, type BlockRow } from '../utils/block-tree'
 import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
 import { addressOf, isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, startPageOf } from '#kestrel-admin/utils/collections'
-import { assertFormField, blocksOf, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
+import { assertFormField, blocksOf, buildBody, derivedSlugFields, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys, addressFields, isBlankAddress, startPageAt } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import { followBlockMarks } from '../utils/form-marks'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
@@ -44,7 +45,10 @@ import { useFieldUploads } from './useFieldUploads'
 import type { SaveRefusal, WorkflowDialogRequest } from '../utils/workflow-transitions'
 import { recordTitle } from '../utils/record-title'
 import { headAuthor } from '../utils/revision-author'
-import { copyRowMemory, rowsAreStored, type RowMemory } from '../utils/row-memory'
+import { copyRowMemory, rowsAreStored, rowsStayed, type RowMemory } from '../utils/row-memory'
+import { withoutStrays, type StraySchema, type StrayValue } from '../utils/stray-values'
+import { withoutParts } from '#kestrel-core/undeclared'
+import fieldTypes from '#kestrel/field-types'
 import { canRestoreStored } from '../utils/stored-version'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -111,6 +115,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const derived = computed(() => derivedSlugFields(fields.value))
   const following = reactive<Record<string, boolean>>({})
 
+  const declared = (): StraySchema => ({ fields: fields.value, blocks: useBlocks().blocks.value, fieldTypes })
   const placeSchema = (): GapSchema => ({
     fields: fields.value,
     blocks: useBlocks().blocks.value,
@@ -532,9 +537,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   function bodyFor(dirty: string[]): Record<string, unknown> {
     const keys = writeKeys(dirty, fields.value, missingTranslation.value)
     const body = buildBody(keys, values, slugKeys.value, translatable.value, locale.value, startPageAt(startPageOf(schema.value, collection), values))
-    if (blocksField.value && keys.includes(blocksField.value)) {
-      body[blocksField.value] = pruneBlockProps(values[blocksField.value], blockFields())
-    }
+    Object.assign(body, withoutStrays(body, keys, blocksField.value, declared()).values)
     for (const name of openGaps()) if (name in body) body[name] = null
     return body
   }
@@ -597,6 +600,23 @@ export function useEditForm(opts: UseEditFormOptions) {
     return findInTree(blocks, scope.slice(BLOCK_SCOPE_PREFIX.length))?.block.props
   }
 
+  function takeOut(next: Readonly<Record<string, unknown>>): void {
+    ownStep(() => {
+      for (const [name, value] of Object.entries(next)) {
+        const before: unknown = toRaw(values[name])
+        if (value === before) continue
+        setField(name, value, 'content:withoutField')
+        if (name !== blocksField.value) rowsStayed(rowMemory, name, { [name]: before }, { [name]: value })
+        else for (const { id, props } of flattenBlockTree(value) ?? []) rowsStayed(rowMemory, `${BLOCK_SCOPE_PREFIX}${id}`, findInTree(boundaryCast<BlockRow[]>(before, 'json'), id)?.block.props ?? {}, props)
+      }
+    })
+  }
+
+  function removeStray({ path }: StrayValue): void {
+    const [name = '', ...inside] = path
+    takeOut({ [name]: withoutParts(toRaw(values[name]), [inside]) })
+  }
+
   const blockOrigins = new Map<string, string | null>()
   function blockAdded(id: string, copiedFrom: string | null) {
     blockOrigins.set(id, copiedFrom)
@@ -610,8 +630,9 @@ export function useEditForm(opts: UseEditFormOptions) {
     baseline,
     values,
     valuesRevision: versions.revision,
-    schema: () => ({ fields: fields.value, blocks: useBlocks().blocks.value }),
+    schema: declared,
     blocksField,
+    takeOut,
     published: () => (workingCopy.writesCopy(dirtyKeys.value) ? formValuesOf(workingCopy.page()) : null),
     rowMemory,
     blockOrigins,
@@ -687,6 +708,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     refusedGaps: correctingAddresses(refusedGaps),
     confirmRemoval: removedContent.confirmRemoval,
     onSaved: removedContent.forgetAgreed,
+    goneBlocks: removedContent.goneBlocks,
     applySaved,
     loadDelivery,
     snapshotDelivery,
@@ -1155,6 +1177,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     leaveField,
     limitBlocked,
     markedPointers,
+    goneBlocks: removedContent.goneBlocks,
     blockReveal,
     revealLimitBlock,
     showBlock,
@@ -1176,6 +1199,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     canRecreate,
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
     removedFrom: removedContent.removedFrom,
+    strays: removedContent.strays,
+    removeStray,
     workingCopy: computed(() => ({ ...workingCopy.view.value, loaded: copyLoad.version.value !== null, equal: copyEqual.value })),
     copyLoad,
     question,

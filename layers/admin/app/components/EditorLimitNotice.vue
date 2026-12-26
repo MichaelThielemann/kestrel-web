@@ -38,5 +38,5 @@ const fix = computed(() => {
 </script>
 
 <template>
-  <KestrelEditorPlacesNotice :places="shown" :open="places.length" :lead="lead" :fix="fix" :cleared="t('editor.limit.cleared')" @jump="emit('jump', $event)" />
+  <KestrelEditorPlacesNotice :places="shown" :open="places.length" :blocking="blocking.length > 0" :lead="lead" :fix="fix" :cleared="t('editor.limit.cleared')" @jump="emit('jump', $event)" />
 </template>

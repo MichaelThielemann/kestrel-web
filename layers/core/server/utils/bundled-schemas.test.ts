@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
-import { applyBundledSchemas, withDeclaredBounds } from "./bundled-schemas";
+import { applyBundledSchemas, fieldSchemasOf, withDeclaredBounds } from "./bundled-schemas";
 import { tempDir } from "../../../../test-setup/temp-dir.ts";
 
 const validate = { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: { "pages.body": "/build/pages.body.json", "custom.body": "/app/schemas/custom.body.json" }, watch: true } };
@@ -105,5 +105,22 @@ describe("withDeclaredBounds", () => {
     expect(withDeclaredBounds([entryWith("/gone.json")], bounds)).toEqual([entryWith("/gone.json")]);
     expect(withDeclaredBounds([validate, other], bounds)).toEqual([validate, other]);
     expect(withDeclaredBounds([entryWith({ type: "array" })], {})).toEqual([entryWith({ type: "array" })]);
+  });
+});
+
+describe("fieldSchemasOf", () => {
+  it("answers what the booted server checks each field with: bundled, inline or read from a file, but nothing for the generated blocks", () => {
+    vi.stubEnv("KESTREL_BLOCK_SCHEMA", "/build/pages.body.json");
+    const dir = tempDir("field-schemas-");
+    writeFileSync(join(dir, "own.json"), JSON.stringify({ type: "array" }));
+    const entry = {
+      use: validate.use,
+      defaults: { from: "preset", values: { schemas: { "pages.body": "/build/pages.body.json", "welcome.body": "/build/pages.body.json", "events.data": "/app/events.data.json", "events.hours": { type: "object" } } } },
+    };
+    const own = { ...entry, config: { schemas: { ...entry.defaults.values.schemas, "events.rows": join(dir, "own.json"), "events.gone": join(dir, "gone.json") } } };
+    const bundle = { mode: "inline", schemas: { "pages.body": { type: "array" }, "events.data": { type: "object", properties: {} } } };
+    expect(fieldSchemasOf([other, entry], bundle)).toEqual({ "events.data": { type: "object", properties: {} }, "events.hours": { type: "object" } });
+    expect(fieldSchemasOf([own], bundle)).toMatchObject({ "events.rows": { type: "array" } });
+    expect(Object.keys(fieldSchemasOf([own], bundle))).not.toContain("events.gone");
   });
 });

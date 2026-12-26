@@ -60,14 +60,16 @@ export function blankBlock(type: string, schemas: Record<string, SerializedBlock
 /** Whether a block row is hidden from visitors. */
 export const isHiddenRow = (b: { hidden?: unknown }): boolean => b.hidden === true
 
-function keepHidden(from: { hidden?: unknown }, to: BlockRow): BlockRow {
-  if (isHiddenRow(from)) to.hidden = true
-  return to
+function withoutAlias(from: BlockRow): BlockRow {
+  const next = { ...from }
+  delete next.alias
+  if (!isHiddenRow(from)) delete next.hidden
+  return next
 }
 
 /** A copy of `b` and its children with new ids and without aliases: an alias names one block. A hidden block stays hidden. */
 export function cloneBlockTree(b: BlockRow, genId: GenId, onClone?: (oldId: string, newId: string) => void): BlockRow {
-  const copy = keepHidden(b, { id: genId(), type: b.type, props: boundaryCast<Record<string, unknown>>(JSON.parse(JSON.stringify(b.props ?? {})), 'json') })
+  const copy: BlockRow = { ...boundaryCast<BlockRow>(JSON.parse(JSON.stringify({ ...withoutAlias(b), props: b.props ?? {}, slots: undefined })), 'json'), id: genId() }
   onClone?.(b.id, copy.id)
   if (b.slots) {
     copy.slots = Object.fromEntries(
@@ -159,8 +161,7 @@ export function updatePropById(blocks: BlockRow[], id: string, key: string, valu
 
 export function updateAliasById(blocks: BlockRow[], id: string, alias: string): BlockRow[] {
   return updateBlock(blocks, id, (b) => {
-    const next = keepHidden(b, { id: b.id, type: b.type, props: b.props })
-    if (b.slots) next.slots = b.slots
+    const next = withoutAlias(b)
     if (alias !== '') next.alias = alias
     return next
   })
@@ -175,7 +176,7 @@ export function stripAliases(blocks: BlockRow[], known?: WeakMap<BlockRow, Block
     const raw = toRaw(b)
     const seen = known?.get(raw)
     if (seen) return seen
-    const next = keepHidden(b, { id: b.id, type: b.type, props: b.props })
+    const next = withoutAlias(b)
     if (b.slots) {
       next.slots = Object.fromEntries(
         Object.entries(b.slots).map(([name, arr]) => [name, Array.isArray(arr) ? stripAliases(boundaryCast<BlockRow[]>(arr, 'json'), known) : arr]),
@@ -379,16 +380,20 @@ export function firstMatchingId(blocks: BlockRow[], ids: Set<string>): string | 
 const EXCERPT_LENGTH = 40
 const ENTITIES: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
 
+const INSIDE_WORDS = /<\/?(?:a|b|code|em|i|mark|s|span|strong|sub|sup|u)(?:\s[^>]*)?>/gi
+
 /** The words of rich text on one line. */
 export function richtextWords(html: string): string {
   return html
+    .replace(INSIDE_WORDS, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/\s+/g, ' ')
     .trim()
 }
 
-function shorten(text: string): string {
+/** `text` cut after the last word that fits an excerpt. */
+export function excerptOf(text: string): string {
   if (text.length <= EXCERPT_LENGTH) return text
   const cut = text.slice(0, EXCERPT_LENGTH)
   const boundary = cut.lastIndexOf(' ')
@@ -410,7 +415,7 @@ export function blockExcerpt(block: BlockRow, def: SerializedBlock | undefined, 
     const value = props[name]
     if (typeof value !== 'string') continue
     const text = richtextWords(value)
-    if (text) return full ? text : shorten(text)
+    if (text) return full ? text : excerptOf(text)
   }
   return ''
 }

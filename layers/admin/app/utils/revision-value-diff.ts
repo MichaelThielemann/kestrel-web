@@ -8,6 +8,7 @@ import type { RichtextLoss } from './richtext-loss'
 import { richtextDifference } from './revision-richtext-diff'
 import { withoutSourceBreaks } from './richtext/source-breaks'
 import { alignLists, diffWords, richtextPlainText, type WordOp } from './revision-word-diff'
+import { subFieldsOf } from './sub-fields'
 
 export interface DiffSides {
   /** The side that does not store the value although its field has a default; what the site showed then is not known. */
@@ -61,16 +62,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isField(value: unknown): value is SerializedField {
-  return isRecord(value) && typeof value.type === 'string'
-}
-
-function subFields(field: SerializedField | undefined): Record<string, SerializedField> {
-  const raw = field?.options?.fields
-  if (!isRecord(raw)) return {}
-  return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => isField(entry[1])))
-}
-
 function withoutNumbering(html: string): string {
   const body = bodyOf(withoutSourceBreaks(html))
   for (const list of body.querySelectorAll('ol')) {
@@ -98,7 +89,7 @@ function rowFields(fields: Record<string, SerializedField>, before: Record<strin
 }
 
 function diffRows(field: SerializedField, before: unknown, after: unknown): ValueDiff | null {
-  const fields = subFields(field)
+  const fields = subFieldsOf(field)
   if (Object.keys(fields).length === 0) return { kind: 'value', before, after }
   const known = (row: Record<string, unknown>): string => {
     const shown = Object.fromEntries(Object.keys(fields).map((name) => [name, row[name]]))

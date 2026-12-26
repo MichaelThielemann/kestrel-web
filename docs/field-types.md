@@ -262,7 +262,8 @@ declared name and carries the storage type alongside it:
 
 so a field whose type has no component yet is still editable — it renders the storage type's
 component with a visible note underneath (`field.customType.unregistered`) instead of an inert
-placeholder.
+placeholder. A field stored as `json` also carries `schema`, the JSON Schema the server checks its value with; the
+admin reads there which members of a stored value the site no longer declares.
 
 `Renderer.vue` asks `layers/admin/app/utils/field-components/builtin.ts` for a type's component: a component
 registered in `fieldComponents` (`layers/admin/app/utils/field-registry.ts`) first, the built-in one second. Only the

@@ -187,7 +187,7 @@ describe("stored collection values checked against their declared bounds", () =>
         ["data/field-bounds:pages.tags", "pages.tags", '1 stored value(s) in "pages.tags" are outside what the field declares (unexpected property "old"): p2'],
       ]);
       expect(findings[0]?.suggestion).toMatch(/^correct the value of each document in the admin or in a migration before the update; [^.]*$/);
-      expect(findings.at(-1)?.suggestion).toMatch(/^rename the member in the stored rows, or drop it with omit\(\) from @michaelthielemann\/kestrel-migrations-default\/helpers, in a migration before the update; the admin keeps it/);
+      expect(findings.at(-1)?.suggestion).toMatch(/^rename the member in the stored rows, or drop it with omit\(\) from @michaelthielemann\/kestrel-migrations-default\/helpers, in a migration before the update; the admin asks before a save removes it/);
     } finally {
       db.close();
     }

@@ -284,6 +284,30 @@ describe('saveRecord', () => {
     expect(state.formError).toEqual({ message: 'editor.notSaved editor.invalidFields_one', lines: ['block 1: refused'], places: [{ label: 'block 1' }], fix: 'editor.invalidFields.fix_one' })
   })
 
+  it('says of a block whose type is gone that it has to go, also beside a field the form marks', async () => {
+    const said = async (overrides: Partial<EditFormPort>) => {
+      const { deps, calls, toast } = fakeDeps([doc()])
+      const warning = vi.fn()
+      await runAction(saveRecord, { deps: { ...deps, toast: { ...toast, warning } }, form: fakeForm(overrides).form })
+      expect(calls).toHaveLength(0)
+      return warning.mock.calls
+    }
+    const gone = { message: 'stray.type.refused:{"names":"editor.limit.fieldName:{\\"name\\":\\"Banner\\"}"}', fix: 'stray.type.refused.fix_one' }
+
+    expect(await said({ goneBlocks: () => ['Banner'] })).toEqual([[gone]])
+    expect(await said({ goneBlocks: () => ['Banner'], validateAll: () => false })).toEqual([[gone]])
+  })
+
+  it('leaves the word to the server when it refuses a change of the status alone, also beside a block whose type is gone', async () => {
+    const { deps, calls, toast } = fakeDeps([apiError(503, 'storage unavailable')])
+    const warning = vi.fn()
+
+    await runAction(saveRecord, { deps: { ...deps, toast: { ...toast, warning } }, form: fakeForm({ goneBlocks: () => ['Banner'], statusAlone: () => true }).form })
+
+    expect(calls).toHaveLength(1)
+    expect(JSON.stringify([warning.mock.calls, toast.error.mock.calls])).not.toContain('stray.type.refused')
+  })
+
   it('maps a 400 body error onto the blocks', async () => {
     const blocks: BlockRow[] = [{ id: 'b1', type: 'hero', props: { heading: '' } }]
     const { deps } = fakeDeps([apiError(400, 'pages.body: /0/props/heading is required', { problems: [{ path: '/0/props/heading', message: 'is required' }] }, 'validate.check:pages.body')])
@@ -1242,7 +1266,7 @@ describe('duplicateRecord', () => {
     let n = 0
     const input = {
       deps, collection: 'pages', id: 'p1', locale: 'de', translatable: true, fields: pages.fields, workflow: pages.workflow,
-      blocksEnabled: true, titleSuffix: '(copy)', genId: () => `new-${++n}`, confirm, ops, navigate, bypassGuard,
+      blocksEnabled: true, blocks: [{ name: 'hero', label: 'Hero', fields: {} }], fieldTypes: {}, titleSuffix: '(copy)', genId: () => `new-${++n}`, confirm, ops, navigate, bypassGuard,
       to: (copyId: string) => `/admin/pages/${copyId}?locale=de`,
       ...overrides,
     }
@@ -1358,6 +1382,16 @@ describe('duplicateRecord', () => {
     await runAction(duplicateRecord, input)
 
     expect(plainText(boundaryCast<DisplayText>(toast.error.mock.calls[0]?.[0], 'host'))).toContain('outcome.duplicate')
+  })
+
+  it('leaves out what the website no longer knows and names it in its success toast', async () => {
+    const { deps, calls, toast } = fakeDeps([source({ body: [{ id: 'a', type: 'hero', props: { old: 'Late' } }, { id: 'b', type: 'teaser', props: { text: 'x' } }] }), { id: 'p2' }])
+    const { input } = duplicateInput(deps)
+
+    await runAction(duplicateRecord, input)
+
+    expect(calls[1]!.body).toMatchObject({ body: [{ id: 'new-1', type: 'hero', props: {} }] })
+    expect(toast.info).toHaveBeenCalledExactlyOnceWith({ message: 'toast.duplicated. duplicate.leftOut', lines: [expect.stringMatching(/stray\.text.*Late/), expect.stringMatching(/teaser/i)] }, 0)
   })
 
   it('names the unique fields the copy leaves empty in its success toast', async () => {

@@ -1,10 +1,18 @@
 # Content migrations
 
 When a consumer changes the shape of its content — renames a block, moves a prop into a repeater,
-adds a required field to a collection — the documents already stored still carry the old shape. The
-editor drops props a block no longer declares when a page is saved, so nothing blocks saving, but the
-data is lost rather than converted. A migration rewrites the stored documents once, in a traceable
-way, before anyone edits them.
+adds a required field to a collection — the documents already stored still carry the old shape. A value
+whose field is gone stays stored until the blocks or the rows that hold it are saved. The admin names it with its
+place and asks before a save removes it; a block whose type is gone has to be removed by hand before the blocks can
+be saved. A migration rewrites the stored documents once, in a traceable way, before anyone edits them, so
+nobody has to copy a value over.
+
+To rename a field of a block or of a row, or to replace it with another:
+
+1. Run `kestrel upgrade data` against a copy of the database (below) to see which documents hold the old value.
+2. Add a migration that moves it: `renameProp(block, from, to)` inside `mapBlocks`, or your own function for a
+   field of a row, a slot or a value that changes its shape.
+3. Deploy the changed block and the migration together.
 
 ## Enable it
 
@@ -144,8 +152,9 @@ its database (`kestrel restore --to local <dir> --latest` through the `ops` acce
 `kestrel upgrade data --db <dir>/kestrel.db --root <project>` against the project with the changed blocks. Its
 `data/block-body` warnings name every stored body that no longer matches the block schema, per collection,
 block type and prop, with the documents and locales: a type no block declares (write a `renameBlock`
-migration), a prop the block no longer declares (`renameProp` or `omit`), and any other mismatch, which an
-editor corrects in the admin. Blocks that only a further layer of the project ships are not known to the
+migration), a prop the block no longer declares (`renameProp` or `omit`), a field its rows no longer declare or a slot
+that is gone, and any other mismatch, which an editor corrects in the admin. Rows of a collection's own repeater are in
+the `data/field-bounds` warnings. Blocks that only a further layer of the project ships are not known to the
 check and show as unknown types. The warnings leave the exit code at `0`; the check reads only the copy.
 
 ## Lock the block schema

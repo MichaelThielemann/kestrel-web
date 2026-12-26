@@ -128,6 +128,29 @@ describe("stored bodies checked against the block schema", () => {
     }
   });
 
+  it("reports a field a row no longer declares and a slot that is gone, once for all rows that hold it", async () => {
+    const root = project({
+      "app/blocks/Hours.vue": `<script setup lang="ts">
+defineProps({ rows: repeaterField({ fields: { day: textField(), parts: repeaterField({ fields: { from: textField() } }) } }) })
+defineBlock({ label: 'Hours' })
+</script>
+
+<template><p /></template>
+`,
+    });
+    const rows = [{ day: "Mon", old: "x" }, { day: "Tue", old: "y", parts: [{ from: "9", until: "17" }] }];
+    const db = await seeded(root, { pages: [{ id: "p1", slug__de: "a", body__de: [{ type: "hours", props: { rows } }, hero({}, { aside: [hero({})] })] }] });
+    try {
+      const findings = await blockBodyFindings(db, root, model, collectionsUi);
+      expect(findings.map((f) => f.id).toSorted()).toEqual(["hero.aside", "hours.rows.old", "hours.rows.parts.until"].map((name) => `data/block-body:pages.body:unexpected-${name === "hero.aside" ? "slot" : "row-prop"}:${name}`).toSorted());
+      expect(findings.map((f) => f.message).join("\n")).toContain('1 stored document(s) keep the field "rows.old" in rows of blocks of type "hours" in "pages.body", which the block no longer declares: p1 (de)');
+      expect(findings.map((f) => f.message).join("\n")).toContain('keep the slot "aside" on blocks of type "hero"');
+      for (const f of findings) expect(f.suggestion).toContain("asks before a save removes it");
+    } finally {
+      db.close();
+    }
+  });
+
   it("reports a datetime prop that holds a string or an object instead of milliseconds", async () => {
     const root = project({
       "app/blocks/Event.vue": `<script setup lang="ts">

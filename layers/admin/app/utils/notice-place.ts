@@ -6,6 +6,8 @@ export interface NoticePlace {
   key: string
   /** The place in the words of the admin. */
   where: string
+  /** What the notice says about the place, right after its name. */
+  text?: string
 }
 
 /** What is missing at several places, for the texts that name it: files, entries or, where both are, `any`. */

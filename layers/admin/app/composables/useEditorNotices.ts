@@ -8,6 +8,8 @@ import type { LimitPlace } from './useLimitPlaces'
 
 export interface UseEditorNoticesOptions {
   places: Readonly<Ref<readonly LimitPlace[]>>
+  /** Whether the blocks cannot be saved although nothing in the form is marked. */
+  blocked?: () => boolean
   revealBlock: (blockId: string) => void
   /** What the editor's document holds, to lead to a place in it. */
   form: () => Omit<PlaceForm, 'showBlock'>
@@ -35,6 +37,10 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     await nextTick()
     if (formEl.value && await goToReachable(formEl.value, pointersOf(opts.notice?.() ?? ''), placeForm(), { marks: false })) return
     const unshown = formEl.value?.querySelector<HTMLElement>('.editor__unshown-lead[data-stops-save]')
+    if (opts.blocked?.() && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
+      formEl.value?.querySelector<HTMLElement>('.editor__limits--blocking .editor__limits-places a')?.focus()
+      return
+    }
     const target = (formEl.value && refusedControl(formEl.value))
       ?? formEl.value?.querySelector<HTMLElement>('[data-row-invalid] > .ui-sort-row__head > .ui-repeater__toggle')
     if (!target) {

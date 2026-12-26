@@ -47,6 +47,17 @@ describe('notify steps', () => {
     expect(toast.info.mock.calls).toEqual([[{ message: 'copied without. corrections.alongLead', lines: ['Title: Spaces removed.'] }, FAILURE_TOAST_MS]])
   })
 
+  it('toast.success names what is listed line by line, before what was corrected, and stays', async () => {
+    const run = async (corrected: { message: string, lines: string[] } | null) => {
+      const { deps, toast } = fakeDeps()
+      await runAction(defineAction<WithDeps>({ name: 'n', steps: [toastSuccess<WithDeps>(() => ({ key: 'copied', listed: { lead: 'Left out:', lines: ['Card: Size', 'Banner'] } }), () => corrected)] }), { deps })
+      return toast.success.mock.calls
+    }
+
+    expect(await run(null)).toEqual([[{ message: 'copied. Left out:', lines: ['Card: Size', 'Banner'] }, FAILURE_TOAST_MS]])
+    expect(await run({ message: 'Adjusted:', lines: ['Title: Spaces removed.'] })).toEqual([[{ message: 'copied. Left out:', lines: ['Card: Size', 'Banner', 'corrections.alongLead', 'Title: Spaces removed.'] }, FAILURE_TOAST_MS]])
+  })
+
   it('toast.error prefers a raw message over a key', async () => {
     const { deps, toast } = fakeDeps()
     const action = defineAction<WithDeps>({ name: 'n', steps: [toastError<WithDeps>(() => ({ message: 'raw', key: 'delivery.failed' }))] })

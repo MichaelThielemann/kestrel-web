@@ -1,7 +1,7 @@
 import { idOf, isRecord, type Api } from "../../support/api.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
-import { storeBlocks } from "../../support/stored-address.ts";
+import { storeBlocks } from "../../support/stored-values.ts";
 
 test.use({ storageState: ADMIN_STATE });
 

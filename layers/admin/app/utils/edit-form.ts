@@ -350,25 +350,6 @@ export function rememberingValuesEqual(): (left: unknown, right: unknown) => boo
   return equal
 }
 
-interface PrunableBlock {
-  id?: string
-  type: string
-  props?: Record<string, unknown>
-  slots?: Record<string, unknown>
-}
-
-export function pruneBlockProps(blocks: unknown, fieldsByType: Record<string, Record<string, unknown>>): unknown {
-  if (!Array.isArray(blocks)) return blocks
-  return blocks.map((raw: unknown) => {
-    if (!raw || typeof raw !== 'object') return raw
-    const block = boundaryCast<PrunableBlock>(raw, 'json')
-    const known = fieldsByType[block.type]
-    const props = known && block.props ? Object.fromEntries(Object.entries(block.props).filter(([key]) => key in known)) : block.props
-    const slots = block.slots ? Object.fromEntries(Object.entries(block.slots).map(([name, children]) => [name, pruneBlockProps(children, fieldsByType)])) : undefined
-    return { ...block, ...(props !== undefined ? { props } : {}), ...(slots ? { slots } : {}) }
-  })
-}
-
 /**
  * The fields a save chooses to send, before `writeKeys` adds what a new translation takes along: the status
  * alone where only it changes; every field but the status into a working copy; every field where the write is

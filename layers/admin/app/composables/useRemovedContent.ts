@@ -1,12 +1,17 @@
 import { computed, readonly, ref, toRaw, type ComputedRef, type Ref } from 'vue'
 import type { ConfirmPort, Translate } from '../actions/types'
+import { valuesEqual } from '../utils/edit-form'
 import { placeName, type GapSchema } from '../utils/gap-places'
-import { removalQuestion } from '../utils/questions'
+import { humanizeFieldName } from '../utils/humanize'
+import { removalQuestion, type Removal } from '../utils/questions'
+import { joinedRows } from '../utils/removal-rows'
 import { beyond, removesAnything } from '../utils/richtext/gone-content'
 import { removedTextsReader, type BlockOrigins, type RemovedText } from '../utils/richtext/removed-texts'
 import { removedItems } from '../utils/richtext/stored-note'
 import type { RichtextLoss } from '../utils/richtext-loss'
 import type { RowMemory } from '../utils/row-memory'
+import { withoutStrays, type StraySchema, type StrayValue } from '../utils/stray-values'
+import { strayPlaces } from '../utils/stray-note'
 
 export interface UseRemovedContentOptions {
   t: Translate
@@ -17,7 +22,7 @@ export interface UseRemovedContentOptions {
   baseline: Readonly<Ref<Record<string, unknown>>>
   values: Record<string, unknown>
   valuesRevision: Readonly<Ref<number>>
-  schema: () => GapSchema
+  schema: () => GapSchema & StraySchema
   blocksField: ComputedRef<string>
   rowMemory: ReadonlyMap<string, RowMemory>
   blockOrigins: BlockOrigins
@@ -29,11 +34,18 @@ export interface UseRemovedContentOptions {
   published: () => Readonly<Record<string, unknown>> | null
   /** Whether the person can restore the fields `keys` as they are stored now after a write; null when that is not known. */
   canRestore: (keys: readonly string[], publishing: boolean) => Promise<boolean | null>
+  /** Puts `values` into the form in place of the ones without a field for some of their parts. */
+  takeOut: (values: Readonly<Record<string, unknown>>) => void
 }
 
-const fieldOf = ({ pointer }: RemovedText): string => pointer.split('/')[1] ?? ''
-const holds = (value: unknown, text: string): boolean => value === text || (typeof value === 'object' && value !== null && Object.values(value).some((entry) => holds(entry, text)))
+const fieldOf = ({ pointer }: Pick<RemovedText, 'pointer'>): string => pointer.split('/')[1] ?? ''
+const holds = (value: unknown, wanted: unknown): boolean => valuesEqual(value, wanted) || (typeof value === 'object' && value !== null && Object.values(value).some((entry) => holds(entry, wanted)))
 const idOf = (entry: RemovedText): string => JSON.stringify([entry.place, entry.before])
+
+interface Open {
+  texts: RemovedText[]
+  strays: StrayValue[]
+}
 
 /** What the open form takes out of storage without the person editing having removed it, and the question before a save does so. */
 export function useRemovedContent(opts: UseRemovedContentOptions) {
@@ -51,12 +63,21 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
     return readAll()
   })
 
-  async function leftOf(open: readonly RemovedText[], publishing: boolean): Promise<'copy' | 'versions' | 'lost' | null> {
+  const sendable = (keys: readonly string[]) => withoutStrays(toRaw(opts.values), keys, opts.blocksField.value, opts.schema())
+  const strays = computed(() => {
+    void opts.valuesRevision.value
+    return sendable(Object.keys(toRaw(opts.values))).strays
+  })
+
+  const goneBlocks = computed(() => (opts.writtenKeys().includes(opts.blocksField.value) ? strays.value.filter(({ kind }) => kind === 'type').map(({ name }) => humanizeFieldName(name)) : []))
+
+  async function leftOf({ texts, strays }: Open, publishing: boolean): Promise<'copy' | 'versions' | 'lost' | null> {
     const published = publishing ? null : opts.published()
-    if (published !== null) return open.every((entry) => holds(published[fieldOf(entry)], entry.before)) ? 'copy' : 'lost'
+    if (published !== null) return [...texts.map((entry) => [entry, entry.before] as const), ...strays.map((entry) => [entry, entry.value] as const)].every(([entry, value]) => holds(published[fieldOf(entry)], value)) ? 'copy' : 'lost'
+    if (strays.length > 0) return 'lost'
     reading.value = true
     try {
-      const restorable = await opts.canRestore([...new Set(open.map(fieldOf))], publishing)
+      const restorable = await opts.canRestore([...new Set(texts.map(fieldOf))], publishing)
       return restorable === null ? null : restorable ? 'versions' : 'lost'
     } finally {
       reading.value = false
@@ -68,13 +89,32 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
     return loss !== undefined && !removesAnything(beyond(entry.loss, loss))
   }
 
-  function unasked(): RemovedText[] {
+  function unasked(): Open | null {
     const keys = opts.writtenKeys()
-    const open = readAll().filter((entry) => keys.includes(fieldOf(entry)))
-    return open.every(isAgreed) ? [] : open
+    const texts = readAll().filter((entry) => keys.includes(fieldOf(entry)))
+    const strays = sendable(keys).strays.filter(({ kind }) => kind !== 'type')
+    return strays.length === 0 && texts.every(isAgreed) ? null : { texts, strays }
+  }
+
+  function removalsOf({ texts, strays }: Open): Removal[] {
+    const place = (pointer: string): string => placeName(pointer, toRaw(opts.values), opts.schema(), opts.lang(), t)
+    return joinedRows(t, opts.lang(), [
+      ...texts.map(({ pointer, loss, keepsWords }) => ({
+        pointer,
+        place: place(pointer),
+        items: removedItems(t, loss),
+        ...(loss.anchors ? { effect: t('ask.removal.anchors') } : {}),
+        keepsWords: keepsWords && loss.pictures.length === 0,
+      })),
+      ...strayPlaces(t, opts.lang(), strays, toRaw(opts.values), opts.schema()).map(({ holder, place, items }) => ({ pointer: holder, place, items })),
+    ])
   }
 
   return {
+    /** What the form holds and has no field for, whether or not the next save sends it. */
+    strays,
+    /** The names of the blocks the next save sends although their type is gone, for which the server refuses it. */
+    goneBlocks,
     /** Whether the question is held back until the versions are read. */
     reading: readonly(reading),
     /** What a save takes from the stored text that `value` replaces in the field `name` of `block`; undefined when that is nothing. */
@@ -83,16 +123,13 @@ export function useRemovedContent(opts: UseRemovedContentOptions) {
     },
     /** Asks once before a save, or the publishing it is part of, takes stored content out; false when the person wants to keep it. */
     async confirmRemoval(publishing: boolean): Promise<boolean> {
-      for (let open = unasked(); open.length > 0; open = unasked()) {
-        const removals = open.map(({ pointer, loss, keepsWords }) => ({
-          place: placeName(pointer, toRaw(opts.values), opts.schema(), opts.lang(), t),
-          items: removedItems(t, loss),
-          ...(loss.anchors ? { effect: t('ask.removal.anchors') } : {}),
-          keepsWords: keepsWords && loss.pictures.length === 0,
-        }))
+      for (let open = unasked(); open !== null; open = unasked()) {
+        const removals = removalsOf(open)
         const before = await leftOf(open, publishing)
-        if (!opts.open() || !await opts.ask(removalQuestion(t, removals, before, publishing))) return false
-        for (const entry of open) agreed.set(idOf(entry), entry.loss)
+        const cause = open.strays.length === 0 ? 'editor' : open.texts.length === 0 ? 'field' : 'both'
+        if (!opts.open() || !await opts.ask(removalQuestion(t, removals, before, { publishing, cause }))) return false
+        for (const entry of open.texts) agreed.set(idOf(entry), entry.loss)
+        if (open.strays.length > 0 && valuesEqual(unasked()?.strays, open.strays)) opts.takeOut(sendable(opts.writtenKeys()).values)
       }
       return true
     },

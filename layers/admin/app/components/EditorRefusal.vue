@@ -43,8 +43,6 @@ function lead(pointer: string) {
 </script>
 
 <template>
-  <KestrelEditorLimitNotice :places="shownPlaces" :blocked="blocked" :named-in-refusal="named" @jump="emit('jump', $event)" />
-  <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="named" :unshown="unshown" :limits="places" @jump="emit('lead', $event.pointer)" />
   <div v-if="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
     <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
       <KestrelUiMessageLines class="editor__error-text" :text="error" link-places :locale-href="form?.localeHref" @place="lead" />
@@ -58,6 +56,9 @@ function lead(pointer: string) {
     <KestrelUiMessageLines class="editor__error-text" :text="unread" />
     <template #actions><KestrelUiButton type="button" variant="secondary" size="sm" class="editor__error-action" data-test="editor-reload-page" @click="reloadPage">{{ t('editor.reloadPage') }}</KestrelUiButton></template>
   </KestrelUiAlert>
+  <KestrelEditorStrayNotice v-if="form?.canWrite.value" @jump="emit('lead', $event)" />
+  <KestrelEditorLimitNotice :places="shownPlaces" :blocked="blocked" :named-in-refusal="named" @jump="emit('jump', $event)" />
+  <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="named" :unshown="unshown" :limits="places" @jump="emit('lead', $event.pointer)" />
 </template>
 
 <style lang="scss">

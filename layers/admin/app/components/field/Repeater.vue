@@ -10,11 +10,15 @@ import { useRepeaterFocus } from '../../composables/useRepeaterFocus'
 import { useRowDisclosure } from '../../composables/useRowDisclosure'
 import { useRowRemoval } from '../../composables/useRowRemoval'
 import { useRowReorder } from '../../composables/useRowReorder'
-import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
+import { editorFormContextKey, fieldPlaceKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { copyRowMemory, rowMemoryKey, rowPathKey, rowsReplacedKey } from '../../utils/row-memory'
 import { rowHeading, rowSummary } from '../../utils/row-title'
 import { rowNotesKey } from '../../utils/row-notes'
 import { quietRowText, quietText, rowGapText } from '../../utils/row-gaps'
+import { strayLabel } from '../../utils/stray-note'
+import type { StrayValue } from '../../utils/stray-values'
+import { useHintRemoval } from '../../composables/useHintRemoval'
+import { useStrayLookup } from '../../composables/useStrayLookup'
 import { useRowNoteAnnouncer } from '../../composables/useRowNoteAnnouncer'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { localizedSubFields } from '../../utils/field-lang'
@@ -119,6 +123,15 @@ function say(msg: string) {
 const rowNotes = inject(rowNotesKey, null)
 const scopeNotes = computed(() => (scope ? rowNotes?.value[scope] : undefined) ?? {})
 useRowNoteAnnouncer(() => scopeNotes.value, say)
+
+const lookup = useStrayLookup()
+const place = computed(() => lookup.placeOf(props.fieldKey ?? props.name))
+provide(fieldPlaceKey, () => place.value)
+const strays = computed(() => rows.value.map((_, i) => lookup.straysAt([...place.value, i])))
+const removeHinted = useHintRemoval(say)
+function removeStray(i: number, stray: StrayValue) {
+  removeHinted(strayLabel(t, stray), () => lookup.remove(stray), () => focus.toggle(i))
+}
 
 function announceMoved(to: number) {
   say(t('field.repeater.moved', { n: to + 1, total: rows.value.length, row: focus.naming(to).name }))
@@ -280,6 +293,7 @@ function insertRowAt(at: number) {
             <KestrelUiAlert v-if="rowAlert(i)" variant="error" class="ui-repeater__row-error">
               {{ rowAlert(i) }}
             </KestrelUiAlert>
+            <KestrelStrayValues v-if="strays[i]?.length" :parts="strays[i]" :disabled="disabled" @remove="(stray) => removeStray(i, stray)" />
             <RepeaterRowNote :notes="scopeNotes[i]">
               <FieldLayout
                 :layout="subLayout"

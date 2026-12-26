@@ -10,6 +10,7 @@ import { buildRichtextExtensions } from '../richtext-extensions'
 import { resolveRichtextConfig } from '../richtext-options'
 import type { RowMemory } from '../row-memory'
 import { copySource, pairedByWords, rowHeirs } from '../row-pairs'
+import { subFieldsOf } from '../sub-fields'
 import { BLOCK_SCOPE_PREFIX } from '../editor-form-context'
 import { beyond, keepsWords, NO_LOSS, removesAnything } from './gone-content'
 
@@ -50,13 +51,7 @@ type Values = Readonly<Record<string, unknown>>
 interface PlacedBlock { id: string, at: number, node: BlockNode, value: unknown, pointer: string }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-const isField = (value: unknown): value is SerializedField => isRecord(value) && typeof value.type === 'string'
 const step = (name: string): string => name.replace(/~/g, '~0').replace(/\//g, '~1')
-
-function subFields(field: SerializedField): Fields {
-  const raw = field.options?.fields
-  return isRecord(raw) ? Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => isField(entry[1]))) : {}
-}
 
 function placedBlocks(blocks: unknown, pointer: string, found = new Map<string, PlacedBlock>()): Map<string, PlacedBlock> {
   asBlocks(blocks).forEach((node, i) => {
@@ -126,7 +121,7 @@ export function removedTextsReader(): (input: RemovedTextsInput) => RemovedText[
           const text = typeof to === 'string' ? to : ''
           const loss = removedFrom(field, from, text)
           if (loss) removed.push({ pointer: `${first.pointer}/${step(name)}`, place: `${first.place}/${name}`, block: first.block, name, before: from, after: text, loss, keepsWords: keepsWords(from, text) })
-        } else if (field.type === 'repeater' && Array.isArray(from)) compareRows(subFields(field), from, name, heirs)
+        } else if (field.type === 'repeater' && Array.isArray(from)) compareRows(subFieldsOf(field), from, name, heirs)
       }
     }
 

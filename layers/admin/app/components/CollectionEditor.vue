@@ -158,7 +158,7 @@ provide(editorFormContextKey, {
   pageFieldsBindings, pageFieldsHandlers,
   registerRevealError: f.registerRevealError,
   markInvalid: f.markInvalid, kept: f.kept, uploads: f.uploads, localeHref: ((router) => (locale: string) => router.resolve(recordAddress(props.collection, props.id, f.mode.value, locale)).href)(useRouter()),
-  limitBlocks: f.limitBlocks, revealBlock: f.revealLimitBlock, writtenKeys: f.writtenKeys, placeSchema: f.placeSchema,
+  limitBlocks: f.limitBlocks, revealBlock: f.revealLimitBlock, writtenKeys: f.writtenKeys, strays: f.strays, removeStray: f.removeStray, placeSchema: f.placeSchema,
   blockReveal: f.blockReveal,
   failedBlocks: computed(() => failedBlockTexts(t, failedEntry.value, renderRights.value)),
   unmarkedFailures: computed(() => unmarkedFailures(failedEntry.value)),
@@ -227,7 +227,7 @@ await f.ready.catch((e: unknown) => {
 
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
-const { formEl, showLimit, leadTo, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, revealBlock: f.revealLimitBlock, form: () => ({ blocksField: f.blocksField.value, values: f.values }), notice: () => formError.value })
+const { formEl, showLimit, leadTo, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: () => f.goneBlocks.value.length > 0, revealBlock: f.revealLimitBlock, form: () => ({ blocksField: f.blocksField.value, values: f.values }), notice: () => formError.value })
 f.uploads.onReveal(leadTo)
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 
@@ -350,7 +350,7 @@ async function onCopyTranslation(source: string) {
         scroll-margin-block-start: var(--k-space-8);
       }
 
-      &:not(:has(> * > :not(.editor__limits:empty, .ui-live-status))) {
+      &:not(:has(> * > :not(.editor__limits--quiet, .ui-live-status))) {
         display: contents;
       }
     }
@@ -360,13 +360,13 @@ async function onCopyTranslation(source: string) {
       flex-direction: column;
       gap: var(--k-space-8);
 
-      &:not(:has(> :not(.editor__limits:empty, .ui-live-status))) {
+      &:not(:has(> :not(.editor__limits--quiet, .ui-live-status))) {
         display: contents;
       }
     }
 
-    &__limits:empty {
-      display: none;
+    &__limits--quiet {
+      position: absolute;
     }
     &__actions {
       display: flex;

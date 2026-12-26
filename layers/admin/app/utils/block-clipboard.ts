@@ -1,4 +1,4 @@
-import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
+import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import { boundaryCast } from '#kestrel/cast'
 import type { BlockRow } from './block-tree'
 
@@ -40,6 +40,8 @@ export function parseClipboardPayload(text: string | null | undefined): Clipboar
   return boundaryCast<ClipboardBlockNode[]>(obj.blocks, 'json')
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
 interface CountableNode { slots?: Record<string, unknown> }
 
 export function countBlocks(nodes: CountableNode[]): number {
@@ -61,11 +63,7 @@ export interface NormalizedClipboard {
   droppedAliases: string[]
 }
 
-function reconcileProps(props: unknown, fields: Record<string, SerializedField>): Record<string, unknown> {
-  if (!props || typeof props !== 'object') return {}
-  return Object.fromEntries(Object.entries(boundaryCast<Record<string, unknown>>(props, 'json')).filter(([key]) => key in fields))
-}
-
+/** The blocks of the clipboard under new ids. What a block holds and its type does not know comes along, so that the form names it before a save takes it out; a block of an unknown type stays behind and is reported. */
 export function normalizeClipboardBlocks(
   nodes: ClipboardBlockNode[],
   schemas: Record<string, SerializedBlock>,
@@ -88,19 +86,21 @@ export function normalizeClipboardBlocks(
         if (typeof node.type === 'string') skippedTypes.add(node.type)
         continue
       }
-      const row: BlockRow = { id: genId(), type: node.type, props: reconcileProps(node.props, def.fields) }
+      const { alias: named, hidden, slots: held, ...own } = node
+      const row: BlockRow = { ...own, id: genId(), type: node.type, props: isRecord(node.props) ? node.props : {} }
       if (typeof node.id === 'string') onClone?.(node.id, row.id)
-      if (node.hidden === true) row.hidden = true
-      const alias = typeof node.alias === 'string' ? node.alias : ''
+      if (hidden === true) row.hidden = true
+      const alias = typeof named === 'string' ? named : ''
       if (alias && taken.has(alias)) droppedAliases.push(alias)
       else if (alias) {
         row.alias = alias
         taken.add(alias)
       }
-      if (node.slots && typeof node.slots === 'object') {
+      if (held && typeof held === 'object') {
         const slots: Record<string, BlockRow[]> = {}
-        for (const [name, children] of Object.entries(node.slots)) {
-          if (def.slots?.includes(name)) slots[name] = normalizeList(children)
+        for (const [name, children] of Object.entries(held)) {
+          const pasted = normalizeList(children)
+          if (def.slots?.includes(name) || pasted.length) slots[name] = pasted
         }
         if (Object.keys(slots).length) row.slots = slots
       }

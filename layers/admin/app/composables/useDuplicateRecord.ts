@@ -4,7 +4,9 @@ import { duplicateRecord } from '../actions/editor'
 import { toastUnexpected } from '../actions/steps/notify'
 import { randomId } from '../utils/random-id'
 import { runAction } from '#kestrel-core/app/utils/actions'
+import fieldTypes from '#kestrel/field-types'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useConfirmQuestion } from '#kestrel-admin/composables/useConfirmQuestion'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { confirmBeforeWrite } from '#kestrel-admin/composables/useUnsavedGuard'
@@ -26,6 +28,7 @@ export interface UseDuplicateRecordOptions {
 export function useDuplicateRecord(collection: () => string, options: UseDuplicateRecordOptions) {
   const deps = useActionDeps()
   const { schema } = useSchema()
+  const { blocks } = useBlocks()
   const { primary } = useContentLocales()
   const { t } = useT()
   const ask = useConfirmQuestion()
@@ -53,6 +56,8 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
       fields: current.fields,
       workflow: current.workflow,
       blocksEnabled: current.blocks.enabled,
+      blocks: blocks.value,
+      fieldTypes,
       titleSuffix: t('duplicate.suffix'),
       genId: randomId,
       confirm: async (question) => !options.dirty?.() || ask(question),

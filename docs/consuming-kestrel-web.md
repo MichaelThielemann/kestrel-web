@@ -2948,6 +2948,25 @@ to restore versions. For a working copy, which has no versions, it points to the
 holds the content. The version history shows the text as it was stored and names the pictures, tables, anchors and
 formats that went.
 
+**Stored values without a field.** Renaming or removing a field of a block, a field of a repeater row, a slot or a
+member of a declared field type leaves its stored values without a field. The server refuses a write that carries
+them, so a save takes them out; the admin says so first. It finds them with the schemas the server checks a write
+with, so this also covers a member a link, a date range or a block itself does not know. A notice at the top of the
+entry names every such value with its place and leads there, and a notice at the block, the row or the field shows the
+whole value as text, to copy it into another field, with a button that removes it. Who cannot change the entry sees
+the value there and why it has no field, and nothing to do about it. The first save or publication that sends the
+value asks once and names what goes. A save that does not send it neither touches it nor asks: that is a save of other
+fields, unless every save sends the whole entry, as it does in a single collection and on a published page with
+working copies. A value that holds nothing, such as an empty text, goes without a word. The comparison of versions
+does not count such values as a difference, and a version that holds one cannot be restored while the website does not
+know it.
+
+A block whose type is gone keeps its content and is left out of the public page. While it is there, the structure
+marks it, and a save that sends the blocks stops before anything is written, says which block has to go and leads to
+the notice that names it. Other fields can be saved, but not where every save sends the whole entry: there the block
+has to go first. A copy of an entry leaves all of this out and names it. To keep the values, move them with a
+migration before the change goes live, see `docs/migrations.md`.
+
 **Dates and the site time zone.** A `datetimeField` value, like a collection field of the storage type `date`, is
 a point in time in milliseconds since the epoch. Editors enter it and visitors read it in the site time zone, the
 IANA name in `runtimeConfig.public.kestrelTimeZone` (`NUXT_PUBLIC_KESTREL_TIME_ZONE`), such as `"Europe/Berlin"`:
@@ -3723,7 +3742,8 @@ date range field come from `collectionsUi`, those of your own field types from `
 it off in production.
 
 Documents stored before a block change can break the schema of the next build: a renamed or deleted block
-leaves nodes of an unknown type, a removed prop stays on its nodes until the next save. `kestrel upgrade data`
+leaves nodes of an unknown type, the value of a removed prop, row field or slot stays on its nodes until a save of the
+body, before which the admin asks (see "Stored values without a field" above). `kestrel upgrade data`
 validates the stored body of `pages`, of every mounted collection without its own
 `schemas/<name>.body.json` and of every single collection with the block editor (against its own file when it has one), in every
 locale, against the schema the project's own `app/blocks/*.vue` and

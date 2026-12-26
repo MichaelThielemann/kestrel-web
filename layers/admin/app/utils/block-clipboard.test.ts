@@ -25,11 +25,11 @@ function genId(): () => string {
 }
 
 describe('normalizeClipboardBlocks slots', () => {
-  it('keeps only the slots the current schema declares', () => {
+  it('keeps a slot the current schema no longer declares while it holds a block', () => {
     const withSlots: Record<string, SerializedBlock> = { ...schemas, columns: { name: 'columns', slots: ['left'], fields: {} } }
-    const nodes: ClipboardBlockNode[] = [{ type: 'columns', slots: { left: [{ type: 'quote', props: { text: 'q' } }], gone: [{ type: 'quote', props: {} }] } }]
+    const nodes: ClipboardBlockNode[] = [{ type: 'columns', slots: { left: [{ type: 'quote', props: { text: 'q' } }], gone: [{ type: 'quote', props: {} }], empty: [] } }]
     const out = normalizeClipboardBlocks(nodes, withSlots, genId())
-    expect(out.blocks).toEqual([{ id: 'id-1', type: 'columns', props: {}, slots: { left: [{ id: 'id-2', type: 'quote', props: { text: 'q' } }] } }])
+    expect(out.blocks).toEqual([{ id: 'id-1', type: 'columns', props: {}, slots: { left: [{ id: 'id-2', type: 'quote', props: { text: 'q' } }], gone: [{ id: 'id-3', type: 'quote', props: {} }] } }])
   })
 })
 
@@ -133,10 +133,10 @@ describe('normalizeClipboardBlocks', () => {
     expect(skippedTypes).toEqual(['legacy'])
   })
 
-  it('drops unknown props and leaves missing ones absent', () => {
-    const nodes: ClipboardBlockNode[] = [{ type: 'hero', props: { heading: 'x', stale: 1 } }]
+  it('keeps the values without a field and leaves missing ones absent', () => {
+    const nodes = [{ type: 'hero', width: 'wide', props: { heading: 'x', stale: 1 } }]
     const { blocks } = normalizeClipboardBlocks(nodes, schemas, genId())
-    expect(blocks[0]!.props).toEqual({ heading: 'x' })
+    expect(blocks).toEqual([{ id: 'id-1', type: 'hero', width: 'wide', props: { heading: 'x', stale: 1 } }])
     expect('cta' in blocks[0]!.props).toBe(false)
   })
 

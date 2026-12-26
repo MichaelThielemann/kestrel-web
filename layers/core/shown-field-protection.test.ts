@@ -4,7 +4,7 @@ import { createValidator, type Validator } from "@michaelthielemann/kestrel-vali
 import { afterAll, describe, expect, it } from "vitest";
 import { boundaryCast } from "./app/utils/cast";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
-import { linkValueSchema } from "./block-schema";
+import { linkValueSchema } from "./block-shape";
 import type { SerializedFieldOverride } from "./collections-ui";
 import { ADMIN_FIELD_TYPES } from "./field-type-names";
 import { STORAGE_FIELD_TYPES, storageTypeOf, type FieldTypes, type StorageFieldType } from "./field-types";

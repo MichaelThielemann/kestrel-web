@@ -106,7 +106,7 @@ describe('removalQuestion', () => {
   })
 
   it('speaks of publishing, says once what follows and promises nothing it does not know', () => {
-    const { text, warning, confirm } = removalQuestion(t, [{ place: 'Text 1', items: '1 Anker', effect: 'Links entfallen.' }, { place: 'Text 2', items: '1 Bild' }, { place: 'Text 3', items: '1 Anker', effect: 'Links entfallen.' }], null, true)
+    const { text, warning, confirm } = removalQuestion(t, [{ place: 'Text 1', items: '1 Anker', effect: 'Links entfallen.' }, { place: 'Text 2', items: '1 Bild' }, { place: 'Text 3', items: '1 Anker', effect: 'Links entfallen.' }], null, { publishing: true })
     expect(warning).toEqual(['Beim Veröffentlichen entfällt:', [{ name: 'Text 1', text: ': 1 Anker.' }, { name: 'Text 2', text: ': 1 Bild.' }, { name: 'Text 3', text: ': 1 Anker.' }], 'Links entfallen.'])
     expect(text).toBe('Der Editor kann diese Inhalte nicht behalten.')
     expect(confirm).toBe('Entfernen und veröffentlichen')

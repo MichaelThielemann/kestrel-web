@@ -24,6 +24,7 @@ const SHOWN = 10;
 /** Where a content migration takes `omit`, `renameProp` and `renameBlock` from. */
 export const HELPERS = "@michaelthielemann/kestrel-migrations-default/helpers";
 const DOCS = docsAnchor("the-generated-page-body-schema");
+const DROPPED = "the admin names the value, asks before a save removes it, and the server refuses every other write that carries it";
 const LIMITS = { maxDepth: 32, maxNodes: 20_000 };
 
 function finding(key: string, message: string, suggestion: string, path: string): Finding {
@@ -68,7 +69,7 @@ function groupKey(violation: BodyViolation, timeProps: ReadonlySet<string>, own:
   if (own.has(violation.collection)) return `${field}:mismatch:${violation.at}:${violation.message}`;
   if (isStoredMilliseconds(violation, timeProps)) return `${field}:time-of-day:${propPath(violation)}`;
   if (violation.kind === "unknown-type") return `${field}:unknown-type:${violation.type ?? ""}`;
-  if (violation.kind === "unexpected-prop") return `${field}:unexpected-prop:${violation.type ?? ""}.${violation.prop ?? ""}`;
+  if (violation.kind !== "other") return `${field}:${violation.kind}:${violation.type ?? ""}.${violation.prop ?? ""}`;
   return `${field}:mismatch:${violation.type ?? ""}${violation.at}:${violation.message}`;
 }
 
@@ -106,7 +107,17 @@ function groupFinding(key: string, first: BodyViolation, where: readonly string[
     return finding(
       key,
       `${documents} keep the prop ${prop} on blocks of type ${type} in "${field}", which the block no longer declares: ${listed(where)}`,
-      `move the value with renameProp(block, ${prop}, "<new prop>") or drop it with omit() from ${HELPERS} in a migration; saving the document in the admin drops it`,
+      `move the value with renameProp(block, ${prop}, "<new prop>") or drop it with omit() from ${HELPERS} in a migration; ${DROPPED}`,
+      field,
+    );
+  }
+  if (first.kind === "unexpected-row-prop" || first.kind === "unexpected-slot") {
+    const name = JSON.stringify(first.prop ?? "");
+    const what = first.kind === "unexpected-slot" ? `the slot ${name} on` : `the field ${name} in rows of`;
+    return finding(
+      key,
+      `${documents} keep ${what} blocks of type ${type} in "${field}", which the block no longer declares: ${listed(where)}`,
+      `move the value to one the block declares, or drop it with omit() from ${HELPERS}, in a migration; ${DROPPED}`,
       field,
     );
   }

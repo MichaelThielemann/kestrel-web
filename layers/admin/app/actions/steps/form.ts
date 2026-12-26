@@ -479,7 +479,21 @@ export function formValidate<I extends WithDeps & { form: EditFormPort }>(): Act
       out.failed = true
       ctx.fail(plainText(form.formError()))
     }
+
+    const gone = goneText(deps.t, deps.lang?.(), form)
+    if (gone !== null) {
+      out.failed = true
+      ctx.fail(plainText(gone))
+    }
   })
+}
+
+/** Why a write that carries blocks whose type is gone is not sent, with the fix; null when it carries none. */
+export function goneText(t: Translate, lang: string | undefined, form: Pick<EditFormPort, 'goneBlocks'>): DisplayText | null {
+  const gone = form.goneBlocks?.() ?? []
+  if (gone.length === 0) return null
+  const names = [...new Set(gone)].map((name) => t('editor.limit.fieldName', { name }))
+  return { message: t('stray.type.refused', { names: new Intl.ListFormat(lang, { type: 'conjunction' }).format(names) }), fix: t(`stray.type.refused.fix_${pluralRule(lang, gone.length)}`) }
 }
 
 export function formSetStatus<I extends { form: EditFormPort, status: string }, R = unknown>(): ActionStep<I, R> {

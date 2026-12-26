@@ -7,6 +7,7 @@ import { withPropDefaults } from './edit-form'
 import { fieldLabel } from './field-label'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
+import { subFieldsOf } from './sub-fields'
 
 /** What `readableValues` needs to name fields, blocks and related things as the editor shows them. */
 export interface ReadableContext {
@@ -56,11 +57,6 @@ function labelOf(context: ReadableContext, name: string, field: SerializedField 
   return fieldLabel(context.t, context.lang, name, field)
 }
 
-function subFields(field: SerializedField | undefined): Record<string, SerializedField> {
-  const raw: unknown = field?.options?.fields
-  return isRecord(raw) ? Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => isRecord(entry[1]) && typeof entry[1].type === 'string')) : {}
-}
-
 function entries(context: ReadableContext, value: Record<string, unknown>, fields: Record<string, SerializedField>): string[] {
   return Object.entries(value)
     .filter(([name, part]) => !HIDDEN_KEYS.has(name) && part !== null && part !== undefined && part !== '')
@@ -89,11 +85,11 @@ function valueText(context: ReadableContext, field: SerializedField | undefined,
   }
   if (Array.isArray(value)) {
     if (value.every((item) => typeof item === 'string')) return value.map((item) => valueText(context, field, item)).join(', ')
-    const fields = subFields(field)
+    const fields = subFieldsOf(field)
     return value.map((item, index) => (isRecord(item) ? `${index + 1}.\n${indented(entries(context, item, fields).join('\n'))}` : valueText(context, undefined, item))).join('\n')
   }
   if (isRecord(value) && isLink(value)) return linkText(context, value)
-  if (isRecord(value) && type !== 'dateRange') return entries(context, value, subFields(field)).join('\n')
+  if (isRecord(value) && type !== 'dateRange') return entries(context, value, subFieldsOf(field)).join('\n')
   return conflictValueText(context.t, context.lang, field, value)
 }
 
@@ -132,12 +128,22 @@ function blocksText(context: ReadableContext, value: unknown): string {
   }).join('\n')
 }
 
+/** A value as lines a person can read and copy, without a field that says what it is. */
+export function readableValue(value: unknown, context: ReadableContext): string {
+  return valueText(context, undefined, value)
+}
+
+/** Blocks as lines a person can read and copy: the type of each, then its values under their names. */
+export function readableBlocks(blocks: unknown, context: ReadableContext): string {
+  return blocksText(context, blocks)
+}
+
 /** The values of a form as lines a person can read and copy: each field under its name, rich text as plain lines and no ids. */
 export function readableValues(values: Record<string, unknown>, context: ReadableContext): string {
   return Object.entries(values).map(([name, value]) => {
     if (name === context.blocksField) return `${context.t('editor.conflictBlocks')}:\n${indented(blocksText(context, value))}`
     const field = context.fields[name]
-    if (name === 'seo' && isRecord(value) && Object.keys(subFields(field)).length === 0) return `${context.t('seo.sectionLabel')}:\n${indented(seoText(context, value))}`
+    if (name === 'seo' && isRecord(value) && Object.keys(subFieldsOf(field)).length === 0) return `${context.t('seo.sectionLabel')}:\n${indented(seoText(context, value))}`
     if (context.blocksField && name === BLOCK_ALIASES_FIELD) {
       const aliases = aliasesText(context, value)
       return aliases === '' ? named(labelOf(context, name, field), context.t('editor.conflictValueEmpty')) : `${labelOf(context, name, field)}:\n${indented(aliases)}`

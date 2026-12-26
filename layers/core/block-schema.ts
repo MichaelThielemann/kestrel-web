@@ -1,9 +1,9 @@
-import { HIDDEN_BLOCK_KEY, HIDDEN_BLOCK_SCHEMA } from "@michaelthielemann/kestrel-contracts/helpers/blocks";
+import { HIDDEN_BLOCK_KEY } from "@michaelthielemann/kestrel-contracts/helpers/blocks";
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { boundaryCast } from "./app/utils/cast";
 import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
-import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
+import { blockList, blockNode, closedObject, linkValueSchema, serializedFields } from "./block-shape";
 import { declaredPart, declaredSchema, orNull } from "./declared-schema";
 import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
@@ -12,35 +12,11 @@ import { defaultFillsRequired } from "./prop-default";
 
 type Schema = Record<string, unknown>;
 
-const NODE_REF = { $ref: "#/$defs/node" };
 const FILLED = "x-kestrel-filled";
 const CHOICE = "x-kestrel-choice";
 
-/** The JSON Schema of a stored link value: its `type` and `label`, the one member its type stores, and an external `url` restricted to `SAFE_LINK_URL_PATTERN`. */
-export function linkValueSchema(): Schema {
-  return {
-    type: "object",
-    properties: {
-      type: { type: "string", enum: ["internal", "external", "email", "tel"] },
-      label: { type: "string" },
-      url: { type: "string", pattern: SAFE_LINK_URL_PATTERN },
-      email: { type: "string" },
-      tel: { type: "string" },
-      collection: { type: "string" },
-      id: { type: "string" },
-      hash: { type: "string" },
-    },
-    required: ["type"],
-    additionalProperties: false,
-  };
-}
-
 /** Where a set of fields stands: the props of a block, or the rows of a collection field shown as a repeater. */
 export type FieldsPlace = "block" | "collection rows";
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** Whether `value` has the form of a media field's `accept`: one string or a list of strings. */
 export function isMediaAccept(value: unknown): value is MediaAccept {
@@ -133,12 +109,6 @@ function conditionProblem(name: string, field: SerializedField, where: string): 
   return undefined;
 }
 
-/** The entries of the `fields` a repeater declares that are fields, by name. */
-export function serializedFields(fields: unknown): Record<string, SerializedField> {
-  if (!isObject(fields)) return {};
-  return boundaryCast<Record<string, SerializedField>>(Object.fromEntries(Object.entries(fields).filter(([, field]) => isObject(field))), "json");
-}
-
 function repeaterFields(field: SerializedField): Record<string, SerializedField> | undefined {
   return field.type === "repeater" ? serializedFields(field.options?.fields) : undefined;
 }
@@ -207,7 +177,7 @@ export function fieldsSchema(fields: Record<string, SerializedField>, fieldTypes
     const conditionalField = field.required && field.condition !== undefined;
     properties[name] = fieldSchema(conditionalField ? { ...field, required: false } : field, fieldTypes, `${where}, field "${name}"`, place);
   }
-  return { type: "object", properties, ...requiredKeywords(fields, defaults), additionalProperties: false };
+  return { ...closedObject(properties), ...requiredKeywords(fields, defaults) };
 }
 
 /**
@@ -234,34 +204,19 @@ export function requiredKeywords(fields: Record<string, SerializedField>, defaul
 }
 
 function blockNodeSchema(block: SerializedBlock, fieldTypes: FieldTypes): Schema {
-  const slots: Record<string, Schema> = {};
-  for (const slot of block.slots ?? []) slots[slot] = { type: "array", items: NODE_REF };
   const props = fieldsSchema(block.fields, fieldTypes, `Block "${block.name}"`, "block", propDefaults(block.fields));
   return {
-    type: "object",
-    properties: {
-      id: { type: "string" },
-      type: { const: block.name },
-      props,
-      slots: { type: "object", properties: slots, additionalProperties: false },
-      [HIDDEN_BLOCK_KEY]: { ...HIDDEN_BLOCK_SCHEMA },
-    },
-    required: ["type"],
+    ...blockNode(block.name, block.slots ?? [], props),
     ...(FILLED in props ? { [FILLED]: ["props"] } : {}),
     "x-kestrel-filled-unless": { properties: { [HIDDEN_BLOCK_KEY]: { const: true } }, required: [HIDDEN_BLOCK_KEY] },
-    additionalProperties: false,
   };
 }
 
 export function blockSchema(blocks: readonly SerializedBlock[], fieldTypes: FieldTypes = {}): Schema {
-  const $defs: Record<string, Schema> = { node: { oneOf: blocks.map((b) => ({ $ref: `#/$defs/${b.name}` })) } };
-  for (const block of blocks) $defs[block.name] = blockNodeSchema(block, fieldTypes);
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     $comment: "Generated by kestrel-web from app/blocks/*.vue on every build - do not edit",
     $id: "pages.body",
-    type: "array",
-    items: NODE_REF,
-    $defs,
+    ...blockList(Object.fromEntries(blocks.map((block) => [block.name, blockNodeSchema(block, fieldTypes)]))),
   };
 }

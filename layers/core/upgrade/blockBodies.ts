@@ -13,8 +13,8 @@ export interface BodyColumn {
   locale: string | null;
 }
 
-/** What a stored body breaks: a node of a type no block declares, a prop its block no longer declares, or any other mismatch with the block schema. */
-export type BodyViolationKind = "unknown-type" | "unexpected-prop" | "other";
+/** What a stored body breaks: a node of a type no block declares, a prop or a slot its block no longer declares, a prop a row of the block no longer declares, or any other mismatch with the block schema. */
+export type BodyViolationKind = "unknown-type" | "unexpected-prop" | "unexpected-row-prop" | "unexpected-slot" | "other";
 
 /** One mismatch between a stored body and the block schema. */
 export interface BodyViolation {
@@ -24,7 +24,7 @@ export interface BodyViolation {
   kind: BodyViolationKind;
   /** The type of the node the mismatch sits in, `undefined` when the mismatch is outside any node. */
   type?: string;
-  /** The prop for `unexpected-prop`. */
+  /** The name of the prop or slot no longer declared; one of a row reads `lines.old`, with the props that hold the rows. */
   prop?: string;
   /** The JSON pointer of the mismatch inside its node (`/props/cta/url`), or inside the body when it is outside any node. */
   at: string;
@@ -117,6 +117,8 @@ function valueAt(body: unknown, pointer: string): unknown {
 const UNKNOWN_TYPE = /^unknown type /;
 const UNEXPECTED_PROPERTY = /^unexpected property "(.*)"$/;
 
+const ROW = /^\/props((?:\/[^/]+\/\d+)+)$/;
+
 const NULL_BRANCH = "must be null";
 
 function violationsOf(body: unknown, validation: Validation, where: { collection: string; locale: string | null; id: string }): BodyViolation[] {
@@ -127,6 +129,9 @@ function violationsOf(body: unknown, validation: Validation, where: { collection
     if (UNKNOWN_TYPE.test(problem.message) && at === "/type") return { ...where, ...node, kind: "unknown-type", at, message: problem.message };
     const prop = UNEXPECTED_PROPERTY.exec(problem.message)?.[1];
     if (prop !== undefined && at === "/props" && type !== undefined) return { ...where, ...node, kind: "unexpected-prop", prop, at, message: problem.message };
+    if (prop !== undefined && at === "/slots" && type !== undefined) return { ...where, ...node, kind: "unexpected-slot", prop, at, message: problem.message };
+    const row = prop === undefined || type === undefined ? undefined : ROW.exec(at)?.[1];
+    if (row !== undefined) return { ...where, ...node, kind: "unexpected-row-prop", prop: [...segments(row).filter((_, index) => index % 2 === 0), prop].join("."), at, message: problem.message };
     const stored = valueAt(body, problem.path);
     return { ...where, ...node, kind: "other", at, message: problem.message, ...(typeof stored === "number" && Number.isFinite(stored) ? { stored } : {}) };
   });

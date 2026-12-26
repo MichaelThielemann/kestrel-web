@@ -4,6 +4,7 @@ import { diffBlockAliases, type AliasChange } from './revision-aliases'
 import { diffBlockTrees, type BlockListChange } from './revision-block-diff'
 import { asBlocks, normalizeBlocks, stable, type BlockFieldsByType } from './revision-normalize'
 import { isEmptyValue } from './kestrel/empty-value'
+import { withoutStrays, type StraySchema } from './stray-values'
 
 export interface BlockCount {
   total: number
@@ -51,17 +52,22 @@ export function countRevisionBlocks(nodes: readonly BlockNode[]): BlockCount {
 /**
  * What differs between a stored version and the editor's content. `unsetValues` are the values the editor holds for a
  * field stored as `null`: a field that is empty in the version and holds that value in `current` is unchanged. `locale`
- * is the language of both; the block aliases of the others have no blocks to name.
+ * is the language of both; the block aliases of the others have no blocks to name. With `schema` a value it has no
+ * field for any more is no difference: a save takes it out, not the person editing.
  */
 export function diffRevision(
-  snapshot: Record<string, unknown> | null,
-  current: Record<string, unknown>,
+  storedVersion: Record<string, unknown> | null,
+  currentValues: Record<string, unknown>,
   fieldKeys: readonly string[],
   blocksField: string,
-  fieldsByType?: BlockFieldsByType,
+  schema?: StraySchema,
   unsetValues?: Record<string, unknown>,
   locale?: string,
 ): RevisionDiff {
+  const shown = (values: Record<string, unknown>) => (schema ? { ...values, ...withoutStrays(values, fieldKeys, blocksField, schema).values } : values)
+  const snapshot = storedVersion && shown(storedVersion)
+  const current = shown(currentValues)
+  const fieldsByType: BlockFieldsByType | undefined = schema && Object.fromEntries(schema.blocks.map((def) => [def.name, def.fields]))
   const aliases = blocksField && fieldKeys.includes(BLOCK_ALIASES_FIELD)
     ? diffBlockAliases(snapshot?.[BLOCK_ALIASES_FIELD], current[BLOCK_ALIASES_FIELD], { locale, blocksBefore: snapshot?.[blocksField], blocksAfter: current[blocksField] })
     : []

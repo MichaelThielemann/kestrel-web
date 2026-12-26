@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { computed, inject, type Component } from 'vue'
+import { computed, inject, ref, useTemplateRef, type Component } from 'vue'
 import { fieldComponentFor } from '../../utils/field-components/builtin'
 import { resolveLocalized } from '../../utils/localized'
 import { humanizeFieldName } from '../../utils/humanize'
 import FieldUnsupported from './Unsupported.vue'
+import { useHintRemoval } from '../../composables/useHintRemoval'
+import { useStrayLookup } from '../../composables/useStrayLookup'
+import { FIELD_CONTROLS } from '../../utils/go-to-place'
+import { strayLabel } from '../../utils/stray-note'
+import { heldStrays, type StrayValue } from '../../utils/stray-values'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
 import { readsSiteZone } from '../../utils/kestrel/datetime-value'
@@ -25,13 +30,28 @@ const siteZone = siteTimeZone()
 const siteZoneInHelp = inject(siteZoneInHelpKey, null)
 const zoneHint = computed(() => (siteZone.state === 'set' && siteZoneInHelp?.value && readsSiteZone(props.field) ? t('field.datetime.zone_hint', { zone: siteZone.name }) : undefined))
 const hint = computed(() => joinHints(resolveLocalized(props.field.hint, lang.value), zoneHint.value))
+
+const lookup = useStrayLookup()
+const strays = computed(() => lookup.straysAt(lookup.placeOf(props.name)))
+const known = computed({ get: () => heldStrays(strays.value).without(model.value), set: (next) => { model.value = heldStrays(strays.value).onto(next) } })
+const removed = ref('')
+const removeHinted = useHintRemoval((message) => { removed.value = message })
+const notice = useTemplateRef<HTMLElement>('notice')
+function removeStray(stray: StrayValue) {
+  const cell = notice.value?.closest('[data-field-key]')
+  removeHinted(strayLabel(t, stray), () => lookup.remove(stray), () => cell?.querySelector<HTMLElement>(FIELD_CONTROLS))
+}
 </script>
 
 <template>
+  <div v-if="strays.length" ref="notice" class="field-strays">
+    <KestrelStrayValues :parts="strays" :disabled="disabled" @remove="removeStray" />
+  </div>
+  <KestrelUiLiveStatus v-if="strays.length || removed" :message="removed" />
   <component
     :is="component"
     :id="id"
-    v-model="model"
+    v-model="known"
     :field="field"
     :name="label"
     :field-key="name"
@@ -53,6 +73,9 @@ const hint = computed(() => joinHints(resolveLocalized(props.field.hint, lang.va
 @use '../../assets/scss/scope' as *;
 
 #{$root} {
+  .field-strays {
+    margin-block-end: var(--k-space-8);
+  }
   .field-fallback-note {
     margin-block-start: var(--k-space-4);
     font-size: var(--k-text-md);

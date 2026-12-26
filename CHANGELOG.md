@@ -3776,6 +3776,19 @@
   cells of a table apart and names the pictures, tables, anchors and formats that went. The admin schema names how many
   versions the server keeps (`revisionsKept`), so that the question promises no version the save removes. New text keys
   `richtext.loss.*`, `ask.removal.*`, `revisions.diffGone` and `revisions.diffCome`.
+- Where a website no longer has a field of a block or of a row, a slot or a member of a field type, a save asks before
+  it removes what is stored there. The entry names every such value with its place above the form, the block, the row or
+  the field shows it as text to copy it, with a button that removes it, and the first save or publication that sends it
+  asks once. This also goes for values in rows and in slots and for members a link, a date range or the block itself
+  does not know, which the server refused with an error before. A block whose type is gone says that a save that sends
+  the blocks is not possible while it is there and carries a mark in the structure. In that question, and in the one
+  about rich text, more than eight rows that lose the same share one line. A pasted block keeps such values until the
+  save asks, a copy of an entry leaves them out and names them, and the comparison of versions does not count them as a
+  change. `kestrel upgrade data` names row fields and slots by block and name (`data/block-body`). In `GET
+  /api/admin/schema` a collection field stored as `json` carries the JSON Schema the server checks it with (`schema`).
+  New text keys `stray.*`, `hint.*`, `copyBox.*`, `duplicate.leftOut` and `ask.removal.cause.*`.
+- The notices above the form of an entry keep their list of places low on a phone too: it scrolls, and a fade says that more
+  follows.
 - Rich text keeps code inside a link, bold and other formats of words, and the code button no longer removes them.
 - A workflow step that saves the form first shows no error when the person decides in a question before the save to go
   on editing. `EditorExpose` has `saveBeforeStep`, which tells that answer from a refused save.

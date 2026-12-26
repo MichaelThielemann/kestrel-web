@@ -175,6 +175,8 @@ export interface EditFormPort {
   validateBlocks: () => number
   /** Whether a working copy is being published, which the save before it is part of. */
   applyingCopy?: () => boolean
+  /** The names of the blocks the write carries although their type is gone, for which the server refuses it. */
+  goneBlocks?: () => readonly string[]
   /** Whether the form marks a field, a repeater row, a block or a list above its maximum with the reason of the last refused save. */
   marksInput: () => boolean
   applySaved: (record: Document) => void

@@ -4,6 +4,7 @@ import { richtextWords } from './block-tree'
 import { asFieldDef, valuesEqual } from './edit-form'
 import { humanizeFieldName } from './humanize'
 import { resolveLocalized } from './localized'
+import { subFieldsOf } from './sub-fields'
 import { pluralRule } from './validation-text'
 import { dateRangeDisplay, dateRangeMode, isDateRange } from './kestrel/date-range-value'
 import { datetimePrecision, isDatetimeField } from './kestrel/datetime-value'
@@ -77,14 +78,9 @@ export interface ConflictValuePair {
 
 const MAX_ITEMS = 5
 
-function subFields(field: SerializedField | undefined): Record<string, SerializedField> {
-  const raw: unknown = field?.options?.fields
-  return isRecord(raw) ? Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, SerializedField] => isRecord(entry[1]) && typeof entry[1].type === 'string')) : {}
-}
-
 function itemText(t: Translate, lang: string, field: SerializedField | undefined, value: unknown): string {
   if (value === undefined) return t('editor.conflictItemMissing')
-  const fields = subFields(field)
+  const fields = subFieldsOf(field)
   if (!isRecord(value) || !Object.keys(fields).length) return conflictValueText(t, lang, undefined, value)
   const names = Object.keys(fields).filter((name) => value[name] !== undefined)
   return shortened(names.map((name) => `${resolveLocalized(fields[name]?.label, lang) ?? humanizeFieldName(name)}: ${conflictValueText(t, lang, fields[name], value[name])}`).join('; '))

@@ -15,7 +15,7 @@ import {
   slugFromWire,
   slugToWire,
   stripLinkResolution,
-  toSubmitResult, pruneBlockProps, rememberingValuesEqual, valuesEqual, writeKeys } from './edit-form'
+  toSubmitResult, rememberingValuesEqual, valuesEqual, writeKeys } from './edit-form'
 import { registerFieldEmpty } from './field-empty'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
@@ -291,24 +291,6 @@ describe('blockRowErrors', () => {
     expect(blockRowErrors(errors)).toEqual({
       sections: { 0: { fields: { items: { rows: { 1: { fields: { label: 'bad' } } } } } } },
     })
-  })
-})
-
-describe('pruneBlockProps', () => {
-  const fields = { hero: { heading: {}, categories: {} }, quote: { text: {} } }
-
-  it('drops props a block definition no longer declares', () => {
-    const blocks = [{ id: 'a', type: 'hero', props: { heading: 'x', images: [1], categories: [] } }]
-    expect(pruneBlockProps(blocks, fields)).toEqual([{ id: 'a', type: 'hero', props: { heading: 'x', categories: [] } }])
-  })
-
-  it('recurses into slots and leaves unknown block types untouched', () => {
-    const blocks = [{ id: 'a', type: 'hero', props: { heading: 'x' }, slots: { default: [{ id: 'b', type: 'quote', props: { text: 't', stale: 1 } }, { id: 'c', type: 'legacy', props: { any: 1 } }] } }]
-    expect(pruneBlockProps(blocks, fields)).toEqual([{ id: 'a', type: 'hero', props: { heading: 'x' }, slots: { default: [{ id: 'b', type: 'quote', props: { text: 't' } }, { id: 'c', type: 'legacy', props: { any: 1 } }] } }])
-  })
-
-  it('passes non-array values through', () => {
-    expect(pruneBlockProps(null, fields)).toBeNull()
   })
 })
 

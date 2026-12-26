@@ -161,7 +161,7 @@ function onMenu(action: string): void {
           :name="noticeIcon.warning"
           :size="16"
           class="block-tree__limit-icon"
-          :label="t('blocks.overLimit')"
+          :label="markName ?? t('blocks.overLimit')"
         />
         <KestrelUiStatusDot
           v-else-if="nestedError || nestedFailure"

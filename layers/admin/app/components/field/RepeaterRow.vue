@@ -3,7 +3,7 @@ import { computed, inject, provide, reactive, useId } from 'vue'
 import RepeaterRowActions from './RepeaterRowActions.vue'
 import RepeaterRowToggle from './RepeaterRowToggle.vue'
 import UiSortRow from '../ui/SortRow.vue'
-import { heldRowKey } from '../../utils/editor-form-context'
+import { fieldPlaceKey, heldRowKey } from '../../utils/editor-form-context'
 import { REVEAL_EVENT } from '../../utils/reveal'
 import { rowPathKey } from '../../utils/row-memory'
 import type { RowNote } from '../../utils/row-notes'
@@ -54,6 +54,8 @@ const { t } = useT()
 const bodyId = useId()
 const noteId = useId()
 provide(rowPathKey, props.path)
+const list = inject(fieldPlaceKey, () => [])
+provide(fieldPlaceKey, () => [...list(), props.index])
 
 const heading = useRowPartText(() => props.lead, () => props.locale, () => props.fileNames)
 const summaryText = useRowPartText(() => props.summary, () => props.locale, () => props.fileNames)

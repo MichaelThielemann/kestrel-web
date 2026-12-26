@@ -1,6 +1,5 @@
 import type { BlockNode } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
-import { pruneBlockProps } from './edit-form'
 import { isEmptyValue } from './kestrel/empty-value'
 
 /** The fields of each block type, with the default of those that have one. */
@@ -71,11 +70,9 @@ function comparableBlock(block: BlockNode, fieldsByType: BlockFieldsByType): Blo
 }
 
 /**
- * Brings a block tree into the form in which two trees are compared: props the block definition does not know are
- * removed (as on save) and empty values are dropped, except an empty prop whose field has a default, which is `null`.
- * Without `fieldsByType` nothing is pruned and every empty value is dropped.
+ * Brings a block tree into the form in which two trees are compared: empty values are dropped, except an empty prop
+ * whose field has a default, which is `null`.
  */
-export function normalizeBlocks(value: unknown, fieldsByType?: BlockFieldsByType): BlockNode[] {
-  const blocks = asBlocks(value)
-  return asBlocks(fieldsByType ? pruneBlockProps(blocks, fieldsByType) : blocks).map((block) => comparableBlock(block, fieldsByType ?? {}))
+export function normalizeBlocks(value: unknown, fieldsByType: BlockFieldsByType = {}): BlockNode[] {
+  return asBlocks(value).map((block) => comparableBlock(block, fieldsByType))
 }

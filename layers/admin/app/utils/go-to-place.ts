@@ -11,7 +11,8 @@ export interface PlaceForm {
   showBlock: (id: string) => void
 }
 
-const CONTROLS = 'input:not([type="hidden"]):not([type="file"]), textarea, select, button:not([disabled], .ui-field-help), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
+/** The elements of a field a person can change its value with or move to. */
+export const FIELD_CONTROLS = 'input:not([type="hidden"]):not([type="file"]), textarea, select, button:not([disabled], .ui-field-help), [contenteditable="true"], [tabindex]:not([tabindex="-1"])'
 const MARK = 'data-place-mark'
 
 function located(pointer: string, form: PlaceForm): { block: string, path: string[] } {
@@ -56,8 +57,8 @@ const MARKED = '[aria-invalid="true"]:not([data-block-id]), .ui-sort-list__rows 
 
 function takesFocus(marked: HTMLElement): HTMLElement | null {
   if (marked.matches('.ui-sort-row')) return marked.querySelector<HTMLElement>('.ui-sort-row__warning')
-  if (marked.matches(CONTROLS)) return marked
-  return marked.matches('[role="list"]') ? null : marked.querySelector<HTMLElement>(CONTROLS)
+  if (marked.matches(FIELD_CONTROLS)) return marked
+  return marked.matches('[role="list"]') ? null : marked.querySelector<HTMLElement>(FIELD_CONTROLS)
 }
 
 /** The control that takes the focus for the first mark under `scope`, past a list or a group that carries the mark as a whole. */
@@ -121,7 +122,7 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm,
   const held: Element | undefined = ended ?? cell
   const cause = ended?.matches('.ui-repeater__row') ? null : ended?.querySelector<HTMLElement>('.ui-sort-row__warning')
   const from = ended?.querySelector('[data-field-key]') ?? held
-  const control = from && (cause ?? await rendered(() => from.querySelector<HTMLElement>(CONTROLS) ?? from.querySelector<HTMLElement>('[tabindex]')))
+  const control = from && (cause ?? await rendered(() => from.querySelector<HTMLElement>(FIELD_CONTROLS) ?? from.querySelector<HTMLElement>('[tabindex]')))
   const refused = held ?? (path.length ? undefined : scope)
   const invalid = (held && refusedItself(held, row)) ?? (refused && refusedControl(refused))
   const retry = held?.querySelector<HTMLElement>('.media-upload-row__retry')

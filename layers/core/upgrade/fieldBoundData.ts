@@ -26,7 +26,7 @@ const NO_ADDRESS = `must match pattern ${JSON.stringify(SAFE_LINK_URL_PATTERN)}`
 const REFUSED = "the server refuses a save, an import and the restore of a version that carry";
 
 function suggestionFor(reasons: readonly string[]): string {
-  const undeclared = `rename the member in the stored rows, or drop it with omit() from ${HELPERS}, in a migration before the update; the admin keeps it, and ${REFUSED} such a row, naming the field`;
+  const undeclared = `rename the member in the stored rows, or drop it with omit() from ${HELPERS}, in a migration before the update; the admin asks before a save removes it, and ${REFUSED} such a row, naming the field`;
   const value = `correct the value of each document in the admin or in a migration before the update; ${REFUSED} the value, naming the field`;
   const inRows = reasons.filter((reason) => UNDECLARED_MEMBER.test(reason)).length;
   if (inRows === 0) return value;

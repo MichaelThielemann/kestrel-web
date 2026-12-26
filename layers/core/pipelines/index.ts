@@ -10,7 +10,7 @@ import { MOUNTS_FIELD, RESERVED_PAGE_SEGMENTS } from "../mount-path";
 import { buildPreset, throwSink } from "./checkPreset";
 import { mountedCollections } from "./paths";
 import { linkOverrideFields } from "./link-fields";
-import { linkValueSchema } from "../block-schema";
+import { linkValueSchema } from "../block-shape";
 import type { CollectionModel, Feature, Preset, PresetOptions } from "./checkPreset";
 import { DEFAULT_COLLECTIONS, hasSlugValueSchema } from "./collections";
 import { jsonFieldSchemas } from "./reference-schemas";

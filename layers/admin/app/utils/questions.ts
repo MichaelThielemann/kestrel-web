@@ -83,12 +83,13 @@ export interface Removal {
 
 /**
  * Before a save that takes stored content out. `before` says what becomes of the previous version: it is among the
- * versions, it is lost, or it stays public until the working copy is published; null when that is not known.
+ * versions, it is lost, or it stays public until the working copy is published; null when that is not known. `cause` says
+ * why it goes: the editor cannot keep it, there is no field for it any more, or some of both.
  */
-export function removalQuestion(t: Translate, removals: readonly Removal[], before: 'versions' | 'lost' | 'copy' | null, publishing = false): Question {
+export function removalQuestion(t: Translate, removals: readonly Removal[], before: 'versions' | 'lost' | 'copy' | null, { publishing = false, cause = 'editor' }: { publishing?: boolean, cause?: 'editor' | 'field' | 'both' } = {}): Question {
   return {
     title: t('ask.removal.title'),
-    text: [t('ask.removal.cause'), ...(before === null ? [] : [t(`ask.removal.${before}`)])].join(' '),
+    text: [t(`ask.removal.cause.${cause}`), ...(before === null ? [] : [t(`ask.removal.${before}`)])].join(' '),
     warning: [
       t(publishing ? 'ask.removal.leadLive' : 'ask.removal.lead'),
       removals.map(({ place, items }) => ({ name: place, text: t('ask.removal.items', { items }) })),

@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { boundaryCast } from '#kestrel/cast'
 import { countRevisionBlocks, diffRevision } from './revision-diff'
+import type { StraySchema } from './stray-values'
 
 const FIELDS_BY_TYPE = { teaser: { title: {}, image: {} }, text: { body: {} } }
 
 function bodyDiff(before: unknown[], after: unknown[], fieldsByType?: Record<string, Record<string, { default?: unknown }>>) {
-  return diffRevision({ body: before }, { body: after }, KEYS, 'body', fieldsByType)
+  const schema = fieldsByType && boundaryCast<StraySchema>({ fields: {}, blocks: Object.entries(fieldsByType).map(([name, fields]) => ({ name, fields, slots: ['default', 'items'] })), fieldTypes: {} }, 'json')
+  return diffRevision({ body: before }, { body: after }, KEYS, 'body', schema)
 }
 
 const KEYS = ['title', 'slug', 'status', 'body']

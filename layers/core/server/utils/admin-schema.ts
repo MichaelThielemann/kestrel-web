@@ -14,6 +14,7 @@ import type { HttpTriggerEntry, PipelineVerdict } from "./admin-capabilities";
 import { buildCapabilities, isPipelineVerdict } from "./admin-capabilities";
 import { MEDIA_TRASH_PIPELINES } from "../../pipelines/media-trash";
 import { parsedConfigOf, valueOf } from "../../pipelines/module-config";
+import { storesJson } from "../../body-schema";
 import { hiddenBlockVerdicts } from "../../pipelines/hidden-blocks";
 import type { HiddenBlockVerdict } from "../../pipelines/hidden-blocks";
 
@@ -33,6 +34,8 @@ export interface AdminSchemaSources {
   locales: readonly string[];
   defaultLocale: string;
   customTypes?: CustomFieldTypes;
+  /** The schemas the server checks the fields with (`fieldSchemasOf`), of which each field stored as `json` carries its own. */
+  fieldSchemas?: Readonly<Record<string, Record<string, unknown>>>;
   triggers: readonly HttpTriggerEntry[];
   access: Readonly<Record<string, PipelineVerdict>>;
   /** The model as the preset composed it, which carries each collection's `mount` flag the stored model does not. */
@@ -84,6 +87,13 @@ function addressRules(fields: AdminCollection["fields"], type: ContentType | und
     return [name, { ...field, required }] as const;
   });
   return { fields: Object.fromEntries(ruled), ...(startPage === undefined ? {} : { startPage }) };
+}
+
+function checkedFields(name: string, fields: AdminCollection["fields"], type: ContentType | undefined, schemas: NonNullable<AdminSchemaSources["fieldSchemas"]>): AdminCollection["fields"] {
+  return Object.fromEntries(Object.entries(fields).map(([key, field]) => {
+    const schema = storesJson(type?.fields[key]) ? schemas[`${name}.${key}`] : undefined;
+    return [key, schema === undefined ? field : { ...field, schema }];
+  }));
 }
 
 function blockFlags(blocks: AdminCollection["blocks"], verdict: HiddenBlockVerdict | undefined): Partial<Pick<AdminCollection, "blocks">> {
@@ -171,7 +181,7 @@ function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipelin
   return bulk === undefined ? {} : { bulk };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, triggers, access, collections: declared, maxCascade, bulkMaxEntries, revisionsKept, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, fieldSchemas = {}, triggers, access, collections: declared, maxCascade, bulkMaxEntries, revisionsKept, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -196,7 +206,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
   const mediaBulk = startRoutes(mediaActions, capabilities.of);
   const collections: AdminCollection[] = serialized.map((collection) => ({
     ...collection,
-    ...addressRules(collection.fields, model.types[collection.name], siteRoutes[collection.name]),
+    ...addressRules(checkedFields(collection.name, collection.fields, model.types[collection.name], fieldSchemas), model.types[collection.name], siteRoutes[collection.name]),
     ...blockFlags(collection.blocks, verdicts[collection.name]),
     capabilities: capabilities.collections[collection.name] ?? {},
     ...transitionsOf(collection.name, workflows, actions, capabilities.of),

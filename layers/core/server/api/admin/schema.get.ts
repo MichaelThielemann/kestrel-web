@@ -1,5 +1,6 @@
 import { requestIdOf, responseForRun } from "@michaelthielemann/kestrel";
 import fieldTypes from "#kestrel/field-types";
+import bundledSchemas from "#kestrel/schemas";
 import logger from "#kestrel/consumer-logger";
 import collectionsUi from "~~/shared/collections-ui";
 import { contentTypes, defaultLocale, features, locales, prefixPrimary } from "~~/shared/model";
@@ -7,6 +8,7 @@ import { customFieldTypes } from "../../../collections-ui";
 import { getKestrel, getKestrelState } from "../../plugins/kestrel";
 import { accessLists, probeDetailsSetting } from "../../plugins/access";
 import { reportScopesOf } from "../../utils/report-scope";
+import { fieldSchemasOf } from "../../utils/bundled-schemas";
 import { bootFailure } from "../../utils/boot-failure";
 import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
 import { bulkMaxEntriesOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "../../utils/admin-schema";
@@ -53,6 +55,7 @@ export default defineEventHandler((event) => {
       locales,
       defaultLocale,
       customTypes: customFieldTypes(contentTypes, fieldTypes),
+      fieldSchemas: fieldSchemasOf(config.modules, bundledSchemas),
       collections: contentTypes,
       maxCascade: maxCascadeOf(config.modules),
       bulkMaxEntries: bulkMaxEntriesOf(config.modules),

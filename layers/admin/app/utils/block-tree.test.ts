@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aliasMapOf, ancestorIds, blockDisplayName, blockExcerpt, duplicateById, collectAliasedBlocks, findInTree, hasChildBlocks, moveToIndex, setHiddenById, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
+import { aliasMapOf, ancestorIds, blockDisplayName, blockExcerpt, duplicateById, collectAliasedBlocks, findInTree, hasChildBlocks, moveToIndex, richtextWords, setHiddenById, stripAliases, updateAliasById, withAliasMap, withLocaleAliasMap } from './block-tree'
 import type { BlockRow } from './block-tree'
 import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 
@@ -68,6 +68,16 @@ describe('collectAliasedBlocks', () => {
 
   it('returns an empty array when no block has an alias', () => {
     expect(collectAliasedBlocks([block('a'), block('b')])).toEqual([])
+  })
+})
+
+describe('a member of a block the editor does not know', () => {
+  const held = { ...block('a'), width: 'wide' }
+
+  it('stays through a changed alias, a removed alias and a copy', () => {
+    expect(updateAliasById([held], 'a', 'Teaser')[0]).toEqual({ ...held, alias: 'Teaser' })
+    expect(stripAliases([{ ...held, alias: 'Teaser' }])).toEqual([held])
+    expect(duplicateById([held], 'a', () => 'b').tree[1]).toEqual({ ...held, id: 'b' })
   })
 })
 
@@ -179,6 +189,10 @@ describe('blockExcerpt', () => {
     const excerpt = blockExcerpt(row({ heading: long }), def)
     expect(excerpt).toBe('The quick brown fox jumps over the lazy…')
     expect(blockExcerpt(row({ heading: 'x'.repeat(60) }), def)).toBe(`${'x'.repeat(40)}…`)
+  })
+
+  it('keeps a word whole where a part of it is formatted, and parts the paragraphs', () => {
+    expect(richtextWords('<p>Die <strong>zweite Halle</strong>.</p><p>Hafen<em class="x">rund</em>fahrt &amp; mehr<br>am <a href="/x">Kai</a></p>')).toBe('Die zweite Halle. Hafenrundfahrt & mehr am Kai')
   })
 
   it('returns the whole text when asked for the full excerpt', () => {

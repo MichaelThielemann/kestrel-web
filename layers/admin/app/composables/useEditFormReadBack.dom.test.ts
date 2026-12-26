@@ -31,7 +31,7 @@ type Form = ReturnType<typeof useEditForm>
 const unregisterAll: (() => void)[] = []
 afterEach(() => unregisterAll.splice(0).forEach((unregister) => unregister()))
 
-const tree = (a: string, b: string) => [{ id: 'a', type: 'prose', props: { text: a } }, { id: 'b', type: 'prose', props: { text: b } }]
+const tree = (a: string, b: string) => [{ id: 'a', type: 'prose', props: { body: a } }, { id: 'b', type: 'prose', props: { body: b } }]
 
 function backend(status: string, body: unknown[] = tree('one', 'two')) {
   let current: Record<string, unknown> = { id: 'e1', title: 'Fair', note: 'News', status, body, createdAt: 0, updatedAt: 1 }

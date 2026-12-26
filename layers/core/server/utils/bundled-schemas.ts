@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
 import { withBoundsOn } from "../../bound-keywords";
 import { blockSchemaPath } from "../../pipelines/hidden-blocks";
 
@@ -87,4 +88,19 @@ function boundedSchemas(schemas: Record<string, unknown>, bounds: Readonly<Recor
 export function withDeclaredBounds<T extends ModuleEntry>(entries: readonly T[], bounds: Readonly<Record<string, Record<string, unknown>>>): T[] {
   if (Object.keys(bounds).length === 0) return [...entries];
   return entries.map((entry) => (entry.use === VALIDATE_MODULE ? withSchemas(entry, (schemas) => boundedSchemas(schemas, bounds)) : entry));
+}
+
+/**
+ * The schema the validate-jsonschema entry of `entries` checks each field with once the server booted, keyed
+ * `<collection>.<field>`: as the build bundled it, given inline or read from its file. A field checked against the
+ * generated block schema has no entry, nor has one whose file cannot be read.
+ */
+export function fieldSchemasOf(entries: readonly ModuleEntry[], bundle: SchemaBundle): Record<string, Record<string, unknown>> {
+  const validator = entries.filter((entry) => entry.use === VALIDATE_MODULE);
+  const given = (list: readonly ModuleEntry[]) => list.flatMap((entry) => Object.entries(schemasOf(effectiveModuleConfig(entry)) ?? {}));
+  const generated = new Set(given(validator).filter(([, schema]) => schema === blockSchemaPath()).map(([key]) => key));
+  return Object.fromEntries(given(applyBundledSchemas(validator, bundle)).filter(([key]) => !generated.has(key)).flatMap(([key, source]) => {
+    const schema = schemaAt(source);
+    return isRecord(schema) ? [[key, schema] as const] : [];
+  }));
 }

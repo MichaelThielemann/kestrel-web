@@ -13,7 +13,7 @@ import { duplicateCreate, toastDuplicateFailure, type DuplicateOutcome, type Dup
 import { correctedIn, placesOf } from './steps/corrected'
 import { deliveryOwed, deliveryRefresh, deliverySnapshot, deliveryToast, isQueuedDelivery, ownDeliveryStatus, retrySuffix } from './steps/delivery'
 import { formRebase } from './steps/rebase'
-import { correctedForm, formCorrected, formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, saysCorrections, sentAs, statusFailedLead } from './steps/form'
+import { correctedForm, formCorrected, formMapErrors, formOutcome, formRebaseline, formReset, formRestoreStatus, formRevealError, formSaving, formSetStatus, formValidate, goneText, saysCorrections, sentAs, statusFailedLead } from './steps/form'
 import { dialogConfirm, guardAnySucceeded, guardBypass, guardRemoval, guardStatus, guardTab, guardUnsaved } from './steps/guard'
 import { defineUiStep } from './define'
 import { FAILURE_TOAST_MS, hasReportedFailure, isAccountRefusal, opsBusy, toastFailure, toastFailureText, toastPartialFailure, toastSuccess, type ItemNames } from './steps/notify'
@@ -166,6 +166,12 @@ function saveAlways<I extends SaveInput>(failedLead?: (input: I) => string | und
       if (form.sessionExpired()) return
       const failure = ctx.result.failure ?? {}
       if (isStaleConflict(failure) || isAccountRefusal(failure)) return
+      const gone = ctx.result.failure ? null : goneText(deps.t, deps.lang?.(), form)
+      if (gone !== null) {
+        if (deps.toast.warning) deps.toast.warning(gone)
+        else deps.toast.error(gone)
+        return
+      }
       if (form.marksInput()) return
       const lead = failedLead?.(ctx.input)
       if (form.formError()) {
@@ -416,8 +422,12 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
       return copyId === undefined ? null : { kind: 'path', to: ctx.input.to(copyId) }
     }),
     toastSuccess<DuplicateRecordInput, DuplicateOutcome>((ctx) => {
-      const skipped = ctx.result?.skipped ?? []
-      return skipped.length > 0 ? { key: 'toast.duplicatedWithout', params: { fields: skipped.join(', ') }, tone: 'info' } : { key: 'toast.duplicated' }
+      const { skipped = [], leftOut = [] } = ctx.result ?? {}
+      return {
+        ...(skipped.length > 0 ? { key: 'toast.duplicatedWithout', params: { fields: skipped.join(', ') } } : { key: 'toast.duplicated' }),
+        ...(leftOut.length > 0 ? { listed: { lead: ctx.input.deps.t('duplicate.leftOut'), lines: leftOut } } : {}),
+        ...(skipped.length > 0 || leftOut.length > 0 ? { tone: 'info' as const } : {}),
+      }
     }, ({ input: { deps, fields }, result }) => correctedIn(deps, [{ answer: result?.copy }], placesOf(deps, { fields, blocks: [] }))),
   ],
   always: [opsBusy<DuplicateRecordInput, DuplicateOutcome>(false)],

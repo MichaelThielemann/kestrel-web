@@ -148,6 +148,8 @@ export interface SerializedField {
   relation?: { collection: string; many: boolean; labelField?: string }
   default?: unknown
   condition?: Condition
+  /** The JSON Schema the server checks the value with, for a collection field stored as `json`; absent where the blocks of the site state it. */
+  schema?: Record<string, unknown>
 }
 
 export interface Workflow {
