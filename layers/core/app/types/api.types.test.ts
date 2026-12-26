@@ -172,7 +172,7 @@ interface ExpectedExportOutcome {
   at: number
   entries: number
   error: string | null
-  reason?: 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-name-too-long' | 'storage-read-only' | 'storage-unreachable' | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'render-timeout' | 'render-failed' | 'render-unavailable' | 'render-threw' | 'formats-disagree' | 'asset-reserved' | 'asset-invalid' | 'reserved' | 'no-path'
+  reason?: 'storage-access-denied' | 'storage-credentials-rejected' | 'storage-credentials-expired' | 'storage-full' | 'storage-name-too-long' | 'storage-read-only' | 'storage-unreachable' | 'storage-missing' | 'storage-misconfigured' | 'storage-unsupported' | 'storage-busy' | 'storage-io-failed' | 'storage-damaged' | 'render-timeout' | 'render-failed' | 'render-unavailable' | 'render-threw' | 'formats-disagree' | 'asset-reserved' | 'asset-invalid' | 'reserved' | 'no-path' | 'paths-replaced'
   skipped: boolean
 }
 
@@ -185,7 +185,13 @@ interface ExpectedMediaFolderRenameResponse {
   moved: number
   _corrected?: {
     total: number
-    corrections: { path: string; changes: ('edge-white-space' | 'control-characters' | 'unicode-form' | 'address-form' | 'shortened')[]; written?: string; removed?: string[] }[]
+    corrections: {
+      path: string
+      changes: ('edge-white-space' | 'control-characters' | 'unicode-form' | 'address-form' | 'shortened' | 'disallowed-markup')[]
+      written?: string
+      removed?: string[]
+      markup?: { total: number; removed: { element: string; attribute?: string; count: number }[] }
+    }[]
   }
 }
 
@@ -473,7 +479,7 @@ describe('the public API types keep exactly their published shape', () => {
   })
 
   it('RedirectHit narrows status to the codes a redirect rule can compile to', () => {
-    expectTypeOf<RedirectHit>().toEqualTypeOf<{ status: 301 | 302 | 307 | 308, to: string }>()
+    expectTypeOf<RedirectHit>().toEqualTypeOf<{ status: 301 | 302 | 307 | 308, to: string, maxAge?: number }>()
   })
 
   it('User, a user account', () => {
