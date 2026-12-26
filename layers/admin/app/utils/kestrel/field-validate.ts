@@ -1,4 +1,5 @@
 import { fieldIs, type FieldDef } from '#kestrel-admin/types/kestrel'
+import { SLUG_MAX_LENGTH } from '@michaelthielemann/kestrel-contracts/helpers/content-schema'
 import { TIME_OF_DAY_PATTERN } from '#kestrel-core/field-type-names'
 import { boundaryCast } from '#kestrel/cast'
 import { safeLinkUrl } from '#kestrel-core/app/utils/link-url'
@@ -36,7 +37,7 @@ function tooManyItems(field: FieldDef, value: unknown, key: 'validation.overItem
   return max !== undefined && Array.isArray(value) && value.length > max ? { key, params: { n: value.length, max } } : null
 }
 
-export function validateField(field: FieldDef, value: unknown): ValidationProblem | null {
+export function validateField(field: FieldDef, value: unknown, options: { entryField?: boolean } = {}): ValidationProblem | null {
   if (fieldIs(field, 'dateRange')) {
     const mode = dateRangeMode(field)
     const problem = dateRangeProblem(value, !!field.required, mode)
@@ -45,6 +46,10 @@ export function validateField(field: FieldDef, value: unknown): ValidationProble
   if (isEmptyValue(value)) {
     if (!field.required) return null
     return fieldIs(field, 'choice') && field.options.multiple ? { key: 'validation.selectAtLeastOne' } : REQUIRED
+  }
+
+  if (fieldIs(field, 'slug')) {
+    return typeof value === 'string' && options.entryField && value.length > SLUG_MAX_LENGTH ? { key: 'validation.addressTooLong', params: { max: SLUG_MAX_LENGTH } } : null
   }
 
   if (fieldIs(field, 'text')) {

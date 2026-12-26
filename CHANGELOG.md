@@ -835,6 +835,11 @@
 
 ### Added
 
+- Admin: the address field counts its characters and refuses more than an address can have (255) before the save,
+  with the bound and the step; a stored longer address is only warned about while the save does not send it (a live
+  entry with a working copy sends it, so there it is an error). `error` and
+  `warning` of `KestrelUiField` also take a message with its fix; `counterWarning` marks the counter beside an error
+  too.
 - New preset feature `bulk` (off by default): publishing, withdrawing, a workflow step or deleting many entries as one job
   the server runs, one entry after the other, also after the browser was closed and after a restart. Each entry runs the
   pipeline of the single action, a project's own version included, with the rights the person who started the job has at
@@ -2115,6 +2120,11 @@
 
 ### Changed
 
+- Admin: an address derived from a title, numbered for a duplicate or copied into a translation is shortened to 255
+  characters, at a hyphen in the second half where there is one. An address you type is never shortened.
+- Admin: the notice about fields with errors leads to each field it names. A reserved or language-code address names
+  its step apart (`field.slug.reserved.fix`, `field.slug.locale.fix`); check texts of your own for
+  `field.slug.reserved` and `field.slug.locale`.
 - A failure because the service is temporarily unavailable says first what failed, and the same sentence everywhere.
   More admin texts keep their step in a `.fix` string of its own (`translationRefusal.*`, `editor.translationDeleteBelow`,
   `media.upload.tooManyPixels`, `transfer.failure.TRANSIENT`, `transfer.refused.checksum`,
@@ -3249,6 +3259,7 @@
 
 ### Fixed
 
+- `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait

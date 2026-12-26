@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { titleText } from '#kestrel-core/app/utils/title-text'
 import { computed } from 'vue'
-import { slugify } from '#kestrel-admin/utils/kestrel'
+import { SLUG_MAX_LENGTH } from '@michaelthielemann/kestrel-contracts/helpers/content-schema'
+import { addressOf, slugify, validateField } from '#kestrel-admin/utils/kestrel'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { RESERVED_PAGE_SEGMENTS } from '#kestrel-core/mount-path'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
-import { editorFormContextKey } from '../../utils/editor-form-context'
+import { validationText } from '../../utils/validation-text'
+import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { PARENT_FIELD, pathPreviewKey } from '../../composables/usePathPreview'
 import { isParentCode, pathReasonText } from '../../utils/path-reasons'
 import { resolveLocalized } from '../../utils/localized'
@@ -31,7 +33,7 @@ const inputLang = computed(() => contentLang(props.field, props.locale))
 const auto = computed(() => {
   const from = fromField.value
   if (!from || !form || !model.value) return false
-  return Boolean(form.following[props.fieldKey ?? props.name]) && slugify(textOf(form.values[from] ?? '')) === model.value
+  return Boolean(form.following[props.fieldKey ?? props.name]) && addressOf(textOf(form.values[from] ?? '')) === model.value
 })
 
 const opts = computed(() => {
@@ -78,10 +80,31 @@ const taken = computed(() => {
   const locale = conflict.locale.toUpperCase()
   return capabilities.hasVerb(conflict.type, 'readAny') ? t('field.slug.taken', { path: conflict.path, locale, label: titleText(conflict.label) }) : t('editor.pathTaken', { path: conflict.path, locale })
 })
+const entryField = inject(fieldScopeKey, null) === null
+const bounded = computed(() => entryField && !viewOnly.value)
+const counter = computed(() => (!bounded.value ? undefined : `${(model.value ?? '').length} / ${SLUG_MAX_LENGTH}`))
+const tooLong = computed(() => {
+  const problem = bounded.value ? validateField({ type: 'slug' }, model.value, { entryField }) : null
+  return problem ? validationText(t, lang.value, problem) : undefined
+})
+const unchanged = computed(() => !!model.value && form?.writtenKeys !== undefined && !form.writtenKeys.value.includes(props.fieldKey ?? props.name))
+const refused = computed(() => {
+  const slug = model.value ?? ''
+  if (reserved.value) return { text: t('field.slug.reserved', { slug }), fix: t('field.slug.reserved.fix') }
+  if (localeCode.value) return { text: t('field.slug.locale', { slug }), fix: t('field.slug.locale.fix') }
+  return undefined
+})
 const displayError = computed(() => {
-  if (reserved.value) return t('field.slug.reserved', { slug: model.value ?? '' })
-  if (localeCode.value) return t('field.slug.locale', { slug: model.value ?? '' })
-  return props.error ?? taken.value
+  if (tooLong.value && !unchanged.value) return tooLong.value
+  if (refused.value) return refused.value.text
+  return (props.error === tooLong.value ? undefined : props.error) ?? taken.value
+})
+const storedTooLong = computed(() => (unchanged.value && tooLong.value ? { message: t('validation.addressTooLong.stored', { max: SLUG_MAX_LENGTH }), fix: t('validation.addressTooLong.fix') } : undefined))
+const shownError = computed(() => {
+  const message = displayError.value
+  if (!message || viewOnly.value) return message
+  if (message === tooLong.value) return { message, fix: t('validation.addressTooLong.fix') }
+  return message === refused.value?.text ? { message, fix: refused.value.fix } : message
 })
 
 const notes = computed(() => {
@@ -113,7 +136,7 @@ function onFocus(event: FocusEvent) {
 </script>
 
 <template>
-  <KestrelUiField :id="id" :label="name" :hint="joinHints(hint, builtinHint)" :error="displayError" :warning="gap">
+  <KestrelUiField :id="id" :label="name" :hint="joinHints(hint, builtinHint)" :error="shownError" :warning="storedTooLong ?? gap" :counter="counter" :counter-warning="!!tooLong">
     <template #default="f">
       <div class="field-slug">
         <KestrelUiClipped class="field-slug__prefix" :text="prefix"><span dir="ltr">{{ prefix }}</span></KestrelUiClipped>

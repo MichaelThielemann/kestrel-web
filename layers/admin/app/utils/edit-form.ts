@@ -348,6 +348,17 @@ export function pruneBlockProps(blocks: unknown, fieldsByType: Record<string, Re
   })
 }
 
+/**
+ * The fields a save chooses to send, before `writeKeys` adds what a new translation takes along: the status
+ * alone where only it changes; every field but the status into a working copy; every field where the write is
+ * `whole` (a single document, a new record, one created again); else the changed ones.
+ */
+export function sentKeys(write: { whole: boolean, copy: boolean, alone: boolean, status: string | undefined, fieldKeys: string[], dirtyKeys: string[] }): string[] {
+  if (write.alone && write.status !== undefined) return [write.status]
+  if (write.copy) return write.fieldKeys.filter((key) => key !== write.status)
+  return write.whole ? write.fieldKeys : write.dirtyKeys
+}
+
 export function writeKeys(dirty: string[], fields: Record<string, SerializedField>, creatingTranslation: boolean): string[] {
   if (!creatingTranslation) return dirty
   const localized = Object.entries(fields).filter(([, field]) => field.localized).map(([name]) => name)

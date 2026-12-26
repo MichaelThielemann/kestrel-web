@@ -15,8 +15,8 @@ const props = defineProps<{
   hintElsewhere?: boolean
   counter?: string
   counterWarning?: boolean
-  error?: string | null
-  warning?: string | null
+  error?: DisplayText | null
+  warning?: DisplayText | null
   note?: DisplayText | null
   required?: boolean
   id?: string
@@ -51,12 +51,12 @@ const slotProps = computed(() => ({
           {{ label }}<span v-if="showRequired" class="ui-field__required" aria-hidden="true">*</span>
         </label><template v-if="hintBehindHelp && label">&#8288;<UiFieldHelp :name="label">{{ hint }}</UiFieldHelp></template>
       </span>
-      <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter" :class="{ 'ui-field__counter--warning': counterWarning && showWarning }"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
+      <span v-if="counter || $slots.counter || $slots.aside" class="ui-field__counter" :class="{ 'ui-field__counter--warning': counterWarning && (showWarning || !!error) }"><slot name="counter"><slot name="aside">{{ counter }}</slot></slot></span>
     </div>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>
-    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert">{{ error }}</UiNoteLine>
-    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning">{{ warning }}</UiNoteLine>
+    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert"><template v-if="typeof error === 'string'">{{ error }}</template><UiMessageLines v-else :text="error" /></UiNoteLine>
+    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning"><template v-if="typeof warning === 'string'">{{ warning }}</template><UiMessageLines v-else :text="warning!" /></UiNoteLine>
     <UiNoteLine v-if="note" :id="noteId" tone="info" size="sm" as="div"><UiMessageLines :text="note" /></UiNoteLine>
     <UiLiveStatus v-if="note !== undefined" :message="spokenNote" />
   </div>

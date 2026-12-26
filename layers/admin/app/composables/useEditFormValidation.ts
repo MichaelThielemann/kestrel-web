@@ -119,10 +119,10 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
 
   const EMPTY_KEYS: readonly string[] = ['validation.required', 'validation.selectAtLeastOne']
 
-  const SERVER_BOUND_KEYS: readonly string[] = ['validation.maxLength', 'validation.max', 'validation.min']
+  const SERVER_BOUND_KEYS: readonly string[] = ['validation.addressTooLong', 'validation.maxLength', 'validation.max', 'validation.min']
 
   function problemText(field: SerializedField, value: unknown, carrier?: string): string {
-    const problem = validateField(asFieldDef(field), value)
+    const problem = validateField(asFieldDef(field), value, { entryField: carrier === undefined || carrier !== blocksField.value })
     if (!problem || OVER_LIMIT_KEYS.includes(problem.key)) return ''
     if (carrier !== undefined && SERVER_BOUND_KEYS.includes(problem.key) && !written().includes(carrier)) return ''
     return validationText(t, lang?.(), problem)

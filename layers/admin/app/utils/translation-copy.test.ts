@@ -3,6 +3,12 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { translationSourceValues } from './translation-copy'
 
 describe('translationSourceValues', () => {
+  it('cuts a longer stored address so the copy fits', () => {
+    const fields: Record<string, SerializedField> = { slug: { type: 'slug', required: false, unique: false, localized: true } }
+
+    expect(translationSourceValues(fields, { slug: `${'a'.repeat(250)}-bbbbbbbbbb` })).toEqual({ slug: 'a'.repeat(250) })
+  })
+
   it('picks only the localized fields present in the source', () => {
     const fields: Record<string, SerializedField> = {
       title: { type: 'text', required: true, unique: false, localized: true },

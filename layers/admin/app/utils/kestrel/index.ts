@@ -1,6 +1,7 @@
 export * from './condition'
 export * from './empty-value'
 export { slugify } from './slugify'
+export { addressOf, fitAddress, numberedAddress } from './address'
 export * from './list-limits'
 export * from './entry-limits'
 export * from './locale-path'

@@ -121,7 +121,7 @@ describe('a block with an empty required field', () => {
     wrapper.unmount()
   })
 
-  it('offers the jump where the notice has no place to click, only while another block is selected', async () => {
+  it('leads to the block from the name of the blocks field where a page field is refused too', async () => {
     const { wrapper } = await mountHome()
     await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
     await wrapper.get('.editor3__fields input').setValue('')
@@ -129,13 +129,14 @@ describe('a block with an empty required field', () => {
     await wrapper.get('[data-field-key="title"] input').setValue('ab')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(wrapper.find('.editor__error-text').exists()).toBe(true))
-    expect(wrapper.find('.editor__error a').exists()).toBe(false)
+    const places = wrapper.findAll('.editor__error a.ui-message-lines__place')
+    expect(places.map((place) => place.text())).toEqual(['Title', 'Blocks'])
     expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
 
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
-    await wrapper.get('.editor__error-action').trigger('click')
-    await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
     expect(wrapper.find('.editor__error-action').exists()).toBe(false)
+    await places[1]!.trigger('click')
+    await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
     wrapper.unmount()
   })
 

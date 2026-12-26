@@ -366,7 +366,15 @@ function invalidText(t: Translate, form: EditFormPort, changesStatus: boolean): 
   const fields = form.refusedFields?.() ?? []
   if (fields.length === 0) return fixPageFields(t, false)
   const lead = changesStatus ? [] : [t(form.applyingCopy?.() ? 'workingCopy.applyFailed' : 'editor.notSaved')]
-  return { message: [...lead, t('editor.invalidFields', { fields: fields.join(', ') })].join(' '), fix: t(fields.length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix') }
+  const list = fields.map((field) => field.label).join(', ')
+  const message = [...lead, t('editor.invalidFields', { fields: list })].join(' ')
+  let at = message.lastIndexOf(list)
+  const places = fields.map((field) => {
+    const place = { ...field, at }
+    at += field.label.length + 2
+    return place
+  })
+  return { message, fix: t(fields.length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix'), places }
 }
 
 export function formSetStatus<I extends { form: EditFormPort, status: string }, R = unknown>(): ActionStep<I, R> {

@@ -64,6 +64,24 @@ describe("dataModel(), verified against a real data report", () => {
     expect(one.underscoreFields["settings._titlePosition"]).toEqual({ unlocalized: 1 });
   }, 60_000);
 
+  it("data --db lists a stored address longer than the bound of an address", async () => {
+    const dir = await prepare();
+    const file = join(dir, "kestrel-long-address.db");
+    const db = createPersistenceSqlite({ file }, { logger: silentLogger });
+    try {
+      await db.ensureCollection("pages", { slug__en: "string", slug__de: "string", title__en: "string", status__en: "string" });
+      await db.createOne("pages", { id: "p1", slug__en: "a".repeat(256), title__en: "Long", status__en: "draft" });
+      await db.createOne("pages", { id: "p2", slug__en: "a".repeat(255), title__en: "Short", status__en: "draft" });
+    } finally {
+      db.close();
+    }
+    const report = await runData(dir, file, join(dir, "report.json"));
+    const findings = report.findings.filter((f) => f.rule === "data/slug-length");
+    expect(findings.map((f) => f.where.path)).toEqual(["pages"]);
+    expect(findings[0]?.message).toContain("p1 (slug__en, 256 characters)");
+    expect(findings[0]?.message).not.toContain("p2");
+  }, 60_000);
+
   it("data --db lists a live page with an empty required field and leaves the database as it was", async () => {
     const dir = await prepare();
     const file = join(dir, "kestrel-required.db");

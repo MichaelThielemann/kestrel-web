@@ -445,3 +445,21 @@ describe('useEditFormValidation stored limits', () => {
     })
   })
 })
+
+describe('useEditFormValidation and a stored address above its bound', () => {
+  const long = 'a'.repeat(300)
+
+  it('does not block a write that does not send the address', () => {
+    const { values, validation } = setup({ slug: field('slug') })
+    values.slug = long
+
+    expect(validation.validateAll()).toBe(true)
+  })
+
+  it('refuses a write that sends it', () => {
+    const { values, validation } = setup({ slug: field('slug') }, 'en', () => ['slug'])
+    values.slug = long
+
+    expect(validation.validateAll()).toBe(false)
+  })
+})

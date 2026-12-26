@@ -25,9 +25,6 @@ export interface CopyInput {
 export const slugFieldsOf = (fields: Record<string, SerializedField>): string[] =>
   Object.keys(fields).filter((name) => fields[name]?.type === 'slug')
 
-/** `base` with the number `attempt` (2 and up) appended to it. */
-export const numberedSlug = (base: string, attempt: number): string => `${base}-${attempt}`
-
 function cloneBlocks(value: unknown, genId: () => string): { blocks: BlockRow[]; idMap: Map<string, string> } {
   const idMap = new Map<string, string>()
   const rows = Array.isArray(value) ? boundaryCast<BlockRow[]>(value, 'json') : []
@@ -50,7 +47,7 @@ function remapAliases(value: unknown, locale: string, idMap: ReadonlyMap<string,
  * The body that creates a copy of `source` in one language. It carries every served field except unique fields
  * other than the slug, the title followed by `titleSuffix`, the draft value as the status of a workflow
  * collection, new block ids and the aliases of that language under those ids. Slug fields carry the source
- * value; the caller numbers them, see `numberedSlug`.
+ * value; the caller numbers them, see `numberedAddress`.
  */
 export function copyBody(input: CopyInput): Record<string, unknown> {
   const { fields, source, locale, translatable, workflow, blocksEnabled, titleSuffix, genId } = input

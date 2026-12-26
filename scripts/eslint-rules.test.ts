@@ -127,6 +127,11 @@ describe("project-specific eslint rules have a violating fixture", () => {
     expectMessage(session, "@typescript-eslint/no-restricted-imports", "UI code does not import Kestrel backend packages");
   });
 
+  it("kestrel/no-backend-in-ui-layers: allows contracts' content-schema helper subpath, which holds the bound of an address", async () => {
+    const schema = await lintVirtual('import { SLUG_MAX_LENGTH } from "@michaelthielemann/kestrel-contracts/helpers/content-schema";\n', "layers/admin/app/probe.ts");
+    expect(schema.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);
+  });
+
   it("kestrel/no-backend-in-ui-layers: allows contracts' mediaType helper subpath in a UI layer", async () => {
     const mediaType = await lintVirtual('import { mediaTypeMatches } from "@michaelthielemann/kestrel-contracts/helpers/mediaType";\n', "layers/core/app/utils/probe.ts");
     expect(mediaType.some((m) => m.ruleId === "@typescript-eslint/no-restricted-imports")).toBe(false);

@@ -932,6 +932,13 @@ field component supports a repeater inside a repeater generically, at any depth,
 - **Slug source**: `fieldOverrides.<field>.options.from` names the field a `slug`-typed field is generated
   from — checked for every field of type `slug` in your model, not only one literally named `slug`; the
   named field must exist on the same collection, or serialization throws.
+- **Address length**: a `slug` value has at most 255 characters (`SLUG_MAX_LENGTH` of
+  `@michaelthielemann/kestrel-contracts/helpers/content-schema`). The admin refuses a longer typed address at the field
+  and shortens one it derives; the bound does not apply to a slug field inside a block or a row. A stored longer
+  address stays until it is changed, and `kestrel upgrade data` lists it. A save that does not send it is accepted,
+  but the static export of a page whose address does not fit a file name fails.
+  A live entry with a working copy is the exception: the copy carries every field and publishing it is refused, so
+  the admin asks for a shorter address before it saves a change.
 - **Relation labelField**: for a `ref` field pointing at a non-media collection, the record label shown in
   pickers is `fieldOverrides.<field>.relation.labelField` (a partial override — `many` and `collection`
   still come from the model), else the target collection's first `text` field, else `'title'` — the

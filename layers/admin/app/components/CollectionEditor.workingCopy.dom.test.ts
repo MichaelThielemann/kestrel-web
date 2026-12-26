@@ -1,5 +1,5 @@
 import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
-import { setResponseStatus } from 'h3'
+import { readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
@@ -617,5 +617,111 @@ describe('CollectionEditor applying a working copy', () => {
     await vi.waitFor(() => expect(editor.workingCopy.pending).toBe(false))
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(editor.deliveryWait).toBeNull()
+  })
+})
+
+describe('CollectionEditor with a stored address above its bound', () => {
+  const long = 'a'.repeat(300)
+
+  async function retitle(live: boolean) {
+    const posts = schema.collections[0]
+    if (posts === undefined) throw new Error('no collection')
+    posts.fields.slug = { type: 'slug', required: false, unique: false, localized: true, label: 'Address' }
+    posts.fieldLayout?.push({ kind: 'row', fields: ['slug'], tracks: [1] })
+    onTestFinished(() => {
+      delete posts.fields.slug
+      posts.fieldLayout?.pop()
+    })
+    const bodies: unknown[] = []
+    const stored = record({ slug: long, status: live ? 'published' : 'draft' })
+    const write = (event: Parameters<typeof readBody>[0]) => readBody(event).then((body: unknown) => {
+      bodies.push(body)
+      return { ...stored, updatedAt: 2 }
+    })
+    unregisterAll.push(registerEndpoint('/api/posts/p1', { method: 'PATCH', handler: write }))
+    unregisterAll.push(registerEndpoint('/api/admin/posts/p1/working-copy', { method: 'PUT', handler: write }))
+    const { wrapper } = await mountCopy({ page: { method: 'GET', handler: () => stored }, copy: { method: 'GET', handler: () => null } }, 'Old title')
+    const slug = () => wrapper.get('[data-field-key="slug"]')
+    await wrapper.get('input[type=text]').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+    return { wrapper, slug, bodies }
+  }
+
+  it('saves a change of the title of a draft without the address and only warns about it', async () => {
+    const { slug, bodies } = await retitle(false)
+
+    await vi.waitFor(() => expect(bodies).toEqual([expect.objectContaining({ title: 'New title' })]))
+    expect(bodies[0]).not.toHaveProperty('slug')
+    expect(slug().find('.ui-field__warning').exists()).toBe(true)
+    expect(slug().find('.ui-field__error').exists()).toBe(false)
+  })
+
+  it('refuses the change on a live entry, whose working copy carries the address into the publish', async () => {
+    const { wrapper, slug, bodies } = await retitle(true)
+
+    await vi.waitFor(() => expect(wrapper.find('.editor__error').exists()).toBe(true))
+    expect(wrapper.get('.editor__error').text()).toContain('Address')
+    expect(slug().find('.ui-field__error').exists()).toBe(true)
+    expect(bodies).toEqual([])
+  })
+
+  function addressField() {
+    const posts = schema.collections[0]
+    if (posts === undefined) throw new Error('no collection')
+    posts.fields.slug = { type: 'slug', required: false, unique: false, localized: true, label: 'Address' }
+    posts.fieldLayout?.push({ kind: 'row', fields: ['slug'], tracks: [1] })
+    onTestFinished(() => {
+      delete posts.fields.slug
+      posts.fieldLayout?.pop()
+    })
+    return posts
+  }
+
+  it('refuses the address a new translation takes along, though only the title was changed', async () => {
+    addressField()
+    const bodies: unknown[] = []
+    const stored = record({ slug: long, status: 'draft', _translations: { en: false } })
+    unregisterAll.push(registerEndpoint('/api/posts/p1', { method: 'PATCH', handler: (event) => readBody(event).then((body: unknown) => {
+      bodies.push(body)
+      return stored
+    }) }))
+    const { wrapper } = await mountCopy({ page: { method: 'GET', handler: () => stored }, copy: { method: 'GET', handler: () => null } }, 'Old title')
+
+    await wrapper.get('input[type=text]').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(wrapper.find('.editor__error').exists()).toBe(true))
+    expect(wrapper.get('[data-field-key="slug"]').find('.ui-field__error').exists()).toBe(true)
+    expect(bodies).toEqual([])
+  })
+
+  it('refuses the address a record deleted meanwhile is created again with', async () => {
+    const posts = addressField()
+    posts.capabilities.create = { method: 'POST', path: '/posts' }
+    onTestFinished(() => { delete posts.capabilities.create })
+    const created: unknown[] = []
+    const stored = record({ slug: long, status: 'draft' })
+    let deleted = false
+    const gone = (event: Parameters<typeof setResponseStatus>[0]) => {
+      setResponseStatus(event, 404)
+      return { error: 'gone', code: 'NOT_FOUND', retryable: false }
+    }
+    unregisterAll.push(registerEndpoint('/api/posts/p1', { method: 'PATCH', handler: gone }))
+    unregisterAll.push(registerEndpoint('/api/posts', { method: 'POST', handler: (event) => readBody(event).then((body: unknown) => {
+      created.push(body)
+      return stored
+    }) }))
+    const { wrapper } = await mountCopy({ page: { method: 'GET', handler: (event) => (deleted ? gone(event) : stored) }, copy: { method: 'GET', handler: () => null } }, 'Old title')
+    const recreate = () => [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === en['editor.conflictRecreate'])
+    deleted = true
+
+    await wrapper.get('input[type=text]').setValue('New title')
+    await wrapper.get('form').trigger('submit')
+    await vi.waitFor(() => expect(recreate()).toBeDefined())
+    expect(wrapper.get('[data-field-key="slug"]').find('.ui-field__error').exists()).toBe(true)
+    recreate()?.click()
+
+    await vi.waitFor(() => expect(wrapper.get('.editor__error').text()).toContain('Address'))
+    expect(created).toEqual([])
   })
 })

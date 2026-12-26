@@ -1,8 +1,9 @@
 import { computed, useId, type ComputedRef } from 'vue'
+import type { DisplayText } from './display-text'
 
 interface FieldA11yProps {
   hint?: string
-  error?: string | null
+  error?: DisplayText | null
   required?: boolean
   id?: string
 }

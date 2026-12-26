@@ -5,10 +5,10 @@ import { deliveryFailedText, followWrite, isWithdrawn, ownDeliveryStatus, RETRY_
 import { boundaryCast } from '#kestrel/cast'
 import { findInTree, type BlockRow } from '../utils/block-tree'
 import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
-import { isFieldVisible, slugify } from '#kestrel-admin/utils/kestrel'
+import { addressOf, isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
-import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys } from '../utils/edit-form'
+import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, blocksOf, sentKeys } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
@@ -44,7 +44,8 @@ import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { gapPlaceLinks, gapPlaces, type GapGroup } from '../utils/gap-places'
+import { gapPlaceLinks, gapPlaces, type GapGroup, type PlaceLink } from '../utils/gap-places'
+import { blockPointers } from '../utils/gap-marks'
 import { useGapRefusal } from './useGapRefusal'
 import { isGapMessage } from '../utils/row-gaps'
 import { incompleteNotice, placesElsewhere } from '../utils/gap-notice'
@@ -161,7 +162,7 @@ export function useEditForm(opts: UseEditFormOptions) {
   const knownStatus = (): unknown => (heard.value === null ? readStatus() : heard.value.status)
   const stepping = ref<string | null>(null)
   let leaving = false
-  let alone = false
+  const alone = shallowRef(false)
   let aloneVersion: number | null = null
   let steps = 0
 
@@ -349,7 +350,11 @@ export function useEditForm(opts: UseEditFormOptions) {
     void versions.revision.value
     return fieldKeys().filter(changed)
   })
-  const writtenKeys = computed(() => (mode.value === 'single' || id === 'new' ? fieldKeys() : dirtyKeys.value))
+  const writtenKeys = computed(() => {
+    const whole = mode.value === 'single' || id === 'new' || gone.value
+    const chosen = sentKeys({ whole, copy: !whole && workingCopy.writesCopy(dirtyKeys.value), alone: alone.value, status: workflow.value?.field, fieldKeys: fieldKeys(), dirtyKeys: dirtyKeys.value })
+    return writeKeys(chosen, fields.value, missingTranslation.value)
+  })
 
   function savesLive(): boolean {
     const current = workflow.value
@@ -431,7 +436,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     if (name in derived.value) following[name] = false
     for (const [target, from] of Object.entries(derived.value)) {
       if (from !== name || !following[target]) continue
-      values[target] = slugify(typeof value === 'string' ? value : '')
+      values[target] = addressOf(typeof value === 'string' ? value : '')
       versions.bump(target)
       validateOne(target)
     }
@@ -574,7 +579,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
     copyUpdatedAt: () => (workingCopy.live.value ? null : copyLoad.version.value),
     leavingLive: () => leaving,
-    statusAlone: () => alone,
+    statusAlone: () => alone.value,
     copyRebase: () => (workingCopy.rebasing.value === null ? null : { copyUpdatedAt: workingCopy.rebasing.value }),
     liveRefused: () => keepValuesOnLivePage(),
     setField,
@@ -794,15 +799,16 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
   onUnmounted(() => question.value?.answer('cancel'))
 
-  function refusedFields(): string[] {
+  function refusedFields(): PlaceLink[] {
     const keys = Object.keys(errors).filter((key) => errors[key])
     keys.push(...Object.keys(rowErrors).filter((key) => !keys.includes(key)))
     if (blockErrors.value.size > 0 && !keys.includes(blocksField.value)) keys.push(blocksField.value)
-    return keys.map((key) => (key === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', key, fields.value[key])))
+    const inBlocks = () => `/${blocksField.value}${blockPointers(blocksOf(values, blocksField.value), new Set(blockErrors.value.keys()))[0] ?? ''}`
+    return keys.map((key) => (key === blocksField.value ? { label: deps.t('editor.conflictBlocks'), pointer: inBlocks() } : { label: fieldLabel(deps.t, deps.lang?.() ?? 'en', key, fields.value[key]), pointer: `/${key}` }))
   }
 
   function takeRefusal(): DisplayText {
-    const named = refusedFields()
+    const named = refusedFields().map((field) => field.label)
     const reason = named.length
       ? deps.t('workflow.refusedFields', { fields: named.join(', ') })
       : conflict.value !== null
@@ -819,7 +825,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     return holdSaves(async () => {
       stepping.value = next
       leaving = out
-      alone = withoutInput
+      alone.value = withoutInput
       try {
         if (withoutInput) aloneVersion = await currentVersion()
         const quiet = uploads.running().length > 0
@@ -830,7 +836,7 @@ export function useEditForm(opts: UseEditFormOptions) {
         return result
       } finally {
         leaving = false
-        alone = false
+        alone.value = false
         aloneVersion = null
         stepping.value = null
       }

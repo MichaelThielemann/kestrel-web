@@ -21,10 +21,11 @@ function describedBy(base: string | undefined): string | undefined {
   return [base, props.error ? undefined : note.value?.id].filter(Boolean).join(' ') || undefined
 }
 const counter = computed(() => (c.value.maxlength && !viewOnly.value ? `${(model.value ?? '').length} / ${c.value.maxlength}` : undefined))
+const over = computed(() => c.value.maxlength !== undefined && (model.value ?? '').length > c.value.maxlength)
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="c.required" :counter="counter">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="c.required" :counter="counter" :counter-warning="over">
     <template #default="f">
       <UiTextarea
         v-if="c.multiline"

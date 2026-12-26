@@ -4,7 +4,8 @@ import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { ActionStep } from '#kestrel-core/app/utils/actions'
 import { failureText, outcomeWords } from '../../utils/api-failure'
 import { toApiError } from '#kestrel-core/app/utils/api-error'
-import { copyBody, hasTranslation, MAX_SLUG_ATTEMPTS, numberedSlug, skippedUniqueFields, slugFieldsOf } from '../../utils/duplicate-record'
+import { copyBody, hasTranslation, MAX_SLUG_ATTEMPTS, skippedUniqueFields, slugFieldsOf } from '../../utils/duplicate-record'
+import { numberedAddress } from '../../utils/kestrel/address'
 import { fieldErrorsFromDetails } from '../../utils/edit-form'
 import { humanizeFieldName } from '../../utils/humanize'
 import { mediaTypeText } from '../../utils/media-type-text'
@@ -93,7 +94,7 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
     const attempts = slugFields.length > 0 ? MAX_SLUG_ATTEMPTS : 1
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
-      const attemptBody = { ...body, ...Object.fromEntries([...bases].map(([name, base]) => [name, numberedSlug(base, attempt + 1)])) }
+      const attemptBody = { ...body, ...Object.fromEntries([...bases].map(([name, base]) => [name, numberedAddress(base, attempt + 1)])) }
       try {
         ctx.result = { ...ctx.result, skipped, copy: await deps.api<Document>(route, { body: attemptBody }) }
         return

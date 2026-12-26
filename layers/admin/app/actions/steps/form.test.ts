@@ -12,7 +12,7 @@ import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure
 import { capabilityResolver } from '../../utils/capabilities'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import { apiWrite } from './api'
-import { formMapErrors, formReset, showApplyFailure } from './form'
+import { formMapErrors, formReset, formValidate, showApplyFailure } from './form'
 import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
@@ -883,5 +883,24 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
     expect(messageOf(state.formError)).toContain('editor.rowsHaveProblems_one')
     expect(state.formError).toMatchObject({ fix: 'reason.details.editor' })
     expect(state.tone).toBe('error')
+  })
+})
+
+describe('the notice of a form with invalid fields', () => {
+  it('names each field as a place to lead to', async () => {
+    const { form, state } = fakeForm()
+    form.validateAll = () => false
+    form.refusedFields = () => [{ label: 'Address', pointer: '/slug' }, { label: 'Title', pointer: '/title' }]
+    const run = defineAction<Input, SaveOutcome>({ name: 'validate', steps: [formReset(), formValidate()] })
+
+    const t = (key: string, values?: object) => (values === undefined ? key : `${key}:${JSON.stringify(values)}`)
+    const deps: ActionDeps = { api: fakeApiClient(), t, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
+    await runAction(run, { deps, form })
+
+    const notice = state.formError
+    expect(messageOf(notice)).toBe('editor.notSaved editor.invalidFields:{"fields":"Address, Title"}')
+    const places = typeof notice === 'string' ? [] : notice.places ?? []
+    expect(places.map((place) => place.pointer)).toEqual(['/slug', '/title'])
+    expect(places.map((place) => messageOf(notice).slice(place.at ?? 0, (place.at ?? 0) + place.label.length))).toEqual(['Address', 'Title'])
   })
 })

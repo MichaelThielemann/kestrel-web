@@ -194,3 +194,21 @@ describe('validateField for an empty required list', () => {
     expect(validateField({ ...choice, required: false }, [])).toBeNull()
   })
 })
+
+describe('validateField for an address', () => {
+  const field = { type: 'slug' } as const
+
+  it('accepts an address at the bound', () => {
+    expect(validateField(field, 'a'.repeat(255))).toBeNull()
+  })
+
+  it('names the bound of a longer one', () => {
+    expect(validateField(field, 'a'.repeat(256), { entryField: true })).toEqual({ key: 'validation.addressTooLong', params: { max: 255 } })
+  })
+})
+
+describe('the bound of an address', () => {
+  it('is a rule of the entry, not of a slug field in a block or a row', () => {
+    expect(validateField({ type: 'slug' }, 'a'.repeat(256))).toBeNull()
+  })
+})

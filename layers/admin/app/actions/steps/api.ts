@@ -10,6 +10,7 @@ import type { UiStepName } from '../step-names'
 import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditFormPort, PrecheckReport, SaveOutcome, WithDeps } from '../types'
 import { isOutcomeUnknown } from '../../utils/api-failure'
 import { NEVER_STORED, withExpectedUpdatedAt } from '../../utils/save-conflict'
+import { sentKeys } from '../../utils/edit-form'
 
 type WriteResponse = Document & { _events?: EventRelayStatus }
 
@@ -38,8 +39,7 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
   const copy = !single && !create && form.writesCopy?.() === true
   const route = single ? deps.capabilities.verbRoute(form.collection, 'set') : create ? deps.capabilities.verbRoute(form.collection, 'create') : deps.capabilities.verbRoute(form.collection, copy ? 'saveWorkingCopy' : 'update', { id: form.id })
   const status = form.workflow()?.field
-  const alone = status !== undefined && form.statusAlone?.() === true
-  const body = alone ? form.bodyFor([status]) : copy ? form.bodyFor(form.fieldKeys().filter((key) => key !== status)) : single || create ? form.bodyFor(form.fieldKeys()) : form.bodyFor(form.dirtyKeys())
+  const body = form.bodyFor(sentKeys({ whole: single || create, copy, alone: form.statusAlone?.() === true, status, fieldKeys: form.fieldKeys(), dirtyKeys: form.dirtyKeys() }))
   const rebase = copy ? form.copyRebase?.() ?? null : null
   const version = copy || single ? form.expectedUpdatedAt() : form.pageUpdatedAt?.() ?? form.expectedUpdatedAt()
   const query = create ? undefined : rebase === null

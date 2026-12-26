@@ -9,7 +9,8 @@ import { de } from '#kestrel-admin/i18n/de'
 import { useAdminLang } from '../../composables/useAdminLang'
 import { pathPreviewKey } from '../../composables/usePathPreview'
 import { boundaryCast } from '#kestrel/cast'
-import { editorFormContextKey } from '../../utils/editor-form-context'
+import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
+import { viewOnlyKey } from '../../composables/useViewOnly'
 import type { EditorFormContext } from '../../utils/editor-form-context'
 import FieldRenderer from './Renderer.vue'
 import FieldSlug from './Slug.vue'
@@ -21,7 +22,7 @@ describe('field/Slug reserved segments', () => {
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'en', modelValue: 'media' },
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'media'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'media'))
   })
 
   it('shows no reserved message for an ordinary value', async () => {
@@ -42,7 +43,7 @@ describe('field/Slug reserved segments', () => {
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'en', modelValue: 'admin', error: 'already taken' },
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'admin'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'admin'))
   })
 })
 
@@ -82,7 +83,7 @@ describe('field/Slug language codes', () => {
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'en' },
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
   })
 
   it('replaces the server text of a rejected language-code slug', async () => {
@@ -90,7 +91,7 @@ describe('field/Slug language codes', () => {
     const wrapper = await mountSuspended(FieldSlug, {
       props: { field, name: 'slug', locale: 'de', modelValue: 'en', error: '"en" is a locale code and cannot start a path' },
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
   })
 
   it('accepts a slug that only starts with a language code', async () => {
@@ -262,7 +263,7 @@ describe('field/Slug full path preview', () => {
       props: { field, name: 'slug', locale: 'de', modelValue: 'en' },
       ...previewing({ path: '/en', reachable: false, reason }, reason),
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.locale'].replace('{slug}', 'en'))
     expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
   })
 
@@ -272,7 +273,7 @@ describe('field/Slug full path preview', () => {
       props: { field, name: 'slug', locale: 'de', modelValue: 'admin' },
       ...previewing({ path: '/admin', reachable: false, reason }, reason),
     })
-    expect(wrapper.get('.ui-field__error').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'admin'))
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['field.slug.reserved'].replace('{slug}', 'admin'))
     expect(wrapper.find('.field-slug__notes').exists()).toBe(false)
   })
 })
@@ -375,5 +376,104 @@ describe('field/Slug redirect rule note', () => {
       ...previewing({ path: '/team' }),
     })
     expect(wrapper.find('.redirect-note').exists()).toBe(false)
+  })
+})
+
+describe('field/Slug length', () => {
+  const tooLong = `${'a'.repeat(250)}-bbbbbbbbb`
+  const message = en['validation.addressTooLong'].replace('{max}', '255')
+
+  function sends(written: boolean, viewOnly = false) {
+    const form = boundaryCast<EditorFormContext>({ values: reactive({}), following: reactive({}), fields: ref({}), writtenKeys: ref(written ? ['slug'] : []), canWrite: ref(!viewOnly) }, 'host')
+    return { global: { provide: { [editorFormContextKey]: form } } }
+  }
+
+  it('refuses a longer typed address at the field with the bound and the fix, and keeps what was typed', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: tooLong },
+      ...sends(true),
+    })
+
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(message)
+    expect(wrapper.get('.ui-field__error .fix-line').text()).toBe(`${en['fix.label']}: ${en['validation.addressTooLong.fix']}`)
+    expect(wrapper.get('input').element.value).toBe(tooLong)
+    expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+    const described = wrapper.get('input').attributes('aria-describedby') ?? ''
+    expect(described.split(' ')).toContain(wrapper.get('.ui-field__error').attributes('id'))
+    expect(wrapper.get('.ui-field__counter').classes()).toContain('ui-field__counter--warning')
+  })
+
+  it('says the same text for every longer length, so it is announced once', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: tooLong, error: message },
+    })
+    await wrapper.setProps({ modelValue: `${tooLong}b` })
+
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(message)
+  })
+
+  it('only warns about an address the next write does not send, also where the form reports it', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: tooLong, error: message },
+      ...sends(false),
+    })
+
+    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
+    expect(wrapper.get('.ui-field__warning .ui-message-lines__message').text()).toBe(en['validation.addressTooLong.stored'].replace('{max}', '255'))
+    expect(wrapper.get('.ui-field__warning .fix-line').text()).toBe(`${en['fix.label']}: ${en['validation.addressTooLong.fix']}`)
+    expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
+    const described = wrapper.get('input').attributes('aria-describedby') ?? ''
+    expect(described.split(' ')).toContain(wrapper.get('.ui-field__warning').attributes('id'))
+  })
+
+  it('is an error for an unchanged address the write sends along', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: tooLong },
+      ...sends(true),
+    })
+
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(message)
+  })
+
+  it('does not bound a slug field inside a block or a row', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: tooLong },
+      global: { provide: { [fieldScopeKey]: 'blocks' } },
+    })
+
+    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
+    expect(wrapper.find('.ui-field__counter').exists()).toBe(false)
+  })
+
+  it('counts the characters against the bound', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: 'about' },
+    })
+
+    expect(wrapper.get('.ui-field__counter').text()).toBe('5 / 255')
+    expect(wrapper.get('.ui-field__counter').classes()).not.toContain('ui-field__counter--warning')
+    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
+    expect(wrapper.find('.fix-line').exists()).toBe(false)
+  })
+
+  it('says nothing about the bound to a reader who cannot change the address', async () => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: tooLong },
+      global: { provide: { [viewOnlyKey]: ref(true) } },
+    })
+
+    expect(wrapper.find('.ui-field__error').exists()).toBe(false)
+    expect(wrapper.find('.ui-field__warning').exists()).toBe(false)
+    expect(wrapper.find('.ui-field__counter').exists()).toBe(false)
+  })
+
+  it.each([
+    ['reserved', 'media', 'field.slug.reserved.fix'],
+  ] as const)('gives the step for a %s address apart from its sentence', async (_name, slug, key) => {
+    const wrapper = await mountSuspended(FieldSlug, {
+      props: { field, name: 'slug', locale: 'en', modelValue: slug },
+    })
+
+    expect(wrapper.get('.fix-line').text()).toBe(`${en['fix.label']}: ${en[key]}`)
   })
 })

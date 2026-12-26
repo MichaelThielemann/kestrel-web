@@ -1,3 +1,4 @@
+import { SLUG_MAX_LENGTH } from '@michaelthielemann/kestrel-contracts/helpers/content-schema'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { PathPreview, RedirectsMatchAnswer } from '#kestrel-admin/types/api'
@@ -79,7 +80,7 @@ export function usePathPreview(deps: Pick<ActionDeps, 'api' | 'capabilities'>, s
     () => [source.slug(), source.locale(), source.parent()] as const,
     ([slug, locale, parent]) => {
       clearTimeout(timer)
-      if (!available || slug === '') {
+      if (!available || slug === '' || slug.length > SLUG_MAX_LENGTH) {
         request++
         preview.value = null
         covering.value = null

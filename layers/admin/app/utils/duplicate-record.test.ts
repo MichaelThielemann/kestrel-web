@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
-import { copyBody, hasTranslation, numberedSlug, skippedUniqueFields, slugFieldsOf } from './duplicate-record'
+import { copyBody, hasTranslation, skippedUniqueFields, slugFieldsOf } from './duplicate-record'
 
 const field = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra })
 
@@ -92,12 +92,6 @@ describe('copyBody', () => {
     const link = { type: 'internal', collection: 'pages', id: 'p2', path: '/x', broken: false }
     const body = copyBody({ ...base, source: { ...source, summary: link }, fields: { ...fields, summary: field('json') }, genId: counter() })
     expect(body.summary).toEqual({ type: 'internal', collection: 'pages', id: 'p2' })
-  })
-})
-
-describe('numberedSlug', () => {
-  it('appends the attempt number', () => {
-    expect(numberedSlug('about', 2)).toBe('about-2')
   })
 })
 

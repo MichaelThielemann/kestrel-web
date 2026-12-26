@@ -29,7 +29,7 @@ import { blockLockState } from "../modules/blocks/lock-apply";
 import { configuredMigrationsDir } from "./contentMigrations";
 import { nuxtLayerRoots, nuxtSiteTimeZone } from "./layerRoots";
 import type { CollectionModel } from "../pipelines/collections";
-import { stampBlockFieldTypes, type FieldTypes, type FieldTypesModel } from "../field-types";
+import { stampBlockFieldTypes, storageTypeOf as declaredStorageType, type FieldTypes, type FieldTypesModel } from "../field-types";
 import { FIELD_TYPES_ENTRY, loadFieldTypes } from "../modules/consumer-entries/field-types-entry";
 import { MOUNTS_FIELD, mountedCollections, parentFieldOf, routedCollections } from "../pipelines/paths";
 
@@ -465,7 +465,7 @@ function storageTypeOf(def: unknown): DataContentField["type"] {
   return Object.entries(FIELD_STORAGE).find(([name]) => name === type)?.[1];
 }
 
-function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<string, WorkflowUi>): DataContentModel | undefined {
+function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<string, WorkflowUi>, fieldTypes: FieldTypes): DataContentModel | undefined {
   if (!isRecord(value) || !isRecord(value.types)) return undefined;
   const types: Record<string, DataContentType> = {};
   for (const [typeName, type] of Object.entries(value.types)) {
@@ -473,7 +473,8 @@ function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<
     const fields: Record<string, DataContentField> = {};
     for (const [field, def] of Object.entries(type.fields)) {
       const stored = storageTypeOf(def);
-      fields[field] = { localized: isRecord(def) && def.localized === true, ...(stored === undefined ? {} : { type: stored }) };
+      const slug = declaredStorageType(def, fieldTypes) === "slug";
+      fields[field] = { localized: isRecord(def) && def.localized === true, ...(stored === undefined ? {} : { type: stored }), ...(slug ? { slug } : {}) };
     }
     types[typeName] = { fields };
   }
@@ -506,7 +507,16 @@ function dataContentModelOf(value: unknown, file: string, collectionsUi: Record<
  */
 export async function loadDataModel(root: string): Promise<DataContentModel | undefined> {
   const model = await loadSharedContentModel(root);
-  return model === undefined ? undefined : dataContentModelOf(model, sharedModelFile(root), await loadSharedCollectionsUi(root));
+  return model === undefined ? undefined : dataContentModelOf(model, sharedModelFile(root), await loadSharedCollectionsUi(root), await loadSharedFieldTypes(root));
+}
+
+async function loadSharedFieldTypes(root: string): Promise<FieldTypes> {
+  const jiti = createJiti(pathToFileURL(join(root, "shared", "model.ts")).href, { alias: kestrelAliases(root, join(root, ".nuxt")), moduleCache: false, fsCache: false, interopDefault: true });
+  try {
+    return await loadFieldTypes(root, (href) => jiti.import<unknown>(href));
+  } catch {
+    return {};
+  }
 }
 
 export async function loadSharedCollectionsUi(root: string): Promise<Record<string, WorkflowUi>> {
