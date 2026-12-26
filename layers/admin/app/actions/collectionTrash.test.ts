@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { CollectionTrashItem } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
@@ -8,6 +8,9 @@ import { emptyCollectionTrash, purgeTrash, restoreTrash } from './collectionTras
 import { answeredFailure } from './__fixtures__/error-answers'
 import { fakeDeps, ledFailure } from './__fixtures__/fake-deps'
 import { messageOf } from '../utils/display-text'
+
+const manages = vi.hoisted(() => ({ system: false }))
+vi.mock('../utils/reason-text', async (original) => ({ ...(await original<typeof import('../utils/reason-text')>()), seesServerDetail: () => manages.system }))
 
 const apiError = (status: number, code: string, message: string, details?: Record<string, unknown>) => Object.assign(new Error(message), {
   status, name: 'ApiError', data: { error: message, code, retryable: false, ...(details ? { details } : {}) },
@@ -22,6 +25,10 @@ function row(over: Partial<CollectionTrashItem> = {}): CollectionTrashItem {
 const stored = (updatedAt: number) => ({ id: 'd1', updatedAt })
 
 describe('restoreTrash', () => {
+  afterEach(() => {
+    manages.system = false
+  })
+
   it('restores a document, then each translation with the updatedAt of the write before it', async () => {
     const { deps, calls } = fakeDeps([stored(10), stored(20), stored(30)])
     const refresh = vi.fn(() => undefined)
@@ -144,18 +151,29 @@ describe('restoreTrash', () => {
     ])
   })
 
-  it('says what is wrong with a refused link address, and not the way out of a form, since the trash lets nobody correct it', async () => {
-    const message = `must match pattern "${SAFE_LINK_URL_PATTERN}"`
-    const refusal = apiError(400, 'VALIDATION', `pages.links: /0/target/url ${message}`, { problems: [{ path: '/0/target/url', message }] })
+  const LINK_REFUSED = { path: '/0/target/url', message: `must match pattern "${SAFE_LINK_URL_PATTERN}"` }
+  const TOO_LONG = { path: '/1/label', message: 'must NOT have more than 12 characters' }
+
+  it.each([
+    ['a refused link address, whose rule nobody can loosen', [LINK_REFUSED], 'trash.refusal.link.fix', 'trash.refusal.link.fix'],
+    ['a refused link address beside another refused value', [LINK_REFUSED, TOO_LONG], 'trash.refusal.link.fix trash.refusal.rules.othersFix', 'trash.refusal.link.fix trash.refusal.rules.othersAdminFix'],
+    ['a refused value', [TOO_LONG], 'trash.refusal.rules.fix', 'trash.refusal.rules.adminFix'],
+  ])('names the way out of %s, to an editor and to an administrator', async (_case, problems, fix, adminFix) => {
+    const refusal = apiError(400, 'VALIDATION', 'pages.links: invalid', { problems })
     Object.assign(refusal.data, { step: 'validate.check:pages.links?origin=trash' })
-    const { deps } = fakeDeps([refusal])
+    const { deps } = fakeDeps([refusal, refusal])
     const fields = boundaryCast<Record<string, SerializedField>>({ links: { type: 'repeater', label: 'Links' } }, 'json')
+    const refusedOutcome = async () => {
+      const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
+      return result.ok ? result.result?.outcomes[0] : undefined
+    }
 
-    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
-
-    const outcome = result.ok ? result.result?.outcomes[0] : undefined
-    expect(outcome?.lines).toEqual([expect.stringMatching(/^Links › gaps\.row:\{"n":1\} › .*: validation\.linkAddress$/)])
-    expect(outcome?.fix).toBe('trash.refusal.rules.fix')
+    const outcome = await refusedOutcome()
+    manages.system = true
+    expect((await refusedOutcome())?.fix).toBe(adminFix)
+    expect(outcome?.lines).toHaveLength(problems.length)
+    if (problems.includes(LINK_REFUSED)) expect(outcome?.lines[0]).toMatch(/^Links › gaps\.row:\{"n":1\} › .*: validation\.linkAddress$/)
+    expect(outcome?.fix).toBe(fix)
   })
 
   it('words a file of another type a field takes as that, and not as a deleted entry', async () => {

@@ -3360,7 +3360,8 @@
   missing files and entries leaves these places to it.
 - A page whose address is too long for the storage says so in the delivery status, the message after publishing and the system view, instead of the server's raw error text: with the address that failed, the address that stays online where that is another one, and a button to the address field. A file of the page with a too long name is named as such, not as the address.
 - A link address the server refuses in a row is named as that: the sentence says that the address is not allowed and, on a line
-  of its own, which ones are, at the link field of the row and at every other link field.
+  of its own, which ones are, at the link field of the row and at every other link field. The trash says to create an entry
+  with such an address again (`trash.refusal.link.fix`), since nobody can loosen that rule.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait

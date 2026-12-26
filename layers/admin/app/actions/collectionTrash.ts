@@ -134,6 +134,13 @@ interface ProblemLines {
   fix?: string
 }
 
+function valueFixes(linkRefused: boolean, otherRefused: boolean): string[] {
+  const admin = seesServerDetail()
+  if (!linkRefused) return otherRefused ? [admin ? 'trash.refusal.rules.adminFix' : 'trash.refusal.rules.fix'] : []
+  if (!otherRefused) return ['trash.refusal.link.fix']
+  return ['trash.refusal.link.fix', admin ? 'trash.refusal.rules.othersAdminFix' : 'trash.refusal.rules.othersFix']
+}
+
 function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fields, definitions, item, parent = null, hasState = false }: Refused): ProblemLines {
   const { details } = err
   const { t } = deps
@@ -151,18 +158,29 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   const blocksField = Object.keys(fields).find((key) => fields[key]?.type === 'blocks') ?? BLOCKS_FIELD
   const checked = checkedField(err.step)
   let unsaid = false
+  let linkRefused = false
+  let otherRefused = false
   const wording: ProblemWording = {
     message: (text) => {
-      if (schemaMessageProblem(text) === null) unsaid = true
+      const problem = schemaMessageProblem(text)
+      if (problem === null) unsaid = true
+      if (problem?.key === 'validation.linkAddress') linkRefused = true
+      else otherRefused = true
       return validationParts(t, humanizeSchemaMessage(t, lang, text)).cause
     },
-    missing: (target) => missingText(t, target),
+    missing: (target) => {
+      otherRefused = true
+      return missingText(t, target)
+    },
     checked,
     redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
     blockName: blockNamer(item.fields[blocksField], definitions, lang, (n) => t('revisions.restoreBlockUnnamed', { n })),
     block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
     position: (segments) => placeName(`/${[checked ?? [], segments].flat().join('/')}`, item.fields, { fields, blocks: definitions }, lang, t),
-    mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType, 'trash.refusal.mediaType'),
+    mediaType: (accept, contentType) => {
+      otherRefused = true
+      return mediaTypeText(t, accept, contentType, 'trash.refusal.mediaType')
+    },
   }
   const worded = problems.texts.length > 0
   const rest = worded ? problems.rest : details?.fields ?? []
@@ -173,8 +191,8 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   const lines = [...problems.texts, ...others, ...labels]
   const onlyTaken = lines.length > 0 && lines.length === details?.conflicts?.length
   const address = problems.fix ?? (problems.languageFix !== undefined && item.kind === 'translation' && hasState ? t('trash.refusal.languageFix') : onlyTaken ? t('trash.refusal.path.fix') : undefined)
-  const rules = others.length > 0 && !unsaid ? t(seesServerDetail() ? 'trash.refusal.rules.adminFix' : 'trash.refusal.rules.fix') : undefined
-  const fix = [address, rules].filter(Boolean).join(' ') || undefined
+  const values = unsaid ? [] : valueFixes(linkRefused, otherRefused).map((key) => t(key))
+  const fix = [address, ...values].filter(Boolean).join(' ') || undefined
   return { lines, unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(fix === undefined ? {} : { fix }) }
 }
 
