@@ -59,7 +59,7 @@ const unseen = computed(() => below.value + props.unloaded)
         <h3 v-if="groups.length || left.length" class="bulk-result__heading">{{ t('bulkJob.heading.left') }}</h3>
         <KestrelUiNoteLine v-for="reason in reasons" :key="messageOf(reason)" tone="warning" size="sm" as="div" class="bulk-result__why"><KestrelUiMessageLines :text="reason" /></KestrelUiNoteLine>
         <KestrelUiRowList>
-          <li v-for="entry in skippedRows" :key="entry.key" class="bulk-result__row"><KestrelUiReferenceList :items="[entry]" /></li>
+          <li v-for="entry in skippedRows" :key="entry.key" class="bulk-result__row"><slot name="entry" :id="entry.key"><KestrelUiReferenceList :items="[entry]" /></slot></li>
         </KestrelUiRowList>
       </section>
       <section v-if="waiting.length" class="bulk-result__group">

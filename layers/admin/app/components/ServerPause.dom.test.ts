@@ -264,7 +264,15 @@ describe('while the server rebuilds the reference index', () => {
     const wrapper = await mountSuspended(MediaDeleteDialog, { attachTo: document.body, props: { state: null } })
     onTestFinished(() => wrapper.unmount())
     await wrapper.setProps({ state: removalState('delete', { files: 1, finished: true, skipped: [{ id: 'a', name: 'a.jpg', reason, notRun: true }], outcome: { done: 0, total: 1 } }) })
-    await vi.waitFor(() => expect(document.body.querySelector('.ui-alert')?.textContent).toContain(en['pause.wait.fix']))
+    const shown = await found('.ui-dialog__stack [data-test="bulk-not-run"]')
+    expect(shown.textContent).toContain(cause)
+    expect(shown.textContent).toContain(en['pause.wait.fix'])
+    expect(shown.textContent).toContain('a.jpg')
+    expect(shown.textContent).not.toContain(en['bulkJob.heading.left'])
+    expect(document.body.querySelector('.ui-dialog__stack .ui-alert')).toBeNull()
+    expect(document.body.querySelector('.ui-dialog__stack')?.textContent).not.toContain(en['media.remove.notRun'])
+    expect(document.body.querySelector('.ui-dialog__stack [role="status"]')?.textContent).toContain(cause)
+    expect(document.body.querySelector('[data-test="remove-cancel"]')?.className).toContain('ghost')
 
     const rows = [{ id: 'e1', name: 'Entry', reason, triable: true, notRun: true }]
     const result = await mounted(BulkResult, { props: { rows, left: [] } })

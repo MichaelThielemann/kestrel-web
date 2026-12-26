@@ -111,6 +111,7 @@ export function useListDelete(opts: ListDeleteOptions) {
       shownState: opts.listed.stateOf, entries: opts.listed.total?.(),
       copies: { locales: def?.translatable === true ? schema.value?.locales.all ?? [undefined] : [undefined], listed: (id) => opts.listed.copyOf?.(id) },
     })
+    toastUnexpected(deps, r)
     if (r.ok && r.result && deleteOpen.value && ids === deleteIds.value) show(r.result, deleteFacts.value?.chosen ?? ids.length)
   }
 

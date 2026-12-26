@@ -3,6 +3,7 @@ import type { ActionContext, ActionResult, ActionStep } from '#kestrel-core/app/
 import { accountPartialText, answeredMessage, errorIdOf, errorIdPart, failureDisplay, isAnsweredRefusal, itemMessage, retryableMessage, withDetail, type FailureTrace, type AnswerNames } from '../../utils/api-failure'
 import { compactText, fixOf, messageOf, shownErrorId, technicalOf, withMessage, type DisplayText, withFix, isUnworded } from '../../utils/display-text'
 import { isStaleConflict, isVersionUnknown } from '../../utils/save-conflict'
+import { passesByItself, pauseOf } from '../../utils/server-pause'
 import { defineUiStep } from '../define'
 import type { ActionDeps, BusyPort, EachItemResult, EachReport, ToastPort, Translate, WithDeps } from '../types'
 
@@ -32,7 +33,8 @@ export function toastFailureText(deps: { toast: Pick<ToastPort, 'error'> }, text
 type ToastDeps = { t: Translate, toast: Pick<ToastPort, 'error' | 'warning'> }
 
 function toastOutcome(deps: ToastDeps, text: DisplayText, trace: FailureTrace): void {
-  if (!isAnsweredRefusal(trace) || isUnworded(text) || !deps.toast.warning) toastFailureText(deps, text, trace)
+  const expected = isAnsweredRefusal(trace) || passesByItself(pauseOf(trace))
+  if (!expected || isUnworded(text) || !deps.toast.warning) toastFailureText(deps, text, trace)
   else if (shownErrorId(text, errorIdOf(trace))) deps.toast.warning(text, FAILURE_TOAST_MS)
   else deps.toast.warning(text)
 }

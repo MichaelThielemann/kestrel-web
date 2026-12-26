@@ -182,6 +182,14 @@ describe.each(['de', 'en'] as const)('a publish or a rebuild that waits for the 
     expect(fixOf(said(reason))).toBe(words[fix])
   })
 
+  it.each(['paths-building', 'paths-failed', 'paths-stopping'])('words %s with the verb of the button that renders everything', (reason) => {
+    admin.value = true
+    const verb = lang === 'de' ? /gerendert|rendern/ : /render/i
+    expect(messageOf(said(reason))).toMatch(verb)
+    expect(fixOf(said(reason))).toMatch(verb)
+    admin.value = false
+  })
+
   it('sends an administrator to the log where the addresses failed', () => {
     admin.value = true
     expect(fixOf(said('paths-failed'))).toBe(words['reason.delivery.paths-failed.adminFix'])

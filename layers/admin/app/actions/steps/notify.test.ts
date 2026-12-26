@@ -179,3 +179,28 @@ describe('a refusal without words', () => {
     expect(toast.warning).toHaveBeenCalledWith(expect.objectContaining({ technical: [expect.objectContaining({ errorId: 'run-7' })] }), FAILURE_TOAST_MS)
   })
 })
+
+function warnedDeps() {
+  const { deps, toast } = fakeDeps()
+  const warning = vi.fn()
+  Object.assign(toast, { warning })
+  return { deps, toast, warning }
+}
+
+describe('a refusal that passes by itself', () => {
+  const refused = (details: Record<string, unknown>) => ({ status: 503, retryable: true, details })
+
+  it.each(['paths-building', 'paths-stopping', 'rebuild-outdated', 'site-paths-building'])('toasts as a warning for %s', (reason) => {
+    const { deps, toast, warning } = warnedDeps()
+    toastFailure(deps, 'refused', refused({ reason }))
+    expect(warning).toHaveBeenCalledWith('refused')
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it.each([{ reason: 'paths-failed' }, { reason: 'site-paths-building', failed: true }, { reason: 'unheard-of' }])('stays a failure for %o', (details) => {
+    const { deps, toast, warning } = warnedDeps()
+    toastFailure(deps, 'refused', refused(details))
+    expect(toast.error).toHaveBeenCalledWith('refused')
+    expect(warning).not.toHaveBeenCalled()
+  })
+})

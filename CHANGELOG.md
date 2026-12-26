@@ -919,9 +919,9 @@
 - While a migration of the database is not applied, the same places name that as the cause, without waiting or retrying;
   administrators also see the ids of the migrations.
 - While kestrel rebuilds the stored page addresses, a refused save, delete or mount says so, with how far it is, and an
-  entry of a run counts as not run; an entry a job gave up on for it counts as failed. **Paths** and **Publish all**
-  say what to do where they are refused because the addresses are not ready or changed meanwhile
-  (`reason.site.rebuild-outdated`, `reason.delivery.paths-*`).
+  entry of a run counts as not run, also one a job gave up on for it. **Paths** and **Publish all** say what to do
+  where they are refused because the addresses are not ready or changed meanwhile
+  (`reason.site.rebuild-outdated`, `reason.delivery.paths-*`), as a warning where the refusal passes by itself.
 - The admin words the refusals of a name, a role, a folder or a file name that is longer than allowed
   (`reason.authn.too-long`, `reason.media.too-long`, `reason.bulk.too-long`) and of an import entry that does not match the
   format (`transfer.reason.invalid-entry`).

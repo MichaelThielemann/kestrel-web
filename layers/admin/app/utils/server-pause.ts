@@ -11,6 +11,7 @@ interface PauseWords {
   measured?: CatalogKey
   failed?: Pick<PauseWords, 'cause' | 'fix' | 'adminFix'>
   names?: 'migrations'
+  lasting?: true
   short?: { cause: CatalogKey, measured?: CatalogKey, failed?: CatalogKey }
 }
 
@@ -30,7 +31,7 @@ const PAUSES: Readonly<Record<string, PauseWords>> = {
   },
   'rebuild-outdated': { cause: 'reason.site.rebuild-outdated', fix: 'reason.site.rebuild-outdated.fix' },
   'paths-building': { cause: 'reason.delivery.paths-building', fix: 'reason.delivery.paths-building.fix' },
-  'paths-failed': { cause: 'reason.delivery.paths-failed', fix: 'pause.informAdmin.fix', adminFix: 'reason.delivery.paths-failed.adminFix' },
+  'paths-failed': { cause: 'reason.delivery.paths-failed', fix: 'pause.informAdmin.fix', adminFix: 'reason.delivery.paths-failed.adminFix', lasting: true },
   'paths-stopping': { cause: 'reason.delivery.paths-stopping', fix: 'reason.delivery.paths-stopping.fix' },
   'reference-index-migration-pending': {
     cause: 'pause.migrationPending',
@@ -81,6 +82,11 @@ export function pauseOf(trace: PauseTrace): ServerPause | null {
     ...(details.total === undefined ? {} : { total: details.total }),
     ...(details.retryAfterSeconds === undefined ? {} : { retryAfterSeconds: details.retryAfterSeconds }),
   }
+}
+
+/** Whether the refusal behind `pause` ends without anyone removing a cause: nothing failed, and the server runs the request later. */
+export function passesByItself(pause: ServerPause | null): boolean {
+  return pause !== null && pause.retryable && !pause.failed && PAUSES[pause.reason]!.lasting !== true
 }
 
 /** How far the work of `pause` is in whole percent, 99 at most; `undefined` while nothing is counted. */

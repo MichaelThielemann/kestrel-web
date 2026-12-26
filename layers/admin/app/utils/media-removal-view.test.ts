@@ -571,6 +571,14 @@ describe('a final delete the server did not run', () => {
     expect(view({}).retry).toEqual({ ids: ['a', 'b'], label: 'Try 2 files again' })
   })
 
+  it('names the cause once, above the files and without saying again that nothing ran', () => {
+    expect(view({}).alerts).toEqual([])
+    expect(view({}).notRun).toEqual([
+      { id: 'a', name: 'a.jpg', reason: 'x', triable: true, notRun: true },
+      { id: 'b', name: 'b.jpg', reason: 'x', triable: true, notRun: true },
+    ])
+  })
+
   it('offers no retry where the server will not run it either', () => {
     expect(view({ skipped: skipped.map((row) => ({ ...row, triable: false })) }).retry).toBeUndefined()
   })

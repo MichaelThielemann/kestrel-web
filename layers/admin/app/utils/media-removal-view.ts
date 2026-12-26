@@ -5,6 +5,7 @@ import { bySort, countMessage } from './count-message'
 import { withDetail } from './api-failure'
 import { withFix, withMessage, type DisplayText } from './display-text'
 import type { IconName } from './icons'
+import type { ResultRow } from './bulk-result'
 import { failedRowStatus, type ProgressRowStatus, type ProgressRowTone } from './progress-row'
 import { filesElsewhere } from './media-facts'
 import { itemCountLabel, staysFull, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type RemovalProblem } from './media-removal'
@@ -43,6 +44,8 @@ export interface RemovalView {
   /** The one file the title names. */
   file?: string
   confirmLabel: string
+  /** The files of a finished final delete the server ran none of what is left of, as a result on entries names them. */
+  notRun?: ResultRow[]
   /** The files of a finished final delete the server did not run, where it may run them later. */
   retry?: { ids: string[], label: string }
   /** A final delete would only be refused: every selected file is in use. */
@@ -195,8 +198,8 @@ function allInUse(t: Translate, state: RemovalDialogState): DisplayText {
 function alertsOf(t: Translate, state: RemovalDialogState, blocked: boolean, partlyUsed: boolean): RemovalAlert[] {
   const alerts: RemovalAlert[] = []
   if (state.finished) {
-    const [waiting] = state.skipped.filter((p) => p.notRun)
-    if (waiting) alerts.push({ variant: 'warning', text: withMessage(waiting.reason, (message) => withDetail(t, t('media.remove.notRun'), message)) })
+    const [skipped] = waiting(state).length ? [] : state.skipped.filter((p) => p.notRun)
+    if (skipped) alerts.push({ variant: 'warning', text: withMessage(skipped.reason, (message) => withDetail(t, t('media.remove.notRun'), message)) })
     const kept = state.mode === 'delete' ? state.skipped.filter((p) => p.refs?.length) : []
     if (kept.length) alerts.push({ variant: 'warning', text: counted(t, state, kept, { files: 'media.remove.keptInUse', folders: 'media.remove.keptFolders', items: 'media.remove.keptItems' }) })
     if (state.failures.length) alerts.push({ variant: 'error', text: state.mode === 'empty' ? t('media.remove.emptyFailed') : failedText(t, state), ...(state.sharedRequestId ? { errorId: state.sharedRequestId } : {}) })
@@ -257,10 +260,12 @@ export function removalView(t: Translate, state: RemovalDialogState, recursive =
   const showHint = !state.finished && !blocked
   const item = namedItem(state)
   const retry = retryOf(t, state)
-  const notRun = waiting(state).length
+  const left = waiting(state)
+  const notRun = left.map((row): ResultRow => ({ id: row.id, name: row.name, reason: row.reason, triable: row.triable !== false, notRun: true, ...(state.folderRows.some((folder) => folder.path === row.id) ? { icon: 'folder' as const } : {}) }))
   return {
     ...(retry === undefined ? {} : { retry }),
-    title: notRun > 0 ? t('list.notRunTitle', { action: t('common.delete'), n: notRun }) : blocked ? (item ? t('media.remove.title.blockedNamed', { name: item.name }) : t('media.remove.title.blocked')) : title(t, state, going),
+    ...(notRun.length === 0 ? {} : { notRun }),
+    title: left.length > 0 ? t('list.notRunTitle', { action: t('common.delete'), n: left.length }) : blocked ? (item ? t('media.remove.title.blockedNamed', { name: item.name }) : t('media.remove.title.blocked')) : title(t, state, going),
     ...(item?.file ? { file: item.name } : {}),
     confirmLabel: confirmLabel(t, state, going),
     blocked,

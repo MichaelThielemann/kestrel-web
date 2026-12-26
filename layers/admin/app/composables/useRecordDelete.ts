@@ -80,6 +80,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
       live: liveProbe(schema.value, input.collection), locales: schema.value?.locales.all, shown: input.locale(),
       shownState: () => input.editor()?.savedStatus || undefined,
     })
+    toastUnexpected(deps, r)
     if (r.ok && r.result && deleteOpen.value) deleteReport.value = r.result
   }
 

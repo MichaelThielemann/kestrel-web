@@ -21,9 +21,11 @@ const closing = computed(() => props.state?.finished === true || view.value?.blo
 const cancelLabel = computed(() => (stoppable.value ? t('media.remove.stop') : closing.value ? t('media.remove.close') : t('common.cancel')))
 const held = computed(() => (props.state?.finished ? (props.undo ?? null) : null))
 const spoken = computed(() => {
-  if (props.state?.finished) return [view.value?.title, held.value?.message].filter(Boolean).join('. ')
+  if (props.state?.finished) return [view.value?.title, held.value?.message, ...new Set((view.value?.notRun ?? []).map((row) => messageOf(row.reason)))].filter(Boolean).join('. ')
   return (view.value?.alerts ?? []).flatMap((alert) => (alert.spoken ? [messageOf(alert.text)] : [])).join(' ')
 })
+
+const rowOf = (id: string) => view.value?.rows.find((row) => row.id === id)
 
 const running = computed(() => props.busy === true && props.state !== null && !props.state.finished && !props.state.rechecking && !props.startFailure)
 
@@ -67,7 +69,17 @@ watch(() => props.state, (next, prev) => {
       <KestrelUiAlert v-if="unsaved && !state.finished" variant="warning" data-test="remove-unsaved">{{ state.mode === 'trash' ? t('mediaDetail.removeUnsavedTrash') : t('mediaDetail.removeUnsaved') }}</KestrelUiAlert>
       <KestrelUiAlert v-for="alert in view.alerts" :key="messageOf(alert.text)" :variant="alert.variant" :live="alert.spoken ? 'off' : 'auto'"><KestrelUiMessageLines :text="alert.text" /><span v-if="alert.errorId" class="media-remove__error-id"><span>{{ t('error.idSegment', { id: alert.errorId }) }}</span><KestrelErrorIdCopy :id="alert.errorId" /></span></KestrelUiAlert>
       <KestrelUiFactsBox v-if="facts.length" :lines="facts" />
-      <KestrelMediaRemovalList v-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
+      <KestrelBulkResult v-if="view.notRun" :rows="view.notRun">
+        <template #entry="{ id }">
+          <KestrelUiProgressRow truncate :title="rowOf(id)?.name ?? id">
+            <template #leading>
+              <KestrelMediaThumb v-if="rowOf(id)?.entry" :path="rowOf(id)!.entry!.path" :content-type="rowOf(id)!.entry!.contentType" alt="" />
+              <KestrelUiIcon v-else :name="rowOf(id)?.folder ? 'folder' : 'file-text'" :size="16" />
+            </template>
+          </KestrelUiProgressRow>
+        </template>
+      </KestrelBulkResult>
+      <KestrelMediaRemovalList v-else-if="view.rows.length" :rows="view.rows" :class="state.finished ? 'media-remove__problems' : 'media-remove__preview'" />
       <p v-if="view.more" class="media-remove__muted">{{ t('media.remove.more', { n: view.more }) }}</p>
       <KestrelUiProgress v-if="progress && busy" class="media-remove__progress" :value="(progress.done / progress.total) * 100"
         :label="t('media.remove.progress')" :value-text="t('media.remove.progressText', { done: progress.done, total: progress.total })" />
@@ -80,7 +92,7 @@ watch(() => props.state, (next, prev) => {
     </div>
     <template #footer>
       <KestrelUiButton v-if="held?.undo" ref="undoButton" variant="ghost" icon="rotate-ccw" data-test="remove-undo" @click="emit('undo')">{{ t('media.trash.undo') }}</KestrelUiButton>
-      <KestrelUiDialogCancel ref="cancelButton" :alone="closing" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
+      <KestrelUiDialogCancel ref="cancelButton" :alone="closing && !view?.retry" data-test="remove-cancel" :disabled="busy && !stoppable" :label="cancelLabel" @cancel="emit('cancel')" />
       <KestrelUiButton v-if="view?.retry" variant="primary" data-test="remove-again" @click="emit('again', view.retry.ids)">{{ view.retry.label }}</KestrelUiButton>
       <KestrelUiButton v-if="!closing" variant="danger-primary" :loading="busy || state?.rechecking" :disabled="busy || state?.checking" :aria-disabled="view?.nothingLeft || paused !== null || undefined" :aria-describedby="describedBy" data-test="remove-confirm" @click="emit('confirm', recursive && view?.contents?.offer !== undefined)">{{ running ? t('media.remove.confirm.running') : view?.confirmLabel }}</KestrelUiButton>
     </template>
