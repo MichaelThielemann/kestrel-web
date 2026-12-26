@@ -14076,7 +14076,7 @@ export interface operations {
                             groupShare: number;
                             heapUsedBytes: number;
                             loopDelayMaxMs: number;
-                            /** @description How late a timer of 20 ms fired, 99th percentile */
+                            /** @description How late a timer of 50 ms fired, 99th percentile */
                             loopDelayP99Ms: number;
                             /** @description Share of the time the event loop was not idle */
                             loopShare: number;
@@ -14103,7 +14103,7 @@ export interface operations {
                             groupShare: number;
                             heapUsedBytes: number;
                             loopDelayMaxMs: number;
-                            /** @description How late a timer of 20 ms fired, 99th percentile */
+                            /** @description How late a timer of 50 ms fired, 99th percentile */
                             loopDelayP99Ms: number;
                             /** @description Share of the time the event loop was not idle */
                             loopShare: number;
