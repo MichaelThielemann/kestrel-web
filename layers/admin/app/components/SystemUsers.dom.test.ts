@@ -50,6 +50,20 @@ describe('SystemUsers status columns', () => {
     wrapper.unmount()
   })
 
+  it('has no column and no action for what the account does not see', async () => {
+    const cut = { ...schema, userFields: ['id', 'username'], capabilities: { ...schema.capabilities, updateUser: { method: 'PATCH', path: '/users/:id' }, deactivateUser: { method: 'POST', path: '/users/:id/deactivate' } } }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => cut }))
+    unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users.map(({ id, username }) => ({ id, username })) }))
+    unregisterAll.push(registerEndpoint('/api/admin/users/second-factor', { method: 'GET', handler: () => [] }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemUsers)
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')).toHaveLength(3))
+    expect(wrapper.findAll('th').map((cell) => cell.text())).toEqual([en['users.colUsername'], en['users.colSecondFactor'], en['a11y.rowActions']])
+    expect(wrapper.findAll('tbody tr')[0]?.findAll('td')).toHaveLength(3)
+  })
+
   it('opens the account a link names and leaves the address at the list', async () => {
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities: { ...schema.capabilities, updateUser: { method: 'PATCH', path: '/users/:id' } } }) }))
     unregisterAll.push(registerEndpoint('/api/admin/users', { method: 'GET', handler: () => users }))

@@ -113,6 +113,15 @@ describe('MediaTrash', () => {
     expect(wrapper.findAll('tbody tr')[1]?.text()).toContain(en['media.topLevel'])
   })
 
+  it('has no dates for an account that does not see them, and restores as usual', async () => {
+    items = items.map(({ trashedAt: _trashedAt, expiresAt: _expiresAt, ...seen }) => boundaryCast<MediaTrashItem>(seen, 'json'))
+    const wrapper = await mountTrash()
+
+    expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual(['', en['media.colName'], en['media.trash.colOrigin'], en['a11y.rowActions']])
+    expect(wrapper.findAll('tbody tr').map((row) => row.findAll('td').length)).toEqual([4, 4])
+    expect(wrapper.findAll('.media-trash-table__line').map((line) => line.text())).toEqual([`${en['media.trash.colOrigin']}: docs`, `${en['media.trash.colOrigin']}: ${en['media.topLevel']}`])
+  })
+
   it('restores the selection at once', async () => {
     const wrapper = await mountTrash()
     await select(wrapper, 'a.png')

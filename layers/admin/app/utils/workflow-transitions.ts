@@ -123,11 +123,16 @@ export function stateLabel(collection: Pick<AdminCollection, 'workflowLabels' | 
   return key === undefined ? state : t(key)
 }
 
+const KEPT_REQUIRED = 'kept-required'
+
+const isKeptGap = (block: Block): boolean => block.code === 'incomplete' && block.details?.reason === KEPT_REQUIRED
+
 const localeName = (details: Record<string, unknown> | undefined): string => (typeof details?.locale === 'string' ? details.locale.toUpperCase() : '')
 
 /** The sentence for why a transition is blocked, from the code `workflow@1` reports; an unknown code reads generically. */
 export function blockText(block: Block, t: (key: string, params?: Record<string, unknown>) => string): string {
   const locale = localeName(block.details)
+  if (isKeptGap(block)) return t('workflow.blocked.kept-required')
   if (block.code === 'incomplete') return t('workflow.blocked.incomplete', { locale })
   if (isMarkupReason(block.code)) return locale === '' ? t(`workflow.blocked.${block.code}`) : t(`workflow.blocked.${block.code}.locale`, { locale })
   return t(BLOCK_CODES.includes(block.code) ? `workflow.blocked.${block.code}` : 'workflow.blocked.unknown')
@@ -157,6 +162,7 @@ export function scheduleBlock(block: Block, documents: Readonly<Record<string, R
     const language = unread.locale === undefined || unread.locale === shown ? '' : ` (${unread.locale.toUpperCase()})`
     return { lead, cause: `${placeName(unread.pointer, document, schema, lang, t)}${language}: ${unread.cause}`, fix: t(`workflow.scheduleFix.${block.code}`) }
   }
+  if (isKeptGap(block)) return { lead: t('workflow.scheduleNotLive'), cause: blockText(block, t), fix: t('workflow.scheduleFix.kept-required') }
   const groups = block.code === 'incomplete' ? gapGroups(block.details?.gaps).map((group) => ({ ...group, document: documents[group.locale ?? ''] ?? documents[''] ?? null })) : []
   if (groups.length === 0) return { lead, cause: blockText(block, t) }
   return { lead: t('workflow.scheduleNotLive'), cause: t('workflow.scheduleGaps', { places: gapPlaces(groups, null, schema, lang, t, shown) }), fix: t('workflow.scheduleGaps.fix') }
@@ -172,6 +178,7 @@ const MISSED_CODES: readonly string[] = ['defaultLocale', 'sameActor', 'unknownA
 
 function missedCause(block: Block, locale: string | undefined, t: Translate, lang: string): string | undefined {
   const { code, details = {} } = block
+  if (isKeptGap(block)) return t('workflow.missedCause.kept-required')
   if (code === 'incomplete') return typeof details.total === 'number' ? t('workflow.missedCause.incompleteTotal', { total: details.total }) : t('workflow.missedCause.incomplete')
   if (code === 'late' && typeof details.latenessSeconds === 'number') return t('workflow.missedCause.late', { span: formatSpan(details.latenessSeconds, lang) })
   if (isMarkupReason(code)) return blockText(block, t)
@@ -189,7 +196,7 @@ export function missedReason(block: Block | null, locale: string | undefined, t:
     const { message, fix } = unknownCause(t)
     return { cause: message, ...(fix === undefined ? {} : { fix }) }
   }
-  return block.code === 'gone' ? { cause } : { cause, fix: t(`workflow.missedFix.${block.code}`, { locale: localeName(block.details) }) }
+  return block.code === 'gone' ? { cause } : { cause, fix: t(`workflow.missedFix.${isKeptGap(block) ? KEPT_REQUIRED : block.code}`, { locale: localeName(block.details) }) }
 }
 
 /** The transitions the caller may run, in the order of the definition, each with whether the saved state allows it and what blocks it. */

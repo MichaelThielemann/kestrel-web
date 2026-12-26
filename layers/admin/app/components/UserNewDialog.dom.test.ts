@@ -293,6 +293,30 @@ describe('UserNewDialog', () => {
     expect(document.body.querySelectorAll('.ui-checkbox-group__item')).toHaveLength(0)
   })
 
+  it('sends no roles for an account that may not set them', async () => {
+    let received: Record<string, unknown> | null = null
+    unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin'] }) }))
+    unregisterAll.push(registerEndpoint('/api/users', {
+      method: 'POST',
+      handler: async (event) => {
+        received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+        return { id: 'u9', username: 'carla' }
+      },
+    }))
+    served = { ...schema, userFields: ['id', 'username'] }
+    useSchema().clear()
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(UserNewDialog, { props: { open: true }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await fillNewUser('long-enough-phrase')
+    expect(document.body.querySelectorAll('input[type="checkbox"]')).toHaveLength(0)
+    submit()
+
+    await vi.waitFor(() => expect(received).not.toBeNull())
+    expect(received).toEqual({ username: 'carla', password: 'long-enough-phrase' })
+  })
+
   it('opens without role checkboxes and says so when the role listing fails, and still creates the user', async () => {
     let received: Record<string, unknown> | null = null
     unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: (event) => { setResponseStatus(event, 500); return { error: 'boom' } } }))

@@ -286,6 +286,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       takeRow(entry, {})
     },
     fourEyes: () => findCollection(schema.value, collection)?.workingCopy?.fourEyes === true,
+    partial: () => findCollection(schema.value, collection)?.partial === true,
     pageChanged: (copy, base) => mergeCopyOntoPage(copy, base),
     published: async (sent) => {
       const page = await readPage()

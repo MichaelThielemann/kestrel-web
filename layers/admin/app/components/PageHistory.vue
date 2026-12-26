@@ -200,6 +200,7 @@ async function onLabel(label: string | null): Promise<void> {
           :compare-loading="history.compareLoading.value"
           :compare-error="history.compareError.value"
           :can-preview="!!blocksField"
+          :partial="def?.partial"
           @compare-to="history.compareWith"
           @retry-compare="compareRetry.reload"
           @show-diff="differencesOpen = true"
@@ -277,6 +278,7 @@ async function onLabel(label: string | null): Promise<void> {
       <div v-else class="ui-dialog__stack">
         <KestrelPresenceNote :names="present ?? []" :collection="collection" />
         <p>{{ t(intoCopy ? 'workingCopy.loadRevisionExplainer' : 'revisions.confirmBody') }}</p>
+        <p v-if="def?.partial">{{ t('revisions.partialRestore') }}</p>
         <KestrelPageHistoryConsequences v-if="!intoCopy" :consequences="consequences" :field-labels="fieldLabels" />
         <KestrelUiAlert v-if="showGap" variant="warning">
           <p v-if="droppedNames.length" class="page-history__gap">{{ t('revisions.droppedFields', { fields: droppedNames.join(', ') }) }}</p>

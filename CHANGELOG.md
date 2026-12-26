@@ -41,6 +41,27 @@
     `getAny<Name>` as well, without the step when it is meant for visitors only.
   - A pipeline, a route or a collection of your own may not take the names `getAny<Name>` and `GET /admin/<name>`.
   Upgrade rule: none, by hand.
+- A field grant of a role (`roles.fields`) holds for writing and for every answer an editor gets. Before, it cut the public
+  reads only: a role could change a field it does not see, saving a single collection emptied such a field, and a save, a
+  version or the trash showed it. Sites without `roles.fields` have the new steps in their pipelines and no other change.
+  What changes for the others:
+  - Every pipeline of the preset that changes or shows an entry, a file or an account runs `authz.keepFields:<resource>`
+    behind `authz.require:…`, and one that answers it ends with `authz.fields:<resource>?shape=…`. A field the role does not
+    see keeps its stored value, and a request that names one, even with `null`, is answered 400 with the reason `kept-field`.
+  - The server does not start when such a role reaches an override or a pipeline of your own that lacks a step it needs. Fix:
+    add the step the message names.
+  - A grant also cuts what the server says about an entry. Fix: name `updatedAt`, without which the role cannot save, the
+    status field, `_translations`, `_locales`, `_corrected` and the others listed in "What a role sees and changes" (§4 in
+    `docs/consuming-kestrel-web.md`), and for `media` at least `contentType` and `folder`.
+  - A role sees what visitors see. Fix for a field it must not see: leave it out of `anonymousFields.<resource>` too.
+  - The role creates no entry with a required field it does not see, publishes nothing without the status field, and exports
+    no collection it sees in part (`withheld-fields`).
+  - `GET /api/admin/schema` leaves out what the caller does not see and marks such a collection with `partial: true`; `mediaFields`
+    and `userFields` name what it sees of a file and an account.
+  - `bytes` of `RevisionSummary` and `Revision` in `#kestrel-admin/types/api` is optional: a version seen in part has none.
+  - `definePreset()` starts with a grant for a collection whose reads are excluded in it alone, since its other pipelines cut the
+    collection as well. The grant has no effect there.
+  Upgrade rule: none, by hand.
 - Visitors no longer get what the blocks and fields of the site no longer declare: a block whose type is gone, and the value of
   a field or a slot that is gone, in every public read, on the page, in its payload, in the static export, in the search index
   and in `llms-full.txt`. Before, the value of a removed prop reached the page as an attribute of its block, and a block of a
@@ -1085,6 +1106,11 @@
 - Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`). A refused
   save marks the block, the row or the field, and names the language where the text stands in another one; the workflow says it at a
   blocked, a planned and a missed step, and a refused restore of a version or from the trash and the report of an import name it as well.
+- Admin: an account that sees an entry, a file or an account in part is told where that matters: in the version history and before
+  a version is restored, after a working copy is applied or an entry is duplicated, at a workflow step blocked by an empty field it does not see, and
+  when a restore from the trash or an export is refused for one. The forms, lists, the upload and the media library offer what
+  the account sees.
+- Insights lists the boot notes of kestrel 7 apart from the warnings: findings a site gives something up for and need no fix.
 - Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`,
   `formatting-too-complex`). A refused save marks the block, the row or the field, and names the language where the text stands in
   another one; the workflow says it at a blocked, a planned and a missed step, and a refused restore of a version or from the
@@ -3626,6 +3652,9 @@
 
 ### Security
 
+- A role with a field grant (`roles.fields`) no longer gets or changes the fields the grant leaves out. Before, the reads of
+  the admin, the answer to a save and the versions of an entry held them, and a request that named one stored the value. Affected are 3.0.0 and
+  3.0.1 in projects that set `roles.fields`; the preset itself sets none. See "Breaking" for what a grant has to name now.
 - A stored text with many HTML elements inside each other no longer keeps the server busy at each render of its page. In 1.0.0
   to 3.0.1 cleaning 256 KiB of `<b>` inside each other took 1.5 seconds on the server, 1 MiB about 33 seconds, and anybody who may write
   such a text could store one. `useSanitizedHtml()` holds what it reads on the server to the limits of a write: 512 elements inside each other, and 1,000
@@ -3706,6 +3735,8 @@
   hold, instead of "Changed content": the target of a link by its title or address with link text and anchor, each changed
   SEO part under the label of the form, a file by its name and the entry of a relation by its title instead of the id. A
   compared list of blocks, rows or files shows each differing entry, one field per line.
+- The media library shows no upload date to a role whose field grant for media leaves out `createdAt`. In 3.0.1 its table
+  said "Invalid Date" for every file.
 - `renderer-nuxt`: the check that an exported page can hydrate takes the time of its length. Before, 256 KiB of `<script` without an
   end, as a block may put out from a field that keeps raw HTML, kept the server busy for 8 seconds at each export of the page.
 - Saving another field no longer changes a text that was never entered in a language. A working copy, a single entry and

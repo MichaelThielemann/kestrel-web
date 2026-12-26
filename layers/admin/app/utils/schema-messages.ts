@@ -28,6 +28,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must be null$/, () => ({ key: 'validation.unexpected' })],
   [/^must be unique\b/, () => ({ key: 'validation.unique' })],
   [/^is required$/, () => REQUIRED],
+  [/^must not be changed by this account$/, () => ({ key: 'validation.kept' })],
   [/^expected (?:string|number|integer|boolean|array|object|null)(?: or (?:string|number|integer|boolean|array|object|null))*, got (?:null|undefined)$/, () => REQUIRED],
   [/^expected (?:string|number|integer|boolean|array|object|null)(?: or (?:string|number|integer|boolean|array|object|null))*, got (?:string|number|boolean|array|object)$/, () => ({ key: 'validation.invalidFormat' })],
   [/^expected (?:one of )?(?:"|-?\d|true$|false$|null$|\{|\[)/, () => ({ key: 'validation.allowedValue' })],

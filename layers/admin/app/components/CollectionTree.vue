@@ -171,7 +171,7 @@ defineExpose({
       v-else-if="!loading && rows.length === 0"
       illustration
       :title="t('list.empty.title')"
-      :description="t('list.empty.desc', { name: label })"
+      :description="canCreate ? t('list.empty.desc', { name: label }) : undefined"
     >
       <template #action>
         <KestrelUiButton v-if="canCreate && newLabel" :to="`/admin/${collection}/new${localeQuery}`" variant="secondary" icon="plus">{{ newLabel }}</KestrelUiButton>

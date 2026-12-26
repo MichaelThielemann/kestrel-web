@@ -7,6 +7,7 @@ import { contentModel, contentTypes, features as modelFeatures, homeSlug, prefix
 import collectionsUi from "./shared/collections-ui";
 import fieldTypes from "./shared/field-types";
 import data from "./shared/data";
+import { fieldGrants } from "./shared/field-grants";
 
 const dataDir = kestrelDataDir();
 const secondFactor = process.env.KESTREL_PLAYGROUND_MFA === "1";
@@ -17,6 +18,7 @@ const workingCopy = process.env.KESTREL_PLAYGROUND_WORKING_COPY === "1";
 const presenceInLists = process.env.KESTREL_PLAYGROUND_PRESENCE_LISTS === "1";
 const workflowMode = process.env.KESTREL_PLAYGROUND_WORKFLOW;
 const workflow = workflowMode === "1" || workflowMode === "review";
+const grants = process.env.KESTREL_PLAYGROUND_FIELD_GRANTS === "1" ? fieldGrants({ workingCopy }) : undefined;
 const features = [...modelFeatures, ...(process.env.KESTREL_PLAYGROUND_EVENTS_QUEUE === "1" || transfer ? ["eventsQueue" as const] : []), ...(workflow ? ["workflow" as const] : []), ...(secondFactor ? ["mfa" as const] : []), ...(transfer ? ["transfer" as const] : [])];
 
 const workflowEntries: Record<string, WorkflowEntry> = {
@@ -58,8 +60,9 @@ const modules = presetModuleConfig({
   ...(idleTimeoutSeconds > 0 ? { session: { idleTimeoutSeconds } } : {}),
   ...(secondFactor ? { mfa: { issuer: "Kestrel playground" } } : {}),
   roles: {
-    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", ...(workflow ? ["pages.publish", "blog.publish"] : []), ...(workflowMode === "review" ? ["blog.submit"] : []), "blog.read", "blog.write", "blog.manage", "team.*", "departments.*", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "team.read", "departments.read", "settings.read", "media.read", "images.read"] },
-    anonymous: ["pages.read", "blog.read", "settings.read", "media.read"],
+    roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", ...(workflow ? ["pages.publish", "blog.publish"] : []), ...(workflowMode === "review" ? ["blog.submit"] : []), "blog.read", "blog.write", "blog.manage", "team.*", "departments.*", "media.*", "images.read", "settings.read", "redirects.*"], viewer: ["pages.read", "pages.manage", "blog.read", "blog.manage", "team.read", "departments.read", "settings.read", "media.read", "images.read"], ...grants?.roles },
+    anonymous: ["pages.read", "blog.read", "settings.read", "media.read", ...(grants === undefined ? [] : ["team.read"])],
+    ...(grants === undefined ? {} : { anonymousFields: grants.anonymousFields, fields: grants.fields }),
   },
   bootstrap: {
     username: "admin",

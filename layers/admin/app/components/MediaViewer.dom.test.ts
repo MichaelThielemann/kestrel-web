@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { nextTick } from 'vue'
 import type { MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
+import { serveSchema } from '../utils/__fixtures__/serve-schema'
 import MediaViewer from './MediaViewer.vue'
 
 const file: MediaItem = {
@@ -61,6 +62,16 @@ describe('MediaViewer layout', () => {
     const footerLabels = Array.from(footer?.querySelectorAll('button') ?? []).map((b) => b.textContent?.trim())
     expect(footerLabels).toContain(en['editorStatus.word.saved'])
 
+    wrapper.unmount()
+  })
+
+  it('shows only the texts and facts an account sees, and no origin it may not set', async () => {
+    await serveSchema({ mediaFields: ['id', 'filename', 'title'] })
+    const wrapper = await mountSuspended(MediaViewer, { props: { open: true, file, canSave: true, canDelete: true }, attachTo: document.body })
+    const labels = [...document.body.querySelectorAll('.media-viewer__details label')].map((label) => label.textContent?.trim())
+    expect(labels).toContain(en['mediaViewer.titleLabel'])
+    for (const hidden of [en['mediaViewer.alt'], en['mediaViewer.descriptionLabel'], en['mediaViewer.originLabel']]) expect(labels).not.toContain(hidden)
+    expect([...document.body.querySelectorAll('.media-viewer__info dt')].map((term) => term.textContent)).not.toContain(en['mediaViewer.uploaded'])
     wrapper.unmount()
   })
 

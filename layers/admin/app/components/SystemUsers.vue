@@ -12,14 +12,17 @@ import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useQueryLink } from '#kestrel-admin/composables/useQueryLink'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useLoadRetry } from '#kestrel-admin/composables/useLoadRetry'
 import { visibleName } from '#kestrel-admin/utils/corrections'
 
 const { t } = useT()
 const deps = useActionDeps()
 const { identity } = useAuth()
+const { seesUserField } = useSeenFields()
 
 const users = ref<User[]>([])
+const columns = ref({ roles: true, active: true, created: true })
 const factors = ref<ReadonlyMap<string, SecondFactorState> | null>(null)
 const factorsExact = ref(true)
 const factorsFailure = ref<DisplayText | null>(null)
@@ -55,7 +58,9 @@ async function loadFactors(): Promise<LoadedFactors> {
 
 async function load() {
   try {
-    users.value = await deps.api<User[]>(deps.capabilities.route('listUsers'))
+    const listed = await deps.api<User[]>(deps.capabilities.route('listUsers'))
+    columns.value = { roles: seesUserField('roles'), active: seesUserField('active'), created: seesUserField('createdAt') }
+    users.value = listed
     const loaded = await loadFactors()
     factors.value = loaded.states
     factorsExact.value = loaded.exact
@@ -95,6 +100,7 @@ const factorBadge: Record<SecondFactorState, { variant: 'success' | 'warning' | 
 
 function rowMenu(u: User) {
   return userRowMenu(u, { self: isSelf(u), capabilities: deps.capabilities, t, ...(factors.value === null ? {} : { secondFactor: factorOf(u) === 'confirmed' }) })
+    .filter((item) => item.value !== 'toggle' || columns.value.active)
 }
 
 async function toggleActive(u: User) {
@@ -133,22 +139,22 @@ const { formatDateTime } = useAdminFormat()
         <KestrelUiTable stack class="users__table">
           <template #head>
             <th scope="col">{{ t('users.colUsername') }}</th>
-            <th scope="col">{{ t('users.colRoles') }}</th>
-            <th scope="col">{{ t('users.colActive') }}</th>
+            <th v-if="columns.roles" scope="col">{{ t('users.colRoles') }}</th>
+            <th v-if="columns.active" scope="col">{{ t('users.colActive') }}</th>
             <th v-if="factors !== null" scope="col">{{ t('users.colSecondFactor') }}</th>
-            <th scope="col">{{ t('users.colCreated') }}</th>
+            <th v-if="columns.created" scope="col">{{ t('users.colCreated') }}</th>
             <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
           </template>
           <template #body>
             <tr v-for="u in users" :key="u.id">
               <td><KestrelRecordName :name="visibleName(u.username)" file /></td>
-              <td><KestrelUiEmptyText as="span" :value="u.roles.join(', ')" /></td>
-              <td><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
+              <td v-if="columns.roles"><KestrelUiEmptyText as="span" :value="u.roles.join(', ')" /></td>
+              <td v-if="columns.active"><KestrelUiBadge dot :variant="u.active ? 'success' : 'muted'">{{ u.active ? t('users.active') : t('users.inactive') }}</KestrelUiBadge></td>
               <td v-if="factors !== null">
                 <KestrelUiBadge v-if="factorsExact || factorOf(u) === 'confirmed'" dot :variant="factorBadge[factorOf(u)].variant">{{ t(factorBadge[factorOf(u)].label) }}</KestrelUiBadge>
                 <KestrelUiBadge v-else variant="muted">{{ t('users.secondFactorUnknown') }}</KestrelUiBadge>
               </td>
-              <td class="ui-table__cell--meta"><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
+              <td v-if="columns.created" class="ui-table__cell--meta"><span class="users__date">{{ formatDateTime(u.createdAt) }}</span></td>
               <td class="ui-table__col--actions">
                 <div class="ui-table__actions">
                   <KestrelUiActionMenu

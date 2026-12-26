@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import { serveSchema } from '../utils/__fixtures__/serve-schema'
 import { nextTick } from 'vue'
 import { en } from '#kestrel-admin/i18n/en'
 import MediaUploadDialog from './MediaUploadDialog.vue'
@@ -295,5 +296,13 @@ describe('MediaUploadDialog and leaving', () => {
 
     expect((await replyToQuestion(false)).title).toBe(en['ask.input.title'])
     expect(wrapper.emitted('update:open')).toBeUndefined()
+  })
+
+  it('does not ask for the origin where the account may not set it', async () => {
+    await serveSchema({ mediaFields: ['id', 'filename', 'folder'] })
+    await mountDialog([sized('a.jpg', 1024)], null)
+
+    expect(dialog().textContent).not.toContain(en['mediaViewer.originLabel'])
+    expect(confirmButton()?.disabled).toBe(false)
   })
 })

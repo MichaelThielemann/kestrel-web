@@ -12,12 +12,14 @@ import { useUploadLimit } from './useUploadLimit'
 import { useUploadTransport } from './useUploadTransport'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 
 export type UploadStatus = QueueStatus
 
 export interface UploadItem extends QueueEntry {
   file: File; filename: string; folder: string
-  provenance?: Provenance
+  /** `null` where the account may not set the origin, so none is sent. */
+  provenance?: Provenance | null
   totalKnown?: boolean
   /** The `x-request-id` of the last failed attempt, the error id its message names. */
   requestId?: string
@@ -53,6 +55,7 @@ export function uploadFailed(item: Pick<UploadItem, 'status'>): boolean {
 
 export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   const deps = useActionDeps()
+  const { seesMediaField } = useSeenFields()
   const transport = useUploadTransport()
   const queue = ref<UploadItem[]>([])
   const { maxUploadBytes, maxPixels, limitError, ensure: ensureUploadLimit } = useUploadLimit()
@@ -98,7 +101,7 @@ export function useMediaUpload(options: UseMediaUploadOptions = {}) {
   }
 
   function addItem(pending: PendingUpload, provenance: Provenance | undefined, max: number | null, size: ImageDimensions | null): UploadItem {
-    const item: UploadItem = { id: `u${++seq}`, file: pending.file, filename: pending.file.name, folder: pending.folder, provenance, status: 'queued', progress: 0 }
+    const item: UploadItem = { id: `u${++seq}`, file: pending.file, filename: pending.file.name, folder: seesMediaField('folder') ? pending.folder : '', provenance: seesMediaField('provenance') ? provenance : null, status: 'queued', progress: 0 }
     if (max !== null && exceedsUploadLimit(pending.file.size, max)) {
       item.status = 'skipped'
       item.code = 'TOO_LARGE'

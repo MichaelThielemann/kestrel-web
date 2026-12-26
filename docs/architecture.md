@@ -481,8 +481,8 @@ composes pipelines in this fixed order:
 3. Feature patches, in this feature order — `ratelimit` (always on, whether `features` lists it or not), `sanitizeSvg, references, links, delivery,
    redirects, images, replication, migrations, audit, insights, eventsQueue, workflow, revisions, trash, mfa, presence, inbox, transfer, bulk` — and, within
    one feature, in the order its patches are declared.
-4. The emit fold and the relay (§ Events and the relay), then the field step on every public read
-   (§ Public reads and field grants).
+4. The emit fold and the relay (§ Events and the relay), then the field step on every public read and the two
+   steps of a role's field grant (§ Public reads and field grants, § Field grants of a role).
 5. `overrides`.
 6. `exclude`.
 7. `schedules`.
@@ -648,7 +648,8 @@ names a field no pipeline of that resource declares.
 After the relay pass, `definePreset` appends the step (`field-grants.ts`, `fieldCutSteps(collections)`) to
 every read an anonymous caller can reach, whether or not the consumer's `anonymous` permissions grant it
 today, so that granting `<name>.read` later needs nothing else. `getAny<Name>`, the read the editor loads a single
-collection from, carries it too (`singleEditorRead()` in `collections.ts`), for a role with a field grant of its own:
+collection from, carries it too (`singleEditorRead()` in `collections.ts`), for a role with a field grant of its own
+(§ Field grants of a role has the pipelines only an editor reaches):
 
 | Pipelines | Step |
 |---|---|
@@ -709,6 +710,40 @@ The same entry gets `publicWrites`, `permissionlessPipelines` and `unlimitedPubl
 `["me", "logout"]`, so the list starts from `ROLELESS_PIPELINES`. Without the two keys `authz-roles` reports these
 pipelines as `public-write` and `missing-permission` boot warnings; `boot.test.ts` boots every feature and expects
 none from `authz/roles`.
+
+### Field grants of a role
+
+A grant in `roles.fields` holds for what a role reads and for what it writes. `withFieldGrantsKept()`
+(`kept-fields.ts`) goes over every pipeline behind the field step above and adds up to two steps to each one that asks
+for a permission:
+
+- `authz.keepFields:<resource>` stands right behind `authz.require:…`, in front of every step that changes an entry or
+  shows it in a form of its own: a version, a working copy, the trash, the page tree, the state and the history of a
+  workflow. It names the fields the caller may change, and these steps leave the others as they are stored and out of
+  what they answer.
+- `authz.fields:<resource>?shape=<item|list|array>` ends a pipeline that answers entries, media items or accounts.
+
+`<resource>` is the name of the collection, `media` or `users`. The file lists the steps by name: `HANDLES_ENTRY` and
+`HANDLES_ITEM` need the first step, `ANSWERS` says which shape the second one takes. A pipeline only an event or a
+schedule starts asks for no permission and stays as it is. `server/field-grants.test.ts` boots the features with a role
+that sees every collection in part and fails when kestrel reports `restricted-read` or `restricted-write` for a pipeline
+of the preset, so a pipeline with a step that is missing in the lists does not go unnoticed.
+
+The pipelines that restore a version, bring back an entry from the trash and apply a working copy are built from the
+`create` or `update` pipeline of the collection. `entriesWithout()` (`compose.ts`) takes the steps they replace out by
+name and throws when one is missing, so a step the preset adds in front of the write cannot shift what they take over.
+A working copy is applied with `revisions.reportCopy` behind the write, which tells such a role that the copy went into
+the entry whole.
+
+The admin learns from its schema what the caller does not see. `GET /api/admin/schema` runs `me` for the
+caller's roles, `fieldAccessOf()` (`server/utils/field-access.ts`) joins the grants the way `authz-roles` does,
+and `partialSchema()` (`server/utils/partial-schema.ts`) leaves out of each collection what the caller does not see
+whole: the field, its place in `fieldLayout`, the conditions and options that name it, and each control the server would
+always refuse. Without a required field that is `create`, without the status field it is the workflow with its transitions and
+the two bulk jobs that publish and unpublish. Such a collection has `partial: true`, which the version history and the working copy read to say what a
+restore leaves as it is. `mediaFields` and `userFields` name what the caller sees of a media item and an account;
+`useSeenFields()` answers from them, and a request leaves out the rest, since the server refuses a hidden field even with
+an empty value. The admin's forms are built from this schema, so a hidden field is neither shown nor sent.
 
 ## Content migrations
 A consumer that changes a block's props or a collection's field shape needs existing documents rewritten,

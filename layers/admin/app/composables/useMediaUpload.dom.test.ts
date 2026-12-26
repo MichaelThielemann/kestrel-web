@@ -11,13 +11,13 @@ import { plainText } from '../utils/display-text'
 
 const transportControl = vi.hoisted(() => {
   interface Progress { loaded: number, total: number, percent: number }
-  interface Call { name: string, signal?: AbortSignal, onProgress?: (progress: Progress) => void, onBusy?: (retry: BusyRetry) => void, resolve: (value: unknown) => void, reject: (error: unknown) => void }
+  interface Call { name: string, sent: string[], signal?: AbortSignal, onProgress?: (progress: Progress) => void, onBusy?: (retry: BusyRetry) => void, resolve: (value: unknown) => void, reject: (error: unknown) => void }
   const state: { calls: Call[], hold: boolean, outcomes: Map<string, unknown[]> } = { calls: [], hold: false, outcomes: new Map() }
   const abortedError = () => Object.assign(new Error('Upload aborted'), { name: 'ApiError', status: 0, data: { error: 'Upload aborted', code: 'ABORTED' } })
   const transport = (_route: unknown, body: FormData, options?: { signal?: AbortSignal, onProgress?: (progress: Progress) => void, onBusy?: (retry: BusyRetry) => void }) => new Promise((resolve, reject) => {
     const file = body.get('file')
     const name = file instanceof File ? file.name : ''
-    const call: Call = { name, signal: options?.signal, onProgress: options?.onProgress, onBusy: options?.onBusy, resolve, reject }
+    const call: Call = { name, sent: [...body.keys()], signal: options?.signal, onProgress: options?.onProgress, onBusy: options?.onBusy, resolve, reject }
     state.calls.push(call)
     options?.signal?.addEventListener('abort', () => reject(abortedError()))
     const scripted = state.outcomes.get(name)?.shift()
@@ -34,6 +34,7 @@ const transportControl = vi.hoisted(() => {
 
 mockNuxtImport('useUploadTransport', () => () => transportControl.transport)
 
+const restricted: { schema: Pick<AdminSchema, 'mediaFields'> } = { schema: {} }
 const schema: AdminSchema = {
   locales: { all: ['en'], primary: 'en', prefixPrimary: false },
   collections: [],
@@ -41,7 +42,7 @@ const schema: AdminSchema = {
   capabilities: { uploadMedia: { method: 'POST', path: '/media' } },
 }
 mockNuxtImport('useSchema', () => () => ({
-  schema: computed(() => schema),
+  schema: computed(() => ({ ...schema, ...restricted.schema })),
   error: computed(() => null),
   load: () => Promise.resolve('ok' as const),
   clear: () => {},
@@ -94,6 +95,22 @@ describe('useMediaUpload', () => {
 
   afterEach(() => {
     unregisterAll.splice(0).forEach((unregister) => unregister())
+    restricted.schema = {}
+  })
+
+  it('sends neither the folder nor the origin for an account that does not see them', async () => {
+    limits(() => ({ maxUploadBytes: null }))
+    const upload = async (name: string) => {
+      const { wrapper, api } = await mountProbe()
+      await api.enqueueUploads([{ file: file(name), folder: 'press' }], { origin: 'human' })
+      await vi.waitFor(() => expect(runningNames()).toContain(name))
+      wrapper.unmount()
+      return transportControl.state.calls.find((call) => call.name === name)?.sent
+    }
+
+    expect(await upload('seen.png')).toEqual(['file', 'folder', 'provenance'])
+    restricted.schema = { mediaFields: ['id', 'filename', 'alt'] }
+    expect(await upload('hidden.png')).toEqual(['file'])
   })
 
   describe('onQueued', () => {

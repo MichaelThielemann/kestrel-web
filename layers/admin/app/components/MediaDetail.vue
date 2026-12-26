@@ -12,6 +12,7 @@ import { judgeFileName } from '@michaelthielemann/kestrel-media-default/names'
 import { useCorrectedInput } from '#kestrel-admin/composables/useCorrectedInput'
 import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
 import { useLengthLimit } from '#kestrel-admin/composables/useLengthLimit'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 
@@ -34,6 +35,10 @@ const emit = defineEmits<{ save: []; discard: []; move: []; delete: []; 'open-vi
 
 const { t } = useT()
 const { formatSize, formatDateTime } = useAdminFormat()
+const { seesMediaField } = useSeenFields()
+const seesName = computed(() => seesMediaField('filename'))
+const seesAlt = computed(() => seesMediaField('alt'))
+const savable = computed(() => props.canSave && (seesName.value || seesAlt.value))
 
 const filename = computed({ get: () => draft.value.filename, set: (filename: string) => { draft.value = { ...draft.value, filename } } })
 const { note: nameNote, leave: leaveName, settle: settleName, clear: clearNameNote } = useCorrectedInput(filename, typedFileName(() => props.file.filename))
@@ -46,7 +51,7 @@ const isImage = computed(() => props.file.contentType.startsWith('image/'))
 const altMissing = computed(() => isImage.value && draft.value.alt.trim() === '')
 const ext = computed(() => typeLabel(props.file, t('media.typeFile')))
 const uploaded = computed(() => (props.file.createdAt ? formatDateTime(props.file.createdAt) : null))
-const editable = computed(() => props.canSave && !props.gone)
+const editable = computed(() => savable.value && !props.gone)
 const versionUnknown = computed(() => editable.value && metaOf(props.file).updatedAt === null)
 const lockId = useId()
 function unsaved(name: keyof MediaDetailDraft): Record<string, string> {
@@ -99,22 +104,22 @@ function submit() {
         <div><dt>{{ t('media.colType') }}</dt><dd>{{ ext }}</dd></div>
         <div><dt>{{ t('media.colSize') }}</dt><dd>{{ formatSize(file.size) }}</dd></div>
         <div><dt>{{ t('media.colDimensions') }}</dt><dd><KestrelUiEmptyText as="span" :value="dimensionsLabel(file)" /></dd></div>
-        <div><dt>{{ t('media.colUploaded') }}</dt><dd><KestrelUiEmptyText as="span" :value="uploaded" /></dd></div>
+        <div v-if="seesMediaField('createdAt')"><dt>{{ t('media.colUploaded') }}</dt><dd><KestrelUiEmptyText as="span" :value="uploaded" /></dd></div>
       </KestrelUiFactList>
       <form class="media-detail__form" novalidate @submit.prevent="submit">
         <KestrelUiField ref="nameField" :label="t('mediaDetail.name')" :error="nameEmpty ? t('mediaDetail.nameEmpty') : nameTooLong" :note="nameNote" :counter="nameCounter" :counter-warning="nameOver">
           <template #default="f">
-            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!editable" v-bind="{ ...f, ...unsaved('filename') }" @change="leaveName" />
+            <KestrelUiTextInput v-model="filename" :disabled="busy" :readonly="!editable || !seesName" v-bind="{ ...f, ...unsaved('filename') }" @change="leaveName" />
           </template>
         </KestrelUiField>
-        <KestrelMediaVersionLocked v-if="versionUnknown" :id="lockId" :reason="versionUnknownText(t)" data-test="media-texts-locked" />
+        <KestrelMediaVersionLocked v-if="versionUnknown && seesAlt" :id="lockId" :reason="versionUnknownText(t)" data-test="media-texts-locked" />
         <KestrelMediaAltField
-          v-model="alt" :is-image="isImage" :missing="altMissing" :origin="altOrigin" :disabled="busy" :readonly="!editable || versionUnknown"
+          v-if="seesAlt" v-model="alt" :is-image="isImage" :missing="altMissing" :origin="altOrigin" :disabled="busy" :readonly="!editable || versionUnknown"
           v-bind="{ ...unsaved('alt'), ...(versionUnknown ? { 'aria-describedby': lockId } : {}) }" @submit="submit"
         />
         <KestrelUiAlert v-if="diverged && !error" variant="warning" data-test="media-detail-unsaved">{{ t('mediaDetail.unsaved') }}</KestrelUiAlert>
         <KestrelUiAlert v-if="error" :variant="errorTone ?? 'error'"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
-        <div v-if="canSave" class="media-detail__save">
+        <div v-if="savable" class="media-detail__save">
           <KestrelUiDisabledHint v-if="!gone" :reason="lockedBecause">
             <KestrelUiButton type="submit" size="sm" variant="primary" :loading="busy" :disabled="!canSubmit" data-test="media-detail-save">{{ t('common.save') }}</KestrelUiButton>
           </KestrelUiDisabledHint>

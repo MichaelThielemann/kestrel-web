@@ -24,6 +24,11 @@ describe('what an entry comes back as', () => {
     expect(trashReturn(words, { draftCauses: ['translations', 'fields'] }, 'live', 'Title').message).toEqual({ message: 'empty Title trash.draft.translations', fix: 'trash.restoreDialog.fillFix' })
   })
 
+  it('says that a required field the account does not see is empty, and whom to ask', () => {
+    expect(trashReturn(t, { draftCauses: ['hiddenFields'] }, 'live', '')).toEqual({ comesBack: 'offline', message: { message: 'trash.draft.hiddenFields', fix: 'trash.restoreDialog.hiddenFix' } })
+    expect(offlineReason(t, [outcome('hiddenFields')], true)).toEqual({ cause: 'trash.draft.hiddenFields', fix: 'trash.draft.hiddenFix' })
+  })
+
   it('does not reach the entries that come back live in a mixed selection', () => {
     expect(returnWarning(t, [{ comesBack: 'offline' }, { comesBack: 'live' }, { comesBack: 'live' }])).toBe('trash.restoreDialog.warnMixed:{"n":3,"live":2,"draft":1}')
     expect(returnWarning(t, [{ comesBack: 'offline' }, { comesBack: 'unknown' }])).toContain('trash.restoreDialog.warnMixedStepped')

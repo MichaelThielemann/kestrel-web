@@ -12,6 +12,7 @@ import { PROVENANCE_ORIGINS } from '../utils/provenance'
 import { exceedsUploadLimit } from '../utils/upload-limit'
 import { exceedsPixelLimit, imageDimensions, pixelRefusal, type ImageDimensions } from '../utils/pixel-limit'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useToolFields } from '#kestrel-admin/composables/useToolFields'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -21,6 +22,7 @@ const emit = defineEmits<{ confirm: [Provenance]; 'update:open': [boolean] }>()
 
 const { t } = useT()
 const { formatSize, lang } = useAdminFormat()
+const { seesMediaField } = useSeenFields()
 
 const origin = ref<ProvenanceOrigin>('human')
 const tool = ref('')
@@ -142,7 +144,7 @@ async function close(): Promise<void> {
         />
       </li>
     </KestrelUiRowList>
-    <KestrelUiField :label="t('mediaViewer.originLabel')" :hint="t('media.upload.originHint')">
+    <KestrelUiField v-if="seesMediaField('provenance')" :label="t('mediaViewer.originLabel')" :hint="t('media.upload.originHint')">
       <template #default="f">
         <KestrelUiSelect v-model="originModel" :options="originOptions" v-bind="f" />
       </template>

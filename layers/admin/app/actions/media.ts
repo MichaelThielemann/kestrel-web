@@ -72,7 +72,8 @@ export interface DeleteItemsResult {
 
 export interface UploadInput extends WithDeps {
   item: UploadItem
-  provenance?: Provenance
+  /** `null` sends none, for an account that may not set it. */
+  provenance?: Provenance | null
   transport: UploadTransport
   signal?: AbortSignal
   /** Whether the upload was cancelled while the server had its whole body, so that a refused one is not sent again. */
@@ -378,11 +379,11 @@ export function uploadMessage(t: Translate, e: unknown, file: File, lang?: strin
   return withFix(failureDisplay(t, said, { ...err, outcome }), fixOf(said))
 }
 
-function buildUploadBody(item: UploadItem, provenance: Provenance | undefined): FormData {
+function buildUploadBody(item: UploadItem, provenance: Provenance | null | undefined): FormData {
   const fd = new FormData()
   fd.append('file', item.file)
   if (item.folder) fd.append('folder', item.folder)
-  fd.append('provenance', provenanceField(provenance))
+  if (provenance !== null) fd.append('provenance', provenanceField(provenance))
   return fd
 }
 

@@ -3,7 +3,7 @@ import { beforeAccountLeave } from '../utils/account-state'
 import { ref, computed, nextTick, onUnmounted, useId, watch } from 'vue'
 import type { MediaItem, Provenance, ProvenanceOrigin } from '#kestrel-admin/types/api'
 import { PROVENANCE_ORIGINS, provenanceOrigin } from '../utils/provenance'
-import { changedMetaFields, isMediaTextTooLong, mediaInputLines, metaOf, noMeta, versionUnknownText, type MediaViewerSave } from '../utils/media-meta'
+import { changedMetaFields, isMediaTextTooLong, MEDIA_TEXTS, mediaInputLines, metaOf, noMeta, versionUnknownText, type MediaViewerSave } from '../utils/media-meta'
 import { storedOriginsOf } from '../utils/text-origin'
 import { canFrame } from '../utils/media-crop'
 import { originalSrc } from '../utils/media-src'
@@ -14,6 +14,7 @@ import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useTextSuggestions, type SuggestionFocus } from '#kestrel-admin/composables/useTextSuggestions'
 import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useToolFields } from '#kestrel-admin/composables/useToolFields'
@@ -31,6 +32,9 @@ const { locales, primary } = useContentLocales()
 const api = useAdminApi()
 const capabilities = useCapabilities()
 const { schema } = useSchema()
+const { seesMediaField } = useSeenFields()
+const seesTexts = computed(() => MEDIA_TEXTS.filter(seesMediaField))
+const seesOrigin = computed(() => seesMediaField('provenance'))
 const mediaUrl = computed(() => (props.file?.path ? originalSrc(props.file) : null))
 
 const isImage = computed(() => props.file?.contentType.startsWith('image/') ?? false)
@@ -107,7 +111,7 @@ function focusSuggest(target: SuggestionFocus, byEditor: boolean) {
 const suggest = useTextSuggestions({
   file: () => props.file,
   locale: () => metaLocale.value,
-  active: () => props.open && editable.value && !versionUnknown.value && !metaLocked.value,
+  active: () => props.open && editable.value && seesTexts.value.length === MEDIA_TEXTS.length && !versionUnknown.value && !metaLocked.value,
   recordable: () => schema.value?.mediaTextOrigin === true,
   loaded: () => loaded.value,
   stored: () => storedOrigins.value,
@@ -235,7 +239,7 @@ function save() {
           <KestrelMediaViewerFacts :file="file" />
           <KestrelMediaUsageSection :file-id="file.id" :open="open" />
 
-          <div class="media-viewer__meta">
+          <div v-if="seesTexts.length" class="media-viewer__meta">
             <div class="media-viewer__meta-head">
               <span class="media-viewer__meta-title">{{ t('mediaViewer.textsTitle') }}</span>
               <KestrelUiButtonGroup
@@ -264,17 +268,17 @@ function save() {
               @cancel="suggest.cancel"
             />
             <KestrelMediaAltField
-              id="media-viewer-alt" v-model="alt" :is-image="isImage" :missing="altMissing" :origin="suggest.originOf('alt')" :disabled="fieldsLocked" :placeholder="altPlaceholder"
+              v-if="seesTexts.includes('alt')" id="media-viewer-alt" v-model="alt" :is-image="isImage" :missing="altMissing" :origin="suggest.originOf('alt')" :disabled="fieldsLocked" :placeholder="altPlaceholder"
               v-bind="{ ...textLock, ...unsaved('alt' in metaFields) }" @submit="save"
             />
             <KestrelMediaSuggestOffer v-if="suggest.offers.alt" :field="t('mediaViewer.alt')" :text="suggest.offers.alt.text" @accept="suggest.accept('alt')" @dismiss="suggest.dismiss('alt')" />
-            <KestrelMediaTextField id="media-viewer-title" :label="t('mediaViewer.titleLabel')" :origin="suggest.originOf('title')" :text="title" :cleanable="{ value: title, disabled: fieldsLocked, write: (value: string) => { title = value } }">
+            <KestrelMediaTextField v-if="seesTexts.includes('title')" id="media-viewer-title" :label="t('mediaViewer.titleLabel')" :origin="suggest.originOf('title')" :text="title" :cleanable="{ value: title, disabled: fieldsLocked, write: (value: string) => { title = value } }">
               <template #default="f">
                 <KestrelUiTextInput v-model="title" :placeholder="titlePlaceholder" :disabled="fieldsLocked" v-bind="{ ...f, ...textLock, ...unsaved('title' in metaFields) }" @keydown.enter="save" />
               </template>
             </KestrelMediaTextField>
             <KestrelMediaSuggestOffer v-if="suggest.offers.title" :field="t('mediaViewer.titleLabel')" :text="suggest.offers.title.text" @accept="suggest.accept('title')" @dismiss="suggest.dismiss('title')" />
-            <KestrelMediaTextField id="media-viewer-description" :label="t('mediaViewer.descriptionLabel')" :origin="suggest.originOf('description')" :text="description" :cleanable="{ value: description, multiline: true, disabled: fieldsLocked, write: (value: string) => { description = value } }">
+            <KestrelMediaTextField v-if="seesTexts.includes('description')" id="media-viewer-description" :label="t('mediaViewer.descriptionLabel')" :origin="suggest.originOf('description')" :text="description" :cleanable="{ value: description, multiline: true, disabled: fieldsLocked, write: (value: string) => { description = value } }">
               <template #default="f">
                 <KestrelUiTextarea v-model="description" :placeholder="descriptionPlaceholder" :disabled="fieldsLocked" v-bind="{ ...f, ...textLock, ...unsaved('description' in metaFields) }" />
               </template>
@@ -282,7 +286,7 @@ function save() {
             <KestrelMediaSuggestOffer v-if="suggest.offers.description" :field="t('mediaViewer.descriptionLabel')" :text="suggest.offers.description.text" @accept="suggest.accept('description')" @dismiss="suggest.dismiss('description')" />
           </div>
 
-          <div class="media-viewer__provenance">
+          <div v-if="seesOrigin" class="media-viewer__provenance">
             <KestrelUiField :label="t('mediaViewer.originLabel')" :hint="t('mediaViewer.originHint')">
               <template #default="f">
                 <KestrelUiSelect v-model="originModel" :options="originOptions" :disabled="busy || !editable" v-bind="f" />

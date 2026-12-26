@@ -65,6 +65,7 @@ const REASONS = {
     checksum: { cause: 'transfer.refused.checksum', fix: 'transfer.refused.checksum.fix' },
     limit: { cause: 'transfer.refused.limit', fix: 'transfer.refused.limit.fix' },
     unsupported: { cause: 'transfer.refused.unsupported' },
+    'withheld-fields': { cause: 'transfer.refused.withheld-fields', fix: 'transfer.refused.withheld-fields.fix' },
     phase: { cause: 'reason.transfer.phase', fix: 'reason.transfer.phase.fix' },
     order: { cause: 'reason.transfer.order', fix: 'reason.transfer.order.fix' },
     size: { cause: 'reason.transfer.size', fix: 'reason.transfer.size.fix' },
@@ -105,6 +106,12 @@ const REASONS = {
     'value-too-deep': { cause: 'reason.content.value-too-deep', named: { param: 'field', cause: 'reason.content.value-too-deep.named' }, fix: 'reason.content.value-too-deep.fix' },
     'value-too-large': { cause: 'reason.content.value-too-large', named: { param: 'field', cause: 'reason.content.value-too-large.named' }, fix: 'reason.content.value-too-large.fix' },
     unknown: { cause: 'reason.content.unknown' },
+  },
+  kept: {
+    'kept-field': { cause: 'reason.kept.kept-field', fix: 'reason.kept.kept-field.fix' },
+    'kept-required': { cause: 'reason.kept.kept-required', fix: 'reason.kept.kept-required.fix' },
+    'kept-invalid': { cause: 'reason.kept.kept-invalid', fix: 'reason.kept.kept-invalid.fix' },
+    'kept-undeclared': { cause: 'reason.kept.kept-undeclared', fix: 'reason.kept.kept-undeclared.fix' },
   },
   storage: {
     'storage-access-denied': { cause: 'reason.storage.storage-access-denied', adminFix: 'reason.storage.storage-access-denied.adminFix' },

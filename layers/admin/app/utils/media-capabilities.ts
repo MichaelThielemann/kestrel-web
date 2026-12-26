@@ -4,6 +4,7 @@ export interface MediaWriteFlags {
   canDeleteFile: boolean
   canDeleteFolder: boolean
   canRenameFile: boolean
+  canMoveFile: boolean
   canRenameFolder: boolean
 }
 
@@ -18,9 +19,9 @@ export function canRenameTarget(target: MediaTarget, flags: Pick<MediaWriteFlags
   return target.type === 'file' ? flags.canRenameFile : flags.canRenameFolder
 }
 
-/** Move reuses the rename verb per kind: a file moves via updateMedia, a folder via renameMediaFolder. */
-export function canMoveTargets(targets: readonly MediaTarget[], flags: Pick<MediaWriteFlags, 'canRenameFile' | 'canRenameFolder'>): boolean {
+/** A folder moves with the verb that renames it. */
+export function canMoveTargets(targets: readonly MediaTarget[], flags: Pick<MediaWriteFlags, 'canMoveFile' | 'canRenameFolder'>): boolean {
   const hasFile = targets.some((target) => target.type === 'file')
   const hasFolder = targets.some((target) => target.type === 'folder')
-  return (!hasFile || flags.canRenameFile) && (!hasFolder || flags.canRenameFolder)
+  return (!hasFile || flags.canMoveFile) && (!hasFolder || flags.canRenameFolder)
 }

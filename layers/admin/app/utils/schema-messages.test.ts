@@ -37,6 +37,10 @@ describe('humanizeSchemaMessage', () => {
     expect(humanizeSchemaMessage(tGerman, 'de', 'required')).not.toBe('required')
   })
 
+  it('says that the account may not change a field the server refused for it', () => {
+    expect(humanizeSchemaMessage(t, 'en', 'must not be changed by this account')).toBe('This account may not change the field.')
+  })
+
   it('says of a refused link address that it is not allowed, and which ones are', () => {
     expect(humanizeSchemaMessage(t, 'en', `must match pattern "${SAFE_LINK_URL_PATTERN}"`)).toBe('This address is not allowed.\nFix: Use an http(s), mailto or tel address, or a path starting with /, # or ?.')
   })

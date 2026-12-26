@@ -410,7 +410,7 @@ calls them before it has read a schema at all.
 | `blobstore` | yes | — a `{ use, config }` entry; `envBlobstore()` builds the usual two |
 | `model` | yes | — your `contentModel` (`{ locales?, defaultLocale?, types }`), handed to `content-default` |
 | `features` | yes | — the same list you pass to `definePreset` and `presetSchemas` |
-| `roles` | yes | — `{ roles, anonymous, anonymousFields?, fields? }` for `authz-roles`; the field grants of the resources `anonymous` may read are derived, `anonymousFields` replaces the grant of each resource it names (an empty list removes it), `fields` is passed through (see §4, "What a visitor without a session receives") |
+| `roles` | yes | — `{ roles, anonymous, anonymousFields?, fields? }` for `authz-roles`; the field grants of the resources `anonymous` may read are derived, `anonymousFields` replaces the grant of each resource it names (an empty list removes it), `fields` keeps a role to some fields, for reading and for writing (see §4, "What a visitor without a session receives" and "What a role sees and changes") |
 | `bootstrap` | yes | — `{ username, passwordHash, roles? }`, `roles` defaulting to `["admin"]` |
 | `collectionsUi` | no | — your `shared/collections-ui.ts` map; the `revisions` module's `statusField`/`liveStatuses` are derived from the workflows in it |
 | `fieldTypes` | no | — your `shared/field-types.ts` map of custom field types; it resolves each custom field of `model` to its storage type and adds the value schema of the field to the validated schemas. Pass the same map to `definePreset()` |
@@ -1274,11 +1274,11 @@ the fields that caller may see: `resolvePage`, `readPage` and `listPages` (`page
 (`settings`), `getMedia` and `listMedia` (`media`), the media file routes (`mediaFile`, response headers
 only), `renderRedirects` (`redirectRules`), `getRedirects` (`redirects`), the index file routes
 (`indexFile`, response headers only) and every collection's
-`list<Name>`, `read<Name>` and `get<Name>` (the collection's name). `getAny<Name>`, which only a signed-in editor
-reaches, ends with it as well. A caller without a session, or with
+`list<Name>`, `read<Name>` and `get<Name>` (the collection's name). The pipelines only a signed-in editor
+reaches end with it as well where they answer entries, media items or accounts. A caller without a session, or with
 one whose roles are none of the configured ones, keeps the fields `anonymousFields` grants for the
-resource; a signed-in editor or admin keeps the whole answer, since the preset gives no role a field
-grant of its own.
+resource; a signed-in editor or admin keeps the whole answer, unless you give their roles a field grant
+("What a role sees and changes" below).
 
 `presetModuleConfig()` derives `anonymousFields` from your content model and features, for the resources
 whose read permission `roles.anonymous` holds (`<type>.read` for a content type, `media.read` for media and
@@ -1288,7 +1288,7 @@ only: `authz-roles` refuses to start with `*`, `<type>.*` or any permission othe
 | Resource | Fields a visitor receives |
 |---|---|
 | each content type | `id` and every field of the model (the workflow's status field included), plus `_locales` and `_translations` when the model has locales |
-| `pages`, additionally | `_locale` (with locales), `_links`, and `redirect` with the `redirects` feature |
+| `pages`, additionally | `_locale` (with locales), `_links`, `_paths`, `redirect` with the `redirects` feature, and `route.type` when another collection has public addresses |
 | `settings`, additionally | `_links` |
 | `media` | `id`, `path`, `filename`, `contentType`, `size`, `width`, `height`, `alt`, `title`, `description`, `provenance.origin`, `textOrigin.alt.kind`, `textOrigin.title.kind`, `textOrigin.description.kind`; with `images` also `focus`, `variants[].size`, `.width`, `.height`, `.format`, `.path`, `.crop`, and `framing.width`, `.height` |
 | `mediaFile` | the headers `cache-control` and `x-content-provenance`; with `images` also `x-kestrel-variant` |
@@ -1312,9 +1312,10 @@ const modules = presetModuleConfig({ …, pipelines: pipelineChanges });
 export const preset = definePreset({ modules, …, ...pipelineChanges });
 ```
 
-Given only to `definePreset()`, the server does not start: `authz-roles` refuses the grant it derived
-for `news`, which no pipeline cuts any more, and the message names the resource and says to pass the same
-`exclude` and `overrides` to both functions.
+Given only to `definePreset()`, the server does not start as soon as no pipeline is left that cuts the resource,
+as for `mediaFile` without `downloadMedia` and `serveMediaFile`: `authz-roles` refuses the grant it derived, and the
+message names the resource and says to pass the same `exclude` and `overrides` to both functions. The grant of a
+collection whose pipelines still save entries stays without an effect.
 
 The model is the public contract: a field you add to a content type is public on every published
 document. To keep a field from visitors, narrow the grant of its resource in `roles.anonymousFields` —
@@ -1326,7 +1327,7 @@ roles: {
   roles: { admin: ["*"], editor: ["pages.read", "pages.write", "pages.manage", "media.*", "images.read", "settings.read", "redirects.*"], reviewer: ["pages.read"] },
   anonymous: ["pages.read", "settings.read", "media.read"],
   anonymousFields: {
-    pages: ["id", "slug", "title", "body", "seo", "status", "shareImage", "_locales", "_translations", "_locale", "_links", "redirect"],
+    pages: ["id", "slug", "title", "body", "seo", "status", "shareImage", "_locales", "_translations", "_locale", "_links", "_paths", "redirect"],
     media: ["id", "path", "alt", "textOrigin.alt.kind", "width", "height", "focus", "variants[].size", "variants[].path", "variants[].width", "variants[].height", "variants[].crop", "framing.width", "framing.height"],
   },
   fields: { reviewer: { pages: ["createdAt", "updatedAt"] } },
@@ -1365,7 +1366,7 @@ public page changes:
 A path is relative to one item of the answer: `title` keeps the member whole, `provenance.origin` keeps
 `provenance` holding only `origin`, `variants[].path` keeps each variant holding only `path`. `fields`
 grants a role, joined with the anonymous grant, what it keeps of a resource; a role without an entry
-keeps everything. The server does not start when a grant names a field no read of its resource declares
+keeps everything. The server does not start when a grant names a field no pipeline of its resource declares
 (`anonymousFields.media names "folderr", which no pipeline ending with authz.fields:media declares`), or
 when a grant you named in `roles.anonymousFields` has a resource no pipeline cuts.
 
@@ -1397,6 +1398,84 @@ The rules for your own pipelines follow from kestrel's boot check:
 - **A step of your own that answers early** with `ctx.done()` declares `terminalOutput`; a run that ends
   this way without it fails, and in a pipeline anonymous callers reach every member of that early answer
   needs a grant, or the server does not start.
+
+### What a role sees and changes
+
+`roles.fields.<role>` keeps a role to some fields of a collection, of `media` or of the accounts (`users`). It holds
+for reading and for writing. A field the role does not see is missing in every answer and in the admin, it keeps its
+stored value when somebody with this role saves the entry, and a request that names it, even with `null`, is answered
+400 with the reason `kept-field`. Here an assistant looks after the team without the phone numbers:
+
+```ts
+roles: {
+  roles: { admin: ["*"], assistant: ["team.read", "team.write", "team.manage", "media.read"] },
+  anonymous: ["pages.read", "settings.read", "media.read", "team.read"],
+  anonymousFields: {
+    team: ["id", "name", "role", "photo", "status", "_locales", "_translations"],
+  },
+  fields: {
+    assistant: { team: ["updatedAt", "_corrected", "_incomplete", "_unoffered", "_events", "restore"] },
+  },
+},
+```
+
+**What decides whether a field is hidden**
+
+- A role always sees what visitors see. To hide a field from a role, take it out of `anonymousFields.<resource>` too,
+  since the derived grant names every field of the model. A field the public pages need cannot be hidden from a role.
+- A role without a grant for a resource sees all of it, and so does an account as soon as one of its roles has none. An
+  account whose roles all have one sees the fields of all of them.
+- A path into a field, such as `provenance.origin`, shows that part only. The field cannot be changed, and the admin
+  leaves it out of its forms.
+
+**What the grant has to name besides the fields of the model.** A grant cuts what the server says about an entry too:
+
+| Member | Without it |
+|---|---|
+| `updatedAt` | every save of an entry is refused, since a save has to name the state it was made on (unless `lastWriteWins` names the collection); of a file, the texts and the framing are locked |
+| the status field | no publishing, no workflow steps and no history of them; `kept-field` for a request that tries |
+| `_locales`, `_translations` | the editor does not know which languages an entry has |
+| `_paths` | no address in lists and in the search (collections with public addresses) |
+| `_corrected` | the editor does not say what the server changed in a saved value |
+| `_incomplete`, `_unoffered` | the message about an entry from the trash does not name the empty fields and the values the site no longer offers |
+| `restore` | restoring a version does not say what stayed as it is (with `revisions`) |
+| `_workingCopy`, `_appliedCopy` | no mark in lists, and no word that a working copy was applied whole (with working copies) |
+| `_events` | a save does not say that the delivery failed or is still waiting |
+
+The server does not start when a grant names a member no pipeline of the collection has, for example `_appliedCopy`
+without working copies or `_paths` in a collection without addresses. A narrowed `anonymousFields.pages` keeps `redirect`
+and `route.type` where the table above names them, or the server does not start either.
+
+For `media` a grant needs `id`, `filename`, `path`, `contentType` and `size`, which visitors see anyway, and `folder`,
+`updatedAt` and `_corrected`. The media library and the picker ask for a folder and a type, and the server refuses to
+filter by a field the role does not see (400 with `unreadable-field`). `alt`, `title`, `description`, `provenance` and
+`framing` belong in it where the role changes them, and `textOrigin` with the texts. Without `createdAt` the library shows
+no upload date, and without `trashedAt` and `expiresAt` its trash no dates. For `users` name at least `id` and `username`.
+
+**What the role cannot do**
+
+- It cannot create an entry whose collection requires a field it does not see, and the admin does not offer it.
+  A required field that is empty in a stored entry blocks publishing until somebody who sees it fills it in
+  (`kept-required`). The answer and the admin say that such a field is empty, never which one; the server log has the name.
+- It cannot bring back an older value of a hidden field: restoring a version leaves these fields as they are today, and the
+  admin says so before. A working copy is applied whole, hidden fields included, and the admin says so afterwards; an entry
+  comes back whole from the trash too.
+- A copy it makes of an entry has no value in the hidden fields, and the admin says so.
+- It exports no collection it sees in part: the export fails with `withheld-fields` instead of writing an incomplete file.
+
+**What a grant does not cover.** The reports of broken links and references, the list of entries that use a file or an
+entry, the list of failed runs and the delivery state show names of fields, addresses or messages of entries of every
+collection. `kestrel check` lists those a restricted role reaches as notes, and Insights as boot notes. Where that is too
+much, give their permissions only to roles without a field grant.
+
+**Pipelines of your own and overrides.** One that changes an entry or shows it to editors names both steps:
+
+```ts
+steps: ["authn.requireUser", "authz.require:team.write", "authz.keepFields:team", "content.update:team", "authz.fields:team?shape=item"],
+```
+
+The server does not start when a role with a grant reaches a pipeline without the step it needs, and names the pipeline
+and the step. A project without `roles.fields` needs neither.
 
 ### User administration
 

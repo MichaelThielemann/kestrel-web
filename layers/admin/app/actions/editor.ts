@@ -110,6 +110,8 @@ export interface CopyTranslationInput extends WithDeps {
 
 export interface DuplicateRecordInput extends DuplicateTarget {
   id: string
+  /** A field grant hides fields of the record from the account, so the copy has none of their values. */
+  partial?: boolean
   /** Asked before anything is read when edits of the open record would be left behind. */
   confirm: ConfirmPort
   ops: BusyPort
@@ -425,10 +427,12 @@ export const duplicateRecord = defineAction<DuplicateRecordInput, DuplicateOutco
     }),
     toastSuccess<DuplicateRecordInput, DuplicateOutcome>((ctx) => {
       const { skipped = [], leftOut = [] } = ctx.result ?? {}
+      const partial = ctx.input.partial === true
+      const fields = skipped.join(', ')
       return {
-        ...(skipped.length > 0 ? { key: 'toast.duplicatedWithout', params: { fields: skipped.join(', ') } } : { key: 'toast.duplicated' }),
+        ...(fields === '' ? { key: partial ? 'toast.duplicatedPartial' : 'toast.duplicated' } : { key: partial ? 'toast.duplicatedPartialWithout' : 'toast.duplicatedWithout', params: { fields } }),
         ...(leftOut.length > 0 ? { listed: { lead: ctx.input.deps.t('duplicate.leftOut'), lines: leftOut } } : {}),
-        ...(skipped.length > 0 || leftOut.length > 0 ? { tone: 'info' as const } : {}),
+        ...(partial || fields !== '' || leftOut.length > 0 ? { tone: 'info' as const } : {}),
       }
     }, ({ input: { deps, fields }, result }) => correctedIn(deps, [{ answer: result?.copy }], placesOf(deps, { fields, blocks: [] }))),
   ],

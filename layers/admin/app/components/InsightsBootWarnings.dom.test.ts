@@ -1,7 +1,9 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { InsightsBootWarning } from '#kestrel-admin/types/api'
+import { en } from '../i18n/en'
 import { holdSystemManager } from '../utils/reason-text'
+import { boundaryCast } from '#kestrel/cast'
 import InsightsBootWarnings from './InsightsBootWarnings.vue'
 
 describe('InsightsBootWarnings', () => {
@@ -18,6 +20,22 @@ describe('InsightsBootWarnings', () => {
     expect(wrapper.text()).not.toContain('no pipeline emits it')
     expect(wrapper.text()).not.toContain('store.path')
     expect(wrapper.find('details').exists()).toBe(false)
+  })
+
+  it('shows a condition that is no fault as a note behind the warnings, and to nobody who could not act on it', async () => {
+    const note = boundaryCast<InsightsBootWarning>({ code: 'module-warning', message: 'worth knowing', module: 'authz/roles', note: true }, 'json')
+    const fault: InsightsBootWarning = { code: 'unemitted-event', message: 'no pipeline emits it' }
+    const both = await mountSuspended(InsightsBootWarnings, { props: { warnings: [note, fault] } })
+    expect(both.get('.insights-warnings__summary-label').text()).toBe('1 boot warning · 1 boot note')
+    expect(both.findAll('.insights-warnings__message').map((item) => item.text())).toEqual(['no pipeline emits it', 'worth knowing'])
+    expect(both.findAll('li').map((item) => item.text().includes(en['insights.bootWarnings.noteHint']))).toEqual([false, true])
+    expect(both.findAll('dt').map((term) => term.text())).toEqual(['Module'])
+    const alone = await mountSuspended(InsightsBootWarnings, { props: { warnings: [note] } })
+    expect(alone.get('.insights-warnings').classes()).toContain('insights-warnings--notes')
+    expect(alone.text()).not.toContain(en['insights.bootWarnings.hint'])
+    holdSystemManager(false)
+    const reader = await mountSuspended(InsightsBootWarnings, { props: { warnings: [note] } })
+    expect(reader.text()).toBe('')
   })
 
   it('renders nothing for an empty list', async () => {

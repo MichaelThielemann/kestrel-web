@@ -44,6 +44,7 @@ describe('transfer texts', () => {
     const refusal = { reason: 'forbidden', message: 'reading content/pages.jsonl failed at authz.require:pages.manage: FORBIDDEN', member: 'content/pages.jsonl' }
     const text = transferRefusalText(refusal, t, (area) => transferAreaLabel(area, [pages], t, 'en'), 'export')
     expect(text).toBe('Your account may not read “Pages”, so the export stopped. No file was written.')
+    expect(transferFailureText({ ...refusal, reason: 'withheld-fields' }, t, (area) => transferAreaLabel(area, [pages], t, 'en'), 'export')).toEqual({ message: 'Your account does not see every field of “Pages”, so the export stopped. No file was written.', fix: en['transfer.refused.withheld-fields.fix'] })
     expect(transferRefusalText({ reason: 'something-new' }, t, (area) => area, 'export')).toBe(en['transfer.refused.other'])
   })
 

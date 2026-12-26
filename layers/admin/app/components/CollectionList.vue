@@ -277,7 +277,7 @@ await fetchRows()
           v-else-if="!rows.length && !error"
           illustration
           :title="t(copiesOnly ? 'workingCopy.filterEmpty.title' : 'list.empty.title')"
-          :description="copiesOnly ? t('workingCopy.filterEmpty.desc') : t('list.empty.desc', { name: pluralLabel })"
+          :description="copiesOnly ? t('workingCopy.filterEmpty.desc') : canCreate ? t('list.empty.desc', { name: pluralLabel }) : undefined"
         >
           <template #action>
             <KestrelUiButton v-if="canCreate && !copiesOnly" :to="`/admin/${collection}/new${localeQuery}`" variant="secondary" icon="plus" class="list__new">{{ newLabel }}</KestrelUiButton>

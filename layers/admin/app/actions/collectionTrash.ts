@@ -35,7 +35,7 @@ export const TRASH_BLOCK_SIZE = 200
 export type TrashRefusal = 'path' | 'unique' | 'exists' | 'confirm' | 'stale' | 'gone' | 'references' | 'other'
 
 /** Why an entry that was live is or comes back as a draft: its languages share address and status and the translations follow it, required fields are empty, the entry a translation belongs to is offline, or the caller may not publish. */
-export type TrashDraftCause = 'translations' | 'fields' | 'entry' | 'permission'
+export type TrashDraftCause = 'translations' | 'fields' | 'hiddenFields' | 'entry' | 'permission'
 
 /** What the answer of a refused restore says: which refusal it is, who holds the path or the value, and the words for it. */
 export interface TrashRefused {
@@ -260,6 +260,8 @@ async function restoreTranslation(deps: ActionDeps, collection: string, entry: s
   return deps.api<Document>(deps.capabilities.verbRoute(collection, 'restoreTranslationFromTrash', { entry }), { query: confirmed ? { ...(query ?? {}), confirmed: true } : query })
 }
 
+const hidesGap = (gaps: unknown): boolean => Array.isArray(gaps) && gaps.length === 0
+
 const PARENT_REASONS = ['homeHasNoChildren', 'tooDeep']
 
 async function parentTitleOf(deps: ActionDeps, collection: string, item: CollectionTrashItem, e: unknown, fields: Record<string, SerializedField>): Promise<string | null> {
@@ -281,7 +283,7 @@ function questionOf(item: CollectionTrashItem, details: Record<string, unknown>)
   const empty = groups.filter((group) => group.locale === undefined || !following.has(group.locale))
   const document = (group: GapGroup) => (group.locale === undefined || group.locale === item.locale ? { document: item.fields } : {})
   return {
-    ...(drafted ? { draftCauses: [...(empty.length > 0 ? ['fields' as const] : []), ...(empty.length < groups.length ? ['translations' as const] : [])] } : {}),
+    ...(drafted ? { draftCauses: [...(empty.length > 0 ? ['fields' as const] : []), ...(hidesGap(details.gaps) ? ['hiddenFields' as const] : []), ...(empty.length < groups.length ? ['translations' as const] : [])] } : {}),
     ...(empty.length > 0 ? { gaps: empty.map((group) => ({ ...group, ...document(group) })) } : {}),
   }
 }
@@ -309,7 +311,12 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   const gaps = new Map<string, GapGroup>()
   const unoffered = new Map<string, GapGroup>()
   const name = trashName(item, deps.t('common.untitled'), names.fields)
+  let hidden = false
+  let followed = false
   const note = (answer: Document, locale: string | null) => {
+    const stillHidden = hidesGap(answer._incomplete?.gaps)
+    followed = (hidden && !stillHidden) || followed
+    hidden = stillHidden
     answers.push({ answer, name: locale === null ? name : `${name} (${locale.toUpperCase()})` })
     noteGroups(gaps, gapGroups(answer._incomplete?.gaps), answer, locale)
     noteGroups(unoffered, unofferedGroups(answer), answer, locale)
@@ -318,7 +325,6 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   const state = workflow === undefined ? undefined : back[workflow.field]
   if (workflow !== undefined && typeof state === 'string' && trashStatus(item, workflow) === workflow.live) outcome[state === workflow.live ? 'live' : 'offline'] = true
   if (item.locale !== null) outcome.locales.push(item.locale)
-  let followed = false
   for (const sibling of item.translations) {
     if (sibling.locale === null) continue
     try {
@@ -337,7 +343,7 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   if (gaps.size > 0) outcome.gaps = [...gaps.values()]
   if (unoffered.size > 0) outcome.unoffered = [...unoffered.values()]
   if (outcome.offline) {
-    const emptied: TrashDraftCause[] = [...(gaps.size > 0 ? ['fields' as const] : []), ...(followed ? ['translations' as const] : [])]
+    const emptied: TrashDraftCause[] = [...(gaps.size > 0 ? ['fields' as const] : []), ...(hidden ? ['hiddenFields' as const] : []), ...(followed ? ['translations' as const] : [])]
     outcome.draftCauses = emptied.length > 0 ? emptied : [typeof entryState === 'string' && entryState !== workflow?.live ? 'entry' : 'permission']
   }
   return outcome

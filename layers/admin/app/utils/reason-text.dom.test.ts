@@ -36,6 +36,12 @@ describe('reasonText', () => {
     expect(reasonText(t, { step: 'content.create', details: { reason: 'unique' } })?.message).toBe(en['reason.content.unique'])
   })
 
+  it('words a refusal for a field the account does not see alike for every area', () => {
+    for (const step of ['content.update:pages', 'media.update', 'images.setFraming', 'authn.updateUser', 'revisions.restore:pages', 'workflow.transition:pages']) {
+      expect(reasonText(t, { step, details: { reason: 'kept-field' } }), step).toEqual({ message: en['reason.kept.kept-field'], fix: en['reason.kept.kept-field.fix'] })
+    }
+  })
+
   it('shows the name of an unknown reason to an administrator only', () => {
     const source = { step: 'content.update', details: { reason: 'sideways' } }
     expect(reasonText(t, source)).toEqual({ message: en['reason.unknownCause'], fix: en['reason.details.editor'] })

@@ -11,6 +11,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import type { MenuItem } from '../utils/ops'
 import { useAdminFormat } from '#kestrel-admin/composables/useAdminFormat'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { textHit } from '../utils/text-hit'
 import { useT } from '#kestrel-admin/composables/useT'
 
@@ -77,7 +78,10 @@ function onFileOpen(item: LibraryItem, pointer = false) {
 const chipFor = (f: MediaItem) => fileChip(f, props.variantOverride?.get(f.id), props.stalledIds?.has(f.id) === true)
 const folderLabel = (f: MediaItem) => folderOrigin(f.folder, t('media.topLevel'))
 const { formatDateTime } = useAdminFormat()
-const uploaded = (f: MediaItem) => formatDateTime(f.createdAt)
+const { seesMediaField } = useSeenFields()
+const showsUploaded = computed(() => seesMediaField('createdAt'))
+const uploaded = (f: MediaItem) => (f.createdAt ? formatDateTime(f.createdAt) : '')
+const showsOrigin = (f: MediaItem) => !props.pick && 'provenance' in f && isDisclosed(f.provenance)
 const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenance)))
 </script>
 
@@ -94,7 +98,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
       <th class="media-table__col-size" data-numeric scope="col" :aria-sort="ariaSort('size')"><KestrelUiTableSort field="size" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colSize') }}</KestrelUiTableSort></th>
       <th v-if="usageOf" class="media-table__col-usage" scope="col">{{ t('media.usage.column') }}</th>
       <th class="media-table__col-dimensions" data-numeric scope="col">{{ t('media.colDimensions') }}</th>
-      <th class="media-table__col-uploaded" scope="col" :aria-sort="ariaSort('createdAt')"><KestrelUiTableSort field="createdAt" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colUploaded') }}</KestrelUiTableSort></th>
+      <th v-if="showsUploaded" class="media-table__col-uploaded" scope="col" :aria-sort="ariaSort('createdAt')"><KestrelUiTableSort field="createdAt" :sort="sort ?? ''" @sort="emit('sort', $event)">{{ t('media.colUploaded') }}</KestrelUiTableSort></th>
       <th v-if="tileMenu?.length" class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
     </template>
     <template #body>
@@ -105,7 +109,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         <td v-if="checkboxes" class="ui-table__col--select"></td>
         <td><span class="media-table__up"><KestrelUiIcon name="folder-up" :size="16" aria-hidden="true" />{{ upLabel }}</span></td>
         <td v-if="showFolder" class="media-table__col-folder"><KestrelUiEmptyText as="span" aria-hidden="true" /></td>
-        <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size" data-numeric><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td v-if="usageOf" class="media-table__col-usage"><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td class="media-table__col-dimensions" data-numeric><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td class="media-table__col-uploaded"><KestrelUiEmptyText as="span" aria-hidden="true" /></td>
+        <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size" data-numeric><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td v-if="usageOf" class="media-table__col-usage"><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td class="media-table__col-dimensions" data-numeric><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td v-if="showsUploaded" class="media-table__col-uploaded"><KestrelUiEmptyText as="span" aria-hidden="true" /></td>
         <td v-if="tileMenu?.length"></td>
       </tr>
       <tr v-for="item in items" :key="itemKey(item)" class="media-table__row"
@@ -129,7 +133,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
         <template v-if="item.type === 'folder'">
           <td><span class="media-table__up media-table__up--folder"><KestrelUiIcon name="folder" :size="16" aria-hidden="true" /><KestrelRecordName class="media-table__folder-name" :name="item.folder.name" file><KestrelUiClipped wrap :text="item.folder.name"><template v-for="(part, n) in nameParts(item.folder.name)" :key="n">{{ part }}<wbr></template></KestrelUiClipped></KestrelRecordName></span></td>
           <td v-if="showFolder" class="media-table__col-folder"><KestrelUiEmptyText as="span" aria-hidden="true" /></td>
-          <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size" data-numeric><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td v-if="usageOf" class="media-table__col-usage"><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td class="media-table__col-dimensions" data-numeric><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td class="media-table__col-uploaded"><KestrelUiEmptyText as="span" aria-hidden="true" /></td>
+          <td class="media-table__col-type">{{ t('media.typeFolder') }}</td><td class="media-table__col-size" data-numeric><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td v-if="usageOf" class="media-table__col-usage"><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td class="media-table__col-dimensions" data-numeric><KestrelUiEmptyText as="span" aria-hidden="true" /></td><td v-if="showsUploaded" class="media-table__col-uploaded"><KestrelUiEmptyText as="span" aria-hidden="true" /></td>
           <td v-if="tileMenu?.length"></td>
         </template>
         <template v-else>
@@ -138,12 +142,12 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
             <span v-if="showFolder" class="media-table__folder-line"><KestrelUiClipped wrap :text="folderLabel(item.file)"><bdi>{{ folderLabel(item.file) }}</bdi></KestrelUiClipped></span>
             <span v-if="searchTerm && textHit(item.file, searchTerm)" class="media-table__hit" data-test="text-hit">{{ t(`media.search.hit.${textHit(item.file, searchTerm)}`) }}</span>
             <span class="media-table__size-line">{{ formatSize(item.file.size) }}</span>
-            <span class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploaded(item.file) }}</span>
+            <span v-if="showsUploaded" class="media-table__uploaded-line">{{ t('media.colUploaded') }} {{ uploaded(item.file) }}</span>
             <KestrelMediaUsageMark v-if="usageOf" class="media-table__usage-line" :count="usageOf(item.file.id)" :pending="usagePending" />
             <span class="media-table__marks">
               <KestrelMediaAltMissing v-if="altTextMissing(item.file)" class="media-table__alt" />
               <KestrelMediaTooSmall :item="item.file" :note-id="smallId(item.file)" />
-              <KestrelUiBadge v-if="!pick && isDisclosed(item.file.provenance)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
+              <KestrelUiBadge v-if="showsOrigin(item.file)" class="media-table__ai">{{ badge(item.file) }}</KestrelUiBadge>
               <span v-if="refusedFile(item)" class="media-table__processing">{{ typeRefusedLabel }}</span>
               <span v-else-if="gatedFile(item)" class="media-table__processing">{{ t('media.pick.processing') }}</span>
               <KestrelMediaTableVariant v-else-if="chipFor(item.file)" v-bind="chipFor(item.file)!" />
@@ -154,7 +158,7 @@ const badge = (f: MediaItem) => t(provenanceLabelKey(provenanceOrigin(f.provenan
           <td class="media-table__col-size" data-numeric>{{ formatSize(item.file.size) }}</td>
           <td v-if="usageOf" class="media-table__col-usage"><KestrelMediaUsageMark v-if="usagePending || usageOf(item.file.id) !== null" :count="usageOf(item.file.id)" :pending="usagePending" /><KestrelUiEmptyText v-else as="span" /></td>
           <td class="media-table__col-dimensions" data-numeric><KestrelUiEmptyText as="span" :value="dimensionsLabel(item.file)" /></td>
-          <td class="media-table__col-uploaded ui-table__cell--meta">{{ uploaded(item.file) }}</td>
+          <td v-if="showsUploaded" class="media-table__col-uploaded ui-table__cell--meta">{{ uploaded(item.file) }}</td>
           <td v-if="tileMenu?.length" class="ui-table__col--actions" @click.stop @dblclick.stop @keydown="keepMenuKeys">
             <KestrelUiActionMenu :items="tileMenu" :label="t('media.menu.more', { name: item.file.filename })"
               :trigger-tabindex="tabindexFor(itemKey(item))" @select="(value: string) => emit('tileMenu', item, value)" />

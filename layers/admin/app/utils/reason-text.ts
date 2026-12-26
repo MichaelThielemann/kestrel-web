@@ -17,7 +17,7 @@ export interface ReasonText {
   fix?: string
 }
 
-const AREAS: readonly ReasonArea[] = ['authn', 'delivery', 'media', 'transfer', 'authz', 'content', 'revisions', 'site', 'workflow', 'bulk', 'bulkEntry', 'bulkStop', 'replication', 'storage', 'server', 'markup', 'svg']
+const AREAS: readonly ReasonArea[] = ['authn', 'delivery', 'media', 'transfer', 'authz', 'content', 'revisions', 'site', 'workflow', 'bulk', 'bulkEntry', 'bulkStop', 'replication', 'storage', 'server', 'markup', 'svg', 'kept']
 const DATABASE_STEPS = /^(?:content|revisions|persistence|authn|settings|audit|site|workflow)\./
 const DATABASE_CHECKED = new Set(['storage-io-failed', 'storage-damaged'])
 
@@ -52,6 +52,7 @@ const isArea = (value: string): value is ReasonArea => (AREAS as readonly string
 function areaOf(reason: string, step: string): ReasonArea | null {
   if (reason.startsWith('storage-')) return 'storage'
   if (reason === 'body-budget') return 'server'
+  if (reason.startsWith('kept-')) return 'kept'
   if (step.startsWith('sanitize.svg')) return 'svg'
   if (isMarkupReason(reason)) return 'markup'
   if (serverReasonKeys('references', reason).cause !== 'reason.unrecognised') return 'references'

@@ -27,7 +27,7 @@ function error(status: number, code: string, details?: Record<string, unknown>):
   return Object.assign(new Error(code), { status, name: 'ApiError', data: { error: code, code, retryable: false, ...(details ? { details } : {}) } })
 }
 
-function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = false, caps = capabilities, published = false) {
+function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = false, caps = capabilities, published = false, partial = false) {
   const { deps, calls, toast } = fakeDeps(responses, caps)
   const reload = vi.fn(() => Promise.resolve())
   const save = vi.fn(() => Promise.resolve(true))
@@ -40,7 +40,7 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
   const state = useWorkingCopy({
     deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
     workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
-    dirty: () => dirty, save, reload, sync: reload, applying: () => Promise.resolve(), applied: reload, warn, warnUnread, takeUnread, signedOut, fourEyes: () => fourEyes, pageChanged,
+    dirty: () => dirty, save, reload, sync: reload, applying: () => Promise.resolve(), applied: reload, warn, warnUnread, takeUnread, signedOut, fourEyes: () => fourEyes, partial: () => partial, pageChanged,
     savedStatus: () => status.value, hold: (work) => work(), published: () => Promise.resolve(published),
   })
   const read = state.overlay
@@ -100,6 +100,13 @@ describe('useWorkingCopy: applying', () => {
     expect(calls[1]).toMatchObject({ route: { method: 'POST', path: '/admin/blog/a1/working-copy/apply' }, query: { locale: 'de', expectedUpdatedAt: 30 } })
     expect(toast.success).toHaveBeenCalledWith('workingCopy.applied')
     expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('says that fields the account does not see were published with it', async () => {
+    const { state, toast } = setup([copy, { id: 'a1' }], false, false, capabilities, false, true)
+    await state.overlay(liveRow, false)
+    expect(await state.apply()).toBe(true)
+    expect(toast.success).toHaveBeenCalledWith('workingCopy.appliedPartial')
   })
 
   it('saves unsaved edits into the copy first, and stops when that fails', async () => {

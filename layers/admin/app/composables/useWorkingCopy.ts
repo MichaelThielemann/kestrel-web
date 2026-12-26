@@ -39,6 +39,8 @@ export interface UseWorkingCopyOptions {
   takeUnread: (entry: Document) => void
   /** Whether applying a copy needs a person other than those who saved into it. */
   fourEyes: () => boolean
+  /** Whether the account does not see every field of the entry; an applied copy holds the others too. */
+  partial: () => boolean
   pageChanged: (copy: WorkingCopyView, base: Record<string, unknown> | null | undefined) => Promise<void>
   /** Whether the stored entry is live and holds what `copy` holds. */
   published: (copy: WorkingCopyView) => Promise<boolean>
@@ -173,7 +175,7 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
             throw e
           })
         unanswered = null
-        deps.toast.success(t('workingCopy.applied'))
+        deps.toast.success(t(opts.partial() ? 'workingCopy.appliedPartial' : 'workingCopy.applied'))
         await opts.applied(answer)
       })
       return true

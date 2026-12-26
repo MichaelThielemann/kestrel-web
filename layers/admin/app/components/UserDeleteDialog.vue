@@ -5,6 +5,7 @@ import { userDelete } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
 import { visibleName } from '#kestrel-admin/utils/corrections'
@@ -14,6 +15,7 @@ const emit = defineEmits<{ 'update:user': [User | null], deleted: [] }>()
 
 const { t } = useT()
 const deps = useActionDeps()
+const { seesUserField } = useSeenFields()
 
 const busy = ref(false)
 const error = ref<DisplayText | null>(null)
@@ -28,7 +30,7 @@ function focusCancel(event: Event) {
   cancel.value?.focus()
 }
 
-const candidates = computed(() => props.users.filter((u) => u.active && u.id !== props.user?.id))
+const candidates = computed(() => props.users.filter((u) => (u.active || !seesUserField('active')) && u.id !== props.user?.id))
 const targetOptions = computed(() => candidates.value.map((u) => ({ label: visibleName(u.username), value: u.id })))
 
 const modeOptions = computed(() => [

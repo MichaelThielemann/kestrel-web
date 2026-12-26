@@ -8,15 +8,17 @@ export interface BootWarningField {
 
 const KNOWN_FIELD_ORDER = ['module', 'check', 'pipeline', 'event', 'step', 'key']
 
+const OWN_PLACE = ['code', 'message', 'hint', 'note']
+
 /**
- * The context fields of a boot warning besides `code`, `message` and `hint`: the fields the admin knows a
+ * The context fields of a boot warning besides `code`, `message`, `hint` and `note`: the fields the admin knows a
  * translated label for, in a fixed order, followed by any other field alphabetically with no label.
  */
 export function contextFields(warning: InsightsBootWarning): BootWarningField[] {
-  const known = KNOWN_FIELD_ORDER.filter((key) => key in warning).map((key) => ({ key, label: `insights.bootWarnings.field.${key}`, value: warning[key]! }))
+  const known = KNOWN_FIELD_ORDER.filter((key) => key in warning).map((key) => ({ key, label: `insights.bootWarnings.field.${key}`, value: String(warning[key]) }))
   const unknown = Object.keys(warning)
-    .filter((key) => key !== 'code' && key !== 'message' && key !== 'hint' && !KNOWN_FIELD_ORDER.includes(key))
+    .filter((key) => !OWN_PLACE.includes(key) && !KNOWN_FIELD_ORDER.includes(key))
     .sort()
-    .map((key) => ({ key, label: null, value: warning[key]! }))
+    .map((key) => ({ key, label: null, value: String(warning[key]) }))
   return [...known, ...unknown]
 }

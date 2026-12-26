@@ -1,8 +1,9 @@
 import type { VueWrapper } from '@vue/test-utils'
 import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime'
 import { computed, nextTick } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import type { AdminSchema, MediaItem } from '#kestrel-admin/types/api'
+import { boundaryCast } from '#kestrel/cast'
 import type { VariantWatchEntry } from '../composables/useVariantWatch'
 import type { LibraryItem } from '../utils/library'
 import MediaTable from './MediaTable.vue'
@@ -338,5 +339,23 @@ describe('MediaTable note under a variant chip', () => {
       props: { items: [libraryItem(file())], isSelected: () => false, variantOverride: new Map([['f1', polled]]) },
     })
     expect(wrapper.find(note).exists()).toBe(false)
+  })
+})
+
+describe('MediaTable for an account that does not see every field', () => {
+  it('has no upload date and no origin for files that carry neither', async () => {
+    const { createdAt: _createdAt, provenance: _provenance, ...seen } = file()
+    schema.mediaFields = Object.keys(seen)
+    onTestFinished(() => { delete schema.mediaFields })
+    const folder: LibraryItem = { type: 'folder', folder: { path: 'a', name: 'a', count: 1 } }
+    const partial: LibraryItem = { type: 'file', file: boundaryCast<MediaItem>(seen, 'json') }
+
+    const wrapper = await mountSuspended(MediaTable, { props: { items: [folder, partial], parentPath: '', upLabel: 'Up', isSelected: () => false } })
+    const cells = wrapper.findAll('tr').map((row) => row.findAll('th, td').length)
+
+    expect(new Set(cells).size).toBe(1)
+    expect(wrapper.find('.media-table__col-uploaded').exists()).toBe(false)
+    expect(wrapper.find('.media-table__uploaded-line').exists()).toBe(false)
+    expect(wrapper.find('.media-table__ai').exists()).toBe(false)
   })
 })

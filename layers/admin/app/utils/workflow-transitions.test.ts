@@ -162,6 +162,15 @@ describe('bulkSteps', () => {
   })
 })
 
+describe('a step blocked by an empty field the account does not see', () => {
+  const block: Block = { code: 'incomplete', details: { reason: 'kept-required', message: 'server words', gaps: [], total: 0 } }
+
+  it('is explained without a place, on the step and on its plan', () => {
+    expect(transitionViews(collection, 'draft', [{ transition: 'submit', to: 'review', blocked: block }], t, 'en')[0]).toMatchObject({ available: false, reason: en['workflow.blocked.kept-required'] })
+    expect(scheduleBlock(block, {}, { fields: {}, blocks: [] }, 'en', t, 'en')).toEqual({ lead: en['workflow.scheduleNotLive'], cause: en['workflow.blocked.kept-required'], fix: en['workflow.scheduleFix.kept-required'] })
+  })
+})
+
 describe('missedReason of a text that is not read', () => {
   it.each(['markup-too-deep', 'frames-too-complex', 'formatting-too-complex'])('has a cause and a fix for %s', (code) => {
     const { cause, fix } = missedReason({ code, details: { field: 'body', path: '/body' } }, 'en', catalogTranslate('en'), 'en')
@@ -176,6 +185,7 @@ describe('missedReason', () => {
   it.each<[Block, { cause: string, fix?: string }, { cause: string, fix?: string }]>([
     [{ code: 'incomplete', details: { locale: 'de', total: 3 } }, { cause: 'Zum Termin waren Pflichtfelder leer (3).', fix: 'Felder ausfüllen, neu planen.' }, { cause: 'Required fields were empty at that time (3).', fix: 'Fill in the fields, schedule again.' }],
     [{ code: 'incomplete', details: { locale: 'de' } }, { cause: 'Zum Termin waren Pflichtfelder leer.', fix: 'Felder ausfüllen, neu planen.' }, { cause: 'Required fields were empty at that time.', fix: 'Fill in the fields, schedule again.' }],
+    [{ code: 'incomplete', details: { reason: 'kept-required', gaps: [], total: 0 } }, { cause: 'Zum Termin war ein Pflichtfeld leer, das dieses Konto nicht sieht.', fix: 'Feld von einem Konto ausfüllen lassen, das alle Felder sieht, neu planen.' }, { cause: 'A required field was empty at that time that this account does not see.', fix: 'Have an account that sees every field fill it in, schedule again.' }],
     [{ code: 'defaultLocale', details: { locale: 'de' } }, { cause: 'Die Fassung in DE hatte den nötigen Status noch nicht.', fix: 'Erst die Fassung in DE weiterführen.' }, { cause: 'The DE version did not have the required status yet.', fix: 'Move the DE version on first.' }],
     [{ code: 'sameActor' }, { cause: 'Planung und vorheriger Schritt kamen von derselben Person.', fix: 'Andere Person planen lassen.' }, { cause: 'The same person scheduled this and did the step before.', fix: 'Have another person schedule it.' }],
     [{ code: 'unknownActor' }, { cause: 'Nicht erfasst, wer den vorherigen Schritt ausgeführt hat.', fix: 'Vorherigen Schritt wiederholen, neu planen.' }, { cause: 'It is not recorded who did the step before.', fix: 'Repeat that step, schedule again.' }],

@@ -24,6 +24,7 @@ const { formatSize } = useAdminFormat()
 const DAY_MS = 86_400_000
 
 const { formatDateTime, formatDate } = useAdminFormat()
+const shows = computed(() => ({ trashed: props.items.every((item) => 'trashedAt' in item), expires: props.items.every((item) => 'expiresAt' in item) }))
 const trashedOn = (item: MediaTrashItem) => formatDateTime(item.trashedAt)
 const expiresIn = (item: MediaTrashItem) => {
   const days = Math.ceil((item.expiresAt - props.now) / DAY_MS)
@@ -42,8 +43,8 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
       </th>
       <th class="ui-table__col--name" scope="col">{{ t('media.colName') }}</th>
       <th class="media-trash-table__col-wide media-trash-table__col-folder" scope="col">{{ t('media.trash.colOrigin') }}</th>
-      <th class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colTrashed') }}</th>
-      <th class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colExpires') }}</th>
+      <th v-if="shows.trashed" class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colTrashed') }}</th>
+      <th v-if="shows.expires" class="media-trash-table__col-wide" scope="col">{{ t('media.trash.colExpires') }}</th>
       <th class="ui-table__col--actions" scope="col"><span class="ui-table__vh">{{ t('a11y.rowActions') }}</span></th>
     </template>
     <template #body>
@@ -60,11 +61,11 @@ const origin = (item: MediaTrashItem) => folderOrigin(item.folder, t('media.topL
           <span class="media-trash-table__size">{{ formatSize(item.size) }}</span>
           <KestrelUiFailureLines v-if="item.deleteStarted" class="media-trash-table__started" :cause="t('media.trash.deleteStarted')" :fix="t(DELETE_STARTED_FIXES[inUse.has(item.id) ? 'fixInUse' : 'fix'])" />
           <span class="media-trash-table__line media-trash-table__line--folder">{{ t('media.trash.colOrigin') }}: {{ origin(item) }}</span>
-          <span class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
+          <span v-if="shows.expires" class="media-trash-table__line">{{ t('media.trash.colExpires') }}: <KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
         </td>
         <td class="media-trash-table__col-wide media-trash-table__col-folder ui-table__cell--meta">{{ origin(item) }}</td>
-        <td class="media-trash-table__col-wide media-trash-table__col-date ui-table__cell--meta">{{ trashedOn(item) }}</td>
-        <td class="media-trash-table__col-wide ui-table__cell--meta"><KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" /></td>
+        <td v-if="shows.trashed" class="media-trash-table__col-wide media-trash-table__col-date ui-table__cell--meta">{{ trashedOn(item) }}</td>
+        <td v-if="shows.expires" class="media-trash-table__col-wide ui-table__cell--meta"><KestrelMediaTrashExpiry :item="item" :now="now" :in-use="inUse.has(item.id)" :label="expiresIn(item)" :date="expiresOn(item)" /></td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
             <KestrelUiButton v-if="canRestore && !item.deleteStarted" variant="ghost" size="sm" icon="rotate-ccw" :disabled="busy" :aria-label="t('media.trash.restoreItem', { name: item.filename })" @click="emit('restore', [item.id])" />

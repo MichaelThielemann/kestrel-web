@@ -10,6 +10,7 @@ import { useCorrectedInput } from '#kestrel-admin/composables/useCorrectedInput'
 import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
 import { useLengthLimit } from '#kestrel-admin/composables/useLengthLimit'
 import { useMinPasswordLength } from '#kestrel-admin/composables/useMinPasswordLength'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useSubmitGuard } from '#kestrel-admin/composables/useSubmitGuard'
 import { useT } from '#kestrel-admin/composables/useT'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -19,6 +20,7 @@ const emit = defineEmits<{ created: [] }>()
 
 const { t } = useT()
 const deps = useActionDeps()
+const { seesUserField } = useSeenFields()
 
 const username = ref('')
 const password = ref('')
@@ -69,7 +71,7 @@ const submit = guard(async () => {
     ...(corrected === undefined ? {} : { corrected }),
     password: password.value,
     passwordConfirm: passwordConfirm.value,
-    roles: roles.value,
+    ...(seesUserField('roles') ? { roles: roles.value } : {}),
     minPasswordLength: minPasswordLength.value,
     fieldError: (_field, message) => { usernameError.value = message; focusUsername() },
     ops: { setBusy: (on) => { busy.value = on }, busy: () => busy.value, setError: (m) => { error.value = m } },
@@ -104,7 +106,7 @@ async function close(): Promise<void> {
           <KestrelUiTextInput v-model="passwordConfirm" type="password" autocomplete="new-password" v-bind="f" />
         </template>
       </KestrelUiField>
-      <KestrelUserRolesField v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailableNew')" />
+      <KestrelUserRolesField v-if="seesUserField('roles')" v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailableNew')" />
     </form>
     <template #footer>
       <KestrelUiDialogCancel :disabled="busy" @cancel="close" />

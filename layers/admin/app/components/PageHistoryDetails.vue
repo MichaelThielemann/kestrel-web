@@ -40,6 +40,7 @@ const props = defineProps<{
   compareLoading?: boolean
   compareError?: DisplayText | null
   canPreview?: boolean
+  partial?: boolean
 }>()
 const emit = defineEmits<{ restore: []; label: [string | null]; compareTo: [string | null]; retryCompare: [Event]; showDiff: []; preview: [] }>()
 
@@ -53,6 +54,7 @@ const { note: labelNote, leave: leaveLabel, settle: settleLabel, clear: clearLab
 watch(() => props.summary?.id, () => { labelDraft.value = props.summary?.label ?? ''; clearLabelNote() }, { immediate: true })
 
 const { counter: labelCounter, warning: labelWarning, over: labelTooLong, spoken: labelSpoken } = useTextLimit(() => labelDraft.value, () => LENGTH_LIMITS.versionName, () => t('revisions.labelField'))
+const statusHidden = computed(() => props.partial === true && props.statusChoices.length === 0)
 
 const labelDirty = computed(() => labelDraft.value !== (props.summary?.label ?? ''))
 const labelLocked = computed(() => {
@@ -105,17 +107,22 @@ defineExpose({ focusTitle: () => title.value?.focus() })
         <dd>{{ summary.kind === 'restore' ? t('revisions.kindRestore') : t('revisions.kindSave') }}</dd>
         <dt>{{ t('revisions.branch') }}</dt>
         <dd>{{ t('revisions.branchN', { n: branch }) }}<template v-if="isHead"> · {{ t('revisions.headMarker') }}</template></dd>
-        <dt>{{ t('revisions.status') }}</dt>
-        <dd class="history-details__status">
-          <KestrelUiBadge v-if="summary.status || summary.live" :variant="summary.live ? 'success' : 'muted'">{{ summary.status ? statusLabel(statusChoices, summary.status, lang) : t('revisions.liveMarker') }}</KestrelUiBadge>
-          <KestrelUiEmptyText v-else as="span" />
-        </dd>
-        <dt>{{ t('revisions.size') }}</dt>
-        <dd>{{ formatSize(summary.bytes) }}</dd>
+        <template v-if="!statusHidden">
+          <dt>{{ t('revisions.status') }}</dt>
+          <dd class="history-details__status">
+            <KestrelUiBadge v-if="summary.status || summary.live" :variant="summary.live ? 'success' : 'muted'">{{ summary.status ? statusLabel(statusChoices, summary.status, lang) : t('revisions.liveMarker') }}</KestrelUiBadge>
+            <KestrelUiEmptyText v-else as="span" />
+          </dd>
+        </template>
+        <template v-if="summary.bytes !== undefined">
+          <dt>{{ t('revisions.size') }}</dt>
+          <dd>{{ formatSize(summary.bytes) }}</dd>
+        </template>
         <dt>{{ t('revisions.locale') }}</dt>
         <dd>{{ summary.locale.toUpperCase() }}</dd>
       </KestrelUiFactList>
 
+      <p v-if="partial" class="history-details__muted">{{ t('revisions.partial') }}</p>
       <KestrelUiAlert v-if="summary.skipped" variant="warning">{{ t('revisions.skippedNotice') }}</KestrelUiAlert>
       <KestrelUiAlert v-if="droppedFields.length || missingFields.length" variant="warning">
         <template #title>{{ t('revisions.gapTitle') }}</template>

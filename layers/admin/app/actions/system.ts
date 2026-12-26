@@ -90,7 +90,8 @@ export interface UserCreateInput extends WithDeps, UsernameFieldPort, CorrectedU
   username: string
   password: string
   passwordConfirm: string
-  roles: string[]
+  /** Absent for an account that may not set the roles. */
+  roles?: string[]
   /** The shortest accepted password; 12 when absent. */
   minPasswordLength?: number
   ops: BusyPort
@@ -418,7 +419,8 @@ function toastAccount(input: SentUsername, done: keyof typeof ACCOUNT_DONE): voi
 }
 
 function checkUsername(ctx: ActionContext<SentUsername & UsernameFieldPort & { ops: BusyPort }, undefined>): void {
-  const { initial, deps: { t } } = ctx.input
+  const { username, initial, deps: { t } } = ctx.input
+  if (username === initial?.username) return
   const { name } = sentUsername(ctx.input)
   const refused = name === '' ? { key: 'users.usernameRequired', message: t('users.usernameRequired') } : isTooLong('username', name, initial?.username) ? { key: 'tooLong.username', message: tooLongText(t, 'username').message } : null
   if (refused === null) return
@@ -441,7 +443,7 @@ export const userCreate = defineAction<UserCreateInput, undefined>({
     apiRequest<UserCreateInput, undefined, unknown>('api.request', {
       call: (ctx) => ({
         route: ctx.input.deps.capabilities.route('createUser'), outcome: outcomeWords(ctx.input.deps.t, 'userCreate'),
-        body: { username: sentUsername(ctx.input).name, password: ctx.input.password, roles: ctx.input.roles },
+        body: { username: sentUsername(ctx.input).name, password: ctx.input.password, ...(ctx.input.roles === undefined ? {} : { roles: ctx.input.roles }) },
       }),
       corrects: accountFields,
       onSuccess: (ctx) => { toastAccount(ctx.input, 'created') },

@@ -391,6 +391,9 @@ describe('restoreTrash', () => {
     const both = await asked({ written: 'draft', gaps: [gap('en'), gap('de')] })
     expect(both?.draftCauses).toEqual(['fields', 'translations'])
     expect(both?.gaps?.map((group) => group.locale)).toEqual(['en'])
+    const hidden = await asked({ written: 'draft', gaps: [], total: 0 })
+    expect(hidden?.draftCauses).toEqual(['hiddenFields'])
+    expect(hidden?.gaps).toBeUndefined()
     const unstated = await asked({ gaps: [gap('en'), gap('de')] })
     expect(unstated?.draftCauses).toBeUndefined()
     expect(unstated?.gaps?.map((group) => group.locale)).toEqual(['en', 'de'])
@@ -410,6 +413,20 @@ describe('restoreTrash', () => {
     expect(kept.ok && kept.result?.outcomes[0]?.offline).toBeUndefined()
     expect(draft.ok && draft.result?.outcomes[0]?.offline).toBeUndefined()
     expect(draft.ok && draft.result?.outcomes[0]?.live).toBeUndefined()
+  })
+
+  it('says that a restored entry is offline for an empty field the account does not see, unless a translation filled it', async () => {
+    const workflow = { field: 'status', live: 'published', draft: 'draft' }
+    const live = { fields: { title: 'A', status: 'published' } }
+    const back = { id: 'd1', updatedAt: 10, status: 'draft', _incomplete: { gaps: [], total: 0 } }
+    const { deps } = fakeDeps([back, back, { id: 'd1', updatedAt: 11, status: 'draft' }])
+    const restored = async (item: ReturnType<typeof row>) => {
+      const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: true, workflow, items: [item], refresh: vi.fn(() => undefined) })
+      return result.ok ? result.result?.outcomes[0] : undefined
+    }
+
+    expect((await restored(row(live)))?.draftCauses).toEqual(['hiddenFields'])
+    expect((await restored(row({ ...live, translations: [{ id: 'e2', locale: 'de' }] })))?.draftCauses).toEqual(['translations'])
   })
 
   it('marks a translation that was live and came back in another state', async () => {

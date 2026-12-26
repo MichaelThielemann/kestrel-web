@@ -96,6 +96,31 @@ describe('UserEditDialog', () => {
     expect(receivedBody).toEqual({ roles: ['editor', 'admin'] })
   })
 
+  it('shows and sends only what the account sees', async () => {
+    let received: Record<string, unknown> | null = null
+    unregisterAll.push(registerEndpoint('/api/users/u1', {
+      method: 'PATCH',
+      handler: async (event) => {
+        received = boundaryCast<Record<string, unknown>>(await readBody(event), 'json')
+        return { id: 'u1', username: 'bobby' }
+      },
+    }))
+    served = { ...schema, userFields: ['id', 'username'] }
+    useSchema().clear()
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(UserEditDialog, { props: { user: boundaryCast<User>({ id: 'u1', username: 'bob' }, 'json') }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await vi.waitFor(() => expect(document.body.querySelector('input[autocomplete="username"]')).not.toBeNull())
+    expect(document.body.querySelectorAll('input[type="checkbox"]')).toHaveLength(0)
+    setInputValue(document.body.querySelector<HTMLInputElement>('input[autocomplete="username"]')!, 'bobby')
+    await nextTick()
+    submitForm()
+
+    await vi.waitFor(() => expect(received).not.toBeNull())
+    expect(received).toEqual({ username: 'bobby' })
+  })
+
   it('offers the configured roles of a project without editor, plus the roles the user holds that are no longer configured', async () => {
     unregisterAll.push(registerEndpoint('/api/users/roles', { method: 'GET', handler: () => ({ roles: ['admin', 'redaktion', 'reviewer'] }) }))
 

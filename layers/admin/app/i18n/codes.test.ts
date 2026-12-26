@@ -21,13 +21,13 @@ const DECLARATION = /export declare const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS)|TRA
 const SOURCE_EXPORT = /export const ([A-Z][A-Z0-9_]*_(?:CODES|REASONS)|TRANSFER_LIMITS)\b/g
 const NOT_SOURCE = /(^|\/)(node_modules|dist|template|__[a-z_]+__)\/|\.(d|test)\.ts$/
 const DATA_TIME = 'holds the data of 2026-03-04T05:06:07.000Z'
-const FILE_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported'])
+const FILE_REFUSALS = new Set(['archive', 'format', 'format-version', 'invalid-entry', 'duplicate-id', 'checksum', 'limit', 'unsupported', 'withheld-fields'])
 const refusalKeys = (code: string) => [
   `transfer.refused.${code}`, `transfer.refused.${code}.area`,
   ...(FIXED_REFUSALS.has(code) ? [`transfer.refused.${code}.fix`] : []),
   ...(code === 'forbidden' ? ['transfer.refused.forbidden.fix.area'] : []),
 ]
-const FIXED_REFUSALS = new Set(['limit', 'forbidden', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference', 'kept-changing', 'media-file-missing'])
+const FIXED_REFUSALS = new Set(['limit', 'forbidden', 'expired', 'model', 'route', 'plan', 'attempts', 'not-a-reference', 'kept-changing', 'media-file-missing', 'withheld-fields'])
 const CORRECTED_KEYS: Readonly<Record<string, string[]>> = { corrected: ['corrections.importLead'], 'corrected-more': ['corrections.counts', ...CORRECTION_CHANGES.map((change) => `corrections.count.${change}`)] }
 const ENTRY_FAILURES: Readonly<Record<string, string[]>> = { 'invalid-entry': ['transfer.failure.VALIDATION', 'transfer.failure.VALIDATION.fields'] }
 const ENTRY_ALIASES: Record<string, string> = { differs: 'changed', unknown: 'unknownCheck' }
@@ -46,12 +46,15 @@ const skipKeys = (reason: string): string[] => [SKIP_REASON_KEYS[reason], ...(re
 const TOO_LONG_KEYS: Partial<Record<ReasonArea, LengthKind[]>> = { media: ['folder', 'subfolder', 'fileName', 'tool', 'model'], authn: ['username', 'role', 'code'], bulk: ['folder'] }
 const tooLongKeys = (area: ReasonArea) => [...TOO_LONG_KEYS[area] ?? [], 'other'].flatMap((kind) => [`tooLong.${kind}`, `tooLong.${kind}.fix`])
 
+const COUNTED_KEYS: Readonly<Record<string, string[]>> = { 'reason.content.undeclared': ['counted', 'unhidden'].flatMap((form) => ['one', 'other'].map((number) => `reason.content.undeclared.${form}_${number}`)) }
+
 const reasons = (area: ReasonArea): Wording => ({
   keysOf: (code) => {
     if (code === 'too-long') return tooLongKeys(area)
+    if (area !== 'kept' && code.startsWith('kept-')) return reasons('kept').keysOf(code)
     const { cause, fix, adminFix, named } = serverReasonKeys(area, code)
     if (cause !== `reason.${area}.${code}`) return []
-    return [cause, fix, adminFix, named?.cause].filter((key) => key !== undefined)
+    return [cause, fix, adminFix, named?.cause, ...(COUNTED_KEYS[cause] ?? [])].filter((key) => key !== undefined)
   },
   belongs: (key) => key.startsWith(`reason.${area}.`),
 })
@@ -64,6 +67,7 @@ const wordings: Record<string, Wording> = {
   AUTHN_REASONS: reasons('authn'),
   AUTHZ_REASONS: reasons('authz'),
   CONTENT_REASONS: reasons('content'),
+  KEPT_REASONS: reasons('kept'),
   STORAGE_REASONS: reasons('storage'),
   MARKUP_REASONS: {
     keysOf: (code) => [...reasons('markup').keysOf(code), ...(code === DRAWING_REASON ? reasons('svg').keysOf(code) : [])],

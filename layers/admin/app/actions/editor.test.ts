@@ -1405,6 +1405,16 @@ describe('duplicateRecord', () => {
     expect(toast.success).not.toHaveBeenCalled()
   })
 
+  it('says that a copy made by an account that sees the record in part lacks the rest', async () => {
+    const { deps, toast } = fakeDeps([source(), { id: 'p2' }])
+    const { input } = duplicateInput(deps)
+
+    await runAction(duplicateRecord, { ...input, partial: true })
+
+    expect(toast.info).toHaveBeenCalledWith('toast.duplicatedPartial')
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
   it('says that the record is gone as a plain warning without status code or error id, and tells the caller', async () => {
     const { deps, calls, toast } = fakeDeps([apiError(404, 'pages/p1 not found')])
     const warning = vi.fn()

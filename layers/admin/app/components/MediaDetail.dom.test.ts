@@ -4,6 +4,7 @@ import type { MediaItem } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import { interpolate } from '#kestrel-admin/composables/useT'
 import { holdSystemManager } from '../utils/reason-text'
+import { serveSchema } from '../utils/__fixtures__/serve-schema'
 import MediaDetail from './MediaDetail.vue'
 import UiDisabledHint from './ui/DisabledHint.vue'
 
@@ -101,6 +102,22 @@ describe('MediaDetail actions', () => {
     await wrapper.setProps({ diverged: false, gone: true })
     expect(move().exists()).toBe(false)
     wrapper.unmount()
+  })
+})
+
+describe('MediaDetail for an account that does not see every field', () => {
+  it('keeps the name as it is, leaves out the alternative text and the upload date, and the save button only without name and text', async () => {
+    const shown = async (...mediaFields: string[]) => {
+      await serveSchema({ mediaFields })
+      const wrapper = await mountDetail(file())
+      const found = { name: wrapper.get('input').attributes('readonly') === undefined, alt: wrapper.find('textarea').exists(), save: wrapper.find('[data-test="media-detail-save"]').exists(), uploaded: wrapper.findAll('dt').some((term) => term.text() === en['media.colUploaded']) }
+      wrapper.unmount()
+      return found
+    }
+
+    expect(await shown('id', 'filename')).toEqual({ name: true, alt: false, save: true, uploaded: false })
+    expect(await shown('id', 'alt', 'createdAt')).toEqual({ name: false, alt: true, save: true, uploaded: true })
+    expect(await shown('id', 'folder')).toEqual({ name: false, alt: false, save: false, uploaded: false })
   })
 })
 

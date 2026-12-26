@@ -1,4 +1,5 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
+import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, it, onTestFinished } from 'vitest'
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
@@ -46,6 +47,18 @@ describe('PageHistoryDetails', () => {
     const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false, statusChoices: [{ value: 'draft', label: { en: 'Draft', de: 'Entwurf' } }] } })
     expect(wrapper.text()).toContain('Draft')
     expect(wrapper.text()).not.toContain('draft')
+  })
+
+  it('leaves out the size and the status an account with a field grant does not get, and says that fields are missing', async () => {
+    const { bytes: _, ...sizeless } = summary
+    const terms = (wrapper: VueWrapper) => wrapper.findAll('dt').map((term) => term.text())
+    const wrapper = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, summary: { ...sizeless, status: null }, canRestore: false, partial: true } })
+    expect(terms(wrapper)).not.toContain(en['revisions.size'])
+    expect(terms(wrapper)).not.toContain(en['revisions.status'])
+    expect(wrapper.text()).toContain(en['revisions.partial'])
+    const whole = await mountSuspended(PageHistoryDetails, { props: { ...baseProps, canRestore: false } })
+    expect(terms(whole)).toEqual(expect.arrayContaining([en['revisions.size'], en['revisions.status']]))
+    expect(whole.text()).not.toContain(en['revisions.partial'])
   })
 
   it('states the status once, as a status pill', async () => {

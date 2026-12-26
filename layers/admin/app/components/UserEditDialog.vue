@@ -13,6 +13,7 @@ import { useCorrectedInput } from '#kestrel-admin/composables/useCorrectedInput'
 import { useFieldFocus } from '#kestrel-admin/composables/useFieldFocus'
 import { useLengthLimit } from '#kestrel-admin/composables/useLengthLimit'
 import { useMinPasswordLength } from '#kestrel-admin/composables/useMinPasswordLength'
+import { useSeenFields } from '#kestrel-admin/composables/useSeenFields'
 import { useSubmitGuard } from '#kestrel-admin/composables/useSubmitGuard'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useUserEditForm } from '#kestrel-admin/composables/useUserEditForm'
@@ -23,6 +24,7 @@ const emit = defineEmits<{ 'update:user': [User | null], saved: [] }>()
 const { t } = useT()
 const deps = useActionDeps()
 const auth = useAuth()
+const { seesUserField } = useSeenFields()
 
 const { roles: assignableRoles, status: rolesStatus, load: loadRoles } = useAssignableRoles()
 const { minPasswordLength, settled: limitsSettled, ensure: ensureMinPasswordLength } = useMinPasswordLength()
@@ -90,15 +92,15 @@ async function requestClose(): Promise<void> {
     <form :id="formId" class="user-edit" @submit.prevent="submit">
       <KestrelUiAlert v-if="error" variant="error"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
 
-      <KestrelUiField ref="usernameField" :label="t('users.colUsername')" :error="usernameTooLong ?? usernameError" :note="usernameNote" :counter="usernameCounter" :counter-warning="usernameTooLong !== null">
+      <KestrelUiField v-if="seesUserField('username')" ref="usernameField" :label="t('users.colUsername')" :error="usernameTooLong ?? usernameError" :note="usernameNote" :counter="usernameCounter" :counter-warning="usernameTooLong !== null">
         <template #default="f">
           <KestrelUiTextInput v-model="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" v-bind="f" @change="leaveUsername" />
         </template>
       </KestrelUiField>
 
-      <KestrelUserRolesField v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailable')" :disabled="busy" />
+      <KestrelUserRolesField v-if="seesUserField('roles')" v-model="roles" :options="roleOptions" :status="rolesStatus" :unavailable="t('users.rolesUnavailable')" :disabled="busy" />
 
-      <KestrelUiField v-if="deps.capabilities.has(active ? 'deactivateUser' : 'activateUser')" :hint="self ? t('users.selfActiveHint') : undefined">
+      <KestrelUiField v-if="seesUserField('active') && deps.capabilities.has(active ? 'deactivateUser' : 'activateUser')" :hint="self ? t('users.selfActiveHint') : undefined">
         <template #default="f">
           <KestrelUiCheckbox v-model="active" :label="t('users.accountActive')" :disabled="busy || self" v-bind="f" />
         </template>

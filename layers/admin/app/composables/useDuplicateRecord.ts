@@ -53,6 +53,7 @@ export function useDuplicateRecord(collection: () => string, options: UseDuplica
       id,
       locale,
       translatable: current.translatable,
+      partial: current.partial === true,
       fields: current.fields,
       workflow: current.workflow,
       blocksEnabled: current.blocks.enabled,
