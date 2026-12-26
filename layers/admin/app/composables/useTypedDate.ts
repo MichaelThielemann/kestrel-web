@@ -12,6 +12,8 @@ export interface TypedDateSource {
   /** Makes `date` the value's date. */
   take: (date: DateValue | undefined) => void
   locale: () => string
+  /** Whether a time belongs to the date. */
+  timed: () => boolean
   /** Whether a problem is said before the field is left. */
   reveal?: () => boolean
   /** Parts that made no date when the field was last shown. */
@@ -30,7 +32,7 @@ export function useTypedDate(source: TypedDateSource) {
   const left = ref(source.held != null)
   const said = computed<DisplayText | null>(() => (left.value || source.reveal?.() === true ? problem.value : null))
   const refused = ref<string | null>(null)
-  const note = computed<DisplayText | null>(() => (refused.value === null ? null : pasteProblem(refused.value, source.locale(), t)))
+  const note = computed<DisplayText | null>(() => (refused.value === null ? null : pasteProblem(refused.value, source.timed(), source.locale(), t)))
 
   const keyOf = (date: DateValue | undefined) => date?.toString()
   let before = source.date()

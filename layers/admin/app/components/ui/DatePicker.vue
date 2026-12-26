@@ -18,12 +18,12 @@ import { getLocalTimeZone, now, parseDate, today, toCalendarDate, type DateValue
 import { isoToDate, dateToIso, type IsoPrecision } from '../../utils/iso-date'
 import { timeTextOf } from '../../utils/time-text'
 import { heldClockText, type HeldClock } from '../../utils/date-range'
-import { clockProblem, missingHalf, missingProblem } from '../../utils/date-problem'
+import { clockProblem } from '../../utils/date-problem'
 import { focusStays } from '../../utils/focus-stays'
-import type { DisplayText } from '../../utils/display-text'
 import { shownDate } from '../../utils/date-shown'
 import { useAdminPortal } from '#kestrel-admin/composables/useAdminPortal'
 import { useT } from '#kestrel-admin/composables/useT'
+import { useClockMessages } from '#kestrel-admin/composables/useClockMessages'
 import { useTypedDate } from '#kestrel-admin/composables/useTypedDate'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
@@ -75,7 +75,7 @@ const calendarAnchor = computed(() => {
     },
   }
 })
-const inlineTimeInput = ref<{ showModel: () => void } | null>(null)
+const inlineTimeInput = ref<{ showModel: () => void, enter: (typed?: string) => void } | null>(null)
 
 function composed(date: DateValue | undefined, time: string | null): string | null {
   return date && time ? dateToIso(isoToDate(`${date.toString()}T${time}`, 'datetime')) : null
@@ -130,6 +130,7 @@ const typed = useTypedDate({
   date: () => value.value,
   take: (date) => { value.value = date },
   locale: () => displayLocale.value,
+  timed: () => withTime.value,
   reveal: () => revealed.value,
   held: restored?.typed,
 })
@@ -146,21 +147,17 @@ watch([incomplete, () => problem.value?.message], ([held, cause]) => {
   if (cause === undefined) emit('incomplete', held)
   else emit('incomplete', held, cause)
 }, { immediate: true, flush: 'sync' })
-const saidId = useId()
-const noteId = useId()
 const inlineTimeId = useId()
 const inlineTimeName = computed(() => (props.ariaLabel ? `${props.ariaLabel}: ${t('datePicker.time')}` : t('datePicker.time')))
 const inlineTimeLabelledby = computed(() => (props.labelledby ? `${props.labelledby} ${inlineTimeId}` : undefined))
-const missingShown = computed(() => (withTime.value && revealed.value ? missingHalf(draft.value) : null))
-const invalidShown = computed(() => props.invalid === true || missingShown.value !== null)
-const said = computed<DisplayText | null>(() => (missingShown.value ? missingProblem(missingShown.value, t) : typed.said.value))
+const { dateWrong, timeWrong, dateDescribedby, timeDescribedby, lines } = useClockMessages({ typed, clock: () => draft.value, names: () => withTime.value && revealed.value })
 watch(incomplete, (held) => { if (!held) left.value = false })
 
 function onFocusOut(event: FocusEvent) {
   if (!focusStays(event)) left.value = incomplete.value
 }
 
-const describedbyWith = (...ids: (string | false)[]) => [props.describedby, ...ids].filter(Boolean).join(' ') || undefined
+const describedbyWith = (own: string | undefined) => [props.describedby, own].filter(Boolean).join(' ') || undefined
 
 const open = ref(false)
 
@@ -221,15 +218,15 @@ function clear() {
         role="group"
         :aria-label="ariaLabel"
         :aria-labelledby="labelledby"
-        :aria-describedby="describedbyWith(said !== null && saidId, typed.note.value !== null && noteId)"
-        :aria-invalid="invalidShown || said !== null || undefined"
-        :data-warning="warning || undefined"
+        :aria-describedby="describedbyWith(dateDescribedby)"
+        :aria-invalid="invalid || dateWrong || undefined"
+        :data-warning="warning || typed.note.value !== null || undefined"
         :aria-required="required || undefined"
         @focusin="typed.onFocusin"
         @focusout="typed.onFocusout"
       >
         <span v-if="readonly && !value" class="ui-datepicker__segments"><span class="ui-datepicker__segment ui-datepicker__segment--empty"><span aria-hidden="true">—</span><span class="ui-datepicker__empty-text">{{ t('common.noValue') }}</span></span></span>
-        <UiDateSegments v-else :parts="typed.parts.value" :locale="displayLocale" :time-zone="zone" :locked="disabled || readonly" @type="typed.type" @refuse="typed.refuse" />
+        <UiDateSegments v-else :parts="typed.parts.value" :locale="displayLocale" :time-zone="zone" :locked="disabled || readonly" :timed="withTime" @type="typed.type" @refuse="typed.refuse" @time="inlineTimeInput?.enter($event)" />
         <DatePickerTrigger v-if="!(readonly && !value)" class="ui-datepicker__trigger" :aria-label="t('datePicker.openCalendar')"><UiIcon name="calendar" :size="16" /></DatePickerTrigger>
       </DatePickerField>
       <template v-if="withTime">
@@ -243,10 +240,11 @@ function clear() {
             :class="{ 'is-warning': warning }"
             :aria-label="inlineTimeName"
             :aria-labelledby="inlineTimeLabelledby"
-            :aria-describedby="describedbyWith(missingShown !== null && saidId)"
-            :aria-invalid="invalidShown && !typed.problem.value ? 'true' : undefined"
+            :aria-describedby="describedbyWith(timeDescribedby)"
+            :aria-invalid="(invalid && !typed.problem.value) || timeWrong ? 'true' : undefined"
             :aria-required="required || undefined"
             :rejected="rejected"
+            said-elsewhere
             @update:model-value="setInlineTime"
             @rejected="rejected = $event"
             @invalid="inlineTimeInvalid = $event"
@@ -254,7 +252,7 @@ function clear() {
         </div>
         <UiButton v-if="!readonly" class="ui-datepicker__now" size="sm" icon="clock" :disabled="disabled" @click="setNowInline">{{ t('datePicker.now') }}</UiButton>
       </template>
-      <UiDateMessages :said="said" :said-id="saidId" :note="typed.note.value" :note-id="noteId" />
+      <UiDateMessages :lines="lines" />
     </div>
 
     <DatePickerContent

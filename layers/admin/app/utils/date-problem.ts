@@ -15,7 +15,7 @@ export const typedDateText = (typed: TypedDate, locale: string, t: Translate): s
 export function typedDateProblem(typed: TypedDate, locale: string, t: Translate): FailureParts | null {
   const { problem } = readTypedDate(typed)
   if (problem === null) return null
-  const params = { date: typedDateText(typed, locale, t), days: lastDayOf(typed) }
+  const params = { date: typedDateText(typed, locale, t), days: lastDayOf(typed), year: typed.year }
   const fix = problem === 'noSuchDay' && !isPossible('day', typed.day) ? 'datePicker.noSuchDay.fixDay' : `datePicker.${problem}.fix`
   return { message: t(`datePicker.${problem}`, params), fix: t(fix, params) }
 }
@@ -41,9 +41,9 @@ export function clockProblem(held: HeldClock, precision: 'date' | 'datetime' | '
   return missing && missingProblem(missing, t)
 }
 
-/** That a pasted text was not taken as a date, and a form that is. */
-export function pasteProblem(pasted: string, locale: string, t: Translate): FailureParts {
+/** That a pasted text was not taken as a date, and a form that is, with a time behind it where the field is `timed`. */
+export function pasteProblem(pasted: string, timed: boolean, locale: string, t: Translate): FailureParts {
   const line = pasted.replace(/\s+/g, ' ')
   const text = line.length > PASTED_SHOWN ? `${line.slice(0, PASTED_SHOWN)}…` : line
-  return { message: t('datePicker.notPasted', { text }), fix: t('datePicker.notPasted.fix', { local: typedDateText(EXAMPLE, locale, t), iso: `${EXAMPLE.year}-${EXAMPLE.month}-${EXAMPLE.day}` }) }
+  return { message: t('datePicker.notPasted', { text }), fix: t(timed ? 'datePicker.notPasted.fixTimed' : 'datePicker.notPasted.fix', { local: typedDateText(EXAMPLE, locale, t), iso: `${EXAMPLE.year}-${EXAMPLE.month}-${EXAMPLE.day}` }) }
 }

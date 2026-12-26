@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed } from 'vue'
 import UiField from '../ui/Field.vue'
 import UiDateRangePicker from '../ui/DateRangePicker.vue'
 import type { FieldComponentProps } from '../../utils/field-component'
@@ -46,7 +46,6 @@ const { held, incomplete, onIncomplete } = useHeldDate<Record<RangeEnd, HeldCloc
   precision: () => mode.value,
   clocks: (draft) => [draft.from, draft.to],
 })
-const typedInvalid = reactive({ from: held.value !== null && held.value.from.rejected !== null, to: held.value !== null && held.value.to.rejected !== null })
 const duration = computed(() => (zoneBlocks.value || incomplete.value ? null : dateRangeDuration(model.value, lang.value, mode.value)))
 
 const text = computed<DateRangeText>({
@@ -65,15 +64,10 @@ const shownError = computed(() => {
 })
 
 function invalidPart(ariaInvalid: string | undefined): boolean | RangeEnd {
-  if (typedInvalid.from || typedInvalid.to) return typedInvalid.from && typedInvalid.to ? true : typedInvalid.from ? 'from' : 'to'
   if (ariaInvalid !== 'true') return false
   if (problem.value === 'order') return 'to'
   if (problem.value === 'bothEnds' && isDateRange(model.value, mode.value)) return model.value.from === null ? 'from' : 'to'
   return true
-}
-
-function onInvalid(end: RangeEnd, invalid: boolean) {
-  typedInvalid[end] = invalid
 }
 </script>
 
@@ -97,7 +91,6 @@ function onInvalid(end: RangeEnd, invalid: boolean) {
         :warning="!!f.class"
         :required="!!f.required"
         :from-id="f.id"
-        @invalid="onInvalid"
         :reveal="!!error"
         @incomplete="onIncomplete"
       />

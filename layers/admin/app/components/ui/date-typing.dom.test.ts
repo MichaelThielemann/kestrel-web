@@ -52,10 +52,30 @@ async function open(place: Place, iso: string | null, locale = 'de') {
       await flushPromises()
     }
   }
+  const time = () => {
+    const input = wrapper.find(`${at}.ui-datepicker__clock input`)
+    return input.exists() && input.element instanceof HTMLInputElement ? input.element : null
+  }
+  const press = async (key: string) => {
+    const { activeElement } = document
+    const typesText = activeElement instanceof HTMLInputElement
+    if (key === 'Tab') {
+      const stops = [...wrapper.element.querySelectorAll<HTMLElement>('[tabindex="0"], input, button')]
+      const next = stops[stops.findIndex((stop) => stop === activeElement) + 1]
+      if (next) next.focus()
+      else if (activeElement instanceof HTMLElement) activeElement.blur()
+    } else if (typesText && key.length === 1) {
+      activeElement.setRangeText(key, activeElement.selectionStart ?? 0, activeElement.selectionEnd ?? 0, 'end')
+      activeElement.dispatchEvent(new Event('input', { bubbles: true }))
+    } else if (!typesText) activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+    await flushPromises()
+  }
   return {
     wrapper,
     focus,
     keys,
+    press,
+    time,
     segment,
     type: async (part: Part, text: string) => { await focus(part); await keys(...text) },
     paste: async (part: Part, text: string) => {
@@ -71,7 +91,7 @@ async function open(place: Place, iso: string | null, locale = 'de') {
     },
     shown: () => (['day', 'month', 'year'] as const).map((part) => segment(part).text()).join('|'),
     message: () => {
-      const line = wrapper.find(`${at}.ui-datepicker__missing`)
+      const line = wrapper.find(`${at}[data-tone="error"]`)
       return line.exists() ? line.text() : ''
     },
     described: () => {
@@ -79,14 +99,16 @@ async function open(place: Place, iso: string | null, locale = 'de') {
       return ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
     },
     marked: () => wrapper.get(`${at}.ui-datepicker__field`).attributes('aria-invalid') === 'true',
+    warned: () => wrapper.get(`${at}.ui-datepicker__field`).attributes('data-warning') === 'true',
     note: () => {
-      const line = wrapper.find(`${at}.ui-datepicker__note`)
+      const line = wrapper.find(`${at}[data-tone="warning"]`)
       return line.exists() ? line.text() : ''
     },
     held: () => wrapper.emitted('incomplete')?.at(-1)?.[0] === true,
     cause: () => wrapper.emitted('incomplete')?.at(-1)?.[1],
     values: () => (wrapper.emitted('update:modelValue') ?? []).map(([value]) => value),
     value: () => (wrapper.emitted('update:modelValue')?.at(-1) ?? [stored(iso)])[0],
+    own: (value: unknown) => (typeof value === 'object' && value !== null && 'to' in value ? value.to : value),
     stored,
   }
 }
@@ -94,6 +116,7 @@ async function open(place: Place, iso: string | null, locale = 'de') {
 const said = (key: 'noSuchDay' | 'noSuchMonth' | 'noSuchYear', params: Record<string, unknown>, fix: 'noSuchDay.fixDay' | 'noSuchMonth.fix' | 'noSuchYear.fix') => `${interpolate(en[`datePicker.${key}`], params)}Fix: ${interpolate(en[`datePicker.${fix}`], params)}`
 const noSuchDay = (date: string, days: number) => `${interpolate(en['datePicker.noSuchDay'], { date, days })}Fix: ${interpolate(en['datePicker.noSuchDay.fix'], { date, days })}`
 const partial = `${en['datePicker.partial']}Fix: ${en['datePicker.partial.fix']}`
+const notPasted = (text: string, place: Place) => `${interpolate(en['datePicker.notPasted'], { text })}Fix: ${interpolate(en[place.includes('time') ? 'datePicker.notPasted.fixTimed' : 'datePicker.notPasted.fix'], { local: '31.12.2028', iso: '2028-12-31' })}`
 const plain = (text: string) => text.replace(/\s+/g, ' ').replace(/ ?Fix: /, 'Fix: ')
 
 describe.each(places)('typing into %s', (place) => {
@@ -285,21 +308,191 @@ describe.each(places)('typing into %s', (place) => {
     expect(field.values()).toEqual([])
   })
 
-  it.each([['2028-02-29T10:00', '2028-02-29T10:00'], ['next   Tuesday', 'next Tuesday'], ['x'.repeat(90), `${'x'.repeat(40)}…`]])('takes nothing from the pasted "%s", says so with the form that works and goes on with the next digit', async (text, named) => {
+  it.each([['next   Tuesday', 'next Tuesday'], ['290.2.2028 10:00', '290.2.2028 10:00'], ['x'.repeat(90), `${'x'.repeat(40)}…`]])('takes nothing from the pasted "%s", says so with the form that works and goes on with the next digit', async (text, named) => {
     const field = await open(place, '2026-01-15')
     await field.paste('day', text)
     expect(field.shown()).toBe('15|01|2026')
-    expect(plain(field.note())).toBe(`${interpolate(en['datePicker.notPasted'], { text: named })}Fix: ${interpolate(en['datePicker.notPasted.fix'], { local: '31.12.2028', iso: '2028-12-31' })}`)
+    expect(plain(field.note())).toBe(notPasted(named, place))
     expect(plain(field.described())).toContain(named)
     expect(field.held()).toBe(false)
     expect(field.marked()).toBe(false)
+    expect(field.warned()).toBe(true)
     await field.keys('1')
     expect(field.note()).toBe('')
+    expect(field.warned()).toBe(false)
   })
 
   it('goes on with a point or a slash after a single digit', async () => {
     const field = await open(place, '2026-01-15')
     await field.type('day', '1.2.2028')
     expect(field.shown()).toBe('01|02|2028')
+  })
+})
+
+const RUNS = 12
+const STROKES = 30
+const SEPARATORS = ['.', '/', '-', ' ', ',', ':']
+const FIRST = { de: 'day', en: 'month' } as const
+const LOCALES = ['de', 'en'] as const
+
+function dice(seed: number) {
+  let state = seed
+  const below = (limit: number) => {
+    state = (state * 48271) % 2147483647
+    return state % limit
+  }
+  return { below, one: <T,>(of: readonly [T, ...T[]]): T => of[below(of.length)] ?? of[0] }
+}
+
+function isoOf([day = '', month = '', year = '']: readonly string[]): string | null {
+  if (!/^\d{1,2}$/.test(day) || !/^\d{1,2}$/.test(month) || !/^\d{4}$/.test(year)) return null
+  const iso = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+  const date = new Date(`${iso}T00:00:00Z`)
+  return Number(year) > 0 && !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null
+}
+
+type Field = Awaited<ReturnType<typeof open>>
+const partsShown = (field: Field) => field.shown().split('|').map((text) => (/^\d+$/.test(text) ? text : ''))
+
+function storable(field: Field): string | null | undefined {
+  const parts = partsShown(field)
+  const date = isoOf(parts)
+  const time = field.time()?.value
+  if (parts.join('') === '' && !time) return null
+  if (date === null) return undefined
+  if (time === undefined) return date
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? `${date}T${time}:00` : undefined
+}
+
+function expectShownOrHeld(field: Field, told: string): void {
+  const expected = storable(field)
+  expect({ held: field.held(), named: Boolean(field.cause()) }, told).toEqual(expected === undefined ? { held: true, named: true } : { held: false, named: false })
+  if (expected !== undefined) expect(field.own(field.value()), told).toBe(expected)
+}
+
+describe.each(places)('whatever is typed into %s', (place) => {
+  const timed = place.includes('time')
+
+  it.each(LOCALES)('is stored as it stands there or held with its cause and fix, in %s', async (locale) => {
+    for (let seed = 1; seed <= RUNS; seed += 1) {
+      const { below, one } = dice(seed)
+      const before = below(3) === 0 ? null : `20${10 + below(80)}-0${1 + below(9)}-${10 + below(19)}`
+      const field = await open(place, before, locale)
+      await field.focus(one(['day', 'month', 'year']))
+      const strokes: string[] = []
+      for (let stroke = 0; stroke < STROKES; stroke += 1) {
+        const kind = below(100)
+        const key = kind < 68 ? String(below(10)) : kind < 80 ? one(['.', ...SEPARATORS]) : kind < 87 ? one(['ArrowUp', 'ArrowDown']) : kind < 94 ? 'Backspace' : 'Tab'
+        await field.press(key)
+        strokes.push(key)
+        if (document.activeElement !== field.time()) expectShownOrHeld(field, `${before} ${strokes.join(' ')}`)
+        if (!field.wrapper.element.contains(document.activeElement)) await field.focus(one(['day', 'month', 'year']))
+      }
+      await field.leave()
+      const told = `${before} ${strokes.join(' ')}`
+      expectShownOrHeld(field, told)
+      if (field.held()) expect(plain(field.message()), told).toMatch(/\.Fix: ./)
+      else expect(field.message(), told).toBe('')
+      field.wrapper.unmount()
+    }
+  }, 60_000)
+
+  it.each(LOCALES)('stands there with every digit typed in one go, in %s', async (locale) => {
+    for (let seed = 1; seed <= RUNS; seed += 1) {
+      const { below } = dice(seed)
+      const digits = Array.from({ length: 5 + below(9) }, () => String(below(10))).join('')
+      const field = await open(place, '2026-01-15', locale)
+      await field.focus(FIRST[locale])
+      await field.keys(...digits)
+      const [day, month, year] = partsShown(field)
+      expect([locale === 'de' ? day : month, locale === 'de' ? month : day, year], digits).toEqual([digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)])
+      field.wrapper.unmount()
+    }
+  }, 60_000)
+
+  it.each(LOCALES)('is the date and the time that were written one after the other, typed or pasted, in %s', async (locale) => {
+    for (let seed = 1; seed <= RUNS; seed += 1) {
+      const { below, one } = dice(seed)
+      const [day, month, year] = [1 + below(28), 1 + below(12), 1900 + below(200)]
+      const two = (value: number) => String(value).padStart(2, '0')
+      const written = (value: number) => (below(2) ? two(value) : String(value))
+      const separator = one(['.', '/', '-'])
+      const text = [...(locale === 'de' ? [written(day), written(month)] : [written(month), written(day)]), year].join(separator)
+      const time = `${two(below(24))}:${two(below(60))}`
+      const iso = `${year}-${two(month)}-${two(day)}`
+      for (const way of ['typed', 'pasted'] as const) {
+        const field = await open(place, below(2) ? null : '2026-01-15', locale)
+        const enter = async (line: string) => {
+          await field.focus(FIRST[locale])
+          if (way === 'pasted') await field.paste(FIRST[locale], line)
+          else for (const key of line) await field.press(key)
+          await field.leave()
+        }
+        const told = `${way} ${text} ${time}`
+        await enter(timed ? `${text}${one([' ', ', '])}${time}` : text)
+        expect(field.own(field.value()), told).toBe(timed ? `${iso}T${time}:00` : iso)
+        expect(field.held(), told).toBe(false)
+        field.wrapper.unmount()
+      }
+    }
+  }, 60_000)
+})
+
+describe.each(places.filter((place) => !place.includes('time')))('a time behind the date in %s, which has none', (place) => {
+  it('is not pasted, and the field says so', async () => {
+    const field = await open(place, '2026-01-15')
+    await field.paste('day', '2028-02-29T10:00')
+    expect(field.shown()).toBe('15|01|2026')
+    expect(plain(field.note())).toBe(notPasted('2028-02-29T10:00', place))
+    expect(field.held()).toBe(false)
+  })
+
+  it('is kept as typed and held, since the year has too many digits', async () => {
+    const field = await open(place, null)
+    await field.type('day', '01.02.2028 10:30')
+    expect(field.shown()).toBe('01|02|20281030')
+    await field.leave()
+    expect(field.held()).toBe(true)
+    expect(plain(field.message())).toBe(`${interpolate(en['datePicker.longYear'], { year: '20281030' })}Fix: ${en['datePicker.longYear.fix']}`)
+    expect(field.value()).toEqual(field.stored(null))
+    await field.focus('year')
+    await field.keys('ArrowUp')
+    expect(field.shown()).toBe('01|02|2029')
+  })
+})
+
+describe.each(places.filter((place) => place.includes('time')))('a time behind the date in %s', (place) => {
+  it.each(['typed', 'pasted'] as const)('that is none, %s, stands in the field for the time and is named there', async (way) => {
+    const field = await open(place, null)
+    const text = '01.02.2028 25:00'
+    if (way === 'pasted') await field.paste('day', text)
+    else {
+      await field.focus('day')
+      for (const key of text) await field.press(key)
+    }
+    await field.leave()
+    expect(field.shown()).toBe('01|02|2028')
+    expect(field.time()?.value).toBe('25:00')
+    expect(field.time()?.getAttribute('aria-invalid')).toBe('true')
+    expect(field.marked()).toBe(false)
+    expect(plain(field.message())).toBe(`${interpolate(en['timeInput.invalid'], { text: '25:00' })}Fix: ${en['timeInput.invalid.fix']}`)
+    expect(field.held()).toBe(true)
+  })
+})
+
+describe.each(places)('an arrow key in %s', (place) => {
+  it('is followed by a new number, not by more digits of the one it set', async () => {
+    const field = await open(place, '2028-01-31')
+    await field.focus('day')
+    await field.keys('ArrowUp', '2', '5')
+    expect(field.shown()).toBe('25|01|2028')
+    expect(field.value()).toEqual(field.stored('2028-01-25'))
+  })
+
+  it('is followed by the next part after a point', async () => {
+    const field = await open(place, '2028-01-31')
+    await field.focus('day')
+    await field.keys('ArrowUp', '.', '0', '5')
+    expect(field.shown()).toBe('01|05|2028')
   })
 })

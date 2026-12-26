@@ -132,6 +132,38 @@ test("a copied date is pasted into any part", async ({ page, adminApi }) => {
   expect((await storedProps(adminApi, id)).day).toBe(berlin("2027-03-01T00:00:00"));
 });
 
+test("a time typed or pasted behind the date goes into the time field, and a refused save leads to a missing one", async ({ page, adminApi }) => {
+  const id = await createPage(adminApi, "datum-mit-zeit");
+  await page.goto(`/admin/pages/${id}?locale=de`);
+  await treeBlock(page, "Alle Feldarten").click();
+  const field = page.locator('.block-fields [data-field-key="starts"]').first();
+  const parts = field.getByRole("spinbutton");
+  const time = field.locator(".ui-time__input");
+  await parts.first().click();
+  await page.keyboard.type("01.02.2028 10:30");
+  await page.keyboard.press("Tab");
+  await expect(parts).toHaveText(["01", "02", "2028"]);
+  await expect(time).toHaveValue("10:30");
+  await save(page);
+  expect((await storedProps(adminApi, id)).starts).toBe(berlin("2028-02-01T10:30:00"));
+
+  await page.evaluate(() => navigator.clipboard.writeText("2028-02-29T09:15"));
+  await parts.first().click();
+  await page.keyboard.press("Control+v");
+  await expect(parts).toHaveText(["29", "02", "2028"]);
+  await expect(time).toHaveValue("09:15");
+  await save(page);
+  expect((await storedProps(adminApi, id)).starts).toBe(berlin("2028-02-29T09:15:00"));
+
+  await time.fill("");
+  await page.keyboard.press("Tab");
+  await saveButton(page).click();
+  await expect(page.locator(".editor__error")).toContainText("Uhrzeit fehlt.");
+  await expect(time).toBeFocused();
+  await expect(time).toHaveAttribute("aria-invalid", "true");
+  await expect(field.getByRole("group", { name: "Datum und Zeit", exact: true })).not.toHaveAttribute("aria-invalid", "true");
+});
+
 test("the parts follow the English order in an English admin", async ({ page, adminApi, context }) => {
   await context.addCookies([{ name: "kestrel-admin-lang", value: "en", url: BASE_URL }]);
   const id = await createPage(adminApi, "leap-day");

@@ -37,8 +37,13 @@
         flex: 1 1 9.5rem;
         min-inline-size: 0;
       }
+      > .ui-datepicker__missing {
+        margin-inline-end: calc(-1 * var(--k-space-6));
+
+        > .ui-note-line__text { margin-inline-end: var(--k-space-6); }
+      }
     }
-    &:not(.ui-datepicker--pair) > .ui-datepicker__missing { margin-block: var(--k-space-4) 0; margin-inline-end: 0; }
+    &:not(.ui-datepicker--pair) > .ui-datepicker__missing { margin-block-start: var(--k-space-4); }
     &__clock {
       flex: 1 1 6.5rem;
       min-inline-size: 6.5rem;
@@ -48,11 +53,13 @@
       flex: 1 0 100%;
       contain: inline-size;
       margin: 0;
-      margin-inline-end: calc(-1 * var(--k-space-6));
     }
     &__segments {
       flex: 1;
       min-inline-size: 0;
+      margin-inline-start: calc(-1 * var(--k-space-4));
+      padding-inline-start: var(--k-space-4);
+      overflow-x: clip;
     }
     &__segment {
       @include focus-ring;

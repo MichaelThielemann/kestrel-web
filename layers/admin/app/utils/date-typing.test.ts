@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CalendarDate } from '@internationalized/date'
-import { lastDayOf, partsOfDate, pastedDate, readTypedDate, stepPart, typeDigit, type DatePart } from './date-typing'
+import { lastDayOf, partsOfDate, pastedClock, pastedDate, readTypedDate, stepPart, typeDigit, type DatePart } from './date-typing'
 
 const typed = (day: string, month: string, year: string) => ({ day, month, year })
 const TODAY = new CalendarDate(2026, 12, 26)
@@ -30,6 +30,10 @@ describe('readTypedDate', () => {
     ['15', '00', '2028', 'noSuchMonth'],
     ['32', '13', '2028', 'noSuchMonth'],
     ['29', '02', '0000', 'noSuchYear'],
+    ['01', '02', '20281', 'longYear'],
+    ['01', '02', '02028', 'longYear'],
+    ['015', '01', '2028', 'noSuchDay'],
+    ['15', '012', '2028', 'noSuchMonth'],
   ])('names the part of "%s" "%s" "%s" that no date has: %s', (day, month, year, problem) => {
     expect(readTypedDate(typed(day, month, year)).problem).toBe(problem)
   })
@@ -48,7 +52,7 @@ describe('partsOfDate', () => {
 })
 
 describe('lastDayOf', () => {
-  it.each([[typed('', '', ''), 31], [typed('', '2', ''), 29], [typed('', '2', '2027'), 28], [typed('', '2', '2028'), 29], [typed('', '04', ''), 30], [typed('', '13', '2028'), 31]])('is for %j the %i', (parts, last) => {
+  it.each([[typed('', '', ''), 31], [typed('', '2', ''), 29], [typed('', '2', '2027'), 28], [typed('', '2', '2028'), 29], [typed('', '04', ''), 30], [typed('', '13', '2028'), 31], [typed('', '2', '20281'), 29]])('is for %j the %i', (parts, last) => {
     expect(lastDayOf(parts)).toBe(last)
   })
 })
@@ -62,14 +66,14 @@ describe('typeDigit', () => {
     ['day', '3', '2', '32', true],
     ['day', '0', '0', '00', true],
     ['day', '0', '5', '05', true],
-    ['day', '29', '1', '1', false],
+    ['day', '29', '1', '291', false],
     ['month', '', '1', '1', false],
     ['month', '', '2', '2', false],
     ['month', '1', '2', '12', true],
     ['month', '1', '5', '15', true],
     ['year', '202', '8', '2028', true],
     ['year', '', '0', '0', false],
-    ['year', '2028', '1', '1', false],
+    ['year', '2028', '1', '20281', false],
   ])('makes of the %s "%s" and the digit %s "%s", full: %s', (part, before, digit, text, full) => {
     expect(typeDigit(part, before, digit)).toEqual({ text, full })
   })
@@ -92,6 +96,8 @@ describe('stepPart', () => {
     ['month', -1, typed('15', '20', '2028'), '12'],
     ['day', 1, typed('15', '13', '2028'), '16'],
     ['year', -1, typed('', '', ''), '2026'],
+    ['year', 1, typed('01', '02', '20281030'), '2029'],
+    ['day', 1, typed('015', '01', '2028'), '2'],
   ])('moves the %s by %i in %j to "%s"', (part, by, parts, text) => {
     expect(stepPart(part, parts, by, TODAY)).toBe(text)
   })
@@ -117,5 +123,23 @@ describe('pastedDate', () => {
 
   it.each(['', 'next Tuesday', '29.02', '2028-02-29T10:00', '290.2.2028', '29.02.02028'])('takes nothing from "%s"', (text) => {
     expect(pastedDate(text, german)).toBeUndefined()
+  })
+})
+
+describe('pastedClock', () => {
+  it.each([
+    ['01.02.2028 10:30', '10:30'],
+    ['1. 2. 2028, 10.30 Uhr', '10.30 Uhr'],
+    ['2028-02-01T10:30', '10:30'],
+    ['2028-02-01T10:30:00Z', '10:30:00Z'],
+    ['01.02.2028 25:00', '25:00'],
+  ])('takes "%s" apart, whatever the time reads', (text, time) => {
+    const taken = pastedClock(text, ['day', 'month', 'year'])
+    expect(taken && readTypedDate(taken.date).date?.toString()).toBe('2028-02-01')
+    expect(taken?.time).toBe(time)
+  })
+
+  it.each(['01.02.2028', '10:30', '290.2.2028 10:30', '01.02.2028 at noon', ''])('takes nothing from "%s"', (text) => {
+    expect(pastedClock(text, ['day', 'month', 'year'])).toBeUndefined()
   })
 })

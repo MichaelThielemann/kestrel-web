@@ -70,11 +70,11 @@ describe('a date and time picker with separate date and time fields', () => {
     expect(wrapper.find('.ui-datepicker__missing').exists()).toBe(false)
     await leavePair(wrapper)
     expect(timeField(wrapper).getAttribute('aria-invalid')).toBe('true')
-    expect(wrapper.get('.ui-datepicker__field').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('.ui-datepicker__field').attributes('aria-invalid')).toBeUndefined()
     expect(wrapper.get('.ui-datepicker__missing').text()).toBe('Time missing.Fix: Add a time or clear the date.')
     expect(wrapper.get('.ui-datepicker__missing').attributes('data-tone')).toBe('error')
     expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true, 'Time missing.'])
-    expect(wrapper.get('.ui-datepicker__field').attributes('aria-describedby')).toContain(wrapper.get('.ui-datepicker__missing').attributes('id'))
+    expect(timeField(wrapper).getAttribute('aria-describedby')).toContain(wrapper.get('.ui-datepicker__missing').attributes('id'))
     expect(wrapper.get('.ui-datepicker__field').text()).toContain('2026')
     await typeTime(wrapper, '0815')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['2026-03-05T08:15:00'])
@@ -125,7 +125,7 @@ describe('a date and time picker with separate date and time fields', () => {
     expect(timeField(wrapper).value).toBe(typed)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     expect(wrapper.emitted('incomplete')?.at(-1)).toEqual([true, `“${typed}” is not a time.`])
-    expect(wrapper.get('.ui-time__invalid').text()).toBe(`“${typed}” is not a time.Fix: Enter a time as HH:MM, for example 09:30.`)
+    expect(wrapper.get('.ui-datepicker__missing').text()).toBe(`“${typed}” is not a time.Fix: Enter a time as HH:MM, for example 09:30.`)
   })
 
   it('names the missing part at once after a save attempt, without the focus having left', async () => {

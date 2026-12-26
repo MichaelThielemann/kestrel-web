@@ -38,8 +38,9 @@ test("a date without a time is not saved, is named at the field, and clearing bo
   await expect(field).toContainText("Uhrzeit fehlt.");
   await expect(field).toContainText("Lösung: Uhrzeit ergänzen oder Datum leeren.");
   await expect(page.locator(".editor__error")).toContainText("Beginn: Uhrzeit fehlt.");
-  await expect(first.date).toHaveAttribute("aria-invalid", "true");
   await expect(first.time).toHaveAttribute("aria-invalid", "true");
+  await expect(first.date).not.toHaveAttribute("aria-invalid", "true");
+  await expect(first.time).toBeFocused();
   expect(writes).toEqual([]);
   expect((await stored(adminApi, id)).starts).toBe(when);
 

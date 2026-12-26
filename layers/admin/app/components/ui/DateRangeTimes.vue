@@ -14,6 +14,7 @@ const props = defineProps<{
   required?: boolean
   fromId?: string
   rejected?: Record<RangeEnd, string | null>
+  describedby: Record<RangeEnd, string | undefined>
 }>()
 const emit = defineEmits<{ set: [end: RangeEnd, time: string | null], invalid: [end: RangeEnd, invalid: boolean], rejected: [end: RangeEnd, typed: string] }>()
 
@@ -41,6 +42,8 @@ function inputId(end: RangeEnd): string {
         :toggle-label="t('dateRange.showTimes', { label: labels[end] })"
         :toggle-hint="t('timeInput.showTimes')"
         :rejected="rejected?.[end]"
+        :aria-describedby="describedby[end]"
+        said-elsewhere
         @update:model-value="(time: string | null | undefined) => emit('set', end, time ?? null)"
         @rejected="emit('rejected', end, $event)"
         @invalid="emit('invalid', end, $event)"

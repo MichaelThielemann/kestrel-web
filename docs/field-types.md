@@ -361,12 +361,14 @@ const { error, note, rejected, onReading } = useNumberField({
 ### The date field
 
 Day, month and year are typed in any order and stay as typed; the order on screen follows the admin language. The second
-digit of a day or a month and the fourth of a year move on to the next part, as do a point, a slash and a hyphen; one more
-digit in a full part starts it anew. The arrow keys count up and down, the day within its month. A date is pasted into any
-part, written as `2028-02-29` or in the order of the language (`29.02.2028`, `02/29/2028`); of any other text nothing is
-taken, and the field says so and names the forms that work. A date needs day, month and a year of four digits. While one is
-missing, or there is no such day (32 January, 29 February 2027, 31 April) or month (15.13.2028), the entry keeps the date
-from before the edit, the field names cause and fix once it is left, and the entry cannot be saved until the date is
+digit of a day or a month and the fourth of a year move on to the next part, as do a point, a slash, a hyphen, a comma and a
+space. Whoever enters a part anew, by focus or click, replaces it with the first digit; until then every digit stays, one too
+many as well (`01.02.20281`). The arrow keys count up and down, the day within its month. A date is pasted into any part,
+written as `2028-02-29` or in the order of the language (`29.02.2028`, `02/29/2028`). In a field with a time, a space or a
+comma behind the year goes on to the time, and a time behind a pasted date goes there too (`29.02.2028 10:30`,
+`2028-02-29T10:30`). Of any other text nothing is taken, and the field says so and names the forms that work. A date needs
+day, month and a year of four digits. While one is missing or the year has more, or there is no such day (32 January,
+29 February 2027, 31 April) or month (15.13.2028), the entry keeps the date from before the edit, the field names cause and fix once it is left, and the entry cannot be saved until the date is
 corrected, emptied or discarded. This goes for dates with a time and for both ends of a period too, where a missing or an
 unreadable time holds the entry the same way.
 

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import UiMessageLines from './MessageLines.vue'
 import UiNoteLine from './NoteLine.vue'
-import type { DisplayText } from '../../utils/display-text'
+import type { MessageLine } from '../../utils/message-line'
 
-defineProps<{ said: DisplayText | null, saidId: string, note: DisplayText | null, noteId: string }>()
+defineProps<{ lines: readonly MessageLine[] }>()
 </script>
 
 <template>
-  <UiNoteLine v-if="said !== null" :id="saidId" tone="error" size="sm" toned class="ui-datepicker__missing" role="alert"><UiMessageLines :text="said" /></UiNoteLine>
-  <UiNoteLine v-if="note !== null" :id="noteId" tone="warning" size="sm" toned class="ui-datepicker__missing ui-datepicker__note" role="alert"><UiMessageLines :text="note" /></UiNoteLine>
+  <UiNoteLine v-for="{ id, tone, text } in lines" :id="id" :key="id" :tone="tone" size="sm" toned class="ui-datepicker__missing" role="alert"><UiMessageLines :text="text" /></UiNoteLine>
 </template>

@@ -3455,12 +3455,14 @@
   order the parts are typed, and in an English admin a day typed after the month no longer loses its first digit. A date
   that does not exist (`29.02.2027`, `32.01.2028`, `15.13.2028`) or lacks a part stays on screen with cause and fix until
   it is corrected, and the entry cannot be saved, instead of being stored as another day or as none. The year takes four
-  digits; `28` is no longer the year 28. A single digit no longer moves on to the next part; a second one, a point, a slash
-  or a hyphen does. A copied date can be pasted; of any other text nothing is taken, and the field says so. The same goes
-  for dates with a time, both ends of a period, planned publishing and the restore of a point in time. A refused save, and
-  the link to a refused date in its notice, put the focus on the first part of the date. New admin strings
-  `datePicker.noSuchDay`, `datePicker.noSuchMonth`, `datePicker.noSuchYear`, `datePicker.notPasted`, `datePicker.partial`
-  (each with `.fix`), `datePicker.noSuchDay.fixDay` and `datePicker.placeholder_day`, `_month`, `_year`.
+  digits; `28` is no longer the year 28. A single digit no longer moves on to the next part; a second one, a point, a slash,
+  a hyphen, a comma or a space does. A copied date can be pasted; of any other text nothing is taken, and the field says so.
+  The same goes for dates with a time, both ends of a period, planned publishing and the restore of a point in time. In a
+  date with a time, one that is typed or pasted behind the date goes into the time field. A refused save, and the link to a
+  refused date in its notice, put the focus on what is wrong: the first part of the date, or the time. New admin strings
+  `datePicker.noSuchDay`, `datePicker.noSuchMonth`, `datePicker.noSuchYear`, `datePicker.longYear`, `datePicker.notPasted`,
+  `datePicker.partial` (each with `.fix`), `datePicker.noSuchDay.fixDay`, `datePicker.notPasted.fixTimed` and
+  `datePicker.placeholder_day`, `_month`, `_year`.
 - A missing or unreadable time is named with cause and fix, in the notice of a refused save with the same statement as at
   the field. New admin strings `timeInput.invalid` (`{text}` is what was typed) and `timeInput.invalid.fix`.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds

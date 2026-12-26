@@ -25,6 +25,7 @@ const props = withDefaults(
     toggleLabel?: string
     toggleHint?: string
     rejected?: string | null
+    saidElsewhere?: boolean
   }>(),
   { disabled: false, readonly: false, step: 30 },
 )
@@ -55,7 +56,7 @@ const inputAttrs = computed(() => {
   const { class: _class, style: _style, ...rest } = attrs
   return rest
 })
-const describedby = computed(() => [attrs['aria-describedby'], typedInvalid.value ? invalidId : undefined].filter(Boolean).join(' ') || undefined)
+const describedby = computed(() => [attrs['aria-describedby'], typedInvalid.value && !props.saidElsewhere ? invalidId : undefined].filter(Boolean).join(' ') || undefined)
 const ariaInvalid = computed(() => (typedInvalid.value || attrs['aria-invalid'] === 'true' || attrs['aria-invalid'] === true ? 'true' : undefined))
 
 function showModel() {
@@ -69,7 +70,17 @@ watch(() => props.rejected, (rejected, before) => {
   if (rejected === null && typeof before === 'string') showModel()
 })
 
-defineExpose({ showModel })
+function enter(typed?: string) {
+  if (typed !== undefined) {
+    text.value = typed
+    edited = true
+    commit()
+  }
+  inputEl.value?.focus()
+  if (typed === undefined) inputEl.value?.select()
+}
+
+defineExpose({ showModel, enter })
 
 watch(typedInvalid, (invalid) => emit('invalid', invalid), { flush: 'sync' })
 
@@ -204,7 +215,7 @@ onUnmounted(() => {
         </PopoverContent>
       </PopoverPortal>
     </PopoverRoot>
-    <UiNoteLine v-if="said" :id="invalidId" tone="error" size="sm" toned class="ui-time__invalid"><UiMessageLines :text="said" /></UiNoteLine>
+    <UiNoteLine v-if="said && !saidElsewhere" :id="invalidId" tone="error" size="sm" toned class="ui-time__invalid" role="alert"><UiMessageLines :text="said" /></UiNoteLine>
   </div>
 </template>
 

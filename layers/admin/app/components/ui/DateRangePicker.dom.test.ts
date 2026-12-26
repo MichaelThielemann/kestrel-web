@@ -356,6 +356,11 @@ describe('KestrelUiDateRangePicker for times of day', () => {
     await flushPromises()
     expect(wrapper.emitted('invalid')?.at(-1)).toEqual(['to', true])
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    const line = wrapper.get('.ui-daterange > .ui-datepicker__missing')
+    expect(line.text()).toBe('“25:00” is not a time.Fix: Enter a time as HH:MM, for example 09:30.')
+    expect(line.attributes('role')).toBe('alert')
+    expect(timeInput('To').getAttribute('aria-describedby')).toBe(line.attributes('id'))
+    expect(timeInput('From').getAttribute('aria-describedby')).toBeNull()
   })
 
   it('marks only To invalid, both required, and takes the From id', async () => {

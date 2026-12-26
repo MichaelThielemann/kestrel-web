@@ -46,8 +46,8 @@ describe('field/Datetime holds a half-entered value', () => {
 
     await enter('25:00')
     expect(markInvalid).toHaveBeenLastCalledWith('when', expect.any(Symbol), true, 'When', '“25:00” is not a time.', '/when')
-    expect(wrapper.get('.ui-time__invalid').text()).toBe(`“25:00” is not a time.Fix: ${en['timeInput.invalid.fix']}`)
-    expect(wrapper.find('.ui-datepicker__missing').exists()).toBe(false)
+    expect(wrapper.findAll('.ui-datepicker__missing').map((line) => line.text())).toEqual([`“25:00” is not a time.Fix: ${en['timeInput.invalid.fix']}`])
+    expect(wrapper.findAll('[aria-invalid="true"]').map((marked) => marked.element)).toEqual([input.element])
     expect(wrapper.text()).not.toContain('Stored error')
 
     await enter('10:15')

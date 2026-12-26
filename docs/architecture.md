@@ -1443,16 +1443,16 @@ Kit inventory:
   two fields side by side: the date with its calendar button, and a `TimeInput` with a Now button that fills both in
   the zone. Picking a day in the calendar keeps the time, or puts 00:00 (range From) or 23:59 (range To) there; the
   single picker moves the focus to an empty time field instead. The parts of the date stay as they were typed
-  (`utils/date-typing.ts`, `useTypedDate()`; `DateSegments.vue` draws them and takes the keys and a pasted date in place of
-  Reka UI, whose field moves an impossible day to the last one of the month). Parts that make no date (one is missing, the
-  year has fewer than four digits, there is no such day or month) leave the date the value had, are reported with
+  (`utils/date-typing.ts`, `useTypedDate()`; `DateSegments.vue` draws them, takes the keys and a pasted date and hands a time
+  behind the date to the time field, in place of Reka UI, whose field moves an impossible day to the last one of the month). Parts that make no date (one is missing, the
+  year has fewer or more than four digits, there is no such day or month) leave the date the value had, are reported with
   `incomplete` and its second argument, the cause, and are named with cause and fix under the field from the moment it is
   left until they are a date. `utils/date-problem.ts` holds the one statement for each cause; field, notice and kept input
   read it there. A consumer of the
   picker must not use its value while `incomplete` is `true`. A day without a time, or a time without a day, is not a
   value: the picker writes `null`, emits `incomplete` (a typed time that is no time of day counts too) and names the
-  missing part in the error tone once the focus has left the pair or the `reveal` prop is set, with `invalid` on both
-  fields; the field components (`field/Datetime.vue`, `field/DateRange.vue`) report it to the form through
+  missing part in the error tone once the focus has left the pair or the `reveal` prop is set, with `invalid` on the
+  field of that part; both fields have their messages in one row below them (`useClockMessages()`); the field components (`field/Datetime.vue`, `field/DateRange.vue`) report it to the form through
   `useHeldDate()`, built on `useHeldInput()`, which refuses saving until both parts are set or both are empty. A field that leaves the screen
   with such input (another block is chosen) leaves it with the form (`utils/kept-inputs.ts`): it still counts as
   unsaved, is named by a refused save and by the report before the account changes, and is back in the field when
