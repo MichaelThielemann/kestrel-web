@@ -3,6 +3,7 @@ import { defineUiStep } from '../define'
 import { isUnworded } from '../../utils/display-text'
 import { changesQuestion } from '../../utils/questions'
 import type { BusyPort, ConfirmPort, EachReport, EditFormPort, SaveOutcome, Translate, WithDeps } from '../types'
+import { saveOutcome } from './form'
 import { lastFailureRefused, lastFailureText, type ItemLead } from './notify'
 
 export function guardUnsaved<I extends { t: Translate, confirm: ConfirmPort }, R = unknown>(): ActionStep<I, R> {
@@ -37,11 +38,18 @@ export function guardStatus<I extends { form: EditFormPort, status: string }, R 
   })
 }
 
+/** Asks before `form` takes stored content out in the write that comes next and notes in `out` what the person editing agreed to; false when they want to keep it. */
+export async function removalAgreed(form: EditFormPort, out: SaveOutcome, publishing: boolean): Promise<boolean> {
+  const live = publishing || form.applyingCopy?.() === true
+  const answer = await (out.agreed === undefined ? form.confirmRemoval?.(live) : form.confirmRemoval?.(live, out.agreed))
+  if (typeof answer === 'object') out.agreed = answer
+  return answer !== false
+}
+
 /** Asks before a save that takes stored content out; a no ends the save as `declined`, which is no failure. */
 export function guardRemoval<I extends { form: EditFormPort }>(publishing: (input: I) => boolean): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('guard.removal', async (ctx) => {
-    const { form } = ctx.input
-    if (await form.confirmRemoval?.(publishing(ctx.input) || form.applyingCopy?.() === true) === false) ctx.fail('guard.removal', { declined: true })
+    if (!await removalAgreed(ctx.input.form, saveOutcome(ctx, 'guard.removal'), publishing(ctx.input))) ctx.fail('guard.removal', { declined: true })
   })
 }
 

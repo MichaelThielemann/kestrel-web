@@ -3075,12 +3075,13 @@ them, so a save takes them out; the admin says so first. It finds them with the 
 with, so this also covers a member a link, a date range or a block itself does not know. A notice at the top of the
 entry names every such value with its place and leads there, and a notice at the block, the row or the field shows the
 whole value as text, to copy it into another field, with a button that removes it. Who cannot change the entry sees
-the value there and why it has no field, and nothing to do about it. The first save or publication that sends the
-value asks once and names what goes. A save that does not send it neither touches it nor asks: that is a save of other
-fields, unless every save sends the whole entry, as it does in a single collection and on a published page with
-working copies. A value that holds nothing, such as an empty text, goes without a word. The comparison of versions
-does not count such values as a difference, and a version that holds one cannot be restored while the website does not
-know it.
+the value there and why it has no field, and nothing to do about it. Every save or publication that deletes such a
+value asks first and names each one, also one that was removed by hand, went with its block or holds nothing. A yes
+covers the values it named and this one save: where something else is stored by then, or a save failed, the next one asks
+again. Where the save takes something out of texts too, that is a question of its own, asked before. A save that does not
+send the value neither touches it nor asks: that is a save of other fields, unless every save sends the whole entry, as it
+does in a single collection and on a published page with working copies. The comparison of versions does not count such
+values as a difference, and a restored version keeps its own.
 
 A block whose type is gone keeps its content and is left out of the public page. While it is there, the structure
 marks it, and a save that sends the blocks stops before anything is written, says which block has to go and leads to

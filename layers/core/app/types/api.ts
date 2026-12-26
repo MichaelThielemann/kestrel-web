@@ -113,6 +113,8 @@ export interface ApiErrorDetails {
   /** How far the server is with what it has to finish first, beside `reason: "reference-index-building"`. */
   done?: number
   total?: number
+  /** The first of the stored parts a write refused with `reason: "undeclared"` would delete, each by its JSON Pointer; `total` counts all. */
+  places?: Array<{ path: string; kind?: "type" | "member" | "value"; name?: string; cause?: string }>
   /** Hidden blocks that visitors would see after a write refused with `reason: "undeclared"`. */
   unhidden?: number
   /** The ids of the migrations not applied, beside `reason: "reference-index-migration-pending"`. */

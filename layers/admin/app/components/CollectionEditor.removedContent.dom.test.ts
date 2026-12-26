@@ -455,7 +455,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
       expect(sent).toEqual([{ name: 'Two' }])
     })
 
-    it('lists the places from top to bottom, whatever takes the content out', async () => {
+    it('lists the texts from top to bottom, whatever takes the content out, and asks about a value without a field after them', async () => {
       withBlocks()
       record = { ...record, body: [{ id: 'b1', type: 'card', props: { text: SCRIPTED, gone: 'Pier' } }, { id: 'b2', type: 'card', props: { text: TABLE } }] }
       const { wrapper, exposed, editorOf } = await open()
@@ -464,7 +464,10 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
       editorOf('text').commands.insertContentAt(1, 'x')
       const saved = exposed.save()
       const question = await asked()
-      expect(question.match(/Card \(position \d\)(?: › Text)?: [^.]*\./g)).toEqual(['Card (position 1): Gone “Pier”.', 'Card (position 1) › Text: 1\u00a0script.', 'Card (position 2) › Text: 1\u00a0table.'])
+      expect(question.match(/Card \(position \d\)(?: › Text)?: [^.]*\./g)).toEqual(['Card (position 1) › Text: 1\u00a0script.', 'Card (position 2) › Text: 1\u00a0table.'])
+      answerQuestion(true)
+      await vi.waitFor(() => expect(currentQuestion()?.question.text).toContain('There is no field for 1 value any more.'))
+      expect(await asked()).toContain('Card (position 1): Gone “Pier”.')
       answerQuestion(false)
       expect(await saved).toBe(false)
     })

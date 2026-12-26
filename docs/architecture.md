@@ -1602,10 +1602,13 @@ Kit inventory:
 - `RemovalNotice.vue` — the warning beside a value of which a save removes something that is stored: a `heading` and the
   `text` that says what goes; `harmless` where it is only not shown and nothing goes. The default slot takes what lets
   that content be read or copied before it goes. The question before the save is `removalQuestion`
-  (`utils/questions.ts`), asked by the step `guard.removal`. `StrayValues.vue` is the one for values without a field: in
-  the panel of a block and in a row. `EditorStrayNotice.vue` names them all above the form. What counts as such a value is
+  (`utils/questions.ts`), asked by the step `guard.removal`: first about what texts lose, then about what has no field any
+  more, so that a yes to the one is none to the other. `StrayValues.vue` is the one for values without a field: in
+  the panel of a block and in a row. `EditorStrayNotice.vue` names them all above the form, and apart from them those that
+  are stored and that the form does not hold any more, however they went. What counts as such a value is
   decided in one place, `withoutStrays()` (`utils/stray-values.ts`), which also makes the body of a save, the copy of an
-  entry and both sides of the comparison of versions. `EditorCleanedNotice.vue` names the stored texts the server takes
+  entry and both sides of the comparison of versions. `straysBeyond()` beside it compares two versions of an entry: a part
+  is the same one wherever its block or its row stands, and with another value it is another part. `EditorCleanedNotice.vue` names the stored texts the server takes
   something out of with the next save that sends them. `cleaningLoss()` (`utils/richtext/cleaned-content.ts`) reads what
   that is from the allowlist the server cleans by, and `cleanedTextsReader()` (`utils/richtext/cleaned-texts.ts`) finds
   the texts of a form through `heldHtml()` and `blockHtml()` (`#kestrel-core/held-html`). `useAwaitedChange()` says which
@@ -2145,10 +2148,10 @@ listed name is never registered.
 | `delete.copies` | `shared.ts` | Adds to the report how many of the entries that go have a working copy in any language. Each language is one read of `listWorkingCopies` when the step runs. Where a read fails, the entries without a known copy count as unknown; for the language the view shows, the copies it knows still count. `shownCopy` says whether that language has one, also for an entry that stays. |
 | `guard.tab` | `steps/guard.ts` | Fails on an unknown tab id or the already-active tab. |
 | `guard.status` | `steps/guard.ts` | Fails while a save runs, without a status field, or when the record already has that status. |
-| `guard.removal` | `steps/guard.ts` | Asks through `form.confirmRemoval` before a write that takes stored content out which the person editing did not remove, such as a table a rich text field cannot keep; asks nothing when there is none, or when the same removal was confirmed before a save that then failed. A stored repeater row is found again by the key the form gives it, or by its words after a value from outside, such as an undo or a restored draft, replaced the rows (`rowHeirs`, `utils/row-pairs.ts`). The step passes on whether the write publishes, for the words of the question, and `utils/stored-version.ts` reads the newest version before the question promises that the content can be restored; the form counts as `saving` meanwhile, its fields stay editable, and an answer that takes too long leaves the promise out. A no fails the action with `meta.declined`, which is no refusal: no notice, no toast, the full screen stays. |
+| `guard.removal` | `steps/guard.ts` | Asks through `form.confirmRemoval` before a write that takes stored content out which the person editing did not remove, such as a table a rich text field cannot keep; asks nothing when there is none, or when the same loss of a text was confirmed before a save that then failed. A yes about stored parts without a field covers these parts and this save only: the step notes them in the outcome of the save (`agreed`), and nothing leaves the form before the server has stored it. A stored repeater row is found again by the key the form gives it, or by its words after a value from outside, such as an undo or a restored draft, replaced the rows (`rowHeirs`, `utils/row-pairs.ts`). The step passes on whether the write publishes, for the words of the question, and `utils/stored-version.ts` reads the newest version before the question promises that the content can be restored; the form counts as `saving` meanwhile, its fields stay editable, and an answer that takes too long leaves the promise out. A no fails the action with `meta.declined`, which is no refusal: no notice, no toast, the full screen stays. |
 | `dialog.confirm` | `steps/guard.ts` | Fails when the dialog's already-collected answer is false. It does not open anything. |
 | `guard.anySucceeded` | `steps/guard.ts` | Fails a per-item batch only when *nothing* in it succeeded, writing the batch's last failure, named by the record's title, as the inline error (as a warning for an answered 4xx refusal); shared by `deleteRecord` and `bulkDelete`. |
-| `api.write` | `steps/api.ts` | The one document write of the editor. Collects an `ApiError` into `ctx.result.failure` instead of throwing. |
+| `api.write` | `steps/api.ts` | The one document write of the editor. Collects an `ApiError` into `ctx.result.failure` instead of throwing. It agrees to delete stored parts without a field only after a yes in the same save, and only with the number of parts that question named (`form.agreedNumber`); where the write deletes others, it sends no number, the server refuses it, and the step asks with the parts the server counted (`form.agreeToDelete`) and sends the write again. `utils/lost-parts.ts` names those the form does not know by the place the server gives, and keeps a field too large to look into (`kind: "value"`) apart from them. A no ends the save like one at `guard.removal`. |
 | `api.request` | `steps/api.ts` | One arbitrary request, with `onSuccess` and an optional `onError`; without `onError` the `ApiError` propagates. |
 | `api.each` | `steps/api.ts` | One request per id, sequentially, with policy `'continue'` or `'stop'`, a per-item error hook and one report at the end. `stops` ends a run that goes on otherwise; the report then names the items `left`. |
 | `media.each:move` | `actions/media-move.ts` | The `api.each` factory for `moveItems`: goes on after a refused item and stops where every request would fail (`stopsRun`). |
@@ -2163,7 +2166,7 @@ listed name is never registered.
 | `form.saving` | `steps/form.ts` | `form.saving:on` / `form.saving:off` around the request. |
 | `form.rebaseline` | `steps/form.ts` | Hands the saved document to `applySaved`. |
 | `form.corrected` | `steps/form.ts` | Shows what the server corrected in the saved values, from `_corrected` of the answer, above the fields with a way to each; a new entry, whose page opens next, says it in a toast. `api.write` takes the member out of the document, so no form holds it. |
-| `form.rebase` | `steps/rebase.ts` | After a write refused as stale (`409` with `details.reason: "stale"`) or a `404` on an update, reads the record again and carries the form's own edits over onto it; see "Saving a record changed meanwhile" below. |
+| `form.rebase` | `steps/rebase.ts` | After a write refused as stale (`409` with `details.reason: "stale"`) or a `404` on an update, reads the record again and carries the form's own edits over onto it; see "Saving a record changed meanwhile" below. It asks as `guard.removal` does before the write takes out what the other change stored, and a no ends the save the same way. |
 | `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error; an expired session (`UNAUTHENTICATED`) sets the expired-session notice instead and leaves the form error empty, and any other outcome clears that notice. |
 | `form.revealError` | `steps/form.ts` | Leaves a notice that links to places to the editor, which goes to the first of them: it shows the block (on a phone its fields), opens the rows around the field, focuses it and scrolls it, with its message, above any toast (`utils/go-to-place.ts`, `utils/reveal-above-toasts.ts`). Without a link it selects the first flagged block, and the editor focuses the first invalid input. |
 | `form.outcome` | `steps/form.ts` | Converts a collected failure into `ctx.fail`. |
@@ -2227,7 +2230,8 @@ too; that is why the editor never stops at the `409` alone:
 3. When a field other than the blocks was changed on both sides, `EditorConflictDialog.vue` shows the
    stored and the own value of each such field (`conflictValuePair`: long texts from where they part, how
    many entries of a list differ with both versions of each of the first five, by the labels of the sub-fields
-   the field serves, or which parts of an object differ) and saves only after a choice per field.
+   the field serves, or which parts of an object differ) and saves only after a choice per field. What is stored
+   without a field and the form does not hold stands in a line of its own.
    The workflow status is never carried over unasked: it joins these fields when the stored status of the
    edited language changed meanwhile and the form holds another one, and when `setStatus` publishes while
    other fields of that language were stored meanwhile, which the person publishing has not seen

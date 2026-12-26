@@ -97,7 +97,8 @@ function versionTexts(t: Translate, lang: string, defs: Record<string, Serialize
   const mine = version(entry.mine, entry.mineAlias)
   const unshown: string[] = []
   const labelOf = (side: typeof stored, name: string): string => resolveLocalized(side.def?.fields[name]?.label, lang) ?? humanizeFieldName(name)
-  for (const name of entry.props) {
+  const hasField = (name: string): boolean => entry.typeDiffers || mine.def === undefined || Object.hasOwn(mine.def.fields, name)
+  for (const name of entry.props.filter(hasField)) {
     if (entry.typeDiffers) {
       for (const side of [stored, mine]) {
         const field = side.def?.fields[name]

@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
+import type { ApiErrorDetails } from '#kestrel-admin/types/api'
 import type { EachItemResult } from '../actions/types'
 import { de } from '../i18n/de'
 import { en } from '../i18n/en'
@@ -41,7 +42,7 @@ describe('why an entry of a run failed', () => {
   })
 
   it('names how much a save would delete and how many hidden blocks would show, and no value', () => {
-    const details = { reason: 'undeclared', total: 3, unhidden: 1, places: [{ kind: 'member', name: 'secret', path: '/body/0' }] }
+    const details: ApiErrorDetails = { reason: 'undeclared', total: 3, unhidden: 1, places: [{ kind: 'member', name: 'secret', path: '/body/0' }] }
     const said = resultReason(t, item({ step: 'content.update:pages', details }))
     expect(said).toEqual({
       message: `${interpolate(de['reason.content.undeclared.counted_other'], { n: 3 })} ${de['reason.content.undeclared.unhidden_one']}`,

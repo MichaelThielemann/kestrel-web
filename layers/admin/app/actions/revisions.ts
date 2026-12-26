@@ -22,7 +22,9 @@ import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { localizedPathProblems } from './path-problems'
 import { hiddenVersion, isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
-import type { ApiFailure, BusyPort, RefreshPort, Translate, WithDeps } from './types'
+import { deletionQuestion, type LostContent } from '../utils/questions'
+import type { DeletedParts } from '../utils/undeclared-consent'
+import type { ApiFailure, BusyPort, ConfirmPort, RefreshPort, Translate, WithDeps } from './types'
 
 export interface RevisionScope extends WithDeps {
   collection: string
@@ -62,6 +64,10 @@ export interface RestoreRevisionInput extends RevisionScope {
   online?: boolean
   ops: RestorePort
   refresh: RefreshPort
+  /** Asked before the restore deletes stored content there is no field for any more. */
+  confirm: ConfirmPort
+  /** What that question can say about `parts`. */
+  lost?: (parts: DeletedParts) => Promise<LostContent>
   /** The `updatedAt` of the record as the editor holds it; the restore is refused when the record was stored since. With `null`, which stands for one the account does not see, nothing is sent and it fails as `versionHidden`. */
   expectedUpdatedAt: number | null | undefined
   /** Called when the restore was refused because the record was stored elsewhere since the editor read it. */
@@ -135,6 +141,11 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RevisionRestor
         query: withExpectedUpdatedAt({ locale: ctx.input.locale }, ctx.input.expectedUpdatedAt),
       }),
       corrects: false,
+      agree: async ({ input: { deps, confirm, online, lost } }, parts) => {
+        const { shows, ...known } = await lost?.(parts) ?? { total: parts.total, before: null, shows: false }
+        const fix = shows && known.before === null ? { fix: deps.t('ask.removal.fixRestore') } : {}
+        return confirm(deletionQuestion(deps.t, deps.lang?.() ?? 'en', { write: 'restore', online: online !== false, unhidden: parts.unhidden, ...known, ...fix }))
+      },
       onSuccess: (ctx, response) => {
         ctx.result = response
       },

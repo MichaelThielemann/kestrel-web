@@ -1,11 +1,12 @@
 import type { RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { preparePatterns } from './usePatternEngine'
+import { useConfirmQuestion } from './useConfirmQuestion'
 import { labelRevision, loadRevisions, readRevision, restoreRevision, type RestorePort } from '../actions/revisions'
 import { toastUnexpected } from '../actions/steps/notify'
 import type { BusyPort } from '../actions/types'
 import type { DisplayText } from '../utils/display-text'
 import { layoutRevisions } from '../utils/revision-lanes'
-import { blockNamer } from '../utils/revision-restore'
+import { blockNamer, holdsSaved, type RestoreBaseline } from '../utils/revision-restore'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -13,6 +14,10 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { findCollection } from '#kestrel-admin/utils/collections'
 import { answeredPlaces } from '../utils/gap-notice'
 import { placeName } from '../utils/gap-places'
+import { lostRows, namedLoss } from '../utils/lost-parts'
+import { showsContent, strayNamed, straysBeyond, straysIn } from '../utils/stray-values'
+import { canRestoreStored } from '../utils/stored-version'
+import fieldTypes from '#kestrel/field-types'
 
 export const HISTORY_PAGE_SIZE = 50
 
@@ -28,12 +33,15 @@ export interface UsePageHistoryOptions {
   expectedUpdatedAt: () => number | null | undefined
   /** Whether a version of the entry is online. */
   online: () => boolean
+  /** The saved record a restore takes the place of. */
+  saved: () => RestoreBaseline
   /** Called when a restore was refused because the record was stored elsewhere since the editor read it. */
   onStale: () => Promise<void> | void
 }
 
 export function usePageHistory(opts: UsePageHistoryOptions) {
   const deps = useActionDeps()
+  const ask = useConfirmQuestion()
   const { blocks: blockDefinitions } = useBlocks()
   const { schema } = useSchema()
 
@@ -207,6 +215,21 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
       placeName: (pointer) => placeName(pointer, snapshot, named, lang, deps.t),
       blockName: blockNamer(blocks, named.blocks, lang, (n) => deps.t('revisions.restoreBlockUnnamed', { n })),
       ops: restoreOps,
+      confirm: ask,
+      lost: async (parts) => {
+        const saved = opts.saved()
+        const kept = await canRestoreStored(deps, { collection: opts.collection, id: opts.id, locale: opts.locale.value, kept: schema.value?.revisionsKept, adds: 1, isStored: (version) => holdsSaved(version, saved, opts.locale.value) })
+        const held = (values: Readonly<Record<string, unknown>>) => straysIn(values, Object.keys(snapshot ?? {}), opts.blocksField(), { ...named, fieldTypes })
+        const loss = namedLoss(parts, straysBeyond(held(saved.savedValues), held(snapshot ?? {})), (place) => strayNamed(saved.savedValues, place, opts.blocksField(), { ...named, fieldTypes }))
+        return {
+          total: loss.named.length + loss.more,
+          rows: lostRows(deps.t, lang, [{ parts: loss.named, document: saved.savedValues }], named),
+          more: loss.more,
+          unread: loss.unread.map((pointer) => placeName(pointer, saved.savedValues, named, lang, deps.t)),
+          before: kept === true ? 'versions' : null,
+          shows: loss.unread.length > 0 || loss.named.some(showsContent),
+        }
+      },
       expectedUpdatedAt: opts.expectedUpdatedAt(),
       onStale: async () => {
         await opts.onStale()

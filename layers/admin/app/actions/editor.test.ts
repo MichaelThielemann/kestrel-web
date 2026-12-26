@@ -1642,6 +1642,21 @@ describe('saving a record changed or deleted meanwhile', () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 
+  it.each([['multi', { mode: 'multi' }], ['single', { mode: 'single', collection: 'settings', deliveryEnabled: false }]] as const)('asks again about what goes once the edits lie on the change of another person (%s), and sends nothing on a no', async (_mode, kind) => {
+    const { deps, calls, toast } = fakeDeps([stale(9)])
+    const { form, state, rebased } = conflictForm({ kind: 'merge', keep: { title: 'A' } })
+    const confirmRemoval = vi.fn<(publishing: boolean) => Promise<boolean>>().mockResolvedValueOnce(true).mockImplementationOnce(() => Promise.resolve(rebased.length === 0))
+
+    const result = await runAction(saveRecord, { deps, form: { ...form, ...kind, confirmRemoval }, publishing: true })
+
+    expect(result).toMatchObject({ ok: false, error: 'guard.removal', meta: { declined: true } })
+    expect(confirmRemoval.mock.calls).toEqual([[true], [true]])
+    expect(calls).toHaveLength(1)
+    expect(state).toMatchObject({ applied: [], formError: '', saving: false })
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+
   it('tells the plan whether the stale write publishes, and keeps the status a conflict dialog asks about', async () => {
     const asked: Array<boolean | undefined> = []
     const overlap: RebasePlan = { kind: 'overlap', keep: {}, fields: ['status'], blocks: false }

@@ -9,6 +9,8 @@ export interface Question {
   text?: string
   /** What follows, where it is worth a warning; each entry is a paragraph, or a list of places with what happens there. */
   warning?: readonly (string | readonly ListedPlace[])[]
+  /** What to do instead, below the warning. */
+  fix?: string
   confirm: string
   keep?: string
   /** Nothing is lost, so the confirming button is not marked as dangerous. */

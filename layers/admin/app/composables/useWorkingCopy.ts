@@ -5,6 +5,7 @@ import { apiErrorCode, apiErrorDetails, toApiError } from '#kestrel-core/app/uti
 import type { ActionDeps } from '../actions/types'
 import { compactText, type DisplayText } from '../utils/display-text'
 import { apiErrorDisplay, errorIdOf, errorIdPart, isOutcomeUnknown, withOwnFix } from '../utils/api-failure'
+import { withConsent, type AgreedParts, type DeletedParts } from '../utils/undeclared-consent'
 import { applyRefusal, isCopyView, overlayCopy } from '../utils/working-copy'
 import type { WorkingCopyState, WorkingCopyView } from '../utils/working-copy'
 
@@ -18,8 +19,8 @@ export interface UseWorkingCopyOptions {
   dirty: () => boolean
   /** The status of the record the form was read from. */
   savedStatus: () => unknown
-  /** Saves the form like the save button and tells whether it was stored. */
-  save: () => Promise<boolean>
+  /** Saves the form like the save button and tells whether it was stored, and what a yes before it covers. */
+  save: () => Promise<{ ok: boolean, agreed?: AgreedParts }>
   /** Reads the entry again in place of what the form holds. */
   reload: () => Promise<void>
   /** Records what is delivered now, before the copy is applied. */
@@ -30,6 +31,10 @@ export interface UseWorkingCopyOptions {
   sync: () => Promise<void>
   /** Runs `work`, holding the form's saves until it is done. */
   hold: <T>(work: () => Promise<T>) => Promise<T>
+  /** Asks before an apply deletes stored content of the published version. */
+  agree: (parts: DeletedParts, again: boolean) => Promise<boolean>
+  /** How many parts the apply may delete after `agreed`, the yes before the save it began with; undefined when it deletes others. */
+  agreedNumber: (agreed: AgreedParts) => number | undefined
   warn: (message: DisplayText) => void
   /** Warns that the view could not be read again, with a way to reload the page, until a later read succeeds. */
   warnUnread: (message: DisplayText) => void
@@ -163,22 +168,28 @@ export function useWorkingCopy(opts: UseWorkingCopyOptions) {
     if (!canApply.value || current === null || applying.value) return false
     applying.value = true
     let saved = current
+    let agreed: AgreedParts | undefined
     try {
-      if (opts.dirty() && !(await opts.save())) return false
+      if (opts.dirty()) {
+        const done = await opts.save()
+        if (!done.ok) return false
+        agreed = done.agreed
+      }
       if (copy.value === null) return false
       saved = copy.value
-      await opts.hold(async () => {
+      return await opts.hold(async () => {
         await opts.applying()
-        const answer = await api<Document & { _events?: EventRelayStatus }>(capabilities.verbRoute(collection, 'applyWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: saved.updatedAt } })
+        const done = await withConsent((consent) => api<Document & { _events?: EventRelayStatus }>(capabilities.verbRoute(collection, 'applyWorkingCopy', { id }), { query: { locale: locale.value, expectedUpdatedAt: saved.updatedAt, ...consent } })
           .catch((e: unknown) => {
             if (isOutcomeUnknown(toApiError(e))) unanswered = saved.updatedAt
             throw e
-          })
+          }), (parts, again) => opts.agree(parts, again || agreed !== undefined), agreed && opts.agreedNumber(agreed))
+        if (done === null) return false
         unanswered = null
         deps.toast.success(t(opts.partial() ? 'workingCopy.appliedPartial' : 'workingCopy.applied'))
-        await opts.applied(answer)
+        await opts.applied(done.answer)
+        return true
       })
-      return true
     } catch (e) {
       const details = apiErrorDetails(e)
       const refusal = applyRefusal({ code: apiErrorCode(e), details })

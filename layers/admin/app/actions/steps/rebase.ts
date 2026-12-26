@@ -2,8 +2,9 @@ import type { ActionStep } from '#kestrel-core/app/utils/actions'
 import { isStaleConflict } from '../../utils/save-conflict'
 import { defineUiStep } from '../define'
 import type { EditFormPort, SaveFailure, SaveOutcome, WithDeps } from '../types'
-import { writeForm } from './api'
+import { sendForm } from './api'
 import { saveOutcome } from './form'
+import { removalAgreed } from './guard'
 
 /** How often a save is sent again on top of changes stored meanwhile before it gives up and reports the conflict. */
 export const MAX_REBASES = 2
@@ -17,17 +18,19 @@ function staleWrite(form: EditFormPort, failure: SaveFailure | null): boolean {
  * Follows a write refused because the record changed or disappeared since it was read: reads the record again and,
  * when no field was changed on both sides, carries the form's own edits over onto it and sends the write again.
  * Overlapping edits, a status changed meanwhile, a publish over changes not seen yet and a deleted record go to
- * the person editing through `form.showConflict`. `publishing` tells a write that puts the record live.
+ * the person editing through `form.showConflict`. What the other change stored and the form has no field for is asked
+ * about before it goes; a no ends the save as `declined`. `publishing` tells a write that puts the record live, `goesLive`
+ * also one that is published right after it.
  */
-export function formRebase<I extends WithDeps & { form: EditFormPort }>(publishing?: (input: I) => boolean): ActionStep<I, SaveOutcome> {
+export function formRebase<I extends WithDeps & { form: EditFormPort }>(publishing?: (input: I) => boolean, goesLive = publishing): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('form.rebase', async (ctx) => {
-    const { deps, form } = ctx.input
+    const { form } = ctx.input
     const out = saveOutcome(ctx, 'form.rebase')
 
     for (let attempt = 0; attempt < MAX_REBASES && out.failed && staleWrite(form, out.failure); attempt++) {
       if (form.statusAlone?.() === true) {
         await form.freshVersion?.()
-        await writeForm(deps, form, out)
+        await sendForm(ctx, out)
         continue
       }
       const done = form.replacing?.()
@@ -58,7 +61,13 @@ export function formRebase<I extends WithDeps & { form: EditFormPort }>(publishi
           out.failed = false
           return
         }
-        await writeForm(deps, form, out)
+        if (!await removalAgreed(form, out, goesLive?.(ctx.input) === true)) {
+          out.declined = true
+          out.failure = null
+          out.failed = false
+          ctx.fail('guard.removal', { declined: true })
+        }
+        await sendForm(ctx, out)
       } finally {
         done?.()
       }

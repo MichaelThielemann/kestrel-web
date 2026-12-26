@@ -115,6 +115,7 @@ describe('a write that waits for the pattern engine', () => {
     const history = await mounted(() => usePageHistory({
       collection: 'events', id: 'e1', locale: ref('en'), fieldLabels: ref({}), blocksField: () => '',
       onRestored: () => {}, expectedUpdatedAt: () => 1, online: () => false, onStale: () => {},
+      saved: () => ({ savedValues: {}, fieldKeys: [], emptyValues: {}, blocksField: '', workflow: undefined, startPage: undefined, sharedFields: [], redirects: false, delivery: false }),
     }))
     const release = held()
     const first = history.restore('r1')

@@ -170,6 +170,14 @@ export interface RestoreBaseline {
 
 const pathOf = (slug: unknown): string => `/${typeof slug === 'string' ? slug : ''}`
 
+function heldAgainst(snapshot: Record<string, unknown>, { savedValues, fieldKeys, blocksField, emptyValues, startPage }: RestoreBaseline, locale?: string) {
+  const comparable = fieldKeys.includes('slug') && 'slug' in snapshot ? { ...snapshot, slug: slugFromWire(snapshot.slug, startPage?.field === 'slug' ? startPage.slug : undefined) } : snapshot
+  return { comparable, diff: diffRevision(comparable, savedValues, fieldKeys, blocksField, undefined, emptyValues, locale) }
+}
+
+/** Whether `snapshot` holds what the saved record holds. */
+export const holdsSaved = (snapshot: Record<string, unknown>, baseline: RestoreBaseline, locale?: string): boolean => heldAgainst(snapshot, baseline, locale).diff.equal
+
 /**
  * What restoring `snapshot` does to the saved record besides replacing its content: the status change and what it
  * publishes or takes offline, a new address, a moved parent, fields that apply to every language, and the blocks that
@@ -180,9 +188,8 @@ const pathOf = (slug: unknown): string => `/${typeof slug === 'string' ? slug : 
  */
 export function restoreConsequences(snapshot: Record<string, unknown> | null, baseline: RestoreBaseline, locale?: string): RestoreConsequence[] {
   if (snapshot === null) return []
-  const { savedValues, fieldKeys, workflow } = baseline
-  const comparable = fieldKeys.includes('slug') && 'slug' in snapshot ? { ...snapshot, slug: slugFromWire(snapshot.slug, baseline.startPage?.field === 'slug' ? baseline.startPage.slug : undefined) } : snapshot
-  const diff = diffRevision(comparable, savedValues, fieldKeys, baseline.blocksField, undefined, baseline.emptyValues, locale)
+  const { savedValues, workflow } = baseline
+  const { comparable, diff } = heldAgainst(snapshot, baseline, locale)
   const changed = new Set(diff.fields)
   if (diff.aliases.length > 0 && diff.aliases.every((change) => change.locale === locale)) changed.delete(BLOCK_ALIASES_FIELD)
   const everyLocale = (field: string) => baseline.sharedFields.includes(field)

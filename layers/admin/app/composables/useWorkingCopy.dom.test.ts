@@ -5,6 +5,7 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { capabilityResolver } from '../utils/capabilities'
 import { fakeDeps, fullAccessSchema } from '../actions/__fixtures__/fake-deps'
+import type { AgreedParts } from '../utils/undeclared-consent'
 import type { WorkingCopyView } from '../utils/working-copy'
 import { useWorkingCopy } from './useWorkingCopy'
 
@@ -27,10 +28,12 @@ function error(status: number, code: string, details?: Record<string, unknown>):
   return Object.assign(new Error(code), { status, name: 'ApiError', data: { error: code, code, retryable: false, ...(details ? { details } : {}) } })
 }
 
-function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = false, caps = capabilities, published = false, partial = false) {
+function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = false, caps = capabilities, published = false, partial = false, consent: { agreed?: number, answer?: boolean } = {}) {
+  const agree = vi.fn(() => Promise.resolve(consent.answer === true))
   const { deps, calls, toast } = fakeDeps(responses, caps)
   const reload = vi.fn(() => Promise.resolve())
-  const save = vi.fn(() => Promise.resolve(true))
+  const named: AgreedParts = { stored: [], unsaved: [], unhidden: 0 }
+  const save = vi.fn(() => Promise.resolve({ ok: true, ...(consent.agreed === undefined ? {} : { agreed: named }) }))
   const warn = vi.fn()
   const warnUnread = vi.fn()
   const takeUnread = vi.fn()
@@ -41,7 +44,7 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
     deps, collection: 'blog', id: 'a1', locale: ref('de'), mode: ref<'multi' | 'single'>('multi'),
     workflow: ref({ field: 'status', live: 'published', draft: 'draft' }),
     dirty: () => dirty, save, reload, sync: reload, applying: () => Promise.resolve(), applied: reload, warn, warnUnread, takeUnread, signedOut, fourEyes: () => fourEyes, partial: () => partial, pageChanged,
-    savedStatus: () => status.value, hold: (work) => work(), published: () => Promise.resolve(published),
+    savedStatus: () => status.value, hold: (work) => work(), published: () => Promise.resolve(published), agreedNumber: (agreed) => (agreed === named ? consent.agreed : undefined), agree,
   })
   const read = state.overlay
   state.overlay = async (row, background) => {
@@ -50,7 +53,7 @@ function setup(responses: Array<unknown | Error>, dirty = false, fourEyes = fals
     status.value = Reflect.get(shown, 'status')
     return shown
   }
-  return { state, calls, toast, reload, save, warn, warnUnread, takeUnread, pageChanged }
+  return { state, calls, toast, reload, save, warn, warnUnread, takeUnread, pageChanged, agree }
 }
 
 describe('useWorkingCopy: reading', () => {
@@ -112,7 +115,7 @@ describe('useWorkingCopy: applying', () => {
   it('saves unsaved edits into the copy first, and stops when that fails', async () => {
     const withEdits = setup([copy], true)
     await withEdits.state.overlay(liveRow, false)
-    withEdits.save.mockResolvedValueOnce(false)
+    withEdits.save.mockResolvedValueOnce({ ok: false })
     expect(await withEdits.state.apply()).toBe(false)
     expect(withEdits.save).toHaveBeenCalledTimes(1)
     expect(withEdits.calls).toHaveLength(1)
@@ -221,5 +224,45 @@ describe('useWorkingCopy: discarding', () => {
     await state.discard()
     expect(reload).toHaveBeenCalledTimes(1)
     expect(warn).toHaveBeenCalledWith({ message: 'workingCopy.discardStale workingCopy.viewCurrent', fix: 'workingCopy.discardStale.fix' })
+  })
+})
+
+describe('useWorkingCopy: applying over content without a field', () => {
+  const refused = (total: number) => error(409, 'CONFLICT', { reason: 'undeclared', places: [], total, unhidden: 1 })
+  const applies = (calls: { route: { path: string }, query?: unknown }[]) => calls.filter(({ route }) => route.path.endsWith('/apply')).map(({ query }) => query)
+  const base = { locale: 'de', expectedUpdatedAt: 30 }
+
+  it('asks with the number of the server and applies the copy once that is agreed to', async () => {
+    const { state, calls, toast, agree } = setup([copy, refused(2), liveRow], false, false, capabilities, false, false, { answer: true })
+    await state.overlay(liveRow, false)
+    expect(await state.apply()).toBe(true)
+    expect(agree).toHaveBeenCalledExactlyOnceWith({ total: 2, unhidden: 1, places: [] }, false)
+    expect(applies(calls)).toEqual([base, { ...base, dropUndeclared: 2 }])
+    expect(toast.success).toHaveBeenCalledWith('workingCopy.applied')
+  })
+
+  it('leaves the published version and says nothing when the answer is no', async () => {
+    const { state, calls, toast, warn } = setup([copy, refused(2)])
+    await state.overlay(liveRow, false)
+    expect(await state.apply()).toBe(false)
+    expect(applies(calls)).toEqual([base])
+    expect([toast.success, toast.error, warn].flatMap(({ mock }) => mock.calls)).toEqual([])
+    expect(state.view.value.applying).toBe(false)
+  })
+
+  it('does not ask again for what the save before it was agreed to delete', async () => {
+    const { state, calls, agree } = setup([copy, liveRow], true, false, capabilities, false, false, { agreed: 2 })
+    await state.overlay(liveRow, false)
+    expect(await state.apply()).toBe(true)
+    expect(agree).not.toHaveBeenCalled()
+    expect(applies(calls)).toEqual([{ ...base, dropUndeclared: 2 }])
+  })
+
+  it('asks anew, as after another question, when the server counts others by then', async () => {
+    const { state, calls, agree } = setup([copy, refused(3), liveRow], true, false, capabilities, false, false, { agreed: 2, answer: true })
+    await state.overlay(liveRow, false)
+    expect(await state.apply()).toBe(true)
+    expect(agree).toHaveBeenCalledExactlyOnceWith({ total: 3, unhidden: 1, places: [] }, true)
+    expect(applies(calls)).toEqual([{ ...base, dropUndeclared: 2 }, { ...base, dropUndeclared: 3 }])
   })
 })

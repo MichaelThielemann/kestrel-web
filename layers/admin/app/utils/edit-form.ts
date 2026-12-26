@@ -11,12 +11,13 @@ import { insert, type RowErrorMap } from './row-errors'
 import { schemaProblemsOf } from './schema-problems'
 import { correctName } from '@michaelthielemann/kestrel-contracts/helpers/identifiers'
 import { PARENT_FIELD } from '../composables/usePathPreview'
+import type { AgreedParts } from './undeclared-consent'
 
-/** `declined`: nothing was refused, the person editing answered a question before the save with no. */
-export type SubmitResult = { ok: true; record: Document | null } | { ok: false; declined?: true }
+/** `agreed`: the stored parts without a field a yes before the save covers. `declined`: nothing was refused, the person editing answered a question before the save with no. */
+export type SubmitResult = { ok: true; record: Document | null; agreed?: AgreedParts } | { ok: false; declined?: true }
 
-export function toSubmitResult(result: { ok: true, result?: { record: Document | null } } | { ok: false, meta?: Record<string, unknown> }): SubmitResult {
-  if (result.ok) return { ok: true, record: result.result?.record ?? null }
+export function toSubmitResult(result: { ok: true, result?: { record: Document | null, agreed?: AgreedParts } } | { ok: false, meta?: Record<string, unknown> }): SubmitResult {
+  if (result.ok) return { ok: true, record: result.result?.record ?? null, ...(result.result?.agreed === undefined ? {} : { agreed: result.result.agreed }) }
   return result.meta?.declined === true ? { ok: false, declined: true } : { ok: false }
 }
 

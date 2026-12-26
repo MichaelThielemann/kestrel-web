@@ -52,7 +52,7 @@ import { copyRowMemory, rowsAreStored, rowsStayed, type RowMemory } from '../uti
 import { withoutStrays, type StraySchema, type StrayValue } from '../utils/stray-values'
 import { withoutParts } from '#kestrel-core/undeclared'
 import fieldTypes from '#kestrel/field-types'
-import { canRestoreStored } from '../utils/stored-version'
+import { canRestoreStored, canRestoreVersions } from '../utils/stored-version'
 import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
@@ -257,7 +257,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     deps, collection, id, locale, mode, workflow,
     dirty: () => dirty.value,
     savedStatus: knownStatus,
-    save: async () => (await submit()).ok,
+    save: () => submit(),
     reload: () => discardAndReload(),
     applying: () => snapshotDelivery(),
     applied: async (answer) => {
@@ -274,6 +274,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
     sync: () => sync(),
     hold: (work) => holdSaves(work),
+    agree: (parts, again) => removedContent.agreeToPublish(parts, again),
+    agreedNumber: (agreed) => removedContent.agreedToPublish(agreed),
     warn: (message) => warn(message),
     warnUnread: (message) => {
       formError.value = ''
@@ -648,21 +650,16 @@ export function useEditForm(opts: UseEditFormOptions) {
     return findInTree(blocks, scope.slice(BLOCK_SCOPE_PREFIX.length))?.block.props
   }
 
-  function takeOut(next: Readonly<Record<string, unknown>>): void {
-    ownStep(() => {
-      for (const [name, value] of Object.entries(next)) {
-        const before: unknown = toRaw(values[name])
-        if (value === before) continue
-        setField(name, value, 'content:withoutField')
-        if (name !== blocksField.value) rowsStayed(rowMemory, name, { [name]: before }, { [name]: value })
-        else for (const { id, props } of flattenBlockTree(value) ?? []) rowsStayed(rowMemory, `${BLOCK_SCOPE_PREFIX}${id}`, findInTree(boundaryCast<BlockRow[]>(before, 'json'), id)?.block.props ?? {}, props)
-      }
-    })
-  }
-
   function removeStray({ path }: StrayValue): void {
-    const [name = '', ...inside] = path
-    takeOut({ [name]: withoutParts(toRaw(values[name]), [inside]) })
+    const [field = '', ...inside] = path
+    const name = String(field)
+    const before: unknown = toRaw(values[name])
+    const value = withoutParts(before, [inside])
+    ownStep(() => {
+      setField(name, value, 'content:withoutField')
+      if (name !== blocksField.value) rowsStayed(rowMemory, name, { [name]: before }, { [name]: value })
+      else for (const { id, props } of flattenBlockTree(value) ?? []) rowsStayed(rowMemory, `${BLOCK_SCOPE_PREFIX}${id}`, findInTree(boundaryCast<BlockRow[]>(before, 'json'), id)?.block.props ?? {}, props)
+    })
   }
 
   const blockOrigins = new Map<string, string | null>()
@@ -680,8 +677,11 @@ export function useEditForm(opts: UseEditFormOptions) {
     valuesRevision: versions.revision,
     schema: declared,
     blocksField,
-    takeOut,
+    canUndo: () => canUndo.value,
     published: () => (workingCopy.writesCopy(dirtyKeys.value) ? formValuesOf(workingCopy.page()) : null),
+    replaced: () => (workingCopy.pageVersion.value === null ? baseline.value : formValuesOf(workingCopy.page())),
+    online: (publishing) => publishing || (!workingCopy.writesCopy(dirtyKeys.value) && liveStatusOf(readStatus())),
+    keepsVersions: () => canRestoreVersions(deps, collection),
     rowMemory,
     blockOrigins,
     open: () => mounted,
@@ -760,6 +760,8 @@ export function useEditForm(opts: UseEditFormOptions) {
     validateBlocksClientSide,
     refusedGaps: correctingAddresses(refusedGaps),
     confirmRemoval: removedContent.confirmRemoval,
+    agreedNumber: removedContent.agreedNumber,
+    agreeToDelete: removedContent.agreeToDelete,
     onSaved: removedContent.forgetAgreed,
     goneBlocks: removedContent.goneBlocks,
     markGone: removedContent.markGone,
@@ -1267,6 +1269,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     hasRevisions: computed(() => capabilities.hasVerb(collection, 'revisions')),
     removedFrom: removedContent.removedFrom,
     strays: removedContent.strays,
+    missing: { parts: removedContent.missing, stored: baseline, undoable: removedContent.undoable },
     strayTitle: removedContent.titleOf,
     removeStray,
     cleaned: removedContent.cleaned,

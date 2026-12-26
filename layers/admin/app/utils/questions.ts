@@ -1,5 +1,6 @@
 import type { Translate } from '../actions/types'
 import type { Question } from '../composables/useConfirmQuestion'
+import { pluralRule } from './validation-text'
 
 /** Unsaved changes of a record or a setting that would be dropped. */
 export function changesQuestion(t: Translate, name?: string, said?: string): Question {
@@ -71,8 +72,8 @@ export function removeJobQuestion(t: Translate, action: string): Question {
   return { title: t('ask.removeJob.title', { action }), text: t('bulkJob.removeHelp'), confirm: t('bulkJob.remove'), keep: t('ask.removeJob.keep') }
 }
 
-/** Why a save removes stored content: the editor cannot keep it, the server allows no such thing in a text, or there is no field for it any more. */
-export type RemovalCause = 'editor' | 'cleaned' | 'field_one' | 'field_other'
+/** Why a save removes content of texts: the editor cannot keep it, or the server allows no such thing in a text. */
+export type RemovalCause = 'editor' | 'cleaned'
 
 /** Stored content that a save removes: where it stands and what goes, in a few words. */
 export interface Removal {
@@ -84,27 +85,89 @@ export interface Removal {
   keepsWords?: boolean
 }
 
+const placesOf = (t: Translate, removals: readonly Removal[]) => removals.map(({ place, items }) => ({ name: place, text: t('ask.removal.items', { items }) }))
+
 /**
- * Before a save that takes stored content out. `before` says what becomes of the previous version: it is among the
+ * Before a save that takes stored content out of texts. `before` says what becomes of the previous version: it is among the
  * versions, it is lost, or it stays public until the working copy is published; null when that is not known. `causes` say
- * why it goes, in the order of `RemovalCause`, and `texts` how many texts lose something, where nothing else does.
+ * why it goes, in the order of `RemovalCause`, and `texts` how many texts lose something.
  */
 export function removalQuestion(t: Translate, removals: readonly Removal[], before: 'versions' | 'lost' | 'copy' | null, { publishing = false, causes = ['editor'], texts = 0 }: { publishing?: boolean, causes?: readonly RemovalCause[], texts?: number } = {}): Question {
-  const cause = causes.map((one) => (causes.length > 1 ? one.replace(/_.*/, '') : one)).join('-')
   return {
     title: t('ask.removal.title'),
     text: [
-      t(`ask.removal.cause.${cause}`),
+      t(`ask.removal.cause.${causes.join('-')}`),
       ...(before === null ? [] : [t(`ask.removal.${before}`)]),
-      ...(before === 'copy' && causes.some((one) => one !== 'editor') ? [t('ask.removal.copyLost')] : []),
+      ...(before === 'copy' && causes.includes('cleaned') ? [t('ask.removal.copyLost')] : []),
     ].join(' '),
     warning: [
       texts > 1 ? t(publishing ? 'ask.removal.leadTextsLive' : 'ask.removal.leadTexts', { n: texts }) : t(publishing ? 'ask.removal.leadLive' : 'ask.removal.lead'),
-      removals.map(({ place, items }) => ({ name: place, text: t('ask.removal.items', { items }) })),
+      placesOf(t, removals),
       ...new Set(removals.flatMap(({ effect }) => effect ?? [])),
       ...(removals.every(({ keepsWords }) => keepsWords) ? [t('ask.removal.words')] : []),
     ],
     confirm: t(publishing ? 'ask.removal.confirmLive' : 'ask.removal.confirm'),
     keep: t('ask.changes.keep'),
+  }
+}
+
+function shownText(t: Translate, lang: string, unhidden: number, online: boolean): string | undefined {
+  return unhidden === 0 ? undefined : t(`ask.removal.${online ? 'shown' : 'shownLater'}_${pluralRule(lang, unhidden)}`, { n: unhidden })
+}
+
+const AGREE = { save: 'ask.removal.confirm', publish: 'ask.removal.confirmLive', restore: 'ask.removal.confirmRestore' }
+const LEAD = { save: 'ask.removal.lead', publish: 'ask.removal.leadLive', restore: 'ask.removal.leadRestore' }
+
+/** What is known of the content a write deletes because there is no field for it any more. */
+export interface Deletion {
+  write: keyof typeof AGREE
+  online: boolean
+  /** As in `removalQuestion`. */
+  before?: 'versions' | 'lost' | 'copy' | null
+  /** How many parts there is no field for any more, those that can be named, and how many of them cannot. */
+  total: number
+  rows?: readonly Removal[]
+  more?: number
+  /** The hidden blocks that visitors see after the write. */
+  unhidden: number
+  /** The labels of the fields that are too large to tell such parts in them apart. */
+  unread?: readonly string[]
+  /** The person said yes to other parts before. */
+  again?: boolean
+  /** The published version stays among the versions once the working copy is published. */
+  keepsVersions?: boolean
+  /** How to keep what is needed of the parts whose value the question shows; absent where it shows none. */
+  fix?: string
+}
+
+/** What the question before the restore of a version can say; `shows`: some content that goes can be seen and copied. */
+export interface LostContent extends Pick<Deletion, 'total' | 'rows' | 'more' | 'unread'> {
+  before: 'versions' | null
+  shows: boolean
+}
+
+/** Before a write that deletes stored content there is no field for any more. */
+export function deletionQuestion(t: Translate, lang: string, { write, online, before = null, total, rows = [], more = 0, unhidden, unread = [], again = false, keepsVersions = false, fix }: Deletion): Question {
+  const shown = shownText(t, lang, unhidden, online)
+  const fields = new Intl.ListFormat(lang, { type: 'conjunction' }).format(unread.map((field) => t('ask.removal.field', { field })))
+  const warning = [
+    ...(rows.length === 0 ? [] : [t(LEAD[write]), placesOf(t, rows)]),
+    ...(unread.length === 0 ? [] : [t('ask.removal.unreadLost', { fields })]),
+    ...(shown === undefined ? [] : [shown]),
+  ]
+  const fixes = [...(fix === undefined ? [] : [fix]), ...(unread.length === 0 || write === 'restore' ? [] : [t('ask.removal.unreadFix')])]
+  return {
+    title: t('ask.removal.title'),
+    text: [
+      ...(again ? [t('ask.removal.again')] : []),
+      ...(total === 0 ? [] : [t(`ask.removal.counted_${pluralRule(lang, total)}`, { n: total })]),
+      ...(rows.length === 0 || more === 0 ? [] : [t(`ask.removal.more_${pluralRule(lang, more)}`, { n: more })]),
+      ...(unread.length === 0 ? [] : [t(`ask.removal.unread_${pluralRule(lang, unread.length)}`, { fields })]),
+      ...(before === null ? [] : [t(`ask.removal.${before}`)]),
+      ...(before === 'copy' && !keepsVersions ? [t('ask.removal.copyLost')] : []),
+    ].join(' '),
+    ...(warning.length === 0 ? {} : { warning, ...(fixes.length === 0 ? {} : { fix: fixes.join(' ') }) }),
+    confirm: t(AGREE[write]),
+    ...(write === 'restore' ? {} : { keep: t('ask.changes.keep') }),
   }
 }

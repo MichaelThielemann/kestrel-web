@@ -5,7 +5,7 @@ import type { DisplayText } from './display-text'
 import { inFormOrder, placeName, type GapSchema } from './gap-places'
 import { humanizeFieldName } from './humanize'
 import { readableBlocks, readableValue, type ReadableContext } from './readable-values'
-import type { StrayValue } from './stray-values'
+import { hasContent, type StrayValue } from './stray-values'
 import { pluralRule } from './validation-text'
 
 /** A value without a field, apart from where it stands. */
@@ -32,15 +32,23 @@ function kindOf(t: Translate, lang: string, value: unknown, titleOf?: StrayTitle
 
 /** What a person calls `part`, with the way to it where it lies deeper in a value. */
 export const strayLabel = (t: Translate, { name, within }: Pick<StrayPart, 'name' | 'within'>): string =>
-  (within.length === 0 ? [name] : within).map((step) => (typeof step === 'number' ? t('gaps.row', { n: step + 1 }) : humanizeFieldName(step))).join(' › ')
+  (within.length === 0 ? [name] : within).map((step) => (typeof step === 'number' ? t('gaps.row', { n: step + 1 }) : step === 'hidden' ? t('stray.hidden') : humanizeFieldName(step))).join(' › ')
+
+/** `value` beside the `name` of what holds it: a text shortened and without its tags, anything else in words. */
+export function namedValue(t: Translate, lang: string, name: string, value: unknown, titleOf?: StrayTitle): string {
+  if (typeof value !== 'string' || isId(value)) return t('stray.item', { name, value: kindOf(t, lang, value, titleOf) })
+  const text = (MARKUP.test(value) ? richtextWords(value) : value).replace(/\s+/g, ' ').trim()
+  return t('stray.text', { name, text: excerptOf(text) })
+}
 
 function strayItem(t: Translate, lang: string, part: StrayPart, titleOf?: StrayTitle): string {
   const { kind, value } = part
   const label = strayLabel(t, part)
-  if (kind === 'slot') return t('stray.item', { name: label, value: t(`stray.blocks_${pluralRule(lang, Array.isArray(value) ? value.length : 1)}`, { n: Array.isArray(value) ? value.length : 1 }) })
-  if (typeof value !== 'string' || isId(value)) return t('stray.item', { name: label, value: kindOf(t, lang, value, titleOf) })
-  const text = (MARKUP.test(value) ? richtextWords(value) : value).replace(/\s+/g, ' ').trim()
-  return t('stray.text', { name: label, text: excerptOf(text) })
+  const blocks = kind !== 'slot' ? 0 : Array.isArray(value) ? value.length : 1
+  if (blocks > 0) return t('stray.item', { name: label, value: t(`stray.blocks_${pluralRule(lang, blocks)}`, { n: blocks }) })
+  if (value === undefined) return t('stray.item', { name: label, value: t('stray.unknown') })
+  if (!hasContent(part)) return t('stray.item', { name: label, value: t('stray.empty') })
+  return namedValue(t, lang, label, value, titleOf)
 }
 
 /** What goes from one place, to name it beside that place. */

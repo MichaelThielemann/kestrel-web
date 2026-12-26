@@ -1124,6 +1124,18 @@
   `redirects.auto.waiting.*`, `redirects.auto.leadsTo`, `redirects.auto.leftOut.*`, `redirects.auto.unpublished`,
   `redirects.auto.unpublishedCount`, `redirects.auto.unpublishedSpoken`, `redirects.auto.confirmStillAnswered`,
   `redirects.auto.confirmWaiting` and `redirects.auto.confirmUnpublished`; `redirects.auto.to` reads "New address".
+- Admin: a save, a publication and the restore of a version delete stored parts without a field only after a question that names
+  them, and send the number of these parts (`?dropUndeclared=<number>`) only after a yes in the same save. So none goes unasked:
+  not one another person stored while the form was open, not one a loaded copy or version does not hold, not one removed by hand,
+  and not an empty one. Where the server counts others than the question named, it asks again and names the new ones by their
+  place. Of a field too large to look into it says just that. What the same save takes out of
+  texts is asked before, as a question of its own. It says apart how many hidden blocks visitors would see afterwards. A notice
+  above the form names what is stored and no longer in the form, and the dialog about a change made meanwhile shows it as well.
+  New texts: `ask.removal.counted*`, `ask.removal.shown*`, `ask.removal.confirmRestore`, `ask.removal.leadRestore`,
+  `ask.removal.fixRestore`, `ask.removal.undo`, `ask.removal.block`, `ask.removal.more*`, `ask.removal.again`,
+  `ask.removal.unread*`, `ask.removal.field`, `stray.hidden`, `stray.empty`, `stray.unknown`, `stray.missing.*` and
+  `editor.conflictStrays`. The messages about an import, a bulk action and the delivery call such parts values there is no field
+  for, too, instead of content without a place on the site.
 - Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`,
   `formatting-too-complex`). A refused save marks the block, the row or the field, and names the language where the text stands in
   another one; the workflow says it at a blocked, a planned and a missed step, and a refused restore of a version or from the
@@ -3990,8 +4002,8 @@
   text keys `cleaned.*`, `removal.*` and `corrections.content*`; `richtext.loss.*` and `ask.removal.cause.*` have new ones.
 - Where a website no longer has a field of a block or of a row, a slot or a member of a field type, a save asks before
   it removes what is stored there. The entry names every such value with its place above the form, the block, the row or
-  the field shows it as text to copy it, with a button that removes it, and the first save or publication that sends it
-  asks once. This also goes for values in rows and in slots and for members a link, a date range or the block itself
+  the field shows it as text to copy it, with a button that removes it, and every save or publication that deletes one
+  asks first. This also goes for values in rows and in slots and for members a link, a date range or the block itself
   does not know, which the server refused with an error before. A block whose type is gone says that a save that sends
   the blocks is not possible while it is there and carries a mark in the structure. In that question, and in the one
   about rich text, more than eight rows that lose the same share one line. A pasted block keeps such values until the

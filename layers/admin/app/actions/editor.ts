@@ -133,14 +133,15 @@ export interface SwitchTabInput {
 }
 
 function saveSteps<I extends SaveInput>(publishing?: (input: I) => boolean): ActionStep<I, SaveOutcome>[] {
+  const goesLive = (input: I): boolean => input.publishing === true || publishing?.(input) === true
   return [
     formReset<I>(),
     formValidate<I>(),
-    guardRemoval<I>((input) => input.publishing === true || publishing?.(input) === true),
+    guardRemoval<I>(goesLive),
     formSaving<I, SaveOutcome>(true),
     deliverySnapshot<I>(),
     apiWrite<I>(),
-    formRebase<I>(publishing),
+    formRebase<I>(publishing, goesLive),
     deliveryRefresh<I>(),
     deliveryToast<I>(),
     formRebaseline<I>(),

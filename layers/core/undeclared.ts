@@ -1,4 +1,7 @@
+import type { UndeclaredLoss } from "@michaelthielemann/kestrel-contracts/completeness";
+import { pointerTo } from "@michaelthielemann/kestrel-contracts/helpers/corrections";
 import { schemaWalk, type SchemaWalk, type UndeclaredPlace } from "@michaelthielemann/kestrel-contracts/helpers/schema-walk";
+import { undeclaredLoss } from "@michaelthielemann/kestrel-contracts/helpers/undeclared-loss";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
 import { blockShape } from "./block-shape";
 import type { FieldTypes } from "./field-types";
@@ -59,6 +62,21 @@ export function undeclaredIn(name: string, value: unknown, { fields, blocksField
     const inside = remembered(places, node, () => walk.undeclared([node]));
     return inside.map((place) => ({ ...place, path: [index, ...place.path.slice(1)] }));
   });
+}
+
+const ENTRY = "entry";
+
+/**
+ * What a write of the fields `written` deletes from the fields `stored` of an entry because its schemas do not declare it,
+ * counted as the server counts it; `null` when that is nothing.
+ */
+export function undeclaredLossIn(stored: Readonly<Record<string, unknown>>, written: Readonly<Record<string, unknown>>, model: DeclaredModel): UndeclaredLoss | null {
+  const targets = [...new Set([...Object.keys(model.fields), model.blocksField])].map((name) => `${ENTRY}.${name}`);
+  const undeclared = (target: string, value: unknown) => {
+    const places = undeclaredIn(target.slice(ENTRY.length + 1), value, model).map(({ path, kind, name }) => ({ path: pointerTo(...path), kind, name }));
+    return { places, total: places.length, unhidden: 0 };
+  };
+  return undeclaredLoss({ targets: () => targets, undeclared }, ENTRY, stored, written);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -4,7 +4,7 @@ import type { LayoutNode, SerializedBlock, SerializedField } from '#kestrel-admi
 import { BLOCKS_FIELD } from './block-fields'
 import { blockTypeLabel } from './block-tree'
 import { choiceRefusal } from './choice-refusal'
-import { hidingFields, labelOf, pastHidden } from './hidden-place'
+import { hidingFields, labelOf, pastHidden, tokensOf } from './hidden-place'
 import type { Translate } from '../actions/types'
 import { resolveLocalized } from './localized'
 import { slotLabel } from './slot-label'
@@ -59,8 +59,6 @@ function sharedLabel(blocks: readonly SerializedBlock[], name: string, lang: str
   const [label] = labels
   return labels.size === 1 ? label ?? null : null
 }
-
-const tokensOf = (pointer: string) => pointer.split('/').slice(1).map((token) => token.replace(/~1/g, '/').replace(/~0/g, '~'))
 
 function hiddenAt(path: readonly string[], fields: Record<string, SerializedField>, holder: unknown, inProps: boolean): HiddenField | undefined {
   const field = fields[path.at(-1) ?? '']

@@ -8,6 +8,8 @@ export interface NoticePlace {
   where: string
   /** What the notice says about the place, right after its name. */
   text?: string
+  /** The form does not show the place, so that its name is no link. */
+  unreachable?: boolean
 }
 
 /** What is missing at several places, for the texts that name it: files, entries or, where both are, `any`. */

@@ -15,6 +15,7 @@ import type { DisplayText } from '../utils/display-text'
 import type { RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import type { Question } from '../composables/useConfirmQuestion'
+import type { AgreedParts, DeletedParts } from '../utils/undeclared-consent'
 
 /** The HTTP method of an `ApiRoute`, re-exported for code that builds routes for the action dependencies. @public */
 export type { HttpMethod }
@@ -171,8 +172,16 @@ export interface EditFormPort {
   /** Whether the editor stayed open with the expired-session notice: false once it was left for the sign-in page. */
   sessionExpired: () => boolean
   setSaving: (on: boolean) => void
-  /** Asks before the write takes stored content out, `publishing` when it goes live with it; false when the person editing wants to keep it. */
-  confirmRemoval?: (publishing: boolean) => Promise<boolean>
+  /**
+   * Asks before the write takes stored content out, `publishing` when it goes live with it; false when the person editing
+   * wants to keep it, else the parts without a field they agreed to lose, if there are any. `agreed` holds the ones of a
+   * yes earlier in the same save, which is not asked for again.
+   */
+  confirmRemoval?: (publishing: boolean, agreed?: AgreedParts) => Promise<boolean | AgreedParts>
+  /** How many stored parts a write of `body` may delete after `agreed`; undefined when it deletes others. */
+  agreedNumber?: (agreed: AgreedParts, body: Readonly<Record<string, unknown>>) => number | undefined
+  /** Asks before the write of `body` deletes `parts`, which the server counted, `again` after a yes to others; false when the person editing wants to keep them. */
+  agreeToDelete?: (parts: DeletedParts, body: Readonly<Record<string, unknown>>, again: boolean) => Promise<boolean>
   validateAll: () => boolean
   validateBlocks: () => number
   /** Whether a working copy is being published, which the save before it is part of. */
@@ -327,6 +336,10 @@ export interface SaveOutcome {
   led?: true
   /** What the server corrected in the sent values; `record` no longer holds it. */
   corrected?: Corrections | null
+  /** The person editing answered the question about stored content the write deletes with no, so nothing was written. */
+  declined?: true
+  /** The stored parts without a field a yes in this save covers. */
+  agreed?: AgreedParts
   /** The body the save sent. */
   sent?: Record<string, unknown>
 }

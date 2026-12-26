@@ -15,7 +15,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ jump: [place: P] }>()
 
-const listed = computed(() => props.places.map(({ key, where, text }): ListedPlace => ({ key, name: where, leads: true, text })))
+const listed = computed(() => props.places.map(({ key, where, text, unreachable }): ListedPlace => ({ key, name: where, leads: !unreachable, text })))
 function go(at: number) {
   const place = props.places[at]
   if (place) emit('jump', place)

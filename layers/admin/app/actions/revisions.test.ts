@@ -6,6 +6,7 @@ import { labelRevision, loadRevisions, readRevision, restoreRevision, type Resto
 import { capabilityResolver } from '../utils/capabilities'
 import { answeredFailure } from './__fixtures__/error-answers'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
+import type { Question } from '../composables/useConfirmQuestion'
 import type { DisplayText } from '../utils/display-text'
 import type { BlockNamer } from '../utils/revision-restore'
 
@@ -31,7 +32,7 @@ function fakeOps() {
   return { ops, errors, refused, tones }
 }
 
-const scope = { collection: 'pages', id: 'p 1', locale: 'de', expectedUpdatedAt: 5 }
+const scope = { collection: 'pages', id: 'p 1', locale: 'de', expectedUpdatedAt: 5, confirm: () => Promise.resolve(false) }
 const LABELS = { title: 'Title', teaser: 'Teaser' }
 const blockName: BlockNamer = (location, prop) => ({ block: `Block ${Number(location[location.length - 1]) + 1}`, field: prop })
 
@@ -75,6 +76,32 @@ describe('restoreRevision', () => {
     expect(calls[0]).toEqual({ route: { method: 'POST', path: '/admin/pages/p%201/revisions/r1/restore' }, body: undefined, query: { locale: 'de', expectedUpdatedAt: 5 } })
     expect(refresh).toHaveBeenCalledOnce()
     expect(toast.success).toHaveBeenCalledWith('revisions.restored')
+  })
+
+  it.each([[true, [undefined, 2]], [false, [undefined]]])('asks before it deletes stored content without a field and restores only after a yes: %s', async (yes, sent) => {
+    const { deps, calls, toast } = fakeDeps([apiError(409, 'no', { reason: 'undeclared', total: 2, unhidden: 1, places: [{ path: '/body/0/props/subtitle' }] }), { id: 'p1' }])
+    const { ops, errors } = fakeOps()
+    const confirm = vi.fn((_question: Question) => Promise.resolve(yes))
+    const lost = vi.fn(() => Promise.resolve({ total: 2, rows: [{ place: 'Card (position 1)', items: 'Subtitle “Late”' }], before: 'versions' as const, shows: true }))
+    const result = await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops, confirm, lost, refresh: vi.fn() })
+
+    expect(result.ok).toBe(yes)
+    expect(lost).toHaveBeenCalledExactlyOnceWith({ total: 2, unhidden: 1, places: [{ path: '/body/0/props/subtitle' }] })
+    expect(calls.map(({ query }) => boundaryCast<{ dropUndeclared?: number }>(query, 'json').dropUndeclared)).toEqual(sent)
+    expect(confirm).toHaveBeenCalledOnce()
+    expect(confirm.mock.calls[0]?.[0]).toMatchObject({ text: 'ask.removal.counted_other:{"n":2} ask.removal.versions', warning: ['ask.removal.leadRestore', [{ name: 'Card (position 1)', text: 'ask.removal.items:{"items":"Subtitle “Late”"}' }], 'ask.removal.shown_one:{"n":1}'], confirm: 'ask.removal.confirmRestore' })
+    expect(confirm.mock.calls[0]?.[0]).not.toHaveProperty('keep')
+    expect(confirm.mock.calls[0]?.[0]).not.toHaveProperty('fix')
+    expect(errors.filter((message) => message !== null)).toEqual([])
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+
+  it.each([[true, 'ask.removal.fixRestore'], [false, undefined]])('says to copy what goes for good only where the question shows some of it: %s', async (shows, fix) => {
+    const { deps } = fakeDeps([apiError(409, 'no', { reason: 'undeclared', total: 1, unhidden: 0 })])
+    const confirm = vi.fn((_question: Question) => Promise.resolve(false))
+    const lost = () => Promise.resolve({ total: 1, rows: [{ place: 'Card (position 1)', items: 'Subtitle (empty)' }], before: null, shows })
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: LABELS, blockName, ops: fakeOps().ops, confirm, lost, refresh: vi.fn() })
+    expect(confirm.mock.calls[0]?.[0].fix).toBe(fix)
   })
 
   it('names the fields the current model no longer has in the success message', async () => {

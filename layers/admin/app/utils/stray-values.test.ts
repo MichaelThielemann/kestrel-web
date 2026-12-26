@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { fieldsSchema } from '#kestrel-core/block-schema'
 import { linkValueSchema } from '#kestrel-core/block-shape'
-import { heldStrays, withoutStrays, type StraySchema } from './stray-values'
+import { heldStrays, sameStrays, straysBeyond, straysIn, withoutStrays, type StraySchema } from './stray-values'
 
 const field = (type = 'text', rest: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...rest })
 const rows = (fields: Record<string, SerializedField>) => field('repeater', { options: { fields } })
@@ -83,6 +83,22 @@ describe('withoutStrays', () => {
 describe('withoutStrays and names every object has', () => {
   it('does not take one of them for a field', () => {
     expect(taken({ body: [{ id: 'a', type: 'quote', props: { constructor: 'x' } }] }).strays.map(({ name, value }) => [name, value])).toEqual([['constructor', 'x']])
+  })
+})
+
+describe('straysBeyond', () => {
+  const quote = (id: string, props: Record<string, unknown>) => ({ id, type: 'quote', props })
+  const held = (...body: unknown[]) => straysIn({ body }, ['body'], 'body', schema)
+
+  it('knows a part again wherever its block has moved to, and takes one with another value for another part', () => {
+    const before = held(quote('a', { stale: 1 }), quote('b', { stale: 2 }))
+    expect(sameStrays(before, held(quote('b', { stale: 2 }), quote('a', { stale: 1 })))).toBe(true)
+    expect(straysBeyond(before, held(quote('b', { stale: 3 }), quote('a', { stale: 1 }))).map(({ value }) => value)).toEqual([2])
+  })
+
+  it('counts equal parts of rows one by one', () => {
+    const rowsOf = (...old: string[]) => held({ id: 'a', type: 'hero', props: { lines: old.map((value) => ({ old: value })) } })
+    expect(straysBeyond(rowsOf('x', 'x', 'y'), rowsOf('x'))).toHaveLength(2)
   })
 })
 

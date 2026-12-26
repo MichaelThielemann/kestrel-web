@@ -96,6 +96,8 @@ export interface EditorFormContext {
   writtenKeys?: ComputedRef<readonly string[]>
   /** The stored values the form has no field for any more. */
   strays?: ComputedRef<readonly StrayValue[]>
+  /** The stored values without a field the form does not hold any more, `stored` the entry they are in, and whether an undo brings some back. */
+  missing?: { parts: ComputedRef<readonly StrayValue[]>, stored: Readonly<Ref<Record<string, unknown>>>, undoable: ComputedRef<boolean> }
   /** The name of a file among `strays`; undefined while it is not known. */
   strayTitle?: (id: string) => string | undefined
   /** The blocks of a gone type for which a save was refused. */

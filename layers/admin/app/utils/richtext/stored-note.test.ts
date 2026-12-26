@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../../i18n/__fixtures__/catalog-translate'
 import { partsOf } from '../display-text'
-import { removalQuestion, type Removal, type RemovalCause } from '../questions'
+import { deletionQuestion, removalQuestion, type Removal, type RemovalCause } from '../questions'
 import type { RichtextLoss } from '../richtext-loss'
 import { NO_LOSS } from './gone-content'
 import { cleanedFix, removedItems, storedNote, type StoredTextState, type TextHolder } from './stored-note'
@@ -186,10 +186,12 @@ describe('removalQuestion', () => {
 
   it('says that the version a working copy leaves public cannot be restored later, where values without a field or content no text may hold go', () => {
     const copy = 'Die veröffentlichte Fassung ändert sich erst, wenn die Arbeitskopie veröffentlicht wird.'
-    expect(removalQuestion(t, [table(1)], 'copy', { causes: ['field_other'] }).text).toBe(`Für diese Angaben gibt es kein Feld mehr. ${copy} Danach lässt sie sich nicht wiederherstellen.`)
-    expect(removalQuestion(t, [table(1)], 'copy', { causes: ['field_one'] }).text).toBe(`Für diese Angabe gibt es kein Feld mehr. ${copy} Danach lässt sie sich nicht wiederherstellen.`)
+    const parts = (total: number, keepsVersions?: boolean) => deletionQuestion(t, 'de', { total, unhidden: 0, write: 'save', online: false, before: 'copy', keepsVersions }).text
+    expect(parts(2)).toBe(`Für 2 Angaben gibt es kein Feld mehr. ${copy} Danach lässt sie sich nicht wiederherstellen.`)
+    expect(parts(1)).toBe(`Für 1 Angabe gibt es kein Feld mehr. ${copy} Danach lässt sie sich nicht wiederherstellen.`)
+    expect(parts(1, true)).toBe(`Für 1 Angabe gibt es kein Feld mehr. ${copy}`)
     expect(removalQuestion(t, [table(1)], 'copy', { causes: ['cleaned'] }).text).toBe(`Diese Inhalte sind in Texten nicht erlaubt. ${copy} Danach lässt sie sich nicht wiederherstellen.`)
-    expect(removalQuestion(t, [table(1)], 'copy', { causes: ['editor', 'field_other'] }).text).toContain('Danach lässt sie sich nicht wiederherstellen.')
+    expect(removalQuestion(t, [table(1)], 'copy', { causes: ['editor', 'cleaned'] }).text).toContain('Danach lässt sie sich nicht wiederherstellen.')
     expect(removalQuestion(t, [table(1)], 'copy').text).toBe(`Der Editor kann diese Inhalte nicht behalten. ${copy}`)
   })
 
@@ -202,12 +204,7 @@ describe('removalQuestion', () => {
 
   it.each<[RemovalCause[], string]>([
     [['cleaned'], 'Diese Inhalte sind in Texten nicht erlaubt.'],
-    [['field_one'], 'Für diese Angabe gibt es kein Feld mehr.'],
-    [['field_other'], 'Für diese Angaben gibt es kein Feld mehr.'],
     [['editor', 'cleaned'], 'Der Editor kann das nicht behalten oder es ist in Texten nicht erlaubt.'],
-    [['editor', 'field_one'], 'Der Editor kann das nicht behalten oder es gibt kein Feld mehr dafür.'],
-    [['cleaned', 'field_other'], 'Das ist in Texten nicht erlaubt oder es gibt kein Feld mehr dafür.'],
-    [['editor', 'cleaned', 'field_other'], 'Der Editor kann das nicht behalten, es ist in Texten nicht erlaubt oder es gibt kein Feld mehr dafür.'],
   ])('gives the causes %j in one sentence', (causes, text) => {
     expect(removalQuestion(t, [table(1)], null, { causes }).text).toBe(text)
   })

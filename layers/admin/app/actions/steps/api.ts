@@ -12,6 +12,7 @@ import type { ActionDeps, ApiCall, ApiFailure, EachItemResult, EachReport, EditF
 import { isOutcomeUnknown } from '../../utils/api-failure'
 import { NEVER_STORED, versionHidden, withExpectedUpdatedAt } from '../../utils/save-conflict'
 import { sentKeys } from '../../utils/edit-form'
+import { withConsent, type Consent, type DeletedParts } from '../../utils/undeclared-consent'
 import { pauseOf, type ServerPause } from '../../utils/server-pause'
 import { correctionsOf, withoutCorrections } from '../../utils/corrections'
 
@@ -56,9 +57,20 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
 
   const taken = copy || create || single ? null : form.copyUpdatedAt?.() ?? null
   const sent = taken === null ? query : { ...query, copyUpdatedAt: taken }
+  const guarded = !copy && !create
 
   try {
-    const res = await deps.api<WriteResponse>(route, sent === undefined ? { body } : { body, query: sent })
+    const send = (consent: Consent) => deps.api<WriteResponse>(route, sent === undefined ? { body } : { body, query: { ...sent, ...consent } })
+    const { agreed } = out
+    const agree = form.agreeToDelete && ((parts: DeletedParts, again: boolean) => form.agreeToDelete?.(parts, body, again || agreed !== undefined) ?? Promise.resolve(false))
+    const done = await withConsent(send, guarded ? agree : undefined, guarded && agreed !== undefined ? form.agreedNumber?.(agreed, body) : undefined)
+    if (done === null) {
+      out.declined = true
+      out.failure = null
+      out.failed = false
+      return
+    }
+    const res = done.answer
     out.record = withoutCorrections(res)
     out.corrected = correctionsOf(res)
     out.sent = body
@@ -72,9 +84,15 @@ export async function writeForm(deps: ActionDeps, form: EditFormPort, out: SaveO
   }
 }
 
+/** `writeForm` for a step of a save, which ends as `declined` after a no to the question about stored content it deletes. */
+export async function sendForm<I extends WithDeps & { form: EditFormPort }>(ctx: ActionContext<I, SaveOutcome>, out: SaveOutcome): Promise<void> {
+  await writeForm(ctx.input.deps, ctx.input.form, out)
+  if (out.declined) ctx.fail('guard.removal', { declined: true })
+}
+
 export function apiWrite<I extends WithDeps & { form: EditFormPort }>(): ActionStep<I, SaveOutcome> {
   return defineUiStep<I, SaveOutcome>('api.write', async (ctx) => {
-    await writeForm(ctx.input.deps, ctx.input.form, saveOutcome(ctx, 'api.write'))
+    await sendForm(ctx, saveOutcome(ctx, 'api.write'))
   })
 }
 
@@ -86,19 +104,27 @@ export function apiRequest<I extends WithDeps, R = unknown, T = unknown>(name: U
   onSuccess: (ctx: ActionContext<I, R>, value: T) => void
   onError?: (ctx: ActionContext<I, R>, err: ApiFailure) => void
   corrects?: ((t: Translate, ctx: ActionContext<I, R>) => CorrectedNames) | false
+  /** Asks before the request deletes stored content; a no ends the action as `declined`, which is no failure. */
+  agree?: (ctx: ActionContext<I, R>, parts: DeletedParts) => Promise<boolean>
 }): ActionStep<I, R> {
   return defineUiStep<I, R>(name, async (ctx) => {
     const refusal = opts.refuse?.(ctx) ?? null
     if (refusal !== null) return opts.onError?.(ctx, refusal)
     const call = opts.call(ctx)
+    const { agree } = opts
+    let declined = false
     try {
-      const value = await ctx.input.deps.api<T>(call.route, { body: call.body, query: call.query, ...(call.changesNothing ? { changesNothing: true } : {}) })
-      if (opts.corrects !== false) sayCorrections(ctx.input.deps, [{ answer: value }], opts.corrects?.(ctx.input.deps.t, ctx))
-      opts.onSuccess(ctx, value)
+      const done = await withConsent((consent) => ctx.input.deps.api<T>(call.route, { body: call.body, query: 'dropUndeclared' in consent ? { ...call.query, ...consent } : call.query, ...(call.changesNothing ? { changesNothing: true } : {}) }), agree && ((parts) => agree(ctx, parts)))
+      if (done === null) declined = true
+      else {
+        if (opts.corrects !== false) sayCorrections(ctx.input.deps, [{ answer: done.answer }], opts.corrects?.(ctx.input.deps.t, ctx))
+        opts.onSuccess(ctx, done.answer)
+      }
     } catch (e) {
       if (!opts.onError) throw e
       opts.onError(ctx, named(toApiFailure(e), call))
     }
+    if (declined) ctx.fail('guard.removal', { declined: true })
   })
 }
 

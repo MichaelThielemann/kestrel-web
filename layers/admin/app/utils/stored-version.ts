@@ -2,6 +2,10 @@ import type { RevisionDetail, RevisionPage } from '#kestrel-admin/types/api'
 import type { ActionDeps } from '../actions/types'
 
 const NEEDED = ['revisions', 'revision', 'restoreRevision'] as const
+
+/** Whether the person signed in can read and restore the versions of a record of `collection`. */
+export const canRestoreVersions = ({ capabilities }: Pick<ActionDeps, 'capabilities'>, collection: string): boolean => NEEDED.every((verb) => capabilities.hasVerb(collection, verb))
+
 const TIMEOUT_MS = 2000
 
 export interface StoredVersionQuery {
@@ -21,7 +25,7 @@ export interface StoredVersionQuery {
  */
 export async function canRestoreStored(deps: ActionDeps, { collection, id, locale, kept, adds, isStored }: StoredVersionQuery): Promise<boolean | null> {
   const { api, capabilities } = deps
-  if (!NEEDED.every((verb) => capabilities.hasVerb(collection, verb))) return false
+  if (!canRestoreVersions(deps, collection)) return false
   const request = { background: true, timeout: TIMEOUT_MS }
   try {
     const { items: [newest] } = await api<RevisionPage>(capabilities.verbRoute(collection, 'revisions', { id }), { query: { locale, limit: 1, offset: 0 }, ...request })

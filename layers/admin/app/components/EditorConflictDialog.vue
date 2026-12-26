@@ -6,6 +6,9 @@ import { conflictValuePair } from '../utils/conflict-values'
 import { blockConflictRows } from '../utils/conflict-blocks'
 import { pluralRule } from '../utils/validation-text'
 import { headingLabel } from '../utils/field-label'
+import { strayItems } from '../utils/stray-note'
+import { hasContent, straysBeyond, straysIn, type StrayValue } from '../utils/stray-values'
+import fieldTypes from '#kestrel/field-types'
 import CompareItems from './CompareItems.vue'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -63,6 +66,14 @@ const blockRows = computed(() => {
   return blockConflictRows(t, lang.value, open.blockChoices, Object.fromEntries(blockDefinitions.value.map((def) => [def.name, def])), props.hasRevisions, props.workingCopy === 'load', lookUp)
 })
 
+const storedOnly = computed(() => {
+  const open = props.conflict
+  if (open.kind !== 'overlap') return []
+  const held = (values: Record<string, unknown>) => straysIn(values, Object.keys(open.stored.values), props.blocksField, { fields: props.fields, blocks: blockDefinitions.value, fieldTypes })
+  return straysBeyond(held(open.stored.values).filter(hasContent), held(props.values))
+})
+const strayText = (of: (part: StrayValue) => boolean): string => strayItems(t, lang.value, storedOnly.value.filter(of))
+
 const BLOCK_KEY = 'block:'
 const allRows = computed(() => {
   const open = props.conflict
@@ -72,8 +83,9 @@ const allRows = computed(() => {
       name,
       label: label(name),
       ...pairOf(name, open.stored.values),
+      strays: strayText(({ path }) => path[0] === name),
     })),
-    ...blockRows.value.choose.map((row) => ({ name: `${BLOCK_KEY}${row.id}`, label: row.label, stored: row.stored, mine: row.mine, difference: row.difference, items: [] })),
+    ...blockRows.value.choose.map((row) => ({ name: `${BLOCK_KEY}${row.id}`, label: row.label, stored: row.stored, mine: row.mine, difference: row.difference, items: [], strays: strayText(({ block }) => block === row.id) })),
   ]
 })
 const statusInfo = computed(() => (props.conflict.kind === 'overlap' && props.workflow ? props.conflict.status : undefined))
@@ -165,6 +177,7 @@ function onOpen(open: boolean): void {
       <template v-else-if="blocks">
         <p>{{ t('editor.conflictBlocksBody') }}</p>
         <p>{{ t('editor.conflictAffected', { fields: affected }) }}</p>
+        <p v-if="storedOnly.length">{{ t('editor.conflictStrays') }}: {{ strayText(() => true) }}</p>
         <p>{{ t('editor.conflictBlocksChoice') }}</p>
       </template>
       <template v-else>
@@ -188,6 +201,10 @@ function onOpen(open: boolean): void {
               <template v-if="row.difference">
                 <dt>{{ t('editor.conflictDiffersLabel') }}</dt>
                 <dd>{{ row.difference }}</dd>
+              </template>
+              <template v-if="row.strays">
+                <dt>{{ t('editor.conflictStrays') }}</dt>
+                <dd>{{ row.strays }}</dd>
               </template>
             </KestrelUiFactList>
             <CompareItems v-if="row.items.length" :items="row.items" :stored-label="sides.stored" :mine-label="sides.mine" />

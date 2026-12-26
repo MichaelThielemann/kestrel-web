@@ -100,6 +100,8 @@ export interface UseEditFormActionsOptions {
   applyingCopy?: EditFormPort['applyingCopy']
   noticedFields: NonNullable<EditFormPort['noticedFields']>
   confirmRemoval?: EditFormPort['confirmRemoval']
+  agreedNumber?: EditFormPort['agreedNumber']
+  agreeToDelete?: EditFormPort['agreeToDelete']
   /** Called after each save that went through. */
   onSaved?: () => void
   /** What a write waits for before it judges the values; `null` where there is nothing to wait for. */
@@ -183,6 +185,8 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),
       ...(opts.applyingCopy === undefined ? {} : { applyingCopy: opts.applyingCopy }),
       ...(opts.confirmRemoval === undefined ? {} : { confirmRemoval: opts.confirmRemoval }),
+      ...(opts.agreedNumber === undefined ? {} : { agreedNumber: opts.agreedNumber }),
+      ...(opts.agreeToDelete === undefined ? {} : { agreeToDelete: opts.agreeToDelete }),
       blocks: () => blocksOf(values, blocksField.value),
       gapSchema: () => opts.placeSchema(),
       values: () => values,

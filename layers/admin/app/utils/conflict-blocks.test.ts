@@ -56,6 +56,11 @@ describe('blockConflictRows', () => {
     expect(emptied?.mine).toBe('Show the date: No\nHeading: (empty)')
   })
 
+  it('leaves out what the block has no field for, which the dialog names on its own', () => {
+    const [row] = rows({ blocks: [block('quote', 'Hi')] }, { blocks: [block('quote', 'Mine')] }, { blocks: [{ ...block('quote', 'Theirs'), props: { body: 'Theirs', badge: 'New' } }] }).choose
+    expect([row?.stored, row?.mine]).toEqual(['Quotation: Theirs', 'Quotation: Mine'])
+  })
+
   it('writes the visibility of a block with its label, like the other differences', () => {
     const [row] = rows(
       { blocks: [block('prose', 'Hi')] },

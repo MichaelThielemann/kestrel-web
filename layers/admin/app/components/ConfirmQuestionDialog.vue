@@ -23,10 +23,11 @@ function focusKeep(e: Event) {
         <p v-if="typeof part === 'string'" class="confirm-question__line">{{ part }}</p>
         <KestrelUiPlaceList v-else :places="part" />
       </template>
+      <KestrelUiFixLine v-if="shown.question.fix" class="confirm-question__line" :fix="shown.question.fix" />
     </KestrelUiAlert>
     <template #footer>
       <KestrelUiDialogCancel ref="keep" data-test="question-keep" :label="shown.question.keep" @cancel="answerQuestion(false)" />
-      <KestrelUiButton :variant="shown.question.harmless ? 'primary' : 'danger-primary'" data-test="question-confirm" @click="answerQuestion(true)">{{ shown.question.confirm }}</KestrelUiButton>
+      <KestrelUiButton :variant="shown.question.harmless ? 'primary' : 'danger-primary'" data-test="question-confirm" @click="$event.detail > 1 || answerQuestion(true)">{{ shown.question.confirm }}</KestrelUiButton>
     </template>
   </KestrelUiDialog>
 </template>

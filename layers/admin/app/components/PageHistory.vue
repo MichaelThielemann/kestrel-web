@@ -41,6 +41,7 @@ const history = usePageHistory({
   onRestored: () => emit('restored'),
   expectedUpdatedAt: () => props.expectedUpdatedAt,
   onStale: () => emit('stale'),
+  saved: () => props.restoreBaseline,
   online: () => {
     const { workflow, savedValues } = props.restoreBaseline
     return !workflow || savedValues[workflow.field] === workflow.live
