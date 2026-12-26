@@ -51,6 +51,14 @@ describe("accessScope for the media routes", () => {
     }
   });
 
+  it("reads a path with a long run of slashes inside in the time its length takes", () => {
+    const path = `/api/media${"/".repeat(1 << 16)}b`;
+    const before = process.cpuUsage();
+    expect(accessScope(path, "GET")).toBe("site");
+    const { user, system } = process.cpuUsage(before);
+    expect((user + system) / 1000).toBeLessThan(500);
+  });
+
   it("takes the query from the third argument when the path carries none", () => {
     expect(accessScope("/api/media", "GET", { query: "ids=a" })).toBe("site");
     expect(accessScope("/api/media", "GET", { query: "limit=1" })).toBe("admin");

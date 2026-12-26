@@ -3553,6 +3553,8 @@
 - Dependency range: `sanitize-html` ^2.19.0 (was ^2.18.1), which fixes a published advisory on `<noscript>` inside an element that
   cleaning takes out.
 - New dependency: `htmlparser2` ^12.0.0, the parser of `sanitize-html`, which was installed with it before.
+- A request path with many slashes no longer keeps the server busy: in 3.0.0 and 3.0.1 16,000 of them took the server a quarter
+  of a second at each request for a page, which any visitor may send.
 - The server sanitizes the rich text and restricts the links in the rows of a collection's repeater, a `json` field the
   admin shows as `repeater`, as it does in a block: in a collection, a single collection and the settings, and in a row of
   a row. Before, it stored both as they were sent, so an account with the right to write such a collection could store

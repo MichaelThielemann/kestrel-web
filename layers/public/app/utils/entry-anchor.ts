@@ -1,6 +1,7 @@
 import { computed, nextTick, onMounted, onScopeDispose, shallowRef, watch, type ShallowRef } from 'vue'
 import { useRouter } from '#app'
 import { isNavigationFailure, NavigationFailureType } from 'vue-router'
+import { sitePath } from './site-path'
 
 /** What {@link useEntryAnchor} needs of a list. */
 export interface EntryAnchor {
@@ -21,8 +22,6 @@ function listsWith(app: object, key: string): ShallowRef<readonly symbol[]> {
   listsOf.set(app, byKey.set(key, lists))
   return lists
 }
-
-const plainPath = (path: string): string => path.replace(/\/+$/, '')
 
 /**
  * Names the element of each entry of a list, and leads an address that ends in such a name to the entry: on load, when
@@ -59,7 +58,7 @@ export function useEntryAnchor(app: object, { collection, pattern, path, show }:
   if (import.meta.client) {
     const router = useRouter()
     const stopFollowing = router.afterEach((to, _from, failure) => {
-      if (plainPath(to.path) === plainPath(path) && (!failure || isNavigationFailure(failure, NavigationFailureType.duplicated))) void follow(to.hash)
+      if (sitePath(to.path) === sitePath(path) && (!failure || isNavigationFailure(failure, NavigationFailureType.duplicated))) void follow(to.hash)
     })
     onMounted(() => void follow(router.currentRoute.value.hash))
     watch(isFirst, () => void follow(router.currentRoute.value.hash))

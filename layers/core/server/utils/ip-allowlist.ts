@@ -8,6 +8,7 @@ import { MFA_MODULE } from "../../pipelines/features/mfa";
 export type AccessScope = "admin" | "site";
 
 const ADMIN_PATHS = [/^\/admin(\/|$)/, /^\/api\/admin(\/|$)/, /^\/api\/login$/, /^\/api\/logout$/, /^\/api\/me(\/|$)/, /^\/api\/users(\/|$)/, /^\/api\/media\/(folders|trash)(\/|$)/];
+const MEDIA_LIST = /^\/api\/media\/*$/;
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const LIST_METHODS = new Set(["GET", "HEAD"]);
 const MEDIA_MODULE = "@michaelthielemann/kestrel-media-default";
@@ -36,7 +37,7 @@ export function accessScope(path: string, method: string, context: ScopeContext 
   const inlineQuery = mark === -1 ? undefined : path.slice(mark + 1);
   if (ADMIN_PATHS.some((pattern) => pattern.test(pathname))) return "admin";
   if (pathname.startsWith("/api/") && !READ_METHODS.has(method.toUpperCase())) return "admin";
-  const isLibrary = pathname.replace(/\/+$/, "") === "/api/media";
+  const isLibrary = MEDIA_LIST.test(pathname);
   if (isLibrary && LIST_METHODS.has(method.toUpperCase()) && context.anonymousMediaList !== true && !namesMediaIds(context.query ?? inlineQuery ?? "")) return "admin";
   return "site";
 }
