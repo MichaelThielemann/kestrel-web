@@ -43,7 +43,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → List blog → Add _paths (locale → path) to the blog result, every valid path including drafts */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → List blog → Add _paths (locale → path) to the blog result, every valid path including drafts → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listAllBlog"];
         put?: never;
         post?: never;
@@ -60,7 +60,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One blog document → Add _paths (locale → path) to the blog result, every valid path including drafts */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One blog document → Add _paths (locale → path) to the blog result, every valid path including drafts → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         get: operations["readAnyBlog"];
         put?: never;
         post?: never;
@@ -77,7 +77,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Revisions of one blog document and locale, newest first and without snapshots */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Revisions of one blog document and locale, newest first and without snapshots */
         get: operations["blogRevisions"];
         put?: never;
         post?: never;
@@ -94,14 +94,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One revision of a blog document including its snapshot and, where the content model is known, the dry run of its restore under `restore` */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → One revision of a blog document including its snapshot and, where the content model is known, the dry run of its restore under `restore` */
         get: operations["blogRevision"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name a blog revision, or clear its name with null; a labelled revision is never pruned */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Name a blog revision, or clear its name with null; a labelled revision is never pruned */
         patch: operations["labelBlogRevision"];
         trace?: never;
     };
@@ -114,7 +114,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Run the blog revision a restore put into the body through every migration of blog applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out, and so are those the caller must not change, which keep the value they have → Run the blog revision a restore put into the body through every migration of blog applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field blog.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.days against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.doors against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.hours against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.period against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.seo against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.zone against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add to the result what the restore of this run left out, as `restore`, where the content model is known, and what it brought back although the site no longer declares it, as `_undeclared`, where the steps that judge the fields ran with origin=revision → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["restoreBlogRevision"];
         delete?: never;
         options?: never;
@@ -131,7 +131,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["transitionBlogFinish"];
         delete?: never;
         options?: never;
@@ -148,7 +148,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["transitionBlogPublish"];
         delete?: never;
         options?: never;
@@ -164,10 +164,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Plan the transition named by ?transition= on a blog document for a later time, replacing an earlier plan of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Plan the transition named by ?transition= on a blog document for a later time, replacing an earlier plan of it */
         put: operations["scheduleTransitionBlogPublish"];
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Remove the plan of the transition named by ?transition= on a blog document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Remove the plan of the transition named by ?transition= on a blog document */
         delete: operations["unscheduleTransitionBlogPublish"];
         options?: never;
         head?: never;
@@ -183,7 +183,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["transitionBlogReopen"];
         delete?: never;
         options?: never;
@@ -200,7 +200,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["transitionBlogUnpublish"];
         delete?: never;
         options?: never;
@@ -216,10 +216,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Plan the transition named by ?transition= on a blog document for a later time, replacing an earlier plan of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Plan the transition named by ?transition= on a blog document for a later time, replacing an earlier plan of it */
         put: operations["scheduleTransitionBlogUnpublish"];
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Remove the plan of the transition named by ?transition= on a blog document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Remove the plan of the transition named by ?transition= on a blog document */
         delete: operations["unscheduleTransitionBlogUnpublish"];
         options?: never;
         head?: never;
@@ -233,7 +233,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The workflow state of a blog document and locale, the transitions it allows for the caller and its schedules */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → The workflow state of a blog document and locale, the transitions it allows for the caller and its schedules */
         get: operations["blogWorkflow"];
         put?: never;
         post?: never;
@@ -250,7 +250,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → The transitions of a blog document and locale, newest first */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → The transitions of a blog document and locale, newest first */
         get: operations["blogWorkflowHistory"];
         put?: never;
         post?: never;
@@ -371,7 +371,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → The public path a blog would get for payload { id?, locale?, slug, parent? }, whether it is reachable and what keeps the path from being served; writes nothing */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → The public path a blog would get for payload { id?, locale?, slug, parent? }, whether it is reachable and what keeps the path from being served; writes nothing */
         post: operations["previewBlogPath"];
         delete?: never;
         options?: never;
@@ -386,7 +386,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → One page of the blog trash, newest first: a deleted document, with the entries of its other locales, or a translation removed from a document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → One page of the blog trash, newest first: a deleted document, with the entries of its other locales, or a translation removed from a document */
         get: operations["listBlogTrash"];
         put?: never;
         post?: never;
@@ -405,7 +405,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, and leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.seo against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted blog of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck, and to importLoss what the write would delete of the stored one that the site no longer declares; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted blog of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["restoreBlogFromTrash"];
         delete?: never;
         options?: never;
@@ -422,7 +422,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, and leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.seo against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored blog; neither an empty required field nor completeWhen refuses it → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored blog; neither an empty required field nor completeWhen refuses it → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["restoreBlogTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -488,7 +488,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, one page of the entries without an outcome, one page of the entries of which a value was stored in another form than the action gave it or the trash held it, and, for a restore, one page each of the entries with an empty required text and of those with a value that is no longer offered; limit and offset hold for each. Only the user who started the job reaches it; for everyone else it does not exist */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → The caller's job params.id with its counts, one page of its failed entries with the reason of each, one page of the entries without an outcome, one page of the entries of which a value was stored in another form than the action gave it or the trash held it, and, for a restore, one page each of the entries with an empty required text, of those with a value that is no longer offered, of those with parts the site no longer declares and of those whose choice came back as another one; limit and offset hold for each. Only the user who started the job reaches it; for everyone else it does not exist */
         get: operations["readBulkJob"];
         put?: never;
         post?: never;
@@ -1135,7 +1135,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → List pages → Add _paths (locale → path) to the pages result, every valid path including drafts */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → List pages → Add _paths (locale → path) to the pages result, every valid path including drafts → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listAllPages"];
         put?: never;
         post?: never;
@@ -1152,7 +1152,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One pages document → Add _paths (locale → path) to the pages result, every valid path including drafts */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One pages document → Add _paths (locale → path) to the pages result, every valid path including drafts → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         get: operations["readAnyPage"];
         put?: never;
         post?: never;
@@ -1169,7 +1169,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Revisions of one pages document and locale, newest first and without snapshots */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Revisions of one pages document and locale, newest first and without snapshots */
         get: operations["pageRevisions"];
         put?: never;
         post?: never;
@@ -1186,14 +1186,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One revision of a pages document including its snapshot and, where the content model is known, the dry run of its restore under `restore` */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → One revision of a pages document including its snapshot and, where the content model is known, the dry run of its restore under `restore` */
         get: operations["pageRevision"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name a pages revision, or clear its name with null; a labelled revision is never pruned */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Name a pages revision, or clear its name with null; a labelled revision is never pruned */
         patch: operations["labelPageRevision"];
         trace?: never;
     };
@@ -1206,7 +1206,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put a pages revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out → Run the pages revision a restore put into the body through every migration of pages applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add what the restore of this run left out to the result as `restore`; without a known content model the result stays as it is */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put a pages revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out, and so are those the caller must not change, which keep the value they have → Run the pages revision a restore put into the body through every migration of pages applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field pages.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field pages.accent against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field pages.seo against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add to the result what the restore of this run left out, as `restore`, where the content model is known, and what it brought back although the site no longer declares it, as `_undeclared`, where the steps that judge the fields ran with origin=revision → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["restorePageRevision"];
         delete?: never;
         options?: never;
@@ -1223,7 +1223,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["transitionPageFinish"];
         delete?: never;
         options?: never;
@@ -1240,7 +1240,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["transitionPagePublish"];
         delete?: never;
         options?: never;
@@ -1256,10 +1256,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Plan the transition named by ?transition= on a pages document for a later time, replacing an earlier plan of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Plan the transition named by ?transition= on a pages document for a later time, replacing an earlier plan of it */
         put: operations["scheduleTransitionPagePublish"];
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Remove the plan of the transition named by ?transition= on a pages document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Remove the plan of the transition named by ?transition= on a pages document */
         delete: operations["unscheduleTransitionPagePublish"];
         options?: never;
         head?: never;
@@ -1275,7 +1275,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["transitionPageReopen"];
         delete?: never;
         options?: never;
@@ -1292,7 +1292,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["transitionPageUnpublish"];
         delete?: never;
         options?: never;
@@ -1308,10 +1308,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Plan the transition named by ?transition= on a pages document for a later time, replacing an earlier plan of it */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Plan the transition named by ?transition= on a pages document for a later time, replacing an earlier plan of it */
         put: operations["scheduleTransitionPageUnpublish"];
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Remove the plan of the transition named by ?transition= on a pages document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Remove the plan of the transition named by ?transition= on a pages document */
         delete: operations["unscheduleTransitionPageUnpublish"];
         options?: never;
         head?: never;
@@ -1325,7 +1325,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The workflow state of a pages document and locale, the transitions it allows for the caller and its schedules */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → The workflow state of a pages document and locale, the transitions it allows for the caller and its schedules */
         get: operations["pageWorkflow"];
         put?: never;
         post?: never;
@@ -1342,7 +1342,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → The transitions of a pages document and locale, newest first */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → The transitions of a pages document and locale, newest first */
         get: operations["pageWorkflowHistory"];
         put?: never;
         post?: never;
@@ -1463,7 +1463,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → The public path a pages would get for payload { id?, locale?, slug, parent? }, whether it is reachable and what keeps the path from being served; writes nothing */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → The public path a pages would get for payload { id?, locale?, slug, parent? }, whether it is reachable and what keeps the path from being served; writes nothing */
         post: operations["previewPagePath"];
         delete?: never;
         options?: never;
@@ -1478,7 +1478,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → One page of the pages trash, newest first: a deleted document, with the entries of its other locales, or a translation removed from a document */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → One page of the pages trash, newest first: a deleted document, with the entries of its other locales, or a translation removed from a document */
         get: operations["listPagesTrash"];
         put?: never;
         post?: never;
@@ -1497,7 +1497,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, and leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field pages.seo against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted pages of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck, and to importLoss what the write would delete of the stored one that the site no longer declares; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted pages of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["restorePageFromTrash"];
         delete?: never;
         options?: never;
@@ -1514,7 +1514,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), or, for a deleted document, when it exists again; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, and leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Validate payload field pages.seo against its JSON Schema, whose bounds and choice options refuse nothing here, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored pages; neither an empty required field nor completeWhen refuses it → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored pages; neither an empty required field nor completeWhen refuses it → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["restorePageTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -1563,7 +1563,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Every pages with its parent, label, valid paths and live state per locale */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Every pages with its parent, label, valid paths and live state per locale */
         get: operations["pageTree"];
         put?: never;
         post?: never;
@@ -1699,7 +1699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.read → Effective automatic redirects (a moved document's old path, sorted by from) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.read → Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → Automatic redirects (a moved document's old path, sorted by from); each names in `leftOut` why the published list does not hold it, with the editor rule in the way as `rule`, and with waitForDelivery in `waiting` why the list does not hold it yet, or in `leadsTo` where the list leads it while its page is delivered at an earlier address than `to` */
         get: operations["listAutoRedirects"];
         put?: never;
         post?: never;
@@ -1981,6 +1981,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → One settings document → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
+        get: operations["getAnySettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/transfer/exports": {
         parameters: {
             query?: never;
@@ -2160,7 +2177,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Start the import of the checked job params.id, which is planned and run in the background once the step has answered; only the user who created the job may. conflictMode skip (default) leaves changed and conflicting entries alone, overwrite writes over them, stop refuses to start while the check found any; includeBroken imports entries whose links or media ids point at nothing; removeHiddenBlocks, only with overwrite, lets it write over stored documents whose hidden blocks the file lacks, which it otherwise skips (reason hidden-blocks) → Queue event "transfer.confirmed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Start the import of the checked job params.id, which is planned and run in the background once the step has answered; only the user who created the job may. conflictMode skip (default) leaves changed and conflicting entries alone, overwrite writes over them, stop refuses to start while the check found any; includeBroken imports entries whose links or media ids point at nothing; removeHiddenBlocks, only with overwrite, lets it write over stored documents whose hidden blocks the file lacks, which it otherwise skips (reason hidden-blocks); removeUndeclared imports an entry of the file without what the site does not declare, and lets overwrite delete such parts of stored documents; it otherwise skips these entries (reasons undeclared-in-file, undeclared-content) → Queue event "transfer.confirmed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["confirmTransferJob"];
         delete?: never;
         options?: never;
@@ -2430,10 +2447,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → List blog → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → List blog → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Leave out of the blog result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listBlog"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["createBlog"];
         delete?: never;
         options?: never;
@@ -2448,7 +2465,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → One blog document → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → One blog document → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Leave out of the blog result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         get: operations["readBlog"];
         put?: never;
         post?: never;
@@ -2456,7 +2473,7 @@ export interface paths {
         delete: operations["deleteBlog"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         patch: operations["updateBlog"];
         trace?: never;
     };
@@ -2488,7 +2505,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored blog document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a blog (locale from the route or ?locale=); the document stays in its other locales → After a blog document or translation was removed: drop its history and schedules → Index the references of a blog document → Index external links of blog → Queue event "blog.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored blog document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a blog (locale from the route or ?locale=); the document stays in its other locales → After a blog document or translation was removed: drop its history and schedules → Index the references of a blog document → Index external links of blog → Queue event "blog.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         delete: operations["deleteBlogTranslation"];
         options?: never;
         head?: never;
@@ -2692,7 +2709,7 @@ export interface paths {
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → List media, newest first; anonymous callers may only fetch by ids; with texts, q also matches the alt text, title and description → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listMedia"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Upload one or more files (multipart field `file`, repeatable). A single file returns the item; multiple files return per-file results. A file name is put in the form its address takes and is never refused for its length: what that form has over 200 characters is cut off in front of the extension, and `_corrected` says so. Idempotent: same folder, same filename and same bytes return the item that is already there, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.uploaded – runs for an upload that stored nothing → Queue event "media.uploaded" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Name the fields of media the caller may change, those authz.fields:media lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Upload one or more files (multipart field `file`, repeatable). A single file returns the item; multiple files return per-file results. A file name is put in the form its address takes and is never refused for its length: what that form has over 200 characters is cut off in front of the extension, and `_corrected` says so. Idempotent: same folder, same filename and same bytes return the item that is already there, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.uploaded – runs for an upload that stored nothing → Queue event "media.uploaded" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
         post: operations["uploadMedia"];
         delete?: never;
         options?: never;
@@ -2715,7 +2732,7 @@ export interface paths {
         delete: operations["deleteMedia"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Refuse a request that changes alt, title or description without expectedUpdatedAt, the updatedAt of the item as read, which a following media.update compares; a request that changes no text needs none. Place it before media.update in a pipeline served over HTTP → Rename, move, set provenance or texts (alt/title/description per locale) with their origin; a text changed without an origin loses the stored one; the file's key and path never change. With expectedUpdatedAt, an item changed since it was read answers 409 and stays as it is; without it the change is laid over what is stored by then → Queue event "media.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Name the fields of media the caller may change, those authz.fields:media lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse a request that changes alt, title or description without expectedUpdatedAt, the updatedAt of the item as read, which a following media.update compares; a request that changes no text needs none. Place it before media.update in a pipeline served over HTTP → Rename, move, set provenance or texts (alt/title/description per locale) with their origin; a text changed without an origin loses the stored one; the file's key and path never change. With expectedUpdatedAt, an item changed since it was read answers 409 and stays as it is; without it the change is laid over what is stored by then → Queue event "media.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
         patch: operations["updateMedia"];
         trace?: never;
     };
@@ -2745,7 +2762,7 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission media.read → The file itself → Keep only the mediaFile fields the caller may see: anonymousFields.mediaFile without an identity or a configured role; otherwise everything when one of its roles has no field grant for mediaFile, else the union of its roles' grants and the anonymous one */
         get: operations["downloadMedia"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Replace the bytes of the item params.id with the one uploaded file (multipart field `file`): the id, public URL, name, folder and texts stay, size, checksum, dimensions and updatedAt follow the new file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as the same type as the stored one. The same bytes again change nothing, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.replaced – runs. Refused with 409 unless replaceOriginals is set; with it media.serve answers originals with no-cache and an ETag. The variants of an image are not touched: a following events.emit:media.replaced reaches images.refresh → After the original of the item params.id was replaced: fit its stored framing to the new picture, narrowing or removing each crop that does not fit, raise its version and add framingRefit to the result when a crop changed. It does this once per original and reads it only where a framing is stored; a failure is logged and the run goes on without framingRefit. Place it behind media.replace; images.refresh does the same → Queue event "media.replaced" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Name the fields of media the caller may change, those authz.fields:media lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Sanitize uploaded SVG files, also SVG content declared as another image type (scripts, handlers, external references removed) → Replace the bytes of the item params.id with the one uploaded file (multipart field `file`): the id, public URL, name, folder and texts stay, size, checksum, dimensions and updatedAt follow the new file, the public copy is written again and the earlier bytes are gone for good. The new file must be published as the same type as the stored one. The same bytes again change nothing, and the step then ends the pipeline itself (200), so no following step – notably events.emit:media.replaced – runs. Refused with 409 unless replaceOriginals is set; with it media.serve answers originals with no-cache and an ETag. The variants of an image are not touched: a following events.emit:media.replaced reaches images.refresh → After the original of the item params.id was replaced: fit its stored framing to the new picture, narrowing or removing each crop that does not fit, raise its version and add framingRefit to the result when a crop changed. It does this once per original and reads it only where a framing is stored; a failure is logged and the run goes on without framingRefit. Place it behind media.replace; images.refresh does the same → Queue event "media.replaced" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
         put: operations["replaceMedia"];
         post?: never;
         delete?: never;
@@ -2762,7 +2779,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Refuse a request without expectedUpdatedAt, the framing.updatedAt of the item as read (0 where nothing is stored), which a following images.setFraming compares. Place it before images.setFraming in a pipeline served over HTTP → Replace the framing of one media item (params.id): a focus rectangle and manual crops keyed by reduced ratio, normalised to 0..1 on the oriented original; an empty one removes it. With expectedUpdatedAt, a framing changed since it was read answers 409 and stays as it is, unless the request is what is stored already. Re-plans the item, so each cover size whose crop changes renders again at its path while the old variant keeps being served; raises images.variantsChanged when the focus changes → Generate variants for one media item (id from params.id or payload.id), or for each id in payload.ids (unknown ids are skipped). A run an event started leaves out an unknown id given alone too, with result.items empty → Media metadata → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Name the fields of media the caller may change, those authz.fields:media lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse a request without expectedUpdatedAt, the framing.updatedAt of the item as read (0 where nothing is stored), which a following images.setFraming compares. Place it before images.setFraming in a pipeline served over HTTP → Replace the framing of one media item (params.id): a focus rectangle and manual crops keyed by reduced ratio, normalised to 0..1 on the oriented original; an empty one removes it. With expectedUpdatedAt, a framing changed since it was read answers 409 and stays as it is, unless the request is what is stored already. Re-plans the item, so each cover size whose crop changes renders again at its path while the old variant keeps being served; raises images.variantsChanged when the focus changes → Generate variants for one media item (id from params.id or payload.id), or for each id in payload.ids (unknown ids are skipped). A run an event started leaves out an unknown id given alone too, with result.items empty → Media metadata → Add available, variants[], variantCounts, focus and framing to a media item or list (result.id or result.items); a variant whose path has no object yet is never listed, a hidden item lists no variants and is not available, and framing.ratios has one entry per ratio of the cover sizes → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one */
         put: operations["setMediaFraming"];
         post?: never;
         delete?: never;
@@ -2831,7 +2848,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items and those whose delete is not finished, most recently trashed first, with trashedAt and expiresAt and no public path; with texts, q also matches the alt text, title and description */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items and those whose delete is not finished, most recently trashed first, with trashedAt and expiresAt and no public path; with texts, q also matches the alt text, title and description → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listMediaTrash"];
         put?: never;
         /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped; a store failure for one id does not stop the others: an id that is trashed but whose public copy stayed is in result.copyFailed, and a repeated request removes the copy, an id that could not be moved stays as it was and is in result.failed, and only when no id was trashed and one failed does the step answer with the error → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
@@ -2934,10 +2951,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → List pages → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → List pages → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Leave out of the pages result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listPages"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Create a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Create a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["createPage"];
         delete?: never;
         options?: never;
@@ -2952,7 +2969,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → One pages document → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → One pages document → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Leave out of the pages result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         get: operations["readPage"];
         put?: never;
         post?: never;
@@ -2960,7 +2977,7 @@ export interface paths {
         delete: operations["deletePage"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         patch: operations["updatePage"];
         trace?: never;
     };
@@ -2992,7 +3009,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored pages document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a pages (locale from the route or ?locale=); the document stays in its other locales → After a pages document or translation was removed: drop its history and schedules → Index the references of a pages document → Index external links of pages → Queue event "page.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored pages document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a pages (locale from the route or ?locale=); the document stays in its other locales → After a pages document or translation was removed: drop its history and schedules → Index the references of a pages document → Index external links of pages → Queue event "page.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         delete: operations["deletePageTranslation"];
         options?: never;
         head?: never;
@@ -3008,7 +3025,7 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission redirects.read → One redirects document → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
         get: operations["getRedirects"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Validate payload field redirects.rules against its JSON Schema → Correct the from and to of the redirect rules in the payload (control characters, white space at the edges, the slash at the start and at the end), note each correction for the answer of the write, and compile the rules; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Refuse a write of redirects after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the redirects document → Index the references of a redirects document → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result); with waitForDelivery an automatic redirect leads to the address its page is delivered at, and stays out while there is none or it is the old one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Name the fields of redirects the caller may change, those authz.fields:redirects lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field redirects.rules against its JSON Schema → Correct the from and to of the redirect rules in the payload (control characters, white space at the edges, the slash at the start and at the end), note each correction for the answer of the write, and compile the rules; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Refuse a write of redirects after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the redirects document → Index the references of a redirects document → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result); with waitForDelivery an automatic redirect leads to the address its page is delivered at, and stays out while there is none or it is the old one → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
         put: operations["setRedirects"];
         post?: never;
         delete?: never;
@@ -3076,7 +3093,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → Resolve a site path to a blog document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Replace internal kestrel:<type>:<id> references in the blog document with public paths (_links map added) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → Resolve a site path to a blog document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Leave out of the blog result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Replace internal kestrel:<type>:<id> references in the blog document with public paths (_links map added) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         get: operations["resolveBlog"];
         put?: never;
         post?: never;
@@ -3093,9 +3110,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission settings.read → One settings document → Replace internal kestrel:<type>:<id> references in the settings document with public paths (_links map added) → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission settings.read → One settings document → Leave out of the settings result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Replace internal kestrel:<type>:<id> references in the settings document with public paths (_links map added) → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
         get: operations["getSettings"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Validate payload field settings.navigation against its JSON Schema → Validate payload field settings.mounts against its JSON Schema → Referenced ids of settings must exist, and a referenced media file must have a type its field accepts → Refuse a write of settings after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the settings document → Index the references of a settings document → Queue event "settings.updated" for the subscribed handler pipelines; the worker delivers it after this run → Validate the stored mount assignment and move every document of each collection whose mount page changed; last step of the settings write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Name the fields of settings the caller may change, those authz.fields:settings lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Correct the link addresses that the JSON Schema of payload field settings.navigation marks, then validate the field against it → Validate payload field settings.mounts against its JSON Schema → Referenced ids of settings must exist, and a referenced media file must have a type its field accepts → Refuse a write of settings after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the settings document → Index the references of a settings document → Queue event "settings.updated" for the subscribed handler pipelines; the worker delivers it after this run → Validate the stored mount assignment and move every document of each collection whose mount page changed; last step of the settings write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
         put: operations["setSettings"];
         post?: never;
         delete?: never;
@@ -3129,7 +3146,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → End the pipeline with { redirect: { to, status, maxAge? } } on an editor rule or an automatic redirect (a moved document's old path); maxAge is on automatic ones only; pass through otherwise → End the run with { route: { type } } when params.path is reachable and belongs to a routed collection other than pages; pass through otherwise → Resolve a site path to a pages document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Replace internal kestrel:<type>:<id> references in the pages document with public paths (_links map added) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → End the pipeline with { redirect: { to, status, maxAge? } } on an editor rule or an automatic redirect (a moved document's old path); maxAge is on automatic ones only; pass through otherwise → End the run with { route: { type } } when params.path is reachable and belongs to a routed collection other than pages; pass through otherwise → Resolve a site path to a pages document (default locale unprefixed) → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Leave out of the pages result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Replace internal kestrel:<type>:<id> references in the pages document with public paths (_links map added) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         get: operations["resolvePage"];
         put?: never;
         post?: never;
@@ -3163,10 +3180,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → List users */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → List users, each with whether the caller may change it (`_changeable`) → Keep only the users fields the caller may see: anonymousFields.users without an identity or a configured role; otherwise everything when one of its roles has no field grant for users, else the union of its roles' grants and the anonymous one */
         get: operations["listUsers"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles, each in the form an account stores it in, so white space at its edges and control characters do not count; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Create a user → Queue event "user.created" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Name the fields of users the caller may change, those authz.fields:users lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles, each in the form an account stores it in, so white space at its edges and control characters do not count; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Create a user; its roles may grant only rights the caller has → Queue event "user.created" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the users fields the caller may see: anonymousFields.users without an identity or a configured role; otherwise everything when one of its roles has no field grant for users, else the union of its roles' grants and the anonymous one */
         post: operations["createUser"];
         delete?: never;
         options?: never;
@@ -3181,15 +3198,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → One user */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → One user, with whether the caller may change it (`_changeable`) → Keep only the users fields the caller may see: anonymousFields.users without an identity or a configured role; otherwise everything when one of its roles has no field grant for users, else the union of its roles' grants and the anonymous one */
         get: operations["getUser"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Delete a user and their sessions for good; `reassignTo` names the active user their authored history moves to, without it the history is anonymised → Queue event "user.deleted?with=result" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Delete a user and their sessions for good; `reassignTo` names the active user their authored history moves to, without it the history is anonymised. A caller needs every right of the user → Queue event "user.deleted?with=result" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteUser"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles, each in the form an account stores it in, so white space at its edges and control characters do not count; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Rename a user or set their roles (a role change ends their sessions) → Queue event "user.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Name the fields of users the caller may change, those authz.fields:users lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Validate the role names at payload.roles against the configured roles, each in the form an account stores it in, so white space at its edges and control characters do not count; an absent value passes. authz.validateRoles:roles reads payload.roles, the shape authn.createUser and authn.updateUser accept → Rename a user or set their roles (a role change ends their sessions); a caller needs every right of the user and of the roles it adds → Queue event "user.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the users fields the caller may see: anonymousFields.users without an identity or a configured role; otherwise everything when one of its roles has no field grant for users, else the union of its roles' grants and the anonymous one */
         patch: operations["updateUser"];
         trace?: never;
     };
@@ -3202,7 +3219,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Activate a user → Queue event "user.activated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Activate a user; a caller needs every right of the user → Queue event "user.activated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["activateUser"];
         delete?: never;
         options?: never;
@@ -3219,7 +3236,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Deactivate a user (ends their sessions) → Queue event "user.deactivated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Deactivate a user (ends their sessions); a caller needs every right of the user → Queue event "user.deactivated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["deactivateUser"];
         delete?: never;
         options?: never;
@@ -3235,7 +3252,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Set another user's password (ends their sessions); one's own password changes only through changePassword → Queue event "user.passwordSet" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Set another user's password (ends their sessions); one's own password changes only through changePassword. A caller needs every right of the user → Queue event "user.passwordSet" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         put: operations["setPassword"];
         post?: never;
         delete?: never;
@@ -3254,7 +3271,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → End every session of the user in params.id, e.g. after its second factor was reset; the caller's own id is refused → Remove another user's second factor and answer the one-time enrollment code its owner needs to set up a new one; run it after a step that ends that user's sessions → Queue event "user.secondFactorReset" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → End every session of the user in params.id, e.g. after its second factor was reset; the caller's own id is refused, and a caller needs every right of the user → Remove another user's second factor and answer the one-time enrollment code its owner needs to set up a new one; run it after a step that ends that user's sessions. A caller needs every right of the user → Queue event "user.secondFactorReset" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["resetSecondFactor"];
         options?: never;
         head?: never;
@@ -3268,7 +3285,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → The configured role names, in config order */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission users.manage → The configured role names, in config order, and in grantableRoles those whose rights the caller has all of, so that it may give them to an account */
         get: operations["listAssignableRoles"];
         put?: never;
         post?: never;
@@ -3316,6 +3333,337 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        createBlog: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+            zone?: string | null;
+        };
+        "createBlog.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            body?: unknown | null;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            zone?: string | null;
+        };
+        createPage: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            id: string;
+            layout?: string | null;
+            parent?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+        };
+        "createPage.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            body?: unknown | null;
+            id: string;
+            layout?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+        };
+        createUser: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            active: boolean;
+            createdAt: number;
+            id: string;
+            roles: string[];
+            username: string;
+        };
+        deleteBlogTranslation: {
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+            zone?: string | null;
+        };
+        "deleteBlogTranslation.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            body?: unknown | null;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            zone?: string | null;
+        };
+        deletePageTranslation: {
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            id: string;
+            layout?: string | null;
+            parent?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+        };
+        "deletePageTranslation.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            body?: unknown | null;
+            id: string;
+            layout?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+        };
         Error: {
             code: string;
             details?: {
@@ -3326,6 +3674,45 @@ export interface components {
             /** Format: uuid */
             runId: string;
             step?: string;
+        };
+        getAnySettings: {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            /** @description absent while the single was never stored; its fields are null then */
+            createdAt?: number;
+            description?: string | null;
+            /** @description absent while the single was never stored; its fields are null then */
+            id?: string;
+            mounts?: unknown | null;
+            navigation?: unknown | null;
+            title?: string | null;
+            titlePosition?: ("suffix" | "prefix") | null;
+            titleSeparator?: string | null;
+            /** @description absent while the single was never stored; its fields are null then */
+            updatedAt?: number;
+        };
+        "getAnySettings.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            description?: string | null;
+            /** @description absent while the single was never stored; its fields are null then */
+            id?: string;
+            navigation?: unknown | null;
+            title?: string | null;
+            titlePosition?: ("suffix" | "prefix") | null;
+            titleSeparator?: string | null;
         };
         getMedia: {
             alt: string | null;
@@ -3599,6 +3986,131 @@ export interface components {
             titlePosition?: ("suffix" | "prefix") | null;
             titleSeparator?: string | null;
         };
+        getUser: {
+            _changeable: boolean;
+            active: boolean;
+            createdAt: number;
+            id: string;
+            roles: string[];
+            username: string;
+        };
+        listAllBlog: {
+            items: {
+                /** @description origin locale per field, only with fallback */
+                _locales?: {
+                    [key: string]: string;
+                };
+                /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
+                _paths: {
+                    [key: string]: string | null;
+                };
+                /** @description per locale: required localized fields present */
+                _translations?: {
+                    [key: string]: boolean;
+                };
+                blockAliases?: unknown | null;
+                body?: unknown | null;
+                createdAt: number;
+                days?: unknown | null;
+                doors?: string | null;
+                hours?: unknown | null;
+                id: string;
+                period?: unknown | null;
+                seo?: unknown | null;
+                slug?: string | null;
+                starts?: number | null;
+                status?: ("draft" | "finished" | "published") | null;
+                title?: string | null;
+                updatedAt: number;
+                zone?: string | null;
+            }[];
+            total: number;
+        };
+        "listAllBlog.anonymous": {
+            items: {
+                /** @description origin locale per field, only with fallback */
+                _locales?: {
+                    [key: string]: string;
+                };
+                /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
+                _paths: {
+                    [key: string]: string | null;
+                };
+                /** @description per locale: required localized fields present */
+                _translations?: {
+                    [key: string]: boolean;
+                };
+                body?: unknown | null;
+                days?: unknown | null;
+                doors?: string | null;
+                hours?: unknown | null;
+                id: string;
+                period?: unknown | null;
+                seo?: unknown | null;
+                slug?: string | null;
+                starts?: number | null;
+                status?: ("draft" | "finished" | "published") | null;
+                title?: string | null;
+                zone?: string | null;
+            }[];
+            total: number;
+        };
+        listAllPages: {
+            items: {
+                /** @description origin locale per field, only with fallback */
+                _locales?: {
+                    [key: string]: string;
+                };
+                /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
+                _paths: {
+                    [key: string]: string | null;
+                };
+                /** @description per locale: required localized fields present */
+                _translations?: {
+                    [key: string]: boolean;
+                };
+                accent?: string | null;
+                blockAliases?: unknown | null;
+                body?: unknown | null;
+                createdAt: number;
+                id: string;
+                layout?: string | null;
+                parent?: string | null;
+                seo?: unknown | null;
+                shareImage?: string | null;
+                slug?: string | null;
+                status?: ("draft" | "finished" | "published") | null;
+                title?: string | null;
+                updatedAt: number;
+            }[];
+            total: number;
+        };
+        "listAllPages.anonymous": {
+            items: {
+                /** @description origin locale per field, only with fallback */
+                _locales?: {
+                    [key: string]: string;
+                };
+                /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
+                _paths: {
+                    [key: string]: string | null;
+                };
+                /** @description per locale: required localized fields present */
+                _translations?: {
+                    [key: string]: boolean;
+                };
+                accent?: string | null;
+                body?: unknown | null;
+                id: string;
+                layout?: string | null;
+                seo?: unknown | null;
+                shareImage?: string | null;
+                slug?: string | null;
+                status?: ("draft" | "finished" | "published") | null;
+                title?: string | null;
+            }[];
+            total: number;
+        };
         listBlog: {
             items: {
                 /** @description origin locale per field, only with fallback */
@@ -3853,6 +4365,117 @@ export interface components {
             }[];
             total: number;
         };
+        listMediaTrash: {
+            items: {
+                alt: string | null;
+                contentType: string;
+                createdAt: number;
+                /**
+                 * @description the delete of the item has begun and is not finished: its file may be gone, media.restore skips it as delete_started, and every selection for media.purge takes it. Absent for any other item
+                 * @constant
+                 */
+                deleteStarted?: true;
+                description: string | null;
+                /** @description trashedAt plus trashRetentionDays; from then on media.selectExpiredTrash selects the item */
+                expiresAt: number;
+                filename: string;
+                /** @description the folder the item is restored to */
+                folder: string;
+                height: number | null;
+                id: string;
+                /** @description a trashed item has no public URL until it is restored */
+                path: null;
+                /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+                provenance: {
+                    at?: number;
+                    model?: string;
+                    /** @enum {string} */
+                    origin: "human" | "ai" | "mixed" | "unknown";
+                    tool?: string;
+                };
+                size: number;
+                /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                textOrigin: {
+                    alt: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    description: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    title: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                };
+                title: string | null;
+                trashedAt: number;
+                updatedAt: number;
+                width: number | null;
+            }[];
+            total: number;
+        };
+        "listMediaTrash.anonymous": {
+            items: {
+                alt: string | null;
+                contentType: string;
+                description: string | null;
+                filename: string;
+                height: number | null;
+                id: string;
+                /** @description a trashed item has no public URL until it is restored */
+                path: null;
+                /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+                provenance: {
+                    /** @enum {string} */
+                    origin: "human" | "ai" | "mixed" | "unknown";
+                };
+                size: number;
+                /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                textOrigin: {
+                    alt: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                    } | null;
+                    description: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                    } | null;
+                    title: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                    } | null;
+                };
+                title: string | null;
+                width: number | null;
+            }[];
+            total: number;
+        };
         listPages: {
             items: {
                 /** @description origin locale per field, only with fallback */
@@ -3908,6 +4531,119 @@ export interface components {
                 title?: string | null;
             }[];
             total: number;
+        };
+        listUsers: {
+            _changeable: boolean;
+            active: boolean;
+            createdAt: number;
+            id: string;
+            roles: string[];
+            username: string;
+        }[];
+        readAnyBlog: {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
+            _paths: {
+                [key: string]: string | null;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+            zone?: string | null;
+        };
+        "readAnyBlog.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
+            _paths: {
+                [key: string]: string | null;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            body?: unknown | null;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            zone?: string | null;
+        };
+        readAnyPage: {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
+            _paths: {
+                [key: string]: string | null;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            id: string;
+            layout?: string | null;
+            parent?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+        };
+        "readAnyPage.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
+            _paths: {
+                [key: string]: string | null;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            body?: unknown | null;
+            id: string;
+            layout?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
         };
         readBlog: {
             /** @description origin locale per field, only with fallback */
@@ -4029,6 +4765,307 @@ export interface components {
             status: 301 | 302 | 307 | 308;
             target: string;
         }[];
+        replaceMedia: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            alt: string | null;
+            contentType: string;
+            createdAt: number;
+            description: string | null;
+            filename: string;
+            folder: string;
+            /** @description the ratio keys of the stored crops the new original made narrower or remove; absent when none changed */
+            framingRefit?: {
+                limited: string[];
+                removed: string[];
+            };
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                at?: number;
+                model?: string;
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+                tool?: string;
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
+            title: string | null;
+            updatedAt: number;
+            width: number | null;
+        } | {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            alt: string | null;
+            contentType: string;
+            createdAt: number;
+            description: string | null;
+            filename: string;
+            folder: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                at?: number;
+                model?: string;
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+                tool?: string;
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
+            title: string | null;
+            updatedAt: number;
+            width: number | null;
+        };
+        "replaceMedia.anonymous": {
+            alt: string | null;
+            contentType: string;
+            description: string | null;
+            filename: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+            };
+            title: string | null;
+            width: number | null;
+        } | {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            alt: string | null;
+            contentType: string;
+            createdAt: number;
+            description: string | null;
+            filename: string;
+            folder: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                at?: number;
+                model?: string;
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+                tool?: string;
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
+            title: string | null;
+            updatedAt: number;
+            width: number | null;
+        };
         resolveBlog: {
             /** @description internal references by target id after site.resolveLinks; absent when the document has no internal references to resolve */
             _links?: {
@@ -4195,6 +5232,743 @@ export interface components {
             route: {
                 type: string;
             };
+        };
+        restoreBlogFromTrash: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live, and without gaps when only fields are empty that the caller may not see */
+            _incomplete?: {
+                gaps: {
+                    locale?: string;
+                    /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                    paths: string[];
+                    total: number;
+                }[];
+                locale?: string;
+                total: number;
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
+            _replaced?: {
+                locale?: string;
+                /** @description JSON Pointer into the document, such as /status */
+                path: string;
+                /** @description what the entry held */
+                value: string;
+                /** @description what it holds now */
+                written: string;
+            }[];
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
+            _undeclared?: {
+                locale?: string;
+                places: {
+                    /** @enum {string} */
+                    kind: "type" | "member";
+                    name: string;
+                    /** @description JSON Pointer into the document, such as /body/2 or /body/0/props/old */
+                    path: string;
+                }[];
+                total: number;
+            };
+            /** @description where the restored entry holds a value its choice does not offer, in the form of _incomplete; the next save of the field refuses it; missing when there is none */
+            _unoffered?: {
+                gaps: {
+                    locale?: string;
+                    /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                    paths: string[];
+                    total: number;
+                }[];
+                locale?: string;
+                total: number;
+            };
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: string | null;
+            title?: string | null;
+            updatedAt: number;
+            zone?: string | null;
+        };
+        "restoreBlogFromTrash.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            body?: unknown | null;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: string | null;
+            title?: string | null;
+            zone?: string | null;
+        };
+        restoreBlogRevision: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            /** @description how many parts of the stored document that the site no longer declares the write deleted; absent when it deleted none */
+            _droppedUndeclared?: number;
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
+            _undeclared?: {
+                locale?: string;
+                places: {
+                    /** @enum {string} */
+                    kind: "type" | "member";
+                    name: string;
+                    /** @description JSON Pointer into the document, such as /body/2 or /body/0/props/old */
+                    path: string;
+                }[];
+                total: number;
+            };
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            restore?: {
+                dropped: string[];
+                missing: string[];
+                /** @description Fields the restore left as they are because the account may not change them, for whoever that holds, whether or not the version differs in them */
+                notice?: {
+                    /** @enum {string} */
+                    code: "kept-fields";
+                    message: string;
+                };
+                revisionId: string;
+            };
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+            zone?: string | null;
+        };
+        "restoreBlogRevision.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            body?: unknown | null;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            zone?: string | null;
+        };
+        restoreBlogTranslationFromTrash: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            /** @description how many parts of the stored document that the site no longer declares the write deleted; absent when it deleted none */
+            _droppedUndeclared?: number;
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live, and without gaps when only fields are empty that the caller may not see */
+            _incomplete?: {
+                gaps: {
+                    locale?: string;
+                    /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                    paths: string[];
+                    total: number;
+                }[];
+                locale?: string;
+                total: number;
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
+            _replaced?: {
+                locale?: string;
+                /** @description JSON Pointer into the document, such as /status */
+                path: string;
+                /** @description what the entry held */
+                value: string;
+                /** @description what it holds now */
+                written: string;
+            }[];
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
+            _undeclared?: {
+                locale?: string;
+                places: {
+                    /** @enum {string} */
+                    kind: "type" | "member";
+                    name: string;
+                    /** @description JSON Pointer into the document, such as /body/2 or /body/0/props/old */
+                    path: string;
+                }[];
+                total: number;
+            };
+            /** @description where the restored entry holds a value its choice does not offer, in the form of _incomplete; the next save of the field refuses it; missing when there is none */
+            _unoffered?: {
+                gaps: {
+                    locale?: string;
+                    /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                    paths: string[];
+                    total: number;
+                }[];
+                locale?: string;
+                total: number;
+            };
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: string | null;
+            title?: string | null;
+            updatedAt: number;
+            zone?: string | null;
+        };
+        "restoreBlogTranslationFromTrash.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            body?: unknown | null;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: string | null;
+            title?: string | null;
+            zone?: string | null;
+        };
+        restorePageFromTrash: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live, and without gaps when only fields are empty that the caller may not see */
+            _incomplete?: {
+                gaps: {
+                    locale?: string;
+                    /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                    paths: string[];
+                    total: number;
+                }[];
+                locale?: string;
+                total: number;
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
+            _replaced?: {
+                locale?: string;
+                /** @description JSON Pointer into the document, such as /status */
+                path: string;
+                /** @description what the entry held */
+                value: string;
+                /** @description what it holds now */
+                written: string;
+            }[];
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
+            _undeclared?: {
+                locale?: string;
+                places: {
+                    /** @enum {string} */
+                    kind: "type" | "member";
+                    name: string;
+                    /** @description JSON Pointer into the document, such as /body/2 or /body/0/props/old */
+                    path: string;
+                }[];
+                total: number;
+            };
+            /** @description where the restored entry holds a value its choice does not offer, in the form of _incomplete; the next save of the field refuses it; missing when there is none */
+            _unoffered?: {
+                gaps: {
+                    locale?: string;
+                    /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                    paths: string[];
+                    total: number;
+                }[];
+                locale?: string;
+                total: number;
+            };
+            accent?: string | null;
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            id: string;
+            layout?: string | null;
+            parent?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: string | null;
+            title?: string | null;
+            updatedAt: number;
+        };
+        "restorePageFromTrash.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            body?: unknown | null;
+            id: string;
+            layout?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: string | null;
+            title?: string | null;
+        };
+        restorePageRevision: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            /** @description how many parts of the stored document that the site no longer declares the write deleted; absent when it deleted none */
+            _droppedUndeclared?: number;
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
+            _undeclared?: {
+                locale?: string;
+                places: {
+                    /** @enum {string} */
+                    kind: "type" | "member";
+                    name: string;
+                    /** @description JSON Pointer into the document, such as /body/2 or /body/0/props/old */
+                    path: string;
+                }[];
+                total: number;
+            };
+            accent?: string | null;
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            id: string;
+            layout?: string | null;
+            parent?: string | null;
+            restore?: {
+                dropped: string[];
+                missing: string[];
+                /** @description Fields the restore left as they are because the account may not change them, for whoever that holds, whether or not the version differs in them */
+                notice?: {
+                    /** @enum {string} */
+                    code: "kept-fields";
+                    message: string;
+                };
+                revisionId: string;
+            };
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+        };
+        "restorePageRevision.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            body?: unknown | null;
+            id: string;
+            layout?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+        };
+        restorePageTranslationFromTrash: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            /** @description how many parts of the stored document that the site no longer declares the write deleted; absent when it deleted none */
+            _droppedUndeclared?: number;
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live, and without gaps when only fields are empty that the caller may not see */
+            _incomplete?: {
+                gaps: {
+                    locale?: string;
+                    /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                    paths: string[];
+                    total: number;
+                }[];
+                locale?: string;
+                total: number;
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
+            _replaced?: {
+                locale?: string;
+                /** @description JSON Pointer into the document, such as /status */
+                path: string;
+                /** @description what the entry held */
+                value: string;
+                /** @description what it holds now */
+                written: string;
+            }[];
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
+            _undeclared?: {
+                locale?: string;
+                places: {
+                    /** @enum {string} */
+                    kind: "type" | "member";
+                    name: string;
+                    /** @description JSON Pointer into the document, such as /body/2 or /body/0/props/old */
+                    path: string;
+                }[];
+                total: number;
+            };
+            /** @description where the restored entry holds a value its choice does not offer, in the form of _incomplete; the next save of the field refuses it; missing when there is none */
+            _unoffered?: {
+                gaps: {
+                    locale?: string;
+                    /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
+                    paths: string[];
+                    total: number;
+                }[];
+                locale?: string;
+                total: number;
+            };
+            accent?: string | null;
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            id: string;
+            layout?: string | null;
+            parent?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: string | null;
+            title?: string | null;
+            updatedAt: number;
+        };
+        "restorePageTranslationFromTrash.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            body?: unknown | null;
+            id: string;
+            layout?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: string | null;
+            title?: string | null;
         };
         setMediaFraming: {
             alt: string | null;
@@ -4383,6 +6157,1600 @@ export interface components {
             }[];
             width: number | null;
         };
+        setRedirects: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            /** @description how many parts of the stored document that the site no longer declares the write deleted; absent when it deleted none */
+            _droppedUndeclared?: number;
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            createdAt: number;
+            id: string;
+            redirects: {
+                rules: number;
+                skipped: string[];
+                skippedRules: {
+                    /** @enum {string} */
+                    field?: "from" | "to" | "status";
+                    path?: string;
+                    /** @enum {string} */
+                    reason: "blank" | "only-slashes" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
+                    row: number;
+                }[];
+            };
+            rules?: unknown | null;
+            updatedAt: number;
+        };
+        "setRedirects.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            id: string;
+            rules?: unknown | null;
+        };
+        setSettings: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            /** @description how many parts of the stored document that the site no longer declares the write deleted; absent when it deleted none */
+            _droppedUndeclared?: number;
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            createdAt: number;
+            description?: string | null;
+            id: string;
+            mounts?: unknown | null;
+            navigation?: unknown | null;
+            title?: string | null;
+            titlePosition?: ("suffix" | "prefix") | null;
+            titleSeparator?: string | null;
+            updatedAt: number;
+        };
+        "setSettings.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            description?: string | null;
+            id: string;
+            navigation?: unknown | null;
+            title?: string | null;
+            titlePosition?: ("suffix" | "prefix") | null;
+            titleSeparator?: string | null;
+        };
+        transitionBlogFinish: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            _workflow: {
+                actor: {
+                    id: string | null;
+                    name: string | null;
+                };
+                at: number;
+                collection: string;
+                comment: string | null;
+                documentId: string;
+                from: string;
+                id: string;
+                locale: string;
+                scheduledBy: {
+                    id: string | null;
+                    name: string | null;
+                } | null;
+                to: string;
+                transition: string;
+            };
+        };
+        "transitionBlogFinish.anonymous": Record<string, never>;
+        transitionBlogPublish: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            _workflow: {
+                actor: {
+                    id: string | null;
+                    name: string | null;
+                };
+                at: number;
+                collection: string;
+                comment: string | null;
+                documentId: string;
+                from: string;
+                id: string;
+                locale: string;
+                scheduledBy: {
+                    id: string | null;
+                    name: string | null;
+                } | null;
+                to: string;
+                transition: string;
+            };
+        };
+        "transitionBlogPublish.anonymous": Record<string, never>;
+        transitionBlogReopen: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            _workflow: {
+                actor: {
+                    id: string | null;
+                    name: string | null;
+                };
+                at: number;
+                collection: string;
+                comment: string | null;
+                documentId: string;
+                from: string;
+                id: string;
+                locale: string;
+                scheduledBy: {
+                    id: string | null;
+                    name: string | null;
+                } | null;
+                to: string;
+                transition: string;
+            };
+        };
+        "transitionBlogReopen.anonymous": Record<string, never>;
+        transitionBlogUnpublish: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            _workflow: {
+                actor: {
+                    id: string | null;
+                    name: string | null;
+                };
+                at: number;
+                collection: string;
+                comment: string | null;
+                documentId: string;
+                from: string;
+                id: string;
+                locale: string;
+                scheduledBy: {
+                    id: string | null;
+                    name: string | null;
+                } | null;
+                to: string;
+                transition: string;
+            };
+        };
+        "transitionBlogUnpublish.anonymous": Record<string, never>;
+        transitionPageFinish: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            _workflow: {
+                actor: {
+                    id: string | null;
+                    name: string | null;
+                };
+                at: number;
+                collection: string;
+                comment: string | null;
+                documentId: string;
+                from: string;
+                id: string;
+                locale: string;
+                scheduledBy: {
+                    id: string | null;
+                    name: string | null;
+                } | null;
+                to: string;
+                transition: string;
+            };
+        };
+        "transitionPageFinish.anonymous": Record<string, never>;
+        transitionPagePublish: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            _workflow: {
+                actor: {
+                    id: string | null;
+                    name: string | null;
+                };
+                at: number;
+                collection: string;
+                comment: string | null;
+                documentId: string;
+                from: string;
+                id: string;
+                locale: string;
+                scheduledBy: {
+                    id: string | null;
+                    name: string | null;
+                } | null;
+                to: string;
+                transition: string;
+            };
+        };
+        "transitionPagePublish.anonymous": Record<string, never>;
+        transitionPageReopen: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            _workflow: {
+                actor: {
+                    id: string | null;
+                    name: string | null;
+                };
+                at: number;
+                collection: string;
+                comment: string | null;
+                documentId: string;
+                from: string;
+                id: string;
+                locale: string;
+                scheduledBy: {
+                    id: string | null;
+                    name: string | null;
+                } | null;
+                to: string;
+                transition: string;
+            };
+        };
+        "transitionPageReopen.anonymous": Record<string, never>;
+        transitionPageUnpublish: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            _workflow: {
+                actor: {
+                    id: string | null;
+                    name: string | null;
+                };
+                at: number;
+                collection: string;
+                comment: string | null;
+                documentId: string;
+                from: string;
+                id: string;
+                locale: string;
+                scheduledBy: {
+                    id: string | null;
+                    name: string | null;
+                } | null;
+                to: string;
+                transition: string;
+            };
+        };
+        "transitionPageUnpublish.anonymous": Record<string, never>;
+        updateBlog: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            /** @description how many parts of the stored document that the site no longer declares the write deleted; absent when it deleted none */
+            _droppedUndeclared?: number;
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+            zone?: string | null;
+        };
+        "updateBlog.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            body?: unknown | null;
+            days?: unknown | null;
+            doors?: string | null;
+            hours?: unknown | null;
+            id: string;
+            period?: unknown | null;
+            seo?: unknown | null;
+            slug?: string | null;
+            starts?: number | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            zone?: string | null;
+        };
+        updateMedia: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            alt: string | null;
+            contentType: string;
+            createdAt: number;
+            description: string | null;
+            filename: string;
+            folder: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                at?: number;
+                model?: string;
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+                tool?: string;
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
+            title: string | null;
+            updatedAt: number;
+            width: number | null;
+        };
+        "updateMedia.anonymous": {
+            alt: string | null;
+            contentType: string;
+            description: string | null;
+            filename: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+            };
+            title: string | null;
+            width: number | null;
+        };
+        updatePage: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            /** @description how many parts of the stored document that the site no longer declares the write deleted; absent when it deleted none */
+            _droppedUndeclared?: number;
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            blockAliases?: unknown | null;
+            body?: unknown | null;
+            createdAt: number;
+            id: string;
+            layout?: string | null;
+            parent?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+            updatedAt: number;
+        };
+        "updatePage.anonymous": {
+            /** @description origin locale per field, only with fallback */
+            _locales?: {
+                [key: string]: string;
+            };
+            /** @description per locale: required localized fields present */
+            _translations?: {
+                [key: string]: boolean;
+            };
+            accent?: string | null;
+            body?: unknown | null;
+            id: string;
+            layout?: string | null;
+            seo?: unknown | null;
+            shareImage?: string | null;
+            slug?: string | null;
+            status?: ("draft" | "finished" | "published") | null;
+            title?: string | null;
+        };
+        updateUser: {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            active: boolean;
+            createdAt: number;
+            id: string;
+            roles: string[];
+            username: string;
+        };
+        uploadMedia: ({
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            alt: string | null;
+            contentType: string;
+            createdAt: number;
+            description: string | null;
+            filename: string;
+            folder: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                at?: number;
+                model?: string;
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+                tool?: string;
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
+            title: string | null;
+            updatedAt: number;
+            width: number | null;
+        } | {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            _events: {
+                pipelines: {
+                    attempts: number;
+                    dead: boolean;
+                    error: string | null;
+                    event: string;
+                    pipeline: string;
+                    /** @enum {string} */
+                    status: "done" | "error" | "pending" | "queued";
+                }[];
+                /** @enum {string} */
+                status: "done" | "error" | "pending" | "queued";
+            };
+            errors: {
+                code: string;
+                /** @description the details of the error, when it has any */
+                details?: Record<string, never>;
+                filename: string;
+                message: string;
+                status: number;
+            }[];
+            /** @description the newly stored items only; an unchanged re-upload is in `items` but not here, and is not announced as an event */
+            ids: string[];
+            items: {
+                alt: string | null;
+                contentType: string;
+                createdAt: number;
+                description: string | null;
+                filename: string;
+                folder: string;
+                height: number | null;
+                id: string;
+                /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+                path: string;
+                /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+                provenance: {
+                    at?: number;
+                    model?: string;
+                    /** @enum {string} */
+                    origin: "human" | "ai" | "mixed" | "unknown";
+                    tool?: string;
+                };
+                size: number;
+                /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                textOrigin: {
+                    alt: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    description: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    title: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                };
+                title: string | null;
+                updatedAt: number;
+                width: number | null;
+            }[];
+        }) | ({
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            alt: string | null;
+            contentType: string;
+            createdAt: number;
+            description: string | null;
+            filename: string;
+            folder: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                at?: number;
+                model?: string;
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+                tool?: string;
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
+            title: string | null;
+            updatedAt: number;
+            width: number | null;
+        } | {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            errors: {
+                code: string;
+                /** @description the details of the error, when it has any */
+                details?: Record<string, never>;
+                filename: string;
+                message: string;
+                status: number;
+            }[];
+            /** @description the newly stored items only; an unchanged re-upload is in `items` but not here, and is not announced as an event */
+            ids: string[];
+            items: {
+                alt: string | null;
+                contentType: string;
+                createdAt: number;
+                description: string | null;
+                filename: string;
+                folder: string;
+                height: number | null;
+                id: string;
+                /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+                path: string;
+                /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+                provenance: {
+                    at?: number;
+                    model?: string;
+                    /** @enum {string} */
+                    origin: "human" | "ai" | "mixed" | "unknown";
+                    tool?: string;
+                };
+                size: number;
+                /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                textOrigin: {
+                    alt: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    description: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    title: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                };
+                title: string | null;
+                updatedAt: number;
+                width: number | null;
+            }[];
+        });
+        "uploadMedia.anonymous": ({
+            alt: string | null;
+            contentType: string;
+            description: string | null;
+            filename: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                } | null;
+            };
+            title: string | null;
+            width: number | null;
+        } | Record<string, never>) | ({
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            alt: string | null;
+            contentType: string;
+            createdAt: number;
+            description: string | null;
+            filename: string;
+            folder: string;
+            height: number | null;
+            id: string;
+            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+            path: string;
+            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+            provenance: {
+                at?: number;
+                model?: string;
+                /** @enum {string} */
+                origin: "human" | "ai" | "mixed" | "unknown";
+                tool?: string;
+            };
+            size: number;
+            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+            textOrigin: {
+                alt: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                description: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+                title: {
+                    /**
+                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                     * @enum {string}
+                     */
+                    kind: "ai" | "mixed";
+                    model: string;
+                    tool: string;
+                } | null;
+            };
+            title: string | null;
+            updatedAt: number;
+            width: number | null;
+        } | {
+            /** @description the values stored in another form than they were sent; absent when there are none */
+            _corrected?: {
+                /** @description the first 50 of them, in the order of the body */
+                corrections: {
+                    changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
+                    /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
+                    markup?: {
+                        /** @description the first 16 names, in the order they stand */
+                        removed: {
+                            /** @description absent when the element itself was taken out */
+                            attribute?: string;
+                            count: number;
+                            element: string;
+                        }[];
+                        /** @description how many elements and attributes were taken out, also those the list leaves out */
+                        total: number;
+                    };
+                    /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
+                    path: string;
+                    /** @description the control characters that were removed, such as U+0007, each once */
+                    removed?: string[];
+                    /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
+                    written?: string;
+                }[];
+                /** @description how many there are, also those the list leaves out */
+                total: number;
+            };
+            errors: {
+                code: string;
+                /** @description the details of the error, when it has any */
+                details?: Record<string, never>;
+                filename: string;
+                message: string;
+                status: number;
+            }[];
+            /** @description the newly stored items only; an unchanged re-upload is in `items` but not here, and is not announced as an event */
+            ids: string[];
+            items: {
+                alt: string | null;
+                contentType: string;
+                createdAt: number;
+                description: string | null;
+                filename: string;
+                folder: string;
+                height: number | null;
+                id: string;
+                /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
+                path: string;
+                /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
+                provenance: {
+                    at?: number;
+                    model?: string;
+                    /** @enum {string} */
+                    origin: "human" | "ai" | "mixed" | "unknown";
+                    tool?: string;
+                };
+                size: number;
+                /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
+                textOrigin: {
+                    alt: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    description: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                    title: {
+                        /**
+                         * @description ai: generated and taken over unchanged; mixed: generated, then edited
+                         * @enum {string}
+                         */
+                        kind: "ai" | "mixed";
+                        model: string;
+                        tool: string;
+                    } | null;
+                };
+                title: string | null;
+                updatedAt: number;
+                width: number | null;
+            }[];
+        });
     };
     responses: never;
     parameters: never;
@@ -4390,31 +7758,97 @@ export interface components {
     headers: never;
     pathItems: never;
 }
+export type SchemaCreateBlog = components['schemas']['createBlog'];
+export type SchemaCreateBlogAnonymous = components['schemas']['createBlog.anonymous'];
+export type SchemaCreatePage = components['schemas']['createPage'];
+export type SchemaCreatePageAnonymous = components['schemas']['createPage.anonymous'];
+export type SchemaCreateUser = components['schemas']['createUser'];
+export type SchemaDeleteBlogTranslation = components['schemas']['deleteBlogTranslation'];
+export type SchemaDeleteBlogTranslationAnonymous = components['schemas']['deleteBlogTranslation.anonymous'];
+export type SchemaDeletePageTranslation = components['schemas']['deletePageTranslation'];
+export type SchemaDeletePageTranslationAnonymous = components['schemas']['deletePageTranslation.anonymous'];
 export type SchemaError = components['schemas']['Error'];
+export type SchemaGetAnySettings = components['schemas']['getAnySettings'];
+export type SchemaGetAnySettingsAnonymous = components['schemas']['getAnySettings.anonymous'];
 export type SchemaGetMedia = components['schemas']['getMedia'];
 export type SchemaGetMediaAnonymous = components['schemas']['getMedia.anonymous'];
 export type SchemaGetRedirects = components['schemas']['getRedirects'];
 export type SchemaGetRedirectsAnonymous = components['schemas']['getRedirects.anonymous'];
 export type SchemaGetSettings = components['schemas']['getSettings'];
 export type SchemaGetSettingsAnonymous = components['schemas']['getSettings.anonymous'];
+export type SchemaGetUser = components['schemas']['getUser'];
+export type SchemaListAllBlog = components['schemas']['listAllBlog'];
+export type SchemaListAllBlogAnonymous = components['schemas']['listAllBlog.anonymous'];
+export type SchemaListAllPages = components['schemas']['listAllPages'];
+export type SchemaListAllPagesAnonymous = components['schemas']['listAllPages.anonymous'];
 export type SchemaListBlog = components['schemas']['listBlog'];
 export type SchemaListBlogAnonymous = components['schemas']['listBlog.anonymous'];
 export type SchemaListMedia = components['schemas']['listMedia'];
 export type SchemaListMediaAnonymous = components['schemas']['listMedia.anonymous'];
+export type SchemaListMediaTrash = components['schemas']['listMediaTrash'];
+export type SchemaListMediaTrashAnonymous = components['schemas']['listMediaTrash.anonymous'];
 export type SchemaListPages = components['schemas']['listPages'];
 export type SchemaListPagesAnonymous = components['schemas']['listPages.anonymous'];
+export type SchemaListUsers = components['schemas']['listUsers'];
+export type SchemaReadAnyBlog = components['schemas']['readAnyBlog'];
+export type SchemaReadAnyBlogAnonymous = components['schemas']['readAnyBlog.anonymous'];
+export type SchemaReadAnyPage = components['schemas']['readAnyPage'];
+export type SchemaReadAnyPageAnonymous = components['schemas']['readAnyPage.anonymous'];
 export type SchemaReadBlog = components['schemas']['readBlog'];
 export type SchemaReadBlogAnonymous = components['schemas']['readBlog.anonymous'];
 export type SchemaReadPage = components['schemas']['readPage'];
 export type SchemaReadPageAnonymous = components['schemas']['readPage.anonymous'];
 export type SchemaRenderRedirects = components['schemas']['renderRedirects'];
 export type SchemaRenderRedirectsAnonymous = components['schemas']['renderRedirects.anonymous'];
+export type SchemaReplaceMedia = components['schemas']['replaceMedia'];
+export type SchemaReplaceMediaAnonymous = components['schemas']['replaceMedia.anonymous'];
 export type SchemaResolveBlog = components['schemas']['resolveBlog'];
 export type SchemaResolveBlogAnonymous = components['schemas']['resolveBlog.anonymous'];
 export type SchemaResolvePage = components['schemas']['resolvePage'];
 export type SchemaResolvePageAnonymous = components['schemas']['resolvePage.anonymous'];
+export type SchemaRestoreBlogFromTrash = components['schemas']['restoreBlogFromTrash'];
+export type SchemaRestoreBlogFromTrashAnonymous = components['schemas']['restoreBlogFromTrash.anonymous'];
+export type SchemaRestoreBlogRevision = components['schemas']['restoreBlogRevision'];
+export type SchemaRestoreBlogRevisionAnonymous = components['schemas']['restoreBlogRevision.anonymous'];
+export type SchemaRestoreBlogTranslationFromTrash = components['schemas']['restoreBlogTranslationFromTrash'];
+export type SchemaRestoreBlogTranslationFromTrashAnonymous = components['schemas']['restoreBlogTranslationFromTrash.anonymous'];
+export type SchemaRestorePageFromTrash = components['schemas']['restorePageFromTrash'];
+export type SchemaRestorePageFromTrashAnonymous = components['schemas']['restorePageFromTrash.anonymous'];
+export type SchemaRestorePageRevision = components['schemas']['restorePageRevision'];
+export type SchemaRestorePageRevisionAnonymous = components['schemas']['restorePageRevision.anonymous'];
+export type SchemaRestorePageTranslationFromTrash = components['schemas']['restorePageTranslationFromTrash'];
+export type SchemaRestorePageTranslationFromTrashAnonymous = components['schemas']['restorePageTranslationFromTrash.anonymous'];
 export type SchemaSetMediaFraming = components['schemas']['setMediaFraming'];
 export type SchemaSetMediaFramingAnonymous = components['schemas']['setMediaFraming.anonymous'];
+export type SchemaSetRedirects = components['schemas']['setRedirects'];
+export type SchemaSetRedirectsAnonymous = components['schemas']['setRedirects.anonymous'];
+export type SchemaSetSettings = components['schemas']['setSettings'];
+export type SchemaSetSettingsAnonymous = components['schemas']['setSettings.anonymous'];
+export type SchemaTransitionBlogFinish = components['schemas']['transitionBlogFinish'];
+export type SchemaTransitionBlogFinishAnonymous = components['schemas']['transitionBlogFinish.anonymous'];
+export type SchemaTransitionBlogPublish = components['schemas']['transitionBlogPublish'];
+export type SchemaTransitionBlogPublishAnonymous = components['schemas']['transitionBlogPublish.anonymous'];
+export type SchemaTransitionBlogReopen = components['schemas']['transitionBlogReopen'];
+export type SchemaTransitionBlogReopenAnonymous = components['schemas']['transitionBlogReopen.anonymous'];
+export type SchemaTransitionBlogUnpublish = components['schemas']['transitionBlogUnpublish'];
+export type SchemaTransitionBlogUnpublishAnonymous = components['schemas']['transitionBlogUnpublish.anonymous'];
+export type SchemaTransitionPageFinish = components['schemas']['transitionPageFinish'];
+export type SchemaTransitionPageFinishAnonymous = components['schemas']['transitionPageFinish.anonymous'];
+export type SchemaTransitionPagePublish = components['schemas']['transitionPagePublish'];
+export type SchemaTransitionPagePublishAnonymous = components['schemas']['transitionPagePublish.anonymous'];
+export type SchemaTransitionPageReopen = components['schemas']['transitionPageReopen'];
+export type SchemaTransitionPageReopenAnonymous = components['schemas']['transitionPageReopen.anonymous'];
+export type SchemaTransitionPageUnpublish = components['schemas']['transitionPageUnpublish'];
+export type SchemaTransitionPageUnpublishAnonymous = components['schemas']['transitionPageUnpublish.anonymous'];
+export type SchemaUpdateBlog = components['schemas']['updateBlog'];
+export type SchemaUpdateBlogAnonymous = components['schemas']['updateBlog.anonymous'];
+export type SchemaUpdateMedia = components['schemas']['updateMedia'];
+export type SchemaUpdateMediaAnonymous = components['schemas']['updateMedia.anonymous'];
+export type SchemaUpdatePage = components['schemas']['updatePage'];
+export type SchemaUpdatePageAnonymous = components['schemas']['updatePage.anonymous'];
+export type SchemaUpdateUser = components['schemas']['updateUser'];
+export type SchemaUploadMedia = components['schemas']['uploadMedia'];
+export type SchemaUploadMediaAnonymous = components['schemas']['uploadMedia.anonymous'];
 export type $defs = Record<string, never>;
 export interface operations {
     serveData: {
@@ -4552,47 +7986,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        items: {
-                            /** @description origin locale per field, only with fallback */
-                            _locales?: {
-                                [key: string]: string;
-                            };
-                            /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
-                            _paths: {
-                                [key: string]: string | null;
-                            };
-                            /** @description per locale: required localized fields present */
-                            _translations?: {
-                                [key: string]: boolean;
-                            };
-                            blockAliases?: unknown | null;
-                            body?: unknown | null;
-                            createdAt: number;
-                            days?: unknown | null;
-                            doors?: string | null;
-                            hours?: unknown | null;
-                            id: string;
-                            period?: unknown | null;
-                            seo?: unknown | null;
-                            slug?: string | null;
-                            starts?: number | null;
-                            status?: ("draft" | "finished" | "published") | null;
-                            title?: string | null;
-                            updatedAt: number;
-                            zone?: string | null;
-                        }[];
-                        total: number;
-                    };
+                    "application/json": components["schemas"]["listAllBlog"] | components["schemas"]["listAllBlog.anonymous"];
                 };
             };
-            /** @description invalid limit, offset, sort or locale */
+            /** @description invalid limit, offset, sort or locale; a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -4610,7 +8013,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4663,41 +8066,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
-                        _paths: {
-                            [key: string]: string | null;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        days?: unknown | null;
-                        doors?: string | null;
-                        hours?: unknown | null;
-                        id: string;
-                        period?: unknown | null;
-                        seo?: unknown | null;
-                        slug?: string | null;
-                        starts?: number | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                        zone?: string | null;
-                    };
+                    "application/json": components["schemas"]["readAnyBlog"] | components["schemas"]["readAnyBlog.anonymous"];
                 };
             };
             /** @description unknown locale */
@@ -4718,7 +8093,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4795,7 +8170,8 @@ export interface operations {
                                 id: string | null;
                                 name: string | null;
                             };
-                            bytes: number;
+                            /** @description Missing where the caller may not see every field, since the size of the whole tells what the others hold */
+                            bytes?: number;
                             collection: string;
                             createdAt: number;
                             documentId: string;
@@ -4809,6 +8185,12 @@ export interface operations {
                             skipped: boolean;
                             status: string | null;
                         }[];
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         total: number;
                     };
                 };
@@ -4831,7 +8213,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4894,7 +8276,8 @@ export interface operations {
                             id: string | null;
                             name: string | null;
                         };
-                        bytes: number;
+                        /** @description Missing where the caller may not see every field, since the size of the whole tells what the others hold */
+                        bytes?: number;
                         collection: string;
                         createdAt: number;
                         documentId: string;
@@ -4904,10 +8287,22 @@ export interface operations {
                         label: string | null;
                         live: boolean;
                         locale: string;
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         parentId: string | null;
                         restore?: {
                             dropped: string[];
                             missing: string[];
+                            /** @description Fields the restore left as they are because the account may not change them, for whoever that holds, whether or not the version differs in them */
+                            notice?: {
+                                /** @enum {string} */
+                                code: "kept-fields";
+                                message: string;
+                            };
                             revisionId: string;
                         };
                         skipped: boolean;
@@ -4934,7 +8329,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5039,7 +8434,8 @@ export interface operations {
                             id: string | null;
                             name: string | null;
                         };
-                        bytes: number;
+                        /** @description Missing where the caller may not see every field, since the size of the whole tells what the others hold */
+                        bytes?: number;
                         collection: string;
                         createdAt: number;
                         documentId: string;
@@ -5073,7 +8469,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5125,6 +8521,7 @@ export interface operations {
     restoreBlogRevision: {
         parameters: {
             query: {
+                dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -5156,85 +8553,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        days?: unknown | null;
-                        doors?: string | null;
-                        hours?: unknown | null;
-                        id: string;
-                        period?: unknown | null;
-                        restore?: {
-                            dropped: string[];
-                            missing: string[];
-                            revisionId: string;
-                        };
-                        seo?: unknown | null;
-                        slug?: string | null;
-                        starts?: number | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                        zone?: string | null;
-                    };
+                    "application/json": components["schemas"]["restoreBlogRevision"] | components["schemas"]["restoreBlogRevision.anonymous"];
                 };
             };
-            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5252,7 +8580,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5270,7 +8598,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5316,81 +8644,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The transition takes none: one that is sent and not empty is refused */
                     comment?: string | null;
                 };
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        _workflow: {
-                            actor: {
-                                id: string | null;
-                                name: string | null;
-                            };
-                            at: number;
-                            collection: string;
-                            comment: string | null;
-                            documentId: string;
-                            from: string;
-                            id: string;
-                            locale: string;
-                            scheduledBy: {
-                                id: string | null;
-                                name: string | null;
-                            } | null;
-                            to: string;
-                            transition: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["transitionBlogFinish"] | components["schemas"]["transitionBlogFinish.anonymous"];
                 };
             };
-            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt, a missing required comment (`details.reason` `comment`), or a comment the transition does not take (`comment-not-taken`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5408,7 +8677,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5472,81 +8741,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The transition takes none: one that is sent and not empty is refused */
                     comment?: string | null;
                 };
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        _workflow: {
-                            actor: {
-                                id: string | null;
-                                name: string | null;
-                            };
-                            at: number;
-                            collection: string;
-                            comment: string | null;
-                            documentId: string;
-                            from: string;
-                            id: string;
-                            locale: string;
-                            scheduledBy: {
-                                id: string | null;
-                                name: string | null;
-                            } | null;
-                            to: string;
-                            transition: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["transitionBlogPublish"] | components["schemas"]["transitionBlogPublish.anonymous"];
                 };
             };
-            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt, a missing required comment (`details.reason` `comment`), or a comment the transition does not take (`comment-not-taken`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5564,7 +8774,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5660,7 +8870,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id, or a time not in the future */
+            /** @description missing id, a time not in the future, or a state the caller does not see (details.reason "kept-field") */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5678,7 +8888,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5751,7 +8961,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id */
+            /** @description missing id, or a state the caller does not see (details.reason "kept-field") */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5769,7 +8979,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5824,81 +9034,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The transition takes none: one that is sent and not empty is refused */
                     comment?: string | null;
                 };
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        _workflow: {
-                            actor: {
-                                id: string | null;
-                                name: string | null;
-                            };
-                            at: number;
-                            collection: string;
-                            comment: string | null;
-                            documentId: string;
-                            from: string;
-                            id: string;
-                            locale: string;
-                            scheduledBy: {
-                                id: string | null;
-                                name: string | null;
-                            } | null;
-                            to: string;
-                            transition: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["transitionBlogReopen"] | components["schemas"]["transitionBlogReopen.anonymous"];
                 };
             };
-            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt, a missing required comment (`details.reason` `comment`), or a comment the transition does not take (`comment-not-taken`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -5916,7 +9067,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5980,81 +9131,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The transition takes none: one that is sent and not empty is refused */
                     comment?: string | null;
                 };
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        _workflow: {
-                            actor: {
-                                id: string | null;
-                                name: string | null;
-                            };
-                            at: number;
-                            collection: string;
-                            comment: string | null;
-                            documentId: string;
-                            from: string;
-                            id: string;
-                            locale: string;
-                            scheduledBy: {
-                                id: string | null;
-                                name: string | null;
-                            } | null;
-                            to: string;
-                            transition: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["transitionBlogUnpublish"] | components["schemas"]["transitionBlogUnpublish.anonymous"];
                 };
             };
-            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt, a missing required comment (`details.reason` `comment`), or a comment the transition does not take (`comment-not-taken`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6072,7 +9164,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6168,7 +9260,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id, or a time not in the future */
+            /** @description missing id, a time not in the future, or a state the caller does not see (details.reason "kept-field") */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6186,7 +9278,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6259,7 +9351,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id */
+            /** @description missing id, or a state the caller does not see (details.reason "kept-field") */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6277,7 +9369,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.publish; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6340,6 +9432,12 @@ export interface operations {
                         collection: string;
                         documentId: string;
                         locale: string;
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         options: {
                             blocked: {
                                 code: string;
@@ -6389,7 +9487,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6479,6 +9577,12 @@ export interface operations {
                             to: string;
                             transition: string;
                         }[];
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         total: number;
                     };
                 };
@@ -6501,7 +9605,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.manage; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6653,7 +9757,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6823,7 +9927,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6993,7 +10097,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7163,7 +10267,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7333,7 +10437,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7503,7 +10607,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7600,6 +10704,12 @@ export interface operations {
                             label: string;
                             type: string;
                         } | null;
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         path: string;
                         reachable: boolean;
                         reason: string | null;
@@ -7636,7 +10746,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7720,6 +10830,12 @@ export interface operations {
                             }[];
                             type: string;
                         }[];
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         /** @description whether the entries record who deleted them (trashRecordsActor); without it every deletedBy is empty */
                         recordsActor: boolean;
                         total: number;
@@ -7744,7 +10860,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7789,6 +10905,7 @@ export interface operations {
             query?: {
                 confirmed?: boolean;
                 locale?: string;
+                omitFields?: string;
             };
             header?: never;
             path: {
@@ -7817,102 +10934,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live */
-                        _incomplete?: {
-                            gaps: {
-                                locale?: string;
-                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
-                                paths: string[];
-                                total: number;
-                            }[];
-                            locale?: string;
-                            total: number;
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        /** @description where the restored entry holds a value its choice does not offer, in the form of _incomplete; the next save of the field refuses it; missing when there is none */
-                        _unoffered?: {
-                            gaps: {
-                                locale?: string;
-                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
-                                paths: string[];
-                                total: number;
-                            }[];
-                            locale?: string;
-                            total: number;
-                        };
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        days?: unknown | null;
-                        doors?: string | null;
-                        hours?: unknown | null;
-                        id: string;
-                        period?: unknown | null;
-                        seo?: unknown | null;
-                        slug?: string | null;
-                        starts?: number | null;
-                        status?: string | null;
-                        title?: string | null;
-                        updatedAt: number;
-                        zone?: string | null;
-                    };
+                    "application/json": components["schemas"]["restoreBlogFromTrash"] | components["schemas"]["restoreBlogFromTrash.anonymous"];
                 };
             };
-            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7930,7 +10961,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7948,7 +10979,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7983,8 +11014,10 @@ export interface operations {
         parameters: {
             query: {
                 confirmed?: boolean;
+                dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
+                omitFields?: string;
             };
             header?: never;
             path: {
@@ -8013,102 +11046,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live */
-                        _incomplete?: {
-                            gaps: {
-                                locale?: string;
-                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
-                                paths: string[];
-                                total: number;
-                            }[];
-                            locale?: string;
-                            total: number;
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        /** @description where the restored entry holds a value its choice does not offer, in the form of _incomplete; the next save of the field refuses it; missing when there is none */
-                        _unoffered?: {
-                            gaps: {
-                                locale?: string;
-                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
-                                paths: string[];
-                                total: number;
-                            }[];
-                            locale?: string;
-                            total: number;
-                        };
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        days?: unknown | null;
-                        doors?: string | null;
-                        hours?: unknown | null;
-                        id: string;
-                        period?: unknown | null;
-                        seo?: unknown | null;
-                        slug?: string | null;
-                        starts?: number | null;
-                        status?: string | null;
-                        title?: string | null;
-                        updatedAt: number;
-                        zone?: string | null;
-                    };
+                    "application/json": components["schemas"]["restoreBlogTranslationFromTrash"] | components["schemas"]["restoreBlogTranslationFromTrash.anonymous"];
                 };
             };
-            /** @description missing entry; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -8126,7 +11073,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8144,7 +11091,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8523,6 +11470,8 @@ export interface operations {
                                     /** @description how many there are, also those the list leaves out */
                                     total: number;
                                 };
+                                /** @description The document to lead to, for an entry from the trash; absent for any other, whose id is the document or the medium */
+                                documentId?: string;
                                 id: string;
                             }[];
                             total: number;
@@ -8605,6 +11554,25 @@ export interface operations {
                         query: {
                             [key: string]: string;
                         };
+                        /** @description The restored entries with a choice that came back as another one, since the site no longer offers what they held; missing while there is none */
+                        replaced?: {
+                            items: {
+                                /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
+                                _replaced: {
+                                    locale?: string;
+                                    /** @description JSON Pointer into the document, such as /status */
+                                    path: string;
+                                    /** @description what the entry held */
+                                    value: string;
+                                    /** @description what it holds now */
+                                    written: string;
+                                }[];
+                                /** @description The document to lead to */
+                                documentId: string;
+                                id: string;
+                            }[];
+                            total: number;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;
@@ -8622,6 +11590,29 @@ export interface operations {
                             message: string;
                         };
                         total: number;
+                        /** @description The restored entries that hold parts the site no longer declares, which visitors do not get; missing while there is none */
+                        undeclared?: {
+                            /** @description At most 50 parts each, in the order they came back; every total counts all */
+                            items: {
+                                /** @description What it holds although the site no longer declares it */
+                                _undeclared: {
+                                    places: {
+                                        /** @enum {string} */
+                                        kind: "type" | "member";
+                                        /** @description Absent in a collection without languages */
+                                        locale?: string;
+                                        name: string;
+                                        /** @description JSON Pointer into the document */
+                                        path: string;
+                                    }[];
+                                    total: number;
+                                };
+                                /** @description The document to lead to */
+                                documentId: string;
+                                id: string;
+                            }[];
+                            total: number;
+                        };
                         /** @description The restored entries that hold a value its choice does not offer, which the next save of the field refuses; missing while there is none */
                         unoffered?: {
                             items: {
@@ -9078,7 +12069,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -9199,7 +12190,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -9320,7 +12311,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -9441,7 +12432,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                                 since: number;
                                 type: string;
                                 /** @enum {string} */
@@ -11357,6 +14348,8 @@ export interface operations {
                             hint?: string;
                             /** @description What is wrong, why and what follows from it */
                             message: string;
+                            /** @description Present and true when the condition is worth knowing and no fault, because a project settles it only by giving something up */
+                            note?: boolean;
                             /** @description Present and true when the instance may start with the condition but must not be deployed over production data */
                             stopsDeploy?: boolean;
                         } & {
@@ -11837,7 +14830,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12010,7 +15003,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12746,45 +15739,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        items: {
-                            /** @description origin locale per field, only with fallback */
-                            _locales?: {
-                                [key: string]: string;
-                            };
-                            /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
-                            _paths: {
-                                [key: string]: string | null;
-                            };
-                            /** @description per locale: required localized fields present */
-                            _translations?: {
-                                [key: string]: boolean;
-                            };
-                            accent?: string | null;
-                            blockAliases?: unknown | null;
-                            body?: unknown | null;
-                            createdAt: number;
-                            id: string;
-                            layout?: string | null;
-                            parent?: string | null;
-                            seo?: unknown | null;
-                            shareImage?: string | null;
-                            slug?: string | null;
-                            status?: ("draft" | "finished" | "published") | null;
-                            title?: string | null;
-                            updatedAt: number;
-                        }[];
-                        total: number;
-                    };
+                    "application/json": components["schemas"]["listAllPages"] | components["schemas"]["listAllPages.anonymous"];
                 };
             };
-            /** @description invalid limit, offset, sort or locale */
+            /** @description invalid limit, offset, sort or locale; a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -12802,7 +15766,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12855,39 +15819,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
-                        _paths: {
-                            [key: string]: string | null;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        accent?: string | null;
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        id: string;
-                        layout?: string | null;
-                        parent?: string | null;
-                        seo?: unknown | null;
-                        shareImage?: string | null;
-                        slug?: string | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["readAnyPage"] | components["schemas"]["readAnyPage.anonymous"];
                 };
             };
             /** @description unknown locale */
@@ -12908,7 +15846,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -12985,7 +15923,8 @@ export interface operations {
                                 id: string | null;
                                 name: string | null;
                             };
-                            bytes: number;
+                            /** @description Missing where the caller may not see every field, since the size of the whole tells what the others hold */
+                            bytes?: number;
                             collection: string;
                             createdAt: number;
                             documentId: string;
@@ -12999,6 +15938,12 @@ export interface operations {
                             skipped: boolean;
                             status: string | null;
                         }[];
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         total: number;
                     };
                 };
@@ -13021,7 +15966,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13084,7 +16029,8 @@ export interface operations {
                             id: string | null;
                             name: string | null;
                         };
-                        bytes: number;
+                        /** @description Missing where the caller may not see every field, since the size of the whole tells what the others hold */
+                        bytes?: number;
                         collection: string;
                         createdAt: number;
                         documentId: string;
@@ -13094,10 +16040,22 @@ export interface operations {
                         label: string | null;
                         live: boolean;
                         locale: string;
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         parentId: string | null;
                         restore?: {
                             dropped: string[];
                             missing: string[];
+                            /** @description Fields the restore left as they are because the account may not change them, for whoever that holds, whether or not the version differs in them */
+                            notice?: {
+                                /** @enum {string} */
+                                code: "kept-fields";
+                                message: string;
+                            };
                             revisionId: string;
                         };
                         skipped: boolean;
@@ -13124,7 +16082,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13229,7 +16187,8 @@ export interface operations {
                             id: string | null;
                             name: string | null;
                         };
-                        bytes: number;
+                        /** @description Missing where the caller may not see every field, since the size of the whole tells what the others hold */
+                        bytes?: number;
                         collection: string;
                         createdAt: number;
                         documentId: string;
@@ -13263,7 +16222,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13315,6 +16274,7 @@ export interface operations {
     restorePageRevision: {
         parameters: {
             query: {
+                dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -13344,83 +16304,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        accent?: string | null;
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        id: string;
-                        layout?: string | null;
-                        parent?: string | null;
-                        restore?: {
-                            dropped: string[];
-                            missing: string[];
-                            revisionId: string;
-                        };
-                        seo?: unknown | null;
-                        shareImage?: string | null;
-                        slug?: string | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["restorePageRevision"] | components["schemas"]["restorePageRevision.anonymous"];
                 };
             };
-            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id or revisionId; the restored fields fail validation; missing id; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13438,7 +16331,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13456,7 +16349,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13502,81 +16395,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The transition takes none: one that is sent and not empty is refused */
                     comment?: string | null;
                 };
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        _workflow: {
-                            actor: {
-                                id: string | null;
-                                name: string | null;
-                            };
-                            at: number;
-                            collection: string;
-                            comment: string | null;
-                            documentId: string;
-                            from: string;
-                            id: string;
-                            locale: string;
-                            scheduledBy: {
-                                id: string | null;
-                                name: string | null;
-                            } | null;
-                            to: string;
-                            transition: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["transitionPageFinish"] | components["schemas"]["transitionPageFinish.anonymous"];
                 };
             };
-            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt, a missing required comment (`details.reason` `comment`), or a comment the transition does not take (`comment-not-taken`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13594,7 +16428,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13658,81 +16492,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The transition takes none: one that is sent and not empty is refused */
                     comment?: string | null;
                 };
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        _workflow: {
-                            actor: {
-                                id: string | null;
-                                name: string | null;
-                            };
-                            at: number;
-                            collection: string;
-                            comment: string | null;
-                            documentId: string;
-                            from: string;
-                            id: string;
-                            locale: string;
-                            scheduledBy: {
-                                id: string | null;
-                                name: string | null;
-                            } | null;
-                            to: string;
-                            transition: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["transitionPagePublish"] | components["schemas"]["transitionPagePublish.anonymous"];
                 };
             };
-            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt, a missing required comment (`details.reason` `comment`), or a comment the transition does not take (`comment-not-taken`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13750,7 +16525,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13846,7 +16621,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id, or a time not in the future */
+            /** @description missing id, a time not in the future, or a state the caller does not see (details.reason "kept-field") */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13864,7 +16639,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -13937,7 +16712,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id */
+            /** @description missing id, or a state the caller does not see (details.reason "kept-field") */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -13955,7 +16730,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14010,81 +16785,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The transition takes none: one that is sent and not empty is refused */
                     comment?: string | null;
                 };
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        _workflow: {
-                            actor: {
-                                id: string | null;
-                                name: string | null;
-                            };
-                            at: number;
-                            collection: string;
-                            comment: string | null;
-                            documentId: string;
-                            from: string;
-                            id: string;
-                            locale: string;
-                            scheduledBy: {
-                                id: string | null;
-                                name: string | null;
-                            } | null;
-                            to: string;
-                            transition: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["transitionPageReopen"] | components["schemas"]["transitionPageReopen.anonymous"];
                 };
             };
-            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt, a missing required comment (`details.reason` `comment`), or a comment the transition does not take (`comment-not-taken`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14102,7 +16818,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14166,81 +16882,22 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description The transition takes none: one that is sent and not empty is refused */
                     comment?: string | null;
                 };
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        _workflow: {
-                            actor: {
-                                id: string | null;
-                                name: string | null;
-                            };
-                            at: number;
-                            collection: string;
-                            comment: string | null;
-                            documentId: string;
-                            from: string;
-                            id: string;
-                            locale: string;
-                            scheduledBy: {
-                                id: string | null;
-                                name: string | null;
-                            } | null;
-                            to: string;
-                            transition: string;
-                        };
-                    };
+                    "application/json": components["schemas"]["transitionPageUnpublish"] | components["schemas"]["transitionPageUnpublish.anonymous"];
                 };
             };
-            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt or a missing required comment; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id, or missing expectedUpdatedAt; missing id, unknown locale, a malformed expectedUpdatedAt, a missing required comment (`details.reason` `comment`), or a comment the transition does not take (`comment-not-taken`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14258,7 +16915,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14354,7 +17011,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id, or a time not in the future */
+            /** @description missing id, a time not in the future, or a state the caller does not see (details.reason "kept-field") */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14372,7 +17029,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14445,7 +17102,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id */
+            /** @description missing id, or a state the caller does not see (details.reason "kept-field") */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14463,7 +17120,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.publish; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14526,6 +17183,12 @@ export interface operations {
                         collection: string;
                         documentId: string;
                         locale: string;
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         options: {
                             blocked: {
                                 code: string;
@@ -14575,7 +17238,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14665,6 +17328,12 @@ export interface operations {
                             to: string;
                             transition: string;
                         }[];
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         total: number;
                     };
                 };
@@ -14687,7 +17356,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14839,7 +17508,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15009,7 +17678,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15179,7 +17848,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15349,7 +18018,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15519,7 +18188,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15689,7 +18358,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), or a body that names a field the action sets with another value (`body-fixed`) */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15786,6 +18455,12 @@ export interface operations {
                             label: string;
                             type: string;
                         } | null;
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         path: string;
                         reachable: boolean;
                         reason: string | null;
@@ -15822,7 +18497,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15906,6 +18581,12 @@ export interface operations {
                             }[];
                             type: string;
                         }[];
+                        /** @description Fields the caller may not see are left out of the answer; missing when nothing was held back from it */
+                        notice?: {
+                            /** @enum {string} */
+                            code: "withheld-fields";
+                            message: string;
+                        };
                         /** @description whether the entries record who deleted them (trashRecordsActor); without it every deletedBy is empty */
                         recordsActor: boolean;
                         total: number;
@@ -15930,7 +18611,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -15975,6 +18656,7 @@ export interface operations {
             query?: {
                 confirmed?: boolean;
                 locale?: string;
+                omitFields?: string;
             };
             header?: never;
             path: {
@@ -16001,100 +18683,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live */
-                        _incomplete?: {
-                            gaps: {
-                                locale?: string;
-                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
-                                paths: string[];
-                                total: number;
-                            }[];
-                            locale?: string;
-                            total: number;
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        /** @description where the restored entry holds a value its choice does not offer, in the form of _incomplete; the next save of the field refuses it; missing when there is none */
-                        _unoffered?: {
-                            gaps: {
-                                locale?: string;
-                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
-                                paths: string[];
-                                total: number;
-                            }[];
-                            locale?: string;
-                            total: number;
-                        };
-                        accent?: string | null;
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        id: string;
-                        layout?: string | null;
-                        parent?: string | null;
-                        seo?: unknown | null;
-                        shareImage?: string | null;
-                        slug?: string | null;
-                        status?: string | null;
-                        title?: string | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["restorePageFromTrash"] | components["schemas"]["restorePageFromTrash.anonymous"];
                 };
             };
-            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; validation failed, an unknown locale, or params.id is not a lower-case UUID; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); missing entry, or validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -16112,7 +18710,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16130,7 +18728,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16165,8 +18763,10 @@ export interface operations {
         parameters: {
             query: {
                 confirmed?: boolean;
+                dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
+                omitFields?: string;
             };
             header?: never;
             path: {
@@ -16193,100 +18793,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description the empty required fields the restored entry has, one entry of gaps per language; missing when it has none or did not stand live */
-                        _incomplete?: {
-                            gaps: {
-                                locale?: string;
-                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
-                                paths: string[];
-                                total: number;
-                            }[];
-                            locale?: string;
-                            total: number;
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        /** @description where the restored entry holds a value its choice does not offer, in the form of _incomplete; the next save of the field refuses it; missing when there is none */
-                        _unoffered?: {
-                            gaps: {
-                                locale?: string;
-                                /** @description JSON Pointers into the document, such as /title or /body/2/props/title */
-                                paths: string[];
-                                total: number;
-                            }[];
-                            locale?: string;
-                            total: number;
-                        };
-                        accent?: string | null;
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        id: string;
-                        layout?: string | null;
-                        parent?: string | null;
-                        seo?: unknown | null;
-                        shareImage?: string | null;
-                        slug?: string | null;
-                        status?: string | null;
-                        title?: string | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["restorePageTranslationFromTrash"] | components["schemas"]["restorePageTranslationFromTrash.anonymous"];
                 };
             };
-            /** @description missing entry; schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`); validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing entry; missing entry, or a part that cannot come back in a field the caller may not see (`details.reason` `kept-undeclared`, `kept-invalid`); schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); unknown locale, or a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`); validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -16304,7 +18820,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16322,7 +18838,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; details.reason names why: path, unique, exists, confirm; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16562,7 +19078,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.manage; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -16967,7 +19483,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -16976,7 +19492,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -17079,7 +19595,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                                 skipped: boolean;
                             } | null;
                             indexes: {
@@ -17090,7 +19606,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                                 skipped: boolean;
                             } | null;
                             llmsFull: {
@@ -17101,7 +19617,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                                 skipped: boolean;
                                 /** @description how many pages the file lists without their text, because their elements nest too deep to be converted to Markdown; absent when there is none */
                                 withoutText?: number;
@@ -17114,7 +19630,7 @@ export interface operations {
                                  * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                                  * @enum {string}
                                  */
-                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                                reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                                 skipped: boolean;
                             } | null;
                         };
@@ -17229,7 +19745,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -17238,7 +19754,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -17333,10 +19849,16 @@ export interface operations {
                     "application/json": {
                         docId: string;
                         from: string;
+                        leadsTo?: string;
+                        /** @enum {string} */
+                        leftOut?: "wildcard" | "reserved-path" | "rule-on-from" | "rule-on-to";
                         locale: string;
+                        rule?: string;
                         seq: number;
                         to: string;
                         type: string;
+                        /** @enum {string} */
+                        waiting?: "not-delivered" | "still-answered" | "target-redirected";
                     }[];
                 };
             };
@@ -17376,7 +19898,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            /** @description the stored rules, the automatic redirects or the delivered addresses could not be read */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17685,7 +20207,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17764,7 +20286,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            /** @description another process has taken the index over meanwhile (`details.reason` `reference-index-taken-over`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -17874,7 +20396,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18004,7 +20526,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18114,7 +20636,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18220,7 +20742,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18330,7 +20852,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18460,7 +20982,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18957,7 +21479,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -18966,7 +21488,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -19090,7 +21612,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                        reason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                         sourceUpdatedAt: number | null;
                         stale: boolean;
                         staleError: string | null;
@@ -19099,7 +21621,7 @@ export interface operations {
                          * @description why the error beside it came about; absent when the cause is not known. A later minor release may add values, and a client treats one it does not know as an absent one
                          * @enum {string}
                          */
-                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "paths-replaced";
+                        staleReason?: "storage-access-denied" | "storage-credentials-rejected" | "storage-credentials-expired" | "storage-full" | "storage-name-too-long" | "storage-read-only" | "storage-unreachable" | "storage-missing" | "storage-misconfigured" | "storage-unsupported" | "storage-busy" | "storage-io-failed" | "storage-damaged" | "render-timeout" | "render-failed" | "render-unavailable" | "render-threw" | "formats-disagree" | "asset-reserved" | "asset-invalid" | "reserved" | "no-path" | "value-too-large" | "paths-replaced";
                         staleSince: number | null;
                         /** @enum {string} */
                         state: "live" | "error" | "draft" | "withheld";
@@ -19173,6 +21695,84 @@ export interface operations {
                 };
             };
             /** @description with dependencies.render "events": the export request could not be queued; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            503: {
+                headers: {
+                    /** @description seconds until the client may retry */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    getAnySettings: {
+        parameters: {
+            query?: {
+                locale?: "de" | "en";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["getAnySettings"] | components["schemas"]["getAnySettings.anonymous"];
+                };
+            };
+            /** @description unknown locale */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission settings.write; no field grant on settings for a caller without an identity or a configured role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description the session belongs to another account than the one the request names */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -19401,6 +22001,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -19414,6 +22015,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -19672,6 +22423,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -19685,6 +22437,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -19965,6 +22867,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -19978,6 +22881,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -20213,7 +23266,7 @@ export interface operations {
                                 /** @enum {string} */
                                 action: "replace" | "write" | "unchanged" | "skip";
                                 reason: string | null;
-                                requires: ("includeBroken" | "removeHiddenBlocks")[];
+                                requires: ("includeBroken" | "removeHiddenBlocks" | "removeUndeclared")[];
                             } | null;
                             passes: ("check" | "import" | "relink")[];
                             problems: {
@@ -20252,6 +23305,32 @@ export interface operations {
                                     via: "field" | "body";
                                 }[];
                                 path?: Record<string, never>;
+                                /** @description Under undeclared what writing the entry over the stored document deletes there because the site no longer declares it, under undeclaredInFile what the entry holds in the file and the site does not declare, except in a field the stored document holds with the same value. places: the first of the parts, by JSON Pointer from the entry, kind type (a block of a type that is gone), member, or value (a whole stored field that is too large to be looked into, with the cause) */
+                                undeclared?: {
+                                    places: {
+                                        cause?: string;
+                                        /** @enum {string} */
+                                        kind: "type" | "member" | "value";
+                                        name: string;
+                                        path: string;
+                                    }[];
+                                    total: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                /** @description Under undeclared what writing the entry over the stored document deletes there because the site no longer declares it, under undeclaredInFile what the entry holds in the file and the site does not declare, except in a field the stored document holds with the same value. places: the first of the parts, by JSON Pointer from the entry, kind type (a block of a type that is gone), member, or value (a whole stored field that is too large to be looked into, with the cause) */
+                                undeclaredInFile?: {
+                                    places: {
+                                        cause?: string;
+                                        /** @enum {string} */
+                                        kind: "type" | "member" | "value";
+                                        name: string;
+                                        path: string;
+                                    }[];
+                                    total: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
                             };
                             reason: string | null;
                             sourceId: string | null;
@@ -20691,6 +23770,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -20704,6 +23784,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -20984,6 +24214,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -20997,6 +24228,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -21272,6 +24653,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -21285,6 +24667,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -21373,6 +24905,7 @@ export interface operations {
                     conflictMode?: "skip" | "overwrite" | "stop";
                     includeBroken?: boolean;
                     removeHiddenBlocks?: boolean;
+                    removeUndeclared?: boolean;
                 };
             };
         };
@@ -21574,6 +25107,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -21588,11 +25122,161 @@ export interface operations {
                                 [key: string]: number;
                             };
                         } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
+                        } | null;
                         wave: number | null;
                     };
                 };
             };
-            /** @description missing id, an invalid conflictMode, includeBroken or removeHiddenBlocks, or removeHiddenBlocks with a conflictMode other than overwrite */
+            /** @description missing id, an invalid conflictMode, includeBroken, removeHiddenBlocks or removeUndeclared, or removeHiddenBlocks with a conflictMode other than overwrite (`details.reason` `remove-hidden-blocks`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -21733,7 +25417,7 @@ export interface operations {
                                 /** @enum {string} */
                                 action: "replace" | "write" | "unchanged" | "skip";
                                 reason: string | null;
-                                requires: ("includeBroken" | "removeHiddenBlocks")[];
+                                requires: ("includeBroken" | "removeHiddenBlocks" | "removeUndeclared")[];
                             } | null;
                             passes: ("check" | "import" | "relink")[];
                             problems: {
@@ -21772,6 +25456,32 @@ export interface operations {
                                     via: "field" | "body";
                                 }[];
                                 path?: Record<string, never>;
+                                /** @description Under undeclared what writing the entry over the stored document deletes there because the site no longer declares it, under undeclaredInFile what the entry holds in the file and the site does not declare, except in a field the stored document holds with the same value. places: the first of the parts, by JSON Pointer from the entry, kind type (a block of a type that is gone), member, or value (a whole stored field that is too large to be looked into, with the cause) */
+                                undeclared?: {
+                                    places: {
+                                        cause?: string;
+                                        /** @enum {string} */
+                                        kind: "type" | "member" | "value";
+                                        name: string;
+                                        path: string;
+                                    }[];
+                                    total: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                /** @description Under undeclared what writing the entry over the stored document deletes there because the site no longer declares it, under undeclaredInFile what the entry holds in the file and the site does not declare, except in a field the stored document holds with the same value. places: the first of the parts, by JSON Pointer from the entry, kind type (a block of a type that is gone), member, or value (a whole stored field that is too large to be looked into, with the cause) */
+                                undeclaredInFile?: {
+                                    places: {
+                                        cause?: string;
+                                        /** @enum {string} */
+                                        kind: "type" | "member" | "value";
+                                        name: string;
+                                        path: string;
+                                    }[];
+                                    total: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
                             };
                             reason: string | null;
                             sourceId: string | null;
@@ -22043,6 +25753,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -22056,6 +25767,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -22323,6 +26184,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -22336,6 +26198,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -22708,6 +26720,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -22721,6 +26734,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -22996,6 +27159,7 @@ export interface operations {
                         };
                         received: number;
                         removeHiddenBlocks: boolean;
+                        removeUndeclared: boolean;
                         sha256?: string | null;
                         size: number;
                         /** @description While an import runs its waves: the current wave as the current-th of the total waves it planned; null before it planned, in the relink pass that may follow, in every other phase and for an export */
@@ -23009,6 +27173,156 @@ export interface operations {
                             [key: string]: {
                                 [key: string]: number;
                             };
+                        } | null;
+                        /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
+                        undeclared: {
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            broken: {
+                                areas: {
+                                    [key: string]: {
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                                total: {
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    skipped: number;
+                                    /** @description the same with conflictMode overwrite */
+                                    skippedOverwrite: number;
+                                };
+                            };
+                            /** @description entries whose stored document holds such parts, one entry per language */
+                            entries: number;
+                            /** @description After the check pass of an import: how many entries would put an empty required field into live content, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary; null before it and for an export. Under one choice an entry counts at most once among broken, skipped and offline. Where the languages of a type share the state, an entry is not counted when its gap is filled only by a language this choice leaves out: it is written offline and the report names it. The entry's problems.incomplete names the fields */
+                            incomplete: {
+                                areas: {
+                                    [key: string]: {
+                                        both: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        includeBroken: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        neither: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                        removeHiddenBlocks: {
+                                            /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                            offline: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            offlineOverwrite: number;
+                                            /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                            skipped: number;
+                                            /** @description the same with conflictMode overwrite */
+                                            skippedOverwrite: number;
+                                        };
+                                    };
+                                };
+                                total: {
+                                    both: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    includeBroken: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    neither: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                    removeHiddenBlocks: {
+                                        /** @description entries an import with conflictMode skip or stop writes in the initial state */
+                                        offline: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        offlineOverwrite: number;
+                                        /** @description entries an import with conflictMode skip or stop leaves out with reason incomplete */
+                                        skipped: number;
+                                        /** @description the same with conflictMode overwrite */
+                                        skippedOverwrite: number;
+                                    };
+                                };
+                            };
+                            inFile: {
+                                overwrite: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                                skip: {
+                                    /** @description entries of the file that hold such parts and would be written, one entry per language */
+                                    entries: number;
+                                    /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                                    parts: number;
+                                    /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                                    unhidden: number;
+                                };
+                            };
+                            /** @description After the check pass of an import: how many entries an import with conflictMode overwrite writes over stored ones, under each choice of includeBroken and removeHiddenBlocks (neither, includeBroken alone, removeHiddenBlocks alone, both), in total and per area of summary */
+                            overwrite: {
+                                areas: {
+                                    [key: string]: {
+                                        both: number;
+                                        includeBroken: number;
+                                        neither: number;
+                                        removeHiddenBlocks: number;
+                                    };
+                                };
+                                total: {
+                                    both: number;
+                                    includeBroken: number;
+                                    neither: number;
+                                    removeHiddenBlocks: number;
+                                };
+                            };
+                            /** @description the parts in all of them; one in a field without languages counts for each language of the entry the file holds */
+                            parts: number;
+                            /** @description hidden blocks, or blocks inside one, that become visible to visitors, because the parts hold the mark that hides them or the block they are in; counted like the parts */
+                            unhidden: number;
                         } | null;
                         wave: number | null;
                     };
@@ -24045,6 +28359,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description a value of the document is too large to look for such parts (`details.reason` `value-too-large`, with `type`, `id` and `field`); a list goes without the document */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description the session belongs to another account than the one the request names */
             409: {
                 headers: {
@@ -24107,80 +28430,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        days?: unknown | null;
-                        doors?: string | null;
-                        hours?: unknown | null;
-                        id: string;
-                        period?: unknown | null;
-                        seo?: unknown | null;
-                        slug?: string | null;
-                        starts?: number | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                        zone?: string | null;
-                    };
+                    "application/json": components["schemas"]["createBlog"] | components["schemas"]["createBlog.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -24198,7 +28457,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -24287,7 +28546,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not found */
+            /** @description not found; a value of the document is too large to look for such parts (`details.reason` `value-too-large`, with `type`, `id` and `field`); a list goes without the document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -24419,7 +28678,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`) */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -24435,6 +28694,7 @@ export interface operations {
     updateBlog: {
         parameters: {
             query: {
+                dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -24465,80 +28725,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        days?: unknown | null;
-                        doors?: string | null;
-                        hours?: unknown | null;
-                        id: string;
-                        period?: unknown | null;
-                        seo?: unknown | null;
-                        slug?: string | null;
-                        starts?: number | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                        zone?: string | null;
-                    };
+                    "application/json": components["schemas"]["updateBlog"] | components["schemas"]["updateBlog.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -24556,7 +28752,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.write; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -24574,7 +28770,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -24780,50 +28976,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        days?: unknown | null;
-                        doors?: string | null;
-                        hours?: unknown | null;
-                        id: string;
-                        period?: unknown | null;
-                        seo?: unknown | null;
-                        slug?: string | null;
-                        starts?: number | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                        zone?: string | null;
-                    };
+                    "application/json": components["schemas"]["deleteBlogTranslation"] | components["schemas"]["deleteBlogTranslation.anonymous"];
                 };
             };
             /** @description missing id or locale, or an unknown locale; unknown or missing locale, missing expectedUpdatedAt; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
@@ -24844,7 +29003,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission blog.delete; no field grant on blog for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -25919,386 +30078,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": ({
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        alt: string | null;
-                        contentType: string;
-                        createdAt: number;
-                        description: string | null;
-                        filename: string;
-                        folder: string;
-                        height: number | null;
-                        id: string;
-                        /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
-                        path: string;
-                        /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
-                        provenance: {
-                            at?: number;
-                            model?: string;
-                            /** @enum {string} */
-                            origin: "human" | "ai" | "mixed" | "unknown";
-                            tool?: string;
-                        };
-                        size: number;
-                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
-                        textOrigin: {
-                            alt: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            description: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            title: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                        };
-                        title: string | null;
-                        updatedAt: number;
-                        width: number | null;
-                    } | {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        errors: {
-                            code: string;
-                            /** @description the details of the error, when it has any */
-                            details?: Record<string, never>;
-                            filename: string;
-                            message: string;
-                            status: number;
-                        }[];
-                        /** @description the newly stored items only; an unchanged re-upload is in `items` but not here, and is not announced as an event */
-                        ids: string[];
-                        items: {
-                            alt: string | null;
-                            contentType: string;
-                            createdAt: number;
-                            description: string | null;
-                            filename: string;
-                            folder: string;
-                            height: number | null;
-                            id: string;
-                            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
-                            path: string;
-                            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
-                            provenance: {
-                                at?: number;
-                                model?: string;
-                                /** @enum {string} */
-                                origin: "human" | "ai" | "mixed" | "unknown";
-                                tool?: string;
-                            };
-                            size: number;
-                            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
-                            textOrigin: {
-                                alt: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                                description: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                                title: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                            };
-                            title: string | null;
-                            updatedAt: number;
-                            width: number | null;
-                        }[];
-                    }) | ({
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        alt: string | null;
-                        contentType: string;
-                        createdAt: number;
-                        description: string | null;
-                        filename: string;
-                        folder: string;
-                        height: number | null;
-                        id: string;
-                        /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
-                        path: string;
-                        /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
-                        provenance: {
-                            at?: number;
-                            model?: string;
-                            /** @enum {string} */
-                            origin: "human" | "ai" | "mixed" | "unknown";
-                            tool?: string;
-                        };
-                        size: number;
-                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
-                        textOrigin: {
-                            alt: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            description: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            title: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                        };
-                        title: string | null;
-                        updatedAt: number;
-                        width: number | null;
-                    } | {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        errors: {
-                            code: string;
-                            /** @description the details of the error, when it has any */
-                            details?: Record<string, never>;
-                            filename: string;
-                            message: string;
-                            status: number;
-                        }[];
-                        /** @description the newly stored items only; an unchanged re-upload is in `items` but not here, and is not announced as an event */
-                        ids: string[];
-                        items: {
-                            alt: string | null;
-                            contentType: string;
-                            createdAt: number;
-                            description: string | null;
-                            filename: string;
-                            folder: string;
-                            height: number | null;
-                            id: string;
-                            /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
-                            path: string;
-                            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
-                            provenance: {
-                                at?: number;
-                                model?: string;
-                                /** @enum {string} */
-                                origin: "human" | "ai" | "mixed" | "unknown";
-                                tool?: string;
-                            };
-                            size: number;
-                            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
-                            textOrigin: {
-                                alt: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                                description: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                                title: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                            };
-                            title: string | null;
-                            updatedAt: number;
-                            width: number | null;
-                        }[];
-                    });
+                    "application/json": components["schemas"]["uploadMedia"] | components["schemas"]["uploadMedia.anonymous"];
                 };
             };
-            /** @description invalid svg, or one whose style holds too many rules or whose elements nest too deep (`details.reason` `style-too-complex`, `markup-too-deep`); no file, invalid folder/provenance, a new folder of more than 1024 characters or an AI tool or model of more than 200 (`details.reason` `too-long`, with `field` and `limit`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
+            /** @description invalid svg, or one whose style holds too many rules or whose elements nest too deep (`details.reason` `style-too-complex`, `markup-too-deep`); no file, invalid folder/provenance, a new folder of more than 1024 characters or an AI tool or model of more than 200 (`details.reason` `too-long`, with `field` and `limit`), a field its caller must not change (`details.reason` `kept-field`, named in `details.fields`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels` with `width`, `height` and `maxPixels`) (per-file for a multi-file request) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -26316,7 +30105,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write; no field grant on media for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -26543,7 +30332,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -26620,109 +30409,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        alt: string | null;
-                        contentType: string;
-                        createdAt: number;
-                        description: string | null;
-                        filename: string;
-                        folder: string;
-                        height: number | null;
-                        id: string;
-                        /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
-                        path: string;
-                        /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
-                        provenance: {
-                            at?: number;
-                            model?: string;
-                            /** @enum {string} */
-                            origin: "human" | "ai" | "mixed" | "unknown";
-                            tool?: string;
-                        };
-                        size: number;
-                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
-                        textOrigin: {
-                            alt: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            description: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            title: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                        };
-                        title: string | null;
-                        updatedAt: number;
-                        width: number | null;
-                    };
+                    "application/json": components["schemas"]["updateMedia"] | components["schemas"]["updateMedia.anonymous"];
                 };
             };
-            /** @description a text without expectedUpdatedAt; invalid name, folder, expectedUpdatedAt, text (texts are plain text, max 2000 chars) or text origin (kind ai or mixed, tool and model of 1 to 200 characters, only for a text sent in the same change), or a new folder of more than 1024 characters, a file name of more than 255 or an AI tool or model of more than 200 (`details.reason` `too-long`, with `field` and `limit`) */
+            /** @description a text without expectedUpdatedAt; invalid name, folder, expectedUpdatedAt, text (texts are plain text, max 2000 chars) or text origin (kind ai or mixed, tool and model of 1 to 200 characters, only for a text sent in the same change), a new folder of more than 1024 characters, a file name of more than 255 or an AI tool or model of more than 200 (`details.reason` `too-long`, with `field` and `limit`), or a field its caller must not change (`details.reason` `kept-field`, named in `details.fields`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -26740,7 +30436,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write; no field grant on media for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -26966,194 +30662,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        alt: string | null;
-                        contentType: string;
-                        createdAt: number;
-                        description: string | null;
-                        filename: string;
-                        folder: string;
-                        /** @description the ratio keys of the stored crops the new original made narrower or remove; absent when none changed */
-                        framingRefit?: {
-                            limited: string[];
-                            removed: string[];
-                        };
-                        height: number | null;
-                        id: string;
-                        /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
-                        path: string;
-                        /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
-                        provenance: {
-                            at?: number;
-                            model?: string;
-                            /** @enum {string} */
-                            origin: "human" | "ai" | "mixed" | "unknown";
-                            tool?: string;
-                        };
-                        size: number;
-                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
-                        textOrigin: {
-                            alt: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            description: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            title: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                        };
-                        title: string | null;
-                        updatedAt: number;
-                        width: number | null;
-                    } | {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        alt: string | null;
-                        contentType: string;
-                        createdAt: number;
-                        description: string | null;
-                        filename: string;
-                        folder: string;
-                        height: number | null;
-                        id: string;
-                        /** @description the file's one public URL, <publicPath>/<id>/<name>; the name is fixed at upload, so renaming or moving the item never changes it */
-                        path: string;
-                        /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
-                        provenance: {
-                            at?: number;
-                            model?: string;
-                            /** @enum {string} */
-                            origin: "human" | "ai" | "mixed" | "unknown";
-                            tool?: string;
-                        };
-                        size: number;
-                        /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
-                        textOrigin: {
-                            alt: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            description: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                            title: {
-                                /**
-                                 * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                 * @enum {string}
-                                 */
-                                kind: "ai" | "mixed";
-                                model: string;
-                                tool: string;
-                            } | null;
-                        };
-                        title: string | null;
-                        updatedAt: number;
-                        width: number | null;
-                    };
+                    "application/json": components["schemas"]["replaceMedia"] | components["schemas"]["replaceMedia.anonymous"];
                 };
             };
-            /** @description invalid svg, or one whose style holds too many rules or whose elements nest too deep (`details.reason` `style-too-complex`, `markup-too-deep`); not exactly one file, an invalid provenance, an AI tool or model of more than 200 characters (`details.reason` `too-long`, with `field` and `limit`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`); missing id */
+            /** @description invalid svg, or one whose style holds too many rules or whose elements nest too deep (`details.reason` `style-too-complex`, `markup-too-deep`); not exactly one file, an invalid provenance, an AI tool or model of more than 200 characters (`details.reason` `too-long`, with `field` and `limit`), a field its caller must not change (`details.reason` `kept-field`, named in `details.fields`), or an image with more pixels than maxPixels (`details.reason` `too-many-pixels`); missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27171,7 +30689,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write; no field grant on media for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27281,7 +30799,7 @@ export interface operations {
                     "application/json": components["schemas"]["setMediaFraming"] | components["schemas"]["setMediaFraming.anonymous"];
                 };
             };
-            /** @description a request without expectedUpdatedAt; missing id or expectedUpdatedAt that is no non-negative integer, or an invalid focus or crop; missing media id; unknown locale */
+            /** @description a request without expectedUpdatedAt; missing id or expectedUpdatedAt that is no non-negative integer, an invalid focus or crop, or a framing its caller must not change (`details.reason` `kept-field`); missing media id; unknown locale */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27712,7 +31230,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -27856,6 +31374,7 @@ export interface operations {
                 locale?: string;
                 offset?: number;
                 q?: string;
+                sort?: string;
                 texts?: boolean;
             };
             header?: never;
@@ -27864,81 +31383,16 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        items: {
-                            alt: string | null;
-                            contentType: string;
-                            createdAt: number;
-                            /**
-                             * @description the delete of the item has begun and is not finished: its file may be gone, media.restore skips it as delete_started, and every selection for media.purge takes it. Absent for any other item
-                             * @constant
-                             */
-                            deleteStarted?: true;
-                            description: string | null;
-                            /** @description trashedAt plus trashRetentionDays; from then on media.selectExpiredTrash selects the item */
-                            expiresAt: number;
-                            filename: string;
-                            /** @description the folder the item is restored to */
-                            folder: string;
-                            height: number | null;
-                            id: string;
-                            /** @description a trashed item has no public URL until it is restored */
-                            path: null;
-                            /** @description who made the file; anything but human is flagged on download (X-Content-Provenance); an upload without provenance is recorded as unknown */
-                            provenance: {
-                                at?: number;
-                                model?: string;
-                                /** @enum {string} */
-                                origin: "human" | "ai" | "mixed" | "unknown";
-                                tool?: string;
-                            };
-                            size: number;
-                            /** @description the origin of each text in the answer's locale; null for a text without a recorded origin. Separate from provenance, which describes the file */
-                            textOrigin: {
-                                alt: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                                description: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                                title: {
-                                    /**
-                                     * @description ai: generated and taken over unchanged; mixed: generated, then edited
-                                     * @enum {string}
-                                     */
-                                    kind: "ai" | "mixed";
-                                    model: string;
-                                    tool: string;
-                                } | null;
-                            };
-                            title: string | null;
-                            trashedAt: number;
-                            updatedAt: number;
-                            width: number | null;
-                        }[];
-                        total: number;
-                    };
+                    "application/json": components["schemas"]["listMediaTrash"] | components["schemas"]["listMediaTrash.anonymous"];
                 };
             };
-            /** @description unknown locale or limit above maxLimit */
+            /** @description unknown locale or limit above maxLimit; a sort by a field, or a search or filter over a field, the caller's grant does not name whole */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -27956,7 +31410,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission media.write; no field grant on media for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -28195,7 +31649,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28308,7 +31762,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28540,7 +31994,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -28728,6 +32182,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description a value of the document is too large to look for such parts (`details.reason` `value-too-large`, with `type`, `id` and `field`); a list goes without the document */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description the session belongs to another account than the one the request names */
             409: {
                 headers: {
@@ -28788,78 +32251,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        accent?: string | null;
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        id: string;
-                        layout?: string | null;
-                        parent?: string | null;
-                        seo?: unknown | null;
-                        shareImage?: string | null;
-                        slug?: string | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["createPage"] | components["schemas"]["createPage.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -28877,7 +32278,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -28966,7 +32367,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not found */
+            /** @description not found; a value of the document is too large to look for such parts (`details.reason` `value-too-large`, with `type`, `id` and `field`); a list goes without the document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -29098,7 +32499,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`) */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`) */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -29114,6 +32515,7 @@ export interface operations {
     updatePage: {
         parameters: {
             query: {
+                dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -29142,78 +32544,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        accent?: string | null;
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        id: string;
-                        layout?: string | null;
-                        parent?: string | null;
-                        seo?: unknown | null;
-                        shareImage?: string | null;
-                        slug?: string | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["updatePage"] | components["schemas"]["updatePage.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them (`details.reason` `markup-too-deep`, `frames-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a text with more than 512 elements inside each other, or a field with more than 1,000 `<iframe>` elements and pieces of text in them, or with formatting around so many blocks that a browser would build more than 20,000 elements for it (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -29231,7 +32571,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.write; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -29249,7 +32589,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -29455,48 +32795,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        accent?: string | null;
-                        blockAliases?: unknown | null;
-                        body?: unknown | null;
-                        createdAt: number;
-                        id: string;
-                        layout?: string | null;
-                        parent?: string | null;
-                        seo?: unknown | null;
-                        shareImage?: string | null;
-                        slug?: string | null;
-                        status?: ("draft" | "finished" | "published") | null;
-                        title?: string | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["deletePageTranslation"] | components["schemas"]["deletePageTranslation.anonymous"];
                 };
             };
             /** @description missing id or locale, or an unknown locale; unknown or missing locale, missing expectedUpdatedAt; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
@@ -29517,7 +32822,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.delete */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission pages.delete; no field grant on pages for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -29647,6 +32952,7 @@ export interface operations {
     setRedirects: {
         parameters: {
             query: {
+                dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: "de" | "en";
             };
@@ -29662,81 +32968,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        createdAt: number;
-                        id: string;
-                        redirects: {
-                            rules: number;
-                            skipped: string[];
-                            skippedRules: {
-                                /** @enum {string} */
-                                field?: "from" | "to" | "status";
-                                path?: string;
-                                /** @enum {string} */
-                                reason: "blank" | "only-slashes" | "too-long" | "scheme-or-host" | "query-or-fragment" | "control-characters" | "backslash" | "dot-segments" | "adjacent-double-wildcards" | "too-many-wildcards" | "reserved-path" | "protocol-relative" | "unsupported-scheme" | "invalid-url" | "embedded-credentials" | "placeholder-in-host" | "placeholder-out-of-range" | "placeholder-syntax" | "automatic-redirect-loop" | "redirect-loop" | "invalid-status" | "not-a-list" | "too-many-rules" | "too-complex";
-                                row: number;
-                            }[];
-                        };
-                        rules?: unknown | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["setRedirects"] | components["schemas"]["setRedirects.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); Row N: <reason>; details carries { row, field, reason, path?, fields }, fields naming the list field and the JSON Pointer to the value refused; a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); Row N: <reason>; details carries { row, field, reason, path?, fields }, fields naming the list field and the JSON Pointer to the value refused; a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -29754,7 +32995,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission redirects.write; no field grant on redirects for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -29763,7 +33004,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt) */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -30098,7 +33339,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no page at this path */
+            /** @description no page at this path; a value of the document is too large to look for such parts (`details.reason` `value-too-large`, with `type`, `id` and `field`); a list goes without the document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -30185,6 +33426,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
+            /** @description a value of the document is too large to look for such parts (`details.reason` `value-too-large`, with `type`, `id` and `field`); a list goes without the document */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description the session belongs to another account than the one the request names */
             409: {
                 headers: {
@@ -30219,6 +33469,7 @@ export interface operations {
     setSettings: {
         parameters: {
             query: {
+                dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: "de" | "en";
             };
@@ -30241,74 +33492,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        /** @description origin locale per field, only with fallback */
-                        _locales?: {
-                            [key: string]: string;
-                        };
-                        /** @description per locale: required localized fields present */
-                        _translations?: {
-                            [key: string]: boolean;
-                        };
-                        createdAt: number;
-                        description?: string | null;
-                        id: string;
-                        mounts?: unknown | null;
-                        navigation?: unknown | null;
-                        title?: string | null;
-                        titlePosition?: ("suffix" | "prefix") | null;
-                        titleSeparator?: string | null;
-                        updatedAt: number;
-                    };
+                    "application/json": components["schemas"]["setSettings"] | components["schemas"]["setSettings.anonymous"];
                 };
             };
-            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`), or an unknown locale; validation failed, missing expectedUpdatedAt; an invalid assignment, or a change moving more than maxCascade paths */
+            /** @description schema violation (path and message per problem, and the properties the schema does not allow); a referenced document does not exist (DANGLING_REF), or a referenced media file has a type its field does not accept (MEDIA_TYPE_NOT_ACCEPTED); a required field of a live document is empty (`details.reason` `incomplete`, the places in `details.gaps`), a text in HTML that a rule of its field cannot read (`details.reason` `markup-too-deep`, `frames-too-complex`, `formatting-too-complex`), a `json` field with more than 512 lists and objects inside each other (`value-too-deep`), or an unknown locale; validation failed, missing expectedUpdatedAt; or, by `details.reason`, the request sends a field its caller must not change (`kept-field`, named in `details.fields`), a required one of these is empty (`kept-required`) or refused (`kept-invalid`), or the write would delete content in one that the site no longer declares (`kept-undeclared`); an invalid assignment, or a change moving more than maxCascade paths */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -30326,7 +33519,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission settings.write */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission settings.write; no field grant on settings for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -30335,7 +33528,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); a moved document's path is taken */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); a moved document's path is taken */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -30563,7 +33756,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description no page at this path */
+            /** @description no page at this path; a value of the document is too large to look for such parts (`details.reason` `value-too-large`, with `type`, `id` and `field`); a list goes without the document */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -30670,19 +33863,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        active: boolean;
-                        createdAt: number;
-                        id: string;
-                        roles: string[];
-                        username: string;
-                    }[];
+                    "application/json": components["schemas"]["listUsers"];
                 };
             };
             /** @description not authenticated */
@@ -30694,7 +33881,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; no field grant on users for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -30751,62 +33938,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        active: boolean;
-                        createdAt: number;
-                        id: string;
-                        roles: string[];
-                        username: string;
-                    };
+                    "application/json": components["schemas"]["createUser"];
                 };
             };
-            /** @description the value is not an array of known role names; invalid input, or a name of more than 200 characters or a role of more than 200 (`details.reason` `too-long`) */
+            /** @description the value is not an array of known role names; invalid input, a field its caller must not change (`details.reason` `kept-field`), or a name of more than 200 characters or a role of more than 200 (`details.reason` `too-long`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -30815,7 +33956,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description not authenticated; the caller has no active account any more */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -30824,7 +33965,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; no field grant on users for a caller without an identity or a configured role; the last password check is older than the window (`REAUTH_REQUIRED`); a role grants rights the caller does not have (`details.reason` `role-beyond-rights`, `details.roles` names each) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -30875,19 +34016,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        active: boolean;
-                        createdAt: number;
-                        id: string;
-                        roles: string[];
-                        username: string;
-                    };
+                    "application/json": components["schemas"]["getUser"];
                 };
             };
             /** @description not authenticated */
@@ -30899,7 +34034,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; no field grant on users for a caller without an identity or a configured role */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31003,7 +34138,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description not authenticated; the caller has no active account any more */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -31012,7 +34147,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`); the user has rights the caller does not have (`details.reason` `account-beyond-rights`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31030,7 +34165,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the last active admin cannot be deleted (`LAST_ADMIN`) */
+            /** @description the session belongs to another account than the one the request names; the last active admin cannot be deleted (`LAST_ADMIN`), or afterwards no active user could give some role to an account (`LAST_GRANTOR`, `details.roles`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31079,62 +34214,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description ok */
+            /** @description ok; x-kestrel-answers names the answer each audience receives */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        /** @description the values stored in another form than they were sent; absent when there are none */
-                        _corrected?: {
-                            /** @description the first 50 of them, in the order of the body */
-                            corrections: {
-                                changes: ("edge-white-space" | "control-characters" | "unicode-form" | "address-form" | "shortened" | "disallowed-markup")[];
-                                /** @description what cleaning took out of HTML or SVG, by name; there when `changes` holds `disallowed-markup` */
-                                markup?: {
-                                    /** @description the first 16 names, in the order they stand */
-                                    removed: {
-                                        /** @description absent when the element itself was taken out */
-                                        attribute?: string;
-                                        count: number;
-                                        element: string;
-                                    }[];
-                                    /** @description how many elements and attributes were taken out, also those the list leaves out */
-                                    total: number;
-                                };
-                                /** @description JSON Pointer into the sent body; `/files/<n>` for the uploaded file at place n, from 0, and `/files/<n>/filename` for its name */
-                                path: string;
-                                /** @description the control characters that were removed, such as U+0007, each once */
-                                removed?: string[];
-                                /** @description the stored value; absent when it is longer than 1024 characters and when markup was taken out of it */
-                                written?: string;
-                            }[];
-                            /** @description how many there are, also those the list leaves out */
-                            total: number;
-                        };
-                        _events: {
-                            pipelines: {
-                                attempts: number;
-                                dead: boolean;
-                                error: string | null;
-                                event: string;
-                                pipeline: string;
-                                /** @enum {string} */
-                                status: "done" | "error" | "pending" | "queued";
-                            }[];
-                            /** @enum {string} */
-                            status: "done" | "error" | "pending" | "queued";
-                        };
-                        active: boolean;
-                        createdAt: number;
-                        id: string;
-                        roles: string[];
-                        username: string;
-                    };
+                    "application/json": components["schemas"]["updateUser"];
                 };
             };
-            /** @description the value is not an array of known role names; neither username nor roles given, an empty one, or a name of more than 200 characters or a role of more than 200 (`details.reason` `too-long`) */
+            /** @description the value is not an array of known role names; neither username nor roles given, an empty one, a field its caller must not change (`details.reason` `kept-field`), or a name of more than 200 characters or a role of more than 200 (`details.reason` `too-long`) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -31143,7 +34232,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description not authenticated; the caller has no active account any more */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -31152,7 +34241,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; no field grant on users for a caller without an identity or a configured role; the last password check is older than the window (`REAUTH_REQUIRED`); the user has rights the caller does not have (`details.reason` `account-beyond-rights`), or a role grants rights the caller does not have (`details.reason` `role-beyond-rights`, `details.roles` names each) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31170,7 +34259,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; another user holds the username, trimmed, in NFC and ignoring letter case (`CONFLICT`, `details.field` `username`), or the last active admin would lose the admin permission (`LAST_ADMIN`) */
+            /** @description the session belongs to another account than the one the request names; another user holds the username, trimmed, in NFC and ignoring letter case (`CONFLICT`, `details.field` `username`), the last active admin would lose the admin permission (`LAST_ADMIN`), or afterwards no active user could give some role to an account (`LAST_GRANTOR`, `details.roles`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31245,7 +34334,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description not authenticated; the caller has no active account any more */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -31254,7 +34343,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`); the user has rights the caller does not have (`details.reason` `account-beyond-rights`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31347,7 +34436,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description not authenticated; the caller has no active account any more */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -31356,7 +34445,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`); the user has rights the caller does not have (`details.reason` `account-beyond-rights`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31374,7 +34463,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the last active admin cannot be deactivated (`LAST_ADMIN`) */
+            /** @description the session belongs to another account than the one the request names; the last active admin cannot be deactivated (`LAST_ADMIN`), or afterwards no active user could give some role to an account (`LAST_GRANTOR`, `details.roles`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31455,7 +34544,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description not authenticated; the caller has no active account any more */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -31464,7 +34553,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`); the user has rights the caller does not have (`details.reason` `account-beyond-rights`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31558,7 +34647,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description not authenticated */
+            /** @description not authenticated; the caller has no active account any more */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -31567,7 +34656,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`) */
+            /** @description a state-changing request authenticated by the session cookie is not from the same origin; this account has no role; missing permission users.manage; the last password check is older than the window (`REAUTH_REQUIRED`); the user has rights the caller does not have (`details.reason` `account-beyond-rights`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31623,6 +34712,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        grantableRoles: string[];
                         roles: string[];
                     };
                 };

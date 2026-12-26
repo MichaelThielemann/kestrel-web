@@ -48,6 +48,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:news.write",
+      "authz.keepFields:news",
       "validate.check:news.body",
       "validate.sanitize:news.body",
       "validate.check:news.body",
@@ -58,12 +59,14 @@
         ]
       },
       "events.emit:news.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:news?shape=item"
     ],
     "createPage": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -76,17 +79,20 @@
       },
       "site.announcePaths",
       "events.emit:page.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "createUser": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
+      "authz.keepFields:users",
       "authn.requireRecentAuth:300",
       "authz.validateRoles:roles",
       "authn.createUser",
       "events.emit:user.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:users?shape=item"
     ],
     "deactivateUser": [
       "authn.requireUser",
@@ -135,13 +141,15 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:news.delete",
+      "authz.keepFields:news",
       {
         "atomic": [
           "content.removeTranslation:news?expectedUpdatedAt=required"
         ]
       },
       "events.emit:news.translationRemoved",
-      "events.relay"
+      "events.relay",
+      "authz.fields:news?shape=item"
     ],
     "deletePage": [
       "authn.requireUser",
@@ -162,6 +170,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
+      "authz.keepFields:pages",
       {
         "atomic": [
           "content.removeTranslation:pages?expectedUpdatedAt=required",
@@ -170,7 +179,8 @@
       },
       "site.announcePaths",
       "events.emit:page.translationRemoved",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "deleteUser": [
       "authn.requireUser",
@@ -213,6 +223,27 @@
       "authz.require:media.manage",
       "media.export:<exportDir>"
     ],
+    "getAnyNotifications": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:notifications.write",
+      "content.get:notifications",
+      "authz.fields:notifications?shape=item"
+    ],
+    "getAnyProfile": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:profile.write",
+      "content.get:profile",
+      "authz.fields:profile?shape=item"
+    ],
+    "getAnySettings": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.write",
+      "content.get:settings",
+      "authz.fields:settings?shape=item"
+    ],
     "getMedia": [
       "authn.identifyUser",
       "authz.require:media.read",
@@ -241,6 +272,7 @@
       "authn.identifyUser",
       "authz.require:settings.read",
       "content.get:settings",
+      "content.dropUndeclared:settings",
       "site.resolveLinks:settings?home=home&status=published&fallback=true",
       "authz.fields:settings?shape=item"
     ],
@@ -248,20 +280,23 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
-      "authn.getUser"
+      "authn.getUser",
+      "authz.fields:users?shape=item"
     ],
     "listAllNews": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:news.manage",
-      "content.list:news"
+      "content.list:news",
+      "authz.fields:news?shape=list"
     ],
     "listAllPages": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
       "content.list:pages",
-      "site.attachPaths:pages"
+      "site.attachPaths:pages",
+      "authz.fields:pages?shape=list"
     ],
     "listAssignableRoles": [
       "authn.requireUser",
@@ -297,6 +332,7 @@
       "authn.identifyUser",
       "authz.require:news.read",
       "content.list:news?status=published",
+      "content.dropUndeclared:news",
       "authz.fields:news?shape=list"
     ],
     "listNewsTranslationStates": [
@@ -315,6 +351,7 @@
       "authz.require:pages.read",
       "content.list:pages?status=published",
       "site.omitHiddenBlocks:pages?field=body",
+      "content.dropUndeclared:pages",
       "site.attachPaths:pages?reachable",
       "authz.fields:pages?shape=list"
     ],
@@ -328,7 +365,8 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
-      "authn.listUsers"
+      "authn.listUsers",
+      "authz.fields:users?shape=array"
     ],
     "login": [
       "ratelimit.check:login",
@@ -380,6 +418,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "site.previewPath:pages"
     ],
     "probeDetails": [
@@ -391,19 +430,22 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:news.manage",
-      "content.get:news"
+      "content.get:news",
+      "authz.fields:news?shape=item"
     ],
     "readAnyPage": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
       "content.get:pages",
-      "site.attachPaths:pages"
+      "site.attachPaths:pages",
+      "authz.fields:pages?shape=item"
     ],
     "readNews": [
       "authn.identifyUser",
       "authz.require:news.read",
       "content.get:news?status=published",
+      "content.dropUndeclared:news",
       "authz.fields:news?shape=item"
     ],
     "readNewsTranslationState": [
@@ -417,6 +459,7 @@
       "authz.require:pages.read",
       "content.get:pages?status=published",
       "site.omitHiddenBlocks:pages?field=body",
+      "content.dropUndeclared:pages",
       "site.attachPaths:pages?reachable",
       "authz.fields:pages?shape=item"
     ],
@@ -495,6 +538,7 @@
       "redirects.lookup",
       "site.resolve:pages?home=home&status=published&fallback=true",
       "site.omitHiddenBlocks:pages?field=body",
+      "content.dropUndeclared:pages",
       "site.resolveLinks:pages?home=home&status=published&fallback=true",
       "authz.fields:pages?shape=item"
     ],
@@ -511,6 +555,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:notifications.write",
+      "authz.keepFields:notifications",
       {
         "atomic": [
           "content.complete:notifications",
@@ -518,7 +563,8 @@
         ]
       },
       "events.emit:notifications.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:notifications?shape=item"
     ],
     "setPassword": [
       "authn.requireUser",
@@ -533,6 +579,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:profile.write",
+      "authz.keepFields:profile",
       {
         "atomic": [
           "content.complete:profile",
@@ -540,12 +587,14 @@
         ]
       },
       "events.emit:profile.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:profile?shape=item"
     ],
     "setRedirects": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:redirects.write",
+      "authz.keepFields:redirects",
       "validate.check:redirects.rules",
       "redirects.validate",
       {
@@ -554,12 +603,14 @@
           "content.set:redirects?expectedUpdatedAt=required"
         ]
       },
-      "redirects.export"
+      "redirects.export",
+      "authz.fields:redirects?shape=item"
     ],
     "setSettings": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:settings.write",
+      "authz.keepFields:settings",
       "validate.check:settings.navigation",
       {
         "atomic": [
@@ -568,7 +619,8 @@
         ]
       },
       "events.emit:settings.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:settings?shape=item"
     ],
     "sweepRateLimits": [
       "ratelimit.sweep"
@@ -577,15 +629,18 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "authz.keepFields:media",
       "media.expectTexts",
       "media.update",
       "events.emit:media.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:media?shape=item"
     ],
     "updateNews": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:news.write",
+      "authz.keepFields:news",
       "validate.check:news.body",
       "validate.sanitize:news.body",
       "validate.check:news.body",
@@ -596,12 +651,14 @@
         ]
       },
       "events.emit:news.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:news?shape=item"
     ],
     "updatePage": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -614,12 +671,14 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "updateUser": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
+      "authz.keepFields:users",
       "authn.requireRecentAuth:300",
       "authz.validateRoles:roles",
       {
@@ -628,15 +687,18 @@
         ]
       },
       "events.emit:user.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:users?shape=item"
     ],
     "uploadMedia": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "authz.keepFields:media",
       "media.upload",
       "events.emit:media.uploaded",
-      "events.relay"
+      "events.relay",
+      "authz.fields:media?shape=item"
     ]
   },
   "triggers": [
@@ -711,6 +773,10 @@
     {
       "http": "GET /settings",
       "pipeline": "getSettings"
+    },
+    {
+      "http": "GET /admin/settings",
+      "pipeline": "getAnySettings"
     },
     {
       "http": "PUT /settings",
@@ -921,6 +987,10 @@
       "pipeline": "getProfile"
     },
     {
+      "http": "GET /admin/profile",
+      "pipeline": "getAnyProfile"
+    },
+    {
       "http": "PUT /profile",
       "pipeline": "setProfile"
     },
@@ -935,6 +1005,10 @@
     {
       "http": "GET /notifications",
       "pipeline": "getNotifications"
+    },
+    {
+      "http": "GET /admin/notifications",
+      "pipeline": "getAnyNotifications"
     },
     {
       "http": "PUT /notifications",

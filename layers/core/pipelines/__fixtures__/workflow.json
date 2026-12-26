@@ -63,12 +63,14 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.manage",
+      "authz.keepFields:blog",
       "revisions.read:blog"
     ],
     "blogRevisions": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.manage",
+      "authz.keepFields:blog",
       "revisions.list:blog"
     ],
     "blogTypeStatus": [
@@ -81,12 +83,14 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.manage",
+      "authz.keepFields:blog",
       "workflow.status:blog"
     ],
     "blogWorkflowHistory": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.manage",
+      "authz.keepFields:blog",
       "workflow.history:blog"
     ],
     "brokenLinks": [
@@ -130,6 +134,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
@@ -153,12 +158,14 @@
       },
       "site.announcePaths",
       "events.emit:blog.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "createDepartments": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "authz.keepFields:departments",
       "validate.check:departments.floor",
       {
         "atomic": [
@@ -170,7 +177,8 @@
         ]
       },
       "events.emit:departments.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:departments?shape=item"
     ],
     "createMediaFolder": [
       "authn.requireUser",
@@ -182,6 +190,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -201,12 +210,14 @@
       },
       "site.announcePaths",
       "events.emit:page.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "createTeam": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
+      "authz.keepFields:team",
       "validate.sanitizeHtml:bio",
       "validate.check:team.bio",
       {
@@ -219,17 +230,20 @@
         ]
       },
       "events.emit:team.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:team?shape=item"
     ],
     "createUser": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
+      "authz.keepFields:users",
       "authn.requireRecentAuth:300",
       "authz.validateRoles:roles",
       "authn.createUser",
       "events.emit:user.created",
-      "events.relay"
+      "events.relay",
+      "authz.fields:users?shape=item"
     ],
     "deactivateUser": [
       "authn.requireUser",
@@ -268,6 +282,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.delete",
+      "authz.keepFields:blog",
       {
         "atomic": [
           "workflow.guard:blog?write=removeTranslation",
@@ -281,7 +296,8 @@
       },
       "site.announcePaths",
       "events.emit:blog.translationRemoved",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "deleteDepartments": [
       "authn.requireUser",
@@ -303,6 +319,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.delete",
+      "authz.keepFields:departments",
       {
         "atomic": [
           "content.trashTranslation:departments",
@@ -311,7 +328,8 @@
         ]
       },
       "events.emit:departments.translationRemoved",
-      "events.relay"
+      "events.relay",
+      "authz.fields:departments?shape=item"
     ],
     "deleteMedia": [
       "authn.requireUser",
@@ -358,6 +376,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.delete",
+      "authz.keepFields:pages",
       {
         "atomic": [
           "workflow.guard:pages?write=removeTranslation",
@@ -371,7 +390,8 @@
       },
       "site.announcePaths",
       "events.emit:page.translationRemoved",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "deleteTeam": [
       "authn.requireUser",
@@ -393,6 +413,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.delete",
+      "authz.keepFields:team",
       {
         "atomic": [
           "content.trashTranslation:team",
@@ -401,7 +422,8 @@
         ]
       },
       "events.emit:team.translationRemoved",
-      "events.relay"
+      "events.relay",
+      "authz.fields:team?shape=item"
     ],
     "deleteUser": [
       "authn.requireUser",
@@ -440,12 +462,14 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.manage",
+      "authz.keepFields:departments",
       "revisions.read:departments"
     ],
     "departmentsRevisions": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.manage",
+      "authz.keepFields:departments",
       "revisions.list:departments"
     ],
     "departmentsTypeStatus": [
@@ -552,6 +576,13 @@
     "generateImageVariants": [
       "images.generate"
     ],
+    "getAnySettings": [
+      "authn.requireUser",
+      "authz.requireRole",
+      "authz.require:settings.write",
+      "content.get:settings",
+      "authz.fields:settings?shape=item"
+    ],
     "getMedia": [
       "authn.identifyUser",
       "authz.require:media.read",
@@ -569,6 +600,7 @@
       "authn.identifyUser",
       "authz.require:settings.read",
       "content.get:settings",
+      "content.dropUndeclared:settings",
       "site.resolveLinks:settings?home=home&status=published&fallback=true",
       "authz.fields:settings?shape=item"
     ],
@@ -576,7 +608,8 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
-      "authn.getUser"
+      "authn.getUser",
+      "authz.fields:users?shape=item"
     ],
     "imagesStatus": [
       "authn.requireUser",
@@ -638,24 +671,28 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "revisions.label:blog"
     ],
     "labelDepartmentsRevision": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "authz.keepFields:departments",
       "revisions.label:departments"
     ],
     "labelPageRevision": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "revisions.label:pages"
     ],
     "labelTeamRevision": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
+      "authz.keepFields:team",
       "revisions.label:team"
     ],
     "leaveBlogPresence": [
@@ -704,26 +741,30 @@
       "authz.requireRole",
       "authz.require:blog.manage",
       "content.list:blog",
-      "site.attachPaths:blog"
+      "site.attachPaths:blog",
+      "authz.fields:blog?shape=list"
     ],
     "listAllDepartments": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.manage",
-      "content.list:departments"
+      "content.list:departments",
+      "authz.fields:departments?shape=list"
     ],
     "listAllPages": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
       "content.list:pages",
-      "site.attachPaths:pages"
+      "site.attachPaths:pages",
+      "authz.fields:pages?shape=list"
     ],
     "listAllTeam": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.manage",
-      "content.list:team"
+      "content.list:team",
+      "authz.fields:team?shape=list"
     ],
     "listAssignableRoles": [
       "authn.requireUser",
@@ -735,6 +776,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:redirects.read",
+      "delivery.deliveredPaths",
       "redirects.listAuto"
     ],
     "listBlog": [
@@ -742,6 +784,7 @@
       "authz.require:blog.read",
       "content.list:blog?status=published",
       "site.omitHiddenBlocks:blog?field=body",
+      "content.dropUndeclared:blog",
       "site.attachPaths:blog?reachable",
       "authz.fields:blog?shape=list"
     ],
@@ -755,6 +798,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "content.listTrash:blog"
     ],
     "listBulkJobs": [
@@ -778,6 +822,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "authz.keepFields:departments",
       "content.listTrash:departments"
     ],
     "listImageSizes": [
@@ -803,7 +848,8 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
-      "media.listTrash"
+      "media.listTrash",
+      "authz.fields:media?shape=list"
     ],
     "listOwnSessions": [
       "authn.requireUser",
@@ -815,6 +861,7 @@
       "authz.require:pages.read",
       "content.list:pages?status=published",
       "site.omitHiddenBlocks:pages?field=body",
+      "content.dropUndeclared:pages",
       "site.attachPaths:pages?reachable",
       "authz.fields:pages?shape=list"
     ],
@@ -828,6 +875,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "content.listTrash:pages"
     ],
     "listTeam": [
@@ -846,13 +894,15 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
+      "authz.keepFields:team",
       "content.listTrash:team"
     ],
     "listUsers": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
-      "authn.listUsers"
+      "authn.listUsers",
+      "authz.fields:users?shape=array"
     ],
     "login": [
       "ratelimit.check:login",
@@ -954,18 +1004,21 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
+      "authz.keepFields:pages",
       "revisions.read:pages"
     ],
     "pageRevisions": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
+      "authz.keepFields:pages",
       "revisions.list:pages"
     ],
     "pageTree": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
+      "authz.keepFields:pages",
       "site.readTree:pages"
     ],
     "pageTypeStatus": [
@@ -978,12 +1031,14 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
+      "authz.keepFields:pages",
       "workflow.status:pages"
     ],
     "pageWorkflowHistory": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
+      "authz.keepFields:pages",
       "workflow.history:pages"
     ],
     "pagesStaleStatus": [
@@ -1003,12 +1058,14 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "site.previewPath:blog"
     ],
     "previewPagePath": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "site.previewPath:pages"
     ],
     "probeDetails": [
@@ -1167,32 +1224,37 @@
       "authz.requireRole",
       "authz.require:blog.manage",
       "content.get:blog",
-      "site.attachPaths:blog"
+      "site.attachPaths:blog",
+      "authz.fields:blog?shape=item"
     ],
     "readAnyDepartments": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.manage",
-      "content.get:departments"
+      "content.get:departments",
+      "authz.fields:departments?shape=item"
     ],
     "readAnyPage": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.manage",
       "content.get:pages",
-      "site.attachPaths:pages"
+      "site.attachPaths:pages",
+      "authz.fields:pages?shape=item"
     ],
     "readAnyTeam": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.manage",
-      "content.get:team"
+      "content.get:team",
+      "authz.fields:team?shape=item"
     ],
     "readBlog": [
       "authn.identifyUser",
       "authz.require:blog.read",
       "content.get:blog?status=published",
       "site.omitHiddenBlocks:blog?field=body",
+      "content.dropUndeclared:blog",
       "site.attachPaths:blog?reachable",
       "authz.fields:blog?shape=item"
     ],
@@ -1224,6 +1286,7 @@
       "authz.require:pages.read",
       "content.get:pages?status=published",
       "site.omitHiddenBlocks:pages?field=body",
+      "content.dropUndeclared:pages",
       "site.attachPaths:pages?reachable",
       "authz.fields:pages?shape=item"
     ],
@@ -1370,11 +1433,13 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "authz.keepFields:media",
       "sanitize.svg",
       "media.replace",
       "images.reframe",
       "events.emit:media.replaced",
-      "events.relay"
+      "events.relay",
+      "authz.fields:media?shape=item"
     ],
     "replicate": [
       "replication.sync"
@@ -1445,6 +1510,7 @@
       "authz.require:blog.read",
       "site.resolve:blog?status=published&fallback=true",
       "site.omitHiddenBlocks:blog?field=body",
+      "content.dropUndeclared:blog",
       "site.resolveLinks:blog?status=published&fallback=true",
       "authz.fields:blog?shape=item"
     ],
@@ -1455,6 +1521,7 @@
       "site.route:pages?home=home&status=published&fallback=true",
       "site.resolve:pages?home=home&status=published&fallback=true",
       "site.omitHiddenBlocks:pages?field=body",
+      "content.dropUndeclared:pages",
       "site.resolveLinks:pages?home=home&status=published&fallback=true",
       "authz.fields:pages?shape=item"
     ],
@@ -1462,6 +1529,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "content.loadTrash:blog?kind=document",
       "content.planImport:blog",
       "site.planImport:blog",
@@ -1490,22 +1558,24 @@
       },
       "site.announcePaths",
       "events.emit:blog.restoredFromTrash",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "restoreBlogRevision": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "revisions.restore:blog",
-      "validate.check:blog.body",
-      "validate.sanitize:blog.body",
-      "validate.check:blog.body",
-      "validate.check:blog.days",
-      "validate.check:blog.doors",
-      "validate.check:blog.hours",
-      "validate.check:blog.period",
-      "validate.check:blog.seo",
-      "validate.check:blog.zone",
+      "validate.check:blog.body?origin=revision",
+      "validate.sanitize:blog.body?origin=revision",
+      "validate.check:blog.body?origin=revision",
+      "validate.check:blog.days?origin=revision",
+      "validate.check:blog.doors?origin=revision",
+      "validate.check:blog.hours?origin=revision",
+      "validate.check:blog.period?origin=revision",
+      "validate.check:blog.seo?origin=revision",
+      "validate.check:blog.zone?origin=revision",
       {
         "atomic": [
           "references.check:blog",
@@ -1521,12 +1591,14 @@
       "site.announcePaths",
       "revisions.reportRestore",
       "events.emit:blog.restored",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "restoreBlogTranslationFromTrash": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "content.loadTrash:blog?kind=translation",
       "content.requireRestorable:blog?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:blog.body?origin=trash",
@@ -1553,12 +1625,14 @@
       },
       "site.announcePaths",
       "events.emit:blog.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "restoreDepartmentsFromTrash": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "authz.keepFields:departments",
       "content.loadTrash:departments?kind=document",
       "content.planImport:departments",
       "content.requireRestorable:departments",
@@ -1574,14 +1648,16 @@
         ]
       },
       "events.emit:departments.restoredFromTrash",
-      "events.relay"
+      "events.relay",
+      "authz.fields:departments?shape=item"
     ],
     "restoreDepartmentsRevision": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "authz.keepFields:departments",
       "revisions.restore:departments",
-      "validate.check:departments.floor",
+      "validate.check:departments.floor?origin=revision",
       {
         "atomic": [
           "references.check:departments",
@@ -1593,12 +1669,14 @@
       },
       "revisions.reportRestore",
       "events.emit:departments.restored",
-      "events.relay"
+      "events.relay",
+      "authz.fields:departments?shape=item"
     ],
     "restoreDepartmentsTranslationFromTrash": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "authz.keepFields:departments",
       "content.loadTrash:departments?kind=translation",
       "content.requireRestorable:departments",
       "validate.check:departments.floor?origin=trash",
@@ -1613,7 +1691,8 @@
         ]
       },
       "events.emit:departments.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:departments?shape=item"
     ],
     "restoreMedia": [
       "authn.requireUser",
@@ -1628,6 +1707,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "content.loadTrash:pages?kind=document",
       "content.planImport:pages",
       "site.planImport:pages",
@@ -1652,18 +1732,20 @@
       },
       "site.announcePaths",
       "events.emit:page.restoredFromTrash",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "restorePageRevision": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "revisions.restore:pages",
-      "validate.check:pages.body",
-      "validate.sanitize:pages.body",
-      "validate.check:pages.body",
-      "validate.check:pages.accent",
-      "validate.check:pages.seo",
+      "validate.check:pages.body?origin=revision",
+      "validate.sanitize:pages.body?origin=revision",
+      "validate.check:pages.body?origin=revision",
+      "validate.check:pages.accent?origin=revision",
+      "validate.check:pages.seo?origin=revision",
       {
         "atomic": [
           "references.check:pages",
@@ -1679,12 +1761,14 @@
       "site.announcePaths",
       "revisions.reportRestore",
       "events.emit:page.restored",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "restorePageTranslationFromTrash": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "content.loadTrash:pages?kind=translation",
       "content.requireRestorable:pages?liveField=status&live=published&initial=draft&address=slug",
       "validate.check:pages.body?origin=trash",
@@ -1707,12 +1791,14 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "restoreTeamFromTrash": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
+      "authz.keepFields:team",
       "content.loadTrash:team?kind=document",
       "content.planImport:team",
       "content.requireRestorable:team?liveField=status&live=published&initial=draft",
@@ -1729,15 +1815,17 @@
         ]
       },
       "events.emit:team.restoredFromTrash",
-      "events.relay"
+      "events.relay",
+      "authz.fields:team?shape=item"
     ],
     "restoreTeamRevision": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
+      "authz.keepFields:team",
       "revisions.restore:team",
       "validate.sanitizeHtml:bio",
-      "validate.check:team.bio",
+      "validate.check:team.bio?origin=revision",
       {
         "atomic": [
           "references.check:team",
@@ -1749,12 +1837,14 @@
       },
       "revisions.reportRestore",
       "events.emit:team.restored",
-      "events.relay"
+      "events.relay",
+      "authz.fields:team?shape=item"
     ],
     "restoreTeamTranslationFromTrash": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
+      "authz.keepFields:team",
       "content.loadTrash:team?kind=translation",
       "content.requireRestorable:team?liveField=status&live=published&initial=draft",
       "validate.sanitizeHtml:bio?origin=trash",
@@ -1770,7 +1860,8 @@
         ]
       },
       "events.emit:team.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:team?shape=item"
     ],
     "resumeImages": [
       "images.resume"
@@ -1858,24 +1949,28 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
+      "authz.keepFields:blog",
       "workflow.schedule:blog?transition=publish"
     ],
     "scheduleTransitionBlogUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
+      "authz.keepFields:blog",
       "workflow.schedule:blog?transition=unpublish"
     ],
     "scheduleTransitionPagePublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
+      "authz.keepFields:pages",
       "workflow.schedule:pages?transition=publish"
     ],
     "scheduleTransitionPageUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
+      "authz.keepFields:pages",
       "workflow.schedule:pages?transition=unpublish"
     ],
     "secondFactorStates": [
@@ -1922,6 +2017,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "authz.keepFields:media",
       "images.expectFraming",
       "images.setFraming",
       "images.generate",
@@ -1942,6 +2038,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:redirects.write",
+      "authz.keepFields:redirects",
       "validate.check:redirects.rules",
       "redirects.validate",
       {
@@ -1954,12 +2051,14 @@
       "delivery.deliveredPaths",
       "redirects.export",
       "events.emit:redirects.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:redirects?shape=item"
     ],
     "setSettings": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:settings.write",
+      "authz.keepFields:settings",
       "validate.check:settings.navigation",
       "validate.check:settings.mounts",
       {
@@ -1973,7 +2072,8 @@
       },
       "site.announcePaths",
       "events.emit:settings.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:settings?shape=item"
     ],
     "settingsDependents": [
       "delivery.markDependents:settings",
@@ -2151,12 +2251,14 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.manage",
+      "authz.keepFields:team",
       "revisions.read:team"
     ],
     "teamRevisions": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.manage",
+      "authz.keepFields:team",
       "revisions.list:team"
     ],
     "teamTypeStatus": [
@@ -2205,6 +2307,7 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "content.expect:blog",
       {
         "atomic": [
@@ -2215,12 +2318,14 @@
       },
       "site.announcePaths",
       "events.emit:blog.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "transitionBlogPublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
+      "authz.keepFields:blog",
       "content.expect:blog",
       {
         "atomic": [
@@ -2231,12 +2336,14 @@
       },
       "site.announcePaths",
       "events.emit:blog.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "transitionBlogReopen": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "content.expect:blog",
       {
         "atomic": [
@@ -2247,12 +2354,14 @@
       },
       "site.announcePaths",
       "events.emit:blog.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "transitionBlogUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
+      "authz.keepFields:blog",
       "content.expect:blog",
       {
         "atomic": [
@@ -2263,12 +2372,14 @@
       },
       "site.announcePaths",
       "events.emit:blog.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "transitionPageFinish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "content.expect:pages",
       {
         "atomic": [
@@ -2279,12 +2390,14 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "transitionPagePublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
+      "authz.keepFields:pages",
       "content.expect:pages",
       {
         "atomic": [
@@ -2295,12 +2408,14 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "transitionPageReopen": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "content.expect:pages",
       {
         "atomic": [
@@ -2311,12 +2426,14 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "transitionPageUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
+      "authz.keepFields:pages",
       "content.expect:pages",
       {
         "atomic": [
@@ -2327,7 +2444,8 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "trashMedia": [
       "authn.requireUser",
@@ -2359,30 +2477,35 @@
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
+      "authz.keepFields:blog",
       "workflow.unschedule:blog?transition=publish"
     ],
     "unscheduleTransitionBlogUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.publish",
+      "authz.keepFields:blog",
       "workflow.unschedule:blog?transition=unpublish"
     ],
     "unscheduleTransitionPagePublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
+      "authz.keepFields:pages",
       "workflow.unschedule:pages?transition=publish"
     ],
     "unscheduleTransitionPageUnpublish": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.publish",
+      "authz.keepFields:pages",
       "workflow.unschedule:pages?transition=unpublish"
     ],
     "updateBlog": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:blog.write",
+      "authz.keepFields:blog",
       "validate.check:blog.body",
       "validate.sanitize:blog.body",
       "validate.check:blog.body",
@@ -2406,12 +2529,14 @@
       },
       "site.announcePaths",
       "events.emit:blog.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:blog?shape=item"
     ],
     "updateDepartments": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:departments.write",
+      "authz.keepFields:departments",
       "validate.check:departments.floor",
       {
         "atomic": [
@@ -2423,21 +2548,25 @@
         ]
       },
       "events.emit:departments.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:departments?shape=item"
     ],
     "updateMedia": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "authz.keepFields:media",
       "media.expectTexts",
       "media.update",
       "events.emit:media.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:media?shape=item"
     ],
     "updatePage": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:pages.write",
+      "authz.keepFields:pages",
       "validate.check:pages.body",
       "validate.sanitize:pages.body",
       "validate.check:pages.body",
@@ -2457,12 +2586,14 @@
       },
       "site.announcePaths",
       "events.emit:page.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:pages?shape=item"
     ],
     "updateTeam": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:team.write",
+      "authz.keepFields:team",
       "validate.sanitizeHtml:bio",
       "validate.check:team.bio",
       {
@@ -2475,12 +2606,14 @@
         ]
       },
       "events.emit:team.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:team?shape=item"
     ],
     "updateUser": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:users.manage",
+      "authz.keepFields:users",
       "authn.requireRecentAuth:300",
       "authz.validateRoles:roles",
       {
@@ -2489,16 +2622,19 @@
         ]
       },
       "events.emit:user.updated",
-      "events.relay"
+      "events.relay",
+      "authz.fields:users?shape=item"
     ],
     "uploadMedia": [
       "authn.requireUser",
       "authz.requireRole",
       "authz.require:media.write",
+      "authz.keepFields:media",
       "sanitize.svg",
       "media.upload",
       "events.emit:media.uploaded",
-      "events.relay"
+      "events.relay",
+      "authz.fields:media?shape=item"
     ]
   },
   "triggers": [
@@ -2629,6 +2765,10 @@
     {
       "http": "GET /settings",
       "pipeline": "getSettings"
+    },
+    {
+      "http": "GET /admin/settings",
+      "pipeline": "getAnySettings"
     },
     {
       "http": "PUT /settings",

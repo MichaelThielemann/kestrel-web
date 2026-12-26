@@ -5,7 +5,7 @@
   },
   "status": 400,
   "body": {
-    "error": "pages.body: /0/props unexpected property \"colour\"",
+    "error": "pages.body: /0/props unexpected property \"colour\"; 1 part of it is not declared: leave it out, and where the stored entry holds it, send dropUndeclared with the number the save then names",
     "code": "VALIDATION",
     "retryable": false,
     "runId": "<runId>",
