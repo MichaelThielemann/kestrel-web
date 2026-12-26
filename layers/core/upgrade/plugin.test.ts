@@ -45,7 +45,7 @@ describe("the layer's upgrade plugin", () => {
       await db.ensureCollection("pages", { slug__en: "string", body__en: "json" });
       await db.createOne("pages", { id: "p1", slug__en: "home", body__en: [{ type: "hero", props: { heading: "Welcome", cta: { type: "external", url: "javascript:alert(1)" } } }] });
       const findings = (await createLayerPlugin().dataFindings?.(db, project, undefined)) ?? [];
-      expect(findings.map((f) => [f.id, f.severity])).toEqual([["data/link-target:pages.body", "error"], ["data/block-body:not-checked", "warning"], ["data/missing-reference:not-checked", "warning"], ["data/required-gaps:not-checked", "warning"]]);
+      expect(findings.map((f) => [f.id, f.severity])).toEqual([["data/link-target:pages.body", "error"], ["data/block-body:not-checked", "warning"], ["data/stored-html:not-checked", "warning"], ["data/missing-reference:not-checked", "warning"], ["data/required-gaps:not-checked", "warning"]]);
       expect(findings[1]?.message).toContain("broken field types");
     } finally {
       db.close();

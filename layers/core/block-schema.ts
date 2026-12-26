@@ -4,6 +4,7 @@ import { boundaryCast } from "./app/utils/cast";
 import { mediaAcceptPatterns, type MediaAccept } from "./app/utils/media-accept";
 import { SAFE_LINK_URL_PATTERN } from "./app/utils/link-url";
 import type { SerializedBlock, SerializedField } from "./app/types/kestrel";
+import { declaredPart, declaredSchema, orNull } from "./declared-schema";
 import { dateRangeMode, dateRangeSchema, TIME_OF_DAY_PATTERN, TIME_PRECISION_REMOVED, TIME_ZONE_FORMAT, zoneFieldProblems, type FieldTypes, type ZoneFieldProblem } from "./field-types";
 import { ConditionSchemaError, checkCondition, conditionSchema } from "./condition-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
@@ -40,53 +41,9 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Whether `schema` marks a position as holding a reference (`x-kestrel-ref`), at any depth. */
-export function marksReferences(schema: unknown): boolean {
-  if (Array.isArray(schema)) return schema.some(marksReferences);
-  return isObject(schema) && Object.entries(schema).some(([key, value]) => key === REF_KEYWORD || marksReferences(value));
-}
-
 /** Whether `value` has the form of a media field's `accept`: one string or a list of strings. */
 export function isMediaAccept(value: unknown): value is MediaAccept {
   return typeof value === "string" || (Array.isArray(value) && value.every((entry) => typeof entry === "string"));
-}
-
-const DATA_KEYWORDS = new Set(["const", "enum", "default", "examples"]);
-const NAMED_SCHEMAS = new Set(["properties", "patternProperties", "dependentSchemas", "$defs", "definitions"]);
-
-function eachSchema<T>(schema: Schema, apply: (part: unknown) => T): [string, unknown, T[]][] {
-  return Object.entries(schema).map(([key, value]) => {
-    if (DATA_KEYWORDS.has(key)) return [key, value, []];
-    if (!NAMED_SCHEMAS.has(key) || !isObject(value)) {
-      const applied = apply(value);
-      return [key, applied, [applied]];
-    }
-    const named = Object.entries(value).map(([name, part]): [string, T] => [name, apply(part)]);
-    return [key, Object.fromEntries(named), named.map(([, applied]) => applied)];
-  });
-}
-
-function partRef(schema: unknown): string | undefined {
-  if (Array.isArray(schema)) return schema.map(partRef).find((ref) => ref !== undefined);
-  if (!isObject(schema)) return undefined;
-  if (typeof schema.$ref === "string") return schema.$ref;
-  return eachSchema(schema, partRef).flatMap(([, , refs]) => refs).find((ref) => ref !== undefined);
-}
-
-function withoutIds(schema: unknown): unknown {
-  if (Array.isArray(schema)) return schema.map(withoutIds);
-  if (!isObject(schema)) return schema;
-  return Object.fromEntries(eachSchema(schema, withoutIds).filter(([key]) => key !== "$id" && key !== "$anchor").map(([key, value]) => [key, value]));
-}
-
-function declaredInRow(type: string, schema: Schema, where: string): unknown {
-  const ref = partRef(schema);
-  if (ref !== undefined) {
-    throw new Error(
-      `${where}: the rows of a collection field cannot hold the field type "${type}", because its schema refers to another part of itself ("$ref": ${JSON.stringify(ref)}), which cannot be found from inside a row. Write that part in place of the "$ref" in shared/field-types.ts.`,
-    );
-  }
-  return withoutIds(schema);
 }
 
 function acceptKeyword(field: SerializedField): Schema {
@@ -107,8 +64,6 @@ export function fieldBounds({ type, options, relation }: SerializedField): Schem
   const list = type === "repeater" || (type === "relation" ? relation?.many : (type === "media" || type === "choice") && options?.multiple);
   return list ? itemsBounds(options) : {};
 }
-
-const orNull = (schema: unknown): Schema => ({ anyOf: [schema, { type: "null" }] });
 
 function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: string, place: FieldsPlace): Schema {
   switch (field.type) {
@@ -147,9 +102,9 @@ function fieldSchema(field: SerializedField, fieldTypes: FieldTypes, where: stri
     case "repeater":
       return orNull({ type: "array", items: fieldsSchema(repeaterFields(field) ?? {}, fieldTypes, where, place), ...fieldBounds(field) });
     default: {
-      const custom = fieldTypes[field.type]?.schema;
-      if (custom === undefined) return {};
-      return orNull(place === "block" ? { ...custom } : declaredInRow(field.type, custom, where));
+      const definition = fieldTypes[field.type];
+      if (definition === undefined) return {};
+      return place === "block" ? orNull(declaredSchema(definition)) : declaredPart(field.type, definition, where, "row");
     }
   }
 }

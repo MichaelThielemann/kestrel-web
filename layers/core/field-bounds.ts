@@ -1,9 +1,10 @@
 import { ACCEPT_KEYWORD, REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
 import { mediaAcceptPatterns } from "./app/utils/media-accept";
 import type { SerializedField } from "./app/types/kestrel";
-import { fieldBounds, fieldsSchema, isMediaAccept, marksReferences, serializedFields } from "./block-schema";
+import { fieldBounds, fieldsSchema, isMediaAccept, linkValueSchema, serializedFields } from "./block-schema";
+import { declaredPart, holdsProtected, marksHtml, marksReferences, orNull, shownSchema } from "./declared-schema";
 import { itemsBounds, numberBounds, textBounds } from "./bound-keywords";
-import { adminTypeForStorage, STORAGE_FIELD_TYPES, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
+import { adminTypeForStorage, fieldTypeSchemas, STORAGE_FIELD_TYPES, type FieldTypeDefinition, type FieldTypes, type FieldTypesModel, type StorageFieldType } from "./field-types";
 
 type Schema = Record<string, unknown>;
 
@@ -29,7 +30,13 @@ function isStorageType(type: string | undefined): type is StorageFieldType {
   return type !== undefined && (STORAGE_FIELD_TYPES as readonly string[]).includes(type);
 }
 
-function shownAs(raw: unknown, override: Record<string, unknown> | undefined): { stored: StorageFieldType; type: string; options: unknown } | undefined {
+interface Shown {
+  stored: StorageFieldType;
+  type: string;
+  options: unknown;
+}
+
+function shownAs(raw: unknown, override: Record<string, unknown> | undefined): Shown | undefined {
   const stored = fieldTypeName(raw);
   if (!isStorageType(stored)) return undefined;
   const overridden = override?.type;
@@ -66,9 +73,19 @@ function repeaterSchema(options: unknown, fieldTypes: FieldTypes, where: string)
   return { type: ["array", "null"], ...itemsBounds(options), items: rows };
 }
 
-function boundsOf(shown: { stored: StorageFieldType; type: string; options: unknown }, fieldTypes: FieldTypes, where: string): Schema | undefined {
+const holdsHtml = ({ storage, schema }: FieldTypeDefinition): boolean => storage === "richtext" || marksHtml(schema);
+
+function htmlSchema({ stored, type }: { stored: StorageFieldType; type: string }, fieldTypes: FieldTypes, where: string): Schema | undefined {
+  if (type === "richtext") return stored === "richtext" ? undefined : { type: ["string", "null"], format: "html" };
+  const definition = Object.hasOwn(fieldTypes, type) ? fieldTypes[type] : undefined;
+  return definition === undefined || !holdsHtml(definition) ? undefined : declaredPart(type, definition, where, "field");
+}
+
+function boundsOf(shown: Shown, fieldTypes: FieldTypes, where: string): Schema | undefined {
   const { stored, type, options } = shown;
   const multiple = isObject(options) && options.multiple === true;
+  const html = htmlSchema(shown, fieldTypes, where);
+  if (html !== undefined) return html;
   if (stored === "text" && type === "text") return withNull("string", textBounds(options));
   if (stored === "number" && type === "number") return numberSchema(options);
   if (stored !== "json") return undefined;
@@ -76,6 +93,15 @@ function boundsOf(shown: { stored: StorageFieldType; type: string; options: unkn
   if (type === "repeater") return repeaterSchema(options, fieldTypes, where);
   if (type === "choice" && multiple) return withNull("array", itemsBounds(options));
   return undefined;
+}
+
+function overriddenSchema(raw: unknown, override: Record<string, unknown> | undefined, fieldTypes: FieldTypes, where: string): Schema | undefined {
+  const name = fieldTypeName(raw);
+  const definition = name !== undefined && Object.hasOwn(fieldTypes, name) ? fieldTypes[name] : undefined;
+  const type = override?.type;
+  if (name === undefined || definition === undefined || typeof type !== "string" || type === name) return undefined;
+  const shown = type === "link" ? orNull(linkValueSchema()) : boundsOf({ stored: definition.storage, type, options: override?.options }, fieldTypes, where);
+  return shown !== undefined && holdsProtected(shown) ? shownSchema(name, definition, shown, where) : undefined;
 }
 
 function mediaListSchema(options: unknown): Schema {
@@ -136,24 +162,31 @@ export function referenceFields(types: Record<string, FieldTypesModel>, collecti
 
 /**
  * One schema per collection field, keyed `<collection>.<field>`, that states for the server what the field declares in
- * `collectionsUi.<collection>.fieldOverrides.<field>.options`: `minLength` and `maxLength` of a text field, `min`,
+ * `collectionsUi.<collection>.fieldOverrides.<field>`: `minLength` and `maxLength` of a text field, `min`,
  * `max` and the decimal places of a number field, and `min` and `max` of a list a `json` field is shown as (a repeater,
  * a media field or a choice with `multiple`). A number field takes whole numbers only, unless it declares
  * `integer: false` or `decimals`. The lower bound of a text or a list spares an empty one. A media field with
  * `multiple` also states the id of each file as a reference to the media target with its `accept`. A row of a repeater
  * is judged like a row in a block, at any depth: the values of its fields, their bounds, references and required
- * fields, and no member but the fields. For a field whose schema the layer ships, the entry holds the bounds alone.
- * A field of a declared field type, and a field with nothing to state, has no entry.
+ * fields, and no member but the fields. A text or `json` field shown as `richtext` or as a type in `fieldTypes` that
+ * holds HTML states that value, with the positions the server sanitizes (`format: "html"`). For a field whose schema the
+ * layer ships, the entry holds the bounds alone.
+ * A field the model declares with a type of `fieldTypes` has an entry only where the admin shows it as another type that
+ * holds a link, HTML, files or entries: the schema of that type together with its own. A field with nothing to state has
+ * none.
  * Throws for a required row field whose condition the schema cannot state, for a `zoneField` in a row that names no
- * usable field, and for a row field of a type in `fieldTypes` whose schema holds a `$ref`.
+ * usable field, for a type in `fieldTypes` whose schema holds a `$ref`, in a row or, where it marks HTML, shown for a text
+ * or `json` field, and for a field of a declared type whose marks the type it is shown as does not hold.
  */
 export function fieldBoundSchemas(types: Record<string, FieldTypesModel>, collectionsUi?: Record<string, unknown>, fieldTypes: FieldTypes = {}): Record<string, Schema> {
   const schemas: Record<string, Schema> = {};
   for (const [collection, model] of Object.entries(types)) {
     for (const [field, raw] of Object.entries(model.fields)) {
-      const shown = shownAs(raw, overrideOf(collectionsUi, collection, field));
-      const schema = shown === undefined ? undefined : boundsOf(shown, fieldTypes, `${collection}.${field}`);
-      if (schema !== undefined) schemas[`${collection}.${field}`] = schema;
+      const override = overrideOf(collectionsUi, collection, field);
+      const key = `${collection}.${field}`;
+      const shown = shownAs(raw, override);
+      const schema = shown === undefined ? overriddenSchema(raw, override, fieldTypes, key) : boundsOf(shown, fieldTypes, key);
+      if (schema !== undefined) schemas[key] = schema;
     }
   }
   return schemas;
@@ -169,6 +202,21 @@ export function shippedFieldBounds(types: Record<string, FieldTypesModel>, colle
     Object.assign(bounds, fieldBoundSchemas({ [collection]: { ...model, fields: { [field]: model.fields[field] } } }, collectionsUi));
   }
   return bounds;
+}
+
+/**
+ * The schema the server checks each collection field with, keyed `<collection>.<field>`: that of its declared or built-in
+ * type, and those of `fieldBoundSchemas`, which for a field of a declared type shown as another one hold both.
+ */
+export function collectionFieldSchemas(types: Record<string, FieldTypesModel>, collectionsUi: Record<string, unknown> | undefined, fieldTypes: FieldTypes): Record<string, Schema> {
+  return { ...fieldTypeSchemas(types, fieldTypes, collectionsUi), ...fieldBoundSchemas(types, collectionsUi, fieldTypes) };
+}
+
+/** `schemas` with those of `collectionFieldSchemas`; an entry of `schemas` stays unless the field is of a declared or built-in type. */
+export function withFieldSchemas<S>(schemas: Record<string, S>, types: Record<string, FieldTypesModel>, collectionsUi: Record<string, unknown> | undefined, fieldTypes: FieldTypes): Record<string, S | Schema> {
+  const typed = fieldTypeSchemas(types, fieldTypes, collectionsUi);
+  const added = Object.entries(collectionFieldSchemas(types, collectionsUi, fieldTypes)).filter(([key]) => key in typed || !(key in schemas));
+  return { ...schemas, ...Object.fromEntries(added) };
 }
 
 /**

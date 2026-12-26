@@ -180,6 +180,26 @@ describe("stored collection values checked against their declared bounds", () =>
   });
 });
 
+describe("stored values of a field of a declared type that the admin shows as another type", () => {
+  it("are judged by that type as well, with the refused address no other rule lists", async () => {
+    const root = project();
+    mkdirSync(join(root, "shared"), { recursive: true });
+    writeFileSync(join(root, "shared", "field-types.ts"), 'export default { list: { storage: "json", schema: { type: ["array", "null"] } }, target: { storage: "json", schema: {} } };\n');
+    const unsafe = { type: "external", url: "javascript:void(0)" };
+    const db = await seeded(root, [{ id: "p1", tags: [{ target: unsafe }], files: unsafe }, { id: "p2", tags: [{ target: null }], files: { type: "external", url: "/tides" } }]);
+    const tags = { type: "repeater", options: { fields: { target: { type: "link" } } } };
+    const typed = { ...model, types: { pages: { ...model.types.pages, fields: { ...model.types.pages.fields, tags: { type: "list" }, files: { type: "target" } } } } };
+    try {
+      const findings = await fieldBoundFindings(db, root, typed, { pages: { fieldOverrides: { tags, files: { type: "link" } } } });
+      expect(findings.map(({ id }) => id)).toEqual(["data/field-bounds:pages.tags (target.url)", "data/field-bounds:pages.files (url)"]);
+      expect(findings.every(({ message }) => message.endsWith(": p1"))).toBe(true);
+      expect(await fieldBoundFindings(db, root, model, { pages: { fieldOverrides: { tags } } })).toEqual([]);
+    } finally {
+      db.close();
+    }
+  });
+});
+
 describe("stored file references checked against the accept of their field", () => {
   it("reports a collection ref field and block props that hold a file of another type, naming the documents", async () => {
     const root = project();

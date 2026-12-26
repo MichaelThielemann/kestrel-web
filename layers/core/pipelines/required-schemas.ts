@@ -10,7 +10,8 @@ import { schemasOf } from "./reference-schemas";
 const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
 const BODY_FIELD = "body";
 
-function loaded(schema: unknown): unknown {
+/** The schema an entry of a `kestrel-validate-jsonschema` module gives: itself, or the content of the file it names, read from the app root. `undefined` for a file that cannot be read. */
+export function loadedSchema(schema: unknown): unknown {
   if (typeof schema !== "string") return schema;
   try {
     const parsed: unknown = JSON.parse(readFileSync(resolve(process.env.KESTREL_APP_ROOT ?? process.cwd(), schema), "utf8"));
@@ -91,7 +92,7 @@ export function requiredNotJudged(
     .flatMap((entry) => Object.entries(schemasOf(effectiveModuleConfig(entry)) ?? {}));
   return configured.flatMap(([key, value]) => {
     if (!handWritten.has(key)) return [];
-    const schema = loaded(value);
+    const schema = loadedSchema(value);
     return leavesRequiredOpen(schema) ? [key] : [];
   });
 }

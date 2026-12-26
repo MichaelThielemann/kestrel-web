@@ -1,7 +1,8 @@
 import { localizedColumn } from "@michaelthielemann/kestrel-contracts/helpers/content-locale";
 import type { FieldType as StorageType, Persistence } from "@michaelthielemann/kestrel-contracts/persistence2";
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
-import type { FieldTypesModel } from "../field-types";
+import { FIELD_STORAGE } from "@michaelthielemann/kestrel-content-default/impl";
+import { STORAGE_FIELD_TYPES, storageTypeOf, type FieldTypes, type FieldTypesModel } from "../field-types";
 
 const PAGE = 500;
 const SHOWN = 10;
@@ -32,6 +33,13 @@ export function fieldColumns(model: unknown, collection: string, field: string):
   const locales = isRecord(model) && Array.isArray(model.locales) ? model.locales.filter((l): l is string => typeof l === "string") : [];
   if (isRecord(spec) && spec.localized === true && locales.length > 0) return locales.map((locale) => ({ collection, field, column: localizedColumn(field, locale), locale }));
   return [{ collection, field, column: field, locale: null }];
+}
+
+/** The type the columns of the field `collection.field` store, with `fieldTypes` for a declared one; `json` for a type nothing declares. */
+export function columnStorage(model: unknown, collection: string, field: string, fieldTypes: FieldTypes): StorageType {
+  const type = storageTypeOf(modelTypes(model)[collection]?.fields[field], fieldTypes);
+  const stored = STORAGE_FIELD_TYPES.find((name) => name === type);
+  return stored === undefined ? "json" : FIELD_STORAGE[stored];
 }
 
 /** The id and stored value of every row of `column`, page by page; a column that cannot be declared or read has none. */

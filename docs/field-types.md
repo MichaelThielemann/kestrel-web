@@ -66,7 +66,7 @@ export default defineFieldTypes({
 |---|---|
 | the map key | the type name. `^[a-z][a-zA-Z0-9]*$`, and not one of the built-in backend or admin names |
 | `storage` | the `kestrel-content-default` type the value is stored as: `text`, `richtext`, `number`, `boolean`, `date`, `slug`, `json`, `enum` or `ref`. `enum` still needs `options` and `ref` still needs `to` on the field that uses it |
-| `schema` | a JSON-schema fragment for one value, not a document. It validates the collection field and the block prop |
+| `schema` | a JSON-schema fragment for one value, not a document. It validates the collection field and the block prop. A position marked `format: "html"` is sanitized when the value is saved, in a row as well, and a type stored as `richtext` is sanitized as a whole (`docs/consuming-kestrel-web.md`, "Stored HTML") |
 | `empty` | optional; the value a field of that type starts at in a new entry; a field stored as `null` does not get it. The admin registers it as the type's `registerFieldEmpty` at startup. Every new field gets its own copy, so `empty` must be a JSON value; a function throws, a class instance loses its prototype. The server checks it like any value, so it has to pass `schema`; without `empty` the field starts as `null`, which always passes |
 
 `defineFieldTypes` throws at config time for a bad name, a storage type the content module does not

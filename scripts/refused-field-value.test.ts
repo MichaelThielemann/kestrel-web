@@ -100,6 +100,6 @@ describe('a value the installed validator refuses at a field that may be empty',
     const refusedCta = (value: unknown) => restoreProblems({ problems: validator.check('pages.cta', value).problems }, { cta: 'Call to action' }, { ...wording, checked: 'cta' })
 
     expect(refusedCta({})).toEqual(['Call to action: validation.required'])
-    expect(refusedCta({ type: 'external', url: 'javascript:alert(1)' })).toEqual(['Call to action: validation.invalidFormat'])
+    expect(refusedCta({ type: 'external', url: 'javascript:alert(1)' })).toEqual(['Call to action: validation.linkAddress'])
   })
 })

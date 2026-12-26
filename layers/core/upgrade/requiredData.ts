@@ -12,8 +12,8 @@ import type { Persistence } from "@michaelthielemann/kestrel-contracts/persisten
 import type { Finding } from "@michaelthielemann/kestrel-upgrade/plugin";
 import { blockSchema } from "../block-schema";
 import { resolveWorkflow, type WorkflowUi } from "../collections-ui/workflow";
-import { fieldBoundSchemas } from "../field-bounds";
-import { fieldTypeSchemas, type FieldTypesModel } from "../field-types";
+import { withFieldSchemas } from "../field-bounds";
+import type { FieldTypesModel } from "../field-types";
 import { projectBlocks } from "./blockBodyData";
 import { docsAnchor } from "./ruleHelpers";
 import { isRecord, modelTypes } from "./storedColumns";
@@ -52,9 +52,7 @@ async function schemasFor(root: string, declared: unknown, types: Record<string,
     if (name === "pages" || (isMounted(declared, name) && !existsSync(own))) schemas[`${name}.body`] = blockSchema(blocks, fieldTypes);
     else if (existsSync(own)) schemas[`${name}.body`] = own;
   }
-  Object.assign(schemas, fieldTypeSchemas(types, fieldTypes, collectionsUi));
-  for (const [target, schema] of Object.entries(fieldBoundSchemas(types, collectionsUi, fieldTypes))) schemas[target] ??= schema;
-  return schemas;
+  return withFieldSchemas(schemas, types, collectionsUi, fieldTypes);
 }
 
 function placeOf(document: Record<string, unknown>, pointer: string): string {

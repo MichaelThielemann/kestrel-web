@@ -3,7 +3,7 @@ import type { ContentModel } from "@michaelthielemann/kestrel-contracts/content"
 import { publishedDataFields } from "@michaelthielemann/kestrel-delivery-static/impl";
 import { boundaryCast } from "../app/utils/cast";
 import type { CollectionData } from "../collection-data/index";
-import { fieldTypeSchemas } from "../field-types";
+import { collectionFieldSchemas } from "../field-bounds";
 import type { FieldTypes } from "../field-types";
 import { DATA_FILE_PIPELINE } from "./delivery-names";
 import { anonymousHolds } from "./field-grants";
@@ -123,7 +123,7 @@ function checkFields(name: string, configured: unknown, input: CollectionDataChe
       message: `preset: the data files publish ${trees.join(", ")} of "${name}", which holds content blocks, those an editor hid among them (fix: publish a field of its own for the text instead)`,
     });
   }
-  const schemas = { ...schemasOf(configOf(input.modules, VALIDATE_MODULE)), ...fieldTypeSchemas(input.collections, input.fieldTypes ?? {}, input.collectionsUi) };
+  const schemas = { ...schemasOf(configOf(input.modules, VALIDATE_MODULE)), ...collectionFieldSchemas(input.collections, input.collectionsUi, input.fieldTypes ?? {}) };
   const overrides = recordOf(recordOf(input.collectionsUi?.[name]).fieldOverrides);
   const unknown = entries.map(pathOf).filter((path) => {
     const [field = "", ...members] = plain(path).split(".");

@@ -159,11 +159,11 @@ describe('useEditFormValidation', () => {
   it.each<['en' | 'de', Record<'title' | 'short' | 'count' | 'kind' | 'target', string>]>([
     ['en', {
       title: 'This field is required.', short: 'Must be at least 3 characters.', count: 'Must be at most 5.',
-      kind: 'Invalid selection.', target: 'Use an http(s), mailto or tel address, or a path starting with /, # or ?.',
+      kind: 'Invalid selection.', target: 'This address is not allowed.\nFix: Use an http(s), mailto or tel address, or a path starting with /, # or ?.',
     }],
     ['de', {
       title: 'Dieses Feld ist erforderlich.', short: 'Muss mindestens 3 Zeichen lang sein.', count: 'Darf höchstens 5 sein.',
-      kind: 'Ungültige Auswahl.', target: 'Eine http(s)-, mailto- oder tel-Adresse oder einen Pfad verwenden, der mit /, # oder ? beginnt.',
+      kind: 'Ungültige Auswahl.', target: 'Diese Adresse ist nicht erlaubt.\nLösung: Eine http(s)-, mailto- oder tel-Adresse oder einen Pfad verwenden, der mit /, # oder ? beginnt.',
     }],
   ])('words the problems of a form in the admin language %s', (lang, text) => {
     const { values, validation } = setup(formFields, lang, () => Object.keys(formFields))

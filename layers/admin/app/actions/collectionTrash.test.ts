@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { CollectionTrashItem } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
+import { SAFE_LINK_URL_PATTERN } from '#kestrel-core/app/utils/link-url'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash } from './collectionTrash'
 import { answeredFailure } from './__fixtures__/error-answers'
@@ -113,6 +114,7 @@ describe('restoreTrash', () => {
     expect(outcome?.lines.join(' ')).not.toMatch(/\/title|\/0\/props|must be string|metaTitle/)
     expect(outcome?.named).toBe(true)
     expect(outcome?.message).toMatchObject({ unworded: 'part' })
+    expect(outcome?.fix).toBeUndefined()
   })
 
   it('names the field a refused row is about, which only the step with its argument says', async () => {
@@ -140,6 +142,20 @@ describe('restoreTrash', () => {
       `References › gaps.row:{"n":2} › Caption: ${tooLong}`,
       `References › gaps.row:{"n":3} › Stages › gaps.row:{"n":2} › Heading: ${tooLong}`,
     ])
+  })
+
+  it('says what is wrong with a refused link address, and not the way out of a form, since the trash lets nobody correct it', async () => {
+    const message = `must match pattern "${SAFE_LINK_URL_PATTERN}"`
+    const refusal = apiError(400, 'VALIDATION', `pages.links: /0/target/url ${message}`, { problems: [{ path: '/0/target/url', message }] })
+    Object.assign(refusal.data, { step: 'validate.check:pages.links?origin=trash' })
+    const { deps } = fakeDeps([refusal])
+    const fields = boundaryCast<Record<string, SerializedField>>({ links: { type: 'repeater', label: 'Links' } }, 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
+
+    const outcome = result.ok ? result.result?.outcomes[0] : undefined
+    expect(outcome?.lines).toEqual([expect.stringMatching(/^Links › gaps\.row:\{"n":1\} › .*: validation\.linkAddress$/)])
+    expect(outcome?.fix).toBe('trash.refusal.rules.fix')
   })
 
   it('words a file of another type a field takes as that, and not as a deleted entry', async () => {

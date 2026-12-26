@@ -42,6 +42,11 @@
   `zoneField` in a row that names no time zone field of the row stops the start. Fix: rename or drop the member in the stored
   rows with a migration, write the part in place of the `$ref`. Upgrade rule: `kestrel upgrade data` lists the rows as
   `data/field-bounds`, per field, with what is broken.
+- Rich text in such a row is sanitized when it is saved, and a link there takes only an address that starts with `http:`,
+  `https:`, `mailto:`, `tel:`, `/`, `#` or `?`, also when a version or an entry from the trash is restored. An override of a
+  write pipeline is refused with `preset/override-drops-guard` until it runs the new `validate.sanitize:<collection>.<field>`
+  step. Fix: add the step the message names. Upgrade rules: `kestrel upgrade data` lists rows with a refused address as
+  `data/link-target`, and texts whose markup the next save removes as `data/stored-html`.
 - The bounds `collectionsUi` declares for `settings.navigation` and `redirects.rules`, also for the fields of their rows, reach the
   server, which checks them beside the schema of the layer or the file of your own. Before, only the admin did. Upgrade rule:
   `kestrel upgrade data` lists stored lists outside them as `data/field-bounds`.
@@ -804,11 +809,24 @@
   row schemas is reported as `preset/field-bounds-schema`. Upgrade rules: `kestrel upgrade data` lists the files of another type as `data/media-type` and the files and entries
   that do not exist as `data/missing-reference`.
 - A declared field type stops the start when a row of a collection's
-  repeater uses it and its schema holds a `$ref`. The message names the field and the `$ref`; write the part it names in
-  its place in `shared/field-types.ts`. A type used only as a field of the collection
-  itself is not affected. A block that uses a type with a `$ref` stopped the start before and still does, with the message
+  repeater uses it and its schema holds a `$ref`, and so does one that marks HTML with `format: "html"` when `collectionsUi`
+  shows a text or `json` field as the type. The message names the field and the `$ref`; write the part it names in
+  its place in `shared/field-types.ts`. A type the content model gives a field of the collection itself is not affected. A block that uses a type with a `$ref` stopped the start before and still does, with the message
   of the schema compiler (`can't resolve reference #/$defs/… from id pages.body`). Upgrade rule: none, `kestrel check`
   reports it.
+- A field that the content model declares with a type of your own and `collectionsUi` shows as another type that holds HTML,
+  a link, files or entries, for example as a `repeater` with a `link` in its rows, takes only values that both allow. Another
+  value is refused with 400, naming the field; before, only the schema of your type was checked. The start stops when that
+  schema holds a `$ref`; the message names the field and the `$ref`. The way out is to write the part it names in its place, or
+  to declare the field as `json` in the content model. Upgrade rule: `kestrel check` reports the start,
+  `kestrel upgrade data` the stored values.
+- A declared field type that marks `format: "html"` under a keyword the server does not read, such as `then`, stops the
+  start. Before, its HTML was stored as it was sent. The message names the place; mark the HTML beside the condition. Upgrade
+  rule: `kestrel check` reports it.
+- The preset warns with `preset/field-bounds-schema` also when a module list written by hand names a file as the schema of a
+  field and the file holds another schema than the one `collectionsUi` gives the field, and when it checks a field of a
+  declared type with another schema than that of the type. The way out is the schema of `presetSchemas()`, called with the
+  same `collectionsUi` and `fieldTypes`. Upgrade rule: `kestrel check` reports it.
 - A field component of your own gets `null` in a collection field that is stored empty, also when its type declares
   `empty` in `defineFieldTypes()`. Before, the form put the `empty` value in its place, so a component that reads a
   property of the value (`model.value.x`) never met `null`; now it fails when such an entry opens. The way out is to
@@ -3298,6 +3316,23 @@
   error or a warning, part of the description of the control and read out once with the label. It takes a text or a
   `DisplayText` with a fix; a field that may give one passes `null` while it has none.
 
+### Security
+
+- The server sanitizes the rich text and restricts the links in the rows of a collection's repeater, a `json` field the
+  admin shows as `repeater`, as it does in a block: in a collection, a single collection and the settings, and in a row of
+  a row. Before, it stored both as they were sent, so an account with the right to write such a collection could store
+  event handlers, `<script>` and `javascript:` addresses over the API. Affected are all published versions, 1.0.0 to
+  3.0.1, in projects that declare a repeater with a `richtext` or `link` field in `collectionsUi`. A page that renders the
+  text through `useSanitizedHtml()` shows none of it, and from 3.0.0 on `useLinkHref()` returns no such address. In the same
+  versions a `richtext` field of a collection itself is stored as it was sent (see "Changed").
+- A declared field type stored as `richtext` is sanitized in a block and in a row as well, and one whose schema marks
+  `format: "html"` in `allOf`, `patternProperties`, `prefixItems` or a branch of `anyOf` or `oneOf` too, for every value the
+  schema takes. Before, a block, a field and a row stored such HTML as it was sent. Affected are 2.0.0 to 3.0.1.
+- A field of a declared type that `collectionsUi` shows as `richtext`, `link` or `repeater` is sanitized and restricted as the
+  type it is shown as. Before, only the schema of the declared type was checked. Affected are 2.0.0 to 3.0.1.
+- A text or `json` field that `collectionsUi` shows as `richtext`, or as a declared type that holds HTML, and the `body` of a
+  single collection stored as `richtext` are sanitized when they are saved.
+
 ### Fixed
 
 - `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
@@ -3324,6 +3359,8 @@
   lists the fields with a link to each and says the same as the field, with one way out. While it stands, the notice about
   missing files and entries leaves these places to it.
 - A page whose address is too long for the storage says so in the delivery status, the message after publishing and the system view, instead of the server's raw error text: with the address that failed, the address that stays online where that is another one, and a button to the address field. A file of the page with a too long name is named as such, not as the address.
+- A link address the server refuses in a row is named as that: the sentence says that the address is not allowed and, on a line
+  of its own, which ones are, at the link field of the row and at every other link field.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait

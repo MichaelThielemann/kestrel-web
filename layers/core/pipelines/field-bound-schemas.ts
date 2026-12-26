@@ -1,8 +1,10 @@
 import { isDeepStrictEqual } from "node:util";
 import { effectiveModuleConfig } from "@michaelthielemann/kestrel";
-import { fieldBoundSchemas, hasShippedSchema, referenceAccept } from "../field-bounds";
-import type { FieldTypes, FieldTypesModel } from "../field-types";
+import { collectionFieldSchemas, fieldBoundSchemas, hasShippedSchema, referenceAccept } from "../field-bounds";
+import { customFieldTypes, type FieldTypes, type FieldTypesModel } from "../field-types";
+import { bodySchemaSource } from "./hidden-blocks";
 import { REFERENCES_MODULE, schemasOf } from "./reference-schemas";
+import { loadedSchema } from "./required-schemas";
 
 const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
 
@@ -10,8 +12,28 @@ const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonsche
 export interface FieldBoundSchemaMismatches {
   /** The fields, as `<collection>.<field>`, whose schema the entry lacks, so a pipeline's `validate.check` step fails the boot. */
   missing: string[];
-  /** The fields whose inline schema is not the derived one. A schema given as a file path is not compared, nor one the server adds the bounds to (`settings.navigation`, `redirects.rules`). */
+  /**
+   * The fields whose schema, inline or read from the file the entry names, is not the derived one, those of a declared
+   * field type included. A `$schema` or an `$id` of the whole makes no difference. Not compared are the fields the server
+   * adds the bounds to (`settings.navigation`, `redirects.rules`) and the file of a collection's body.
+   */
   different: string[];
+}
+
+function isNamedByThePreset(key: string, collections: Record<string, FieldTypesModel>): boolean {
+  const [collection = "", field = ""] = key.split(".");
+  const model = collections[collection];
+  return field === "body" && model !== undefined && bodySchemaSource(collection, model) !== undefined;
+}
+
+function withoutName(schema: unknown): unknown {
+  if (typeof schema !== "object" || schema === null || Array.isArray(schema)) return schema;
+  return Object.fromEntries(Object.entries(schema).filter(([key]) => key !== "$schema" && key !== "$id"));
+}
+
+function declaredFields(collections: Record<string, FieldTypesModel>, fieldTypes: FieldTypes): string[] {
+  return Object.entries(customFieldTypes(collections, fieldTypes))
+    .flatMap(([collection, fields]) => Object.entries(fields).filter(([, type]) => Object.hasOwn(fieldTypes, type)).map(([field]) => `${collection}.${field}`));
 }
 
 /** The collection fields whose schema in `modules` is missing or differs from the one the preset derives from the model and `collectionsUi`. */
@@ -19,17 +41,20 @@ export function fieldBoundSchemaMismatches(
   modules: readonly { use: string; config?: unknown }[],
   collections: Record<string, FieldTypesModel>,
   collectionsUi: Record<string, unknown> | undefined,
-  fieldTypes?: FieldTypes,
+  fieldTypes: FieldTypes = {},
 ): FieldBoundSchemaMismatches {
-  const expected = fieldBoundSchemas(collections, collectionsUi, fieldTypes);
+  const bounds = fieldBoundSchemas(collections, collectionsUi, fieldTypes);
+  const derived = collectionFieldSchemas(collections, collectionsUi, fieldTypes);
   const configured = modules.filter((entry) => entry.use === VALIDATE_JSONSCHEMA_MODULE).map((entry) => schemasOf(effectiveModuleConfig(entry)) ?? {});
   const missing: string[] = [];
   const different: string[] = [];
-  for (const [key, schema] of Object.entries(expected)) {
+  for (const key of new Set([...Object.keys(bounds), ...declaredFields(collections, fieldTypes)])) {
     for (const schemas of configured) {
       const own = schemas[key];
-      if (own === undefined) missing.push(key);
-      else if (typeof own !== "string" && !hasShippedSchema(key) && !isDeepStrictEqual(own, schema)) different.push(key);
+      if (own === undefined && key in bounds) missing.push(key);
+      if (own === undefined || hasShippedSchema(key) || (typeof own === "string" && isNamedByThePreset(key, collections))) continue;
+      const read = loadedSchema(own);
+      if (read !== undefined && !isDeepStrictEqual(withoutName(read), withoutName(derived[key]))) different.push(key);
     }
   }
   return { missing: [...new Set(missing)], different: [...new Set(different)] };

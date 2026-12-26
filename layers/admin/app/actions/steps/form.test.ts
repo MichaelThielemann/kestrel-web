@@ -956,7 +956,7 @@ describe('formMapErrors on a list in a block', () => {
 
   it('marks the field of a row whose value holds the refused part', () => {
     const state = runMapErrors(answeredFailure('blockRowLink'), fullAccessCapabilities, options)
-    expect(marks(state)).toEqual([['b1', { items: { 0: { fields: { link: 'validation.invalidFormat' } } } }]])
+    expect(marks(state)).toEqual([['b1', { items: { 0: { fields: { link: 'validation.linkAddress\nfix.label: validation.linkAddress.fix' } } } }]])
   })
 
   it('marks no row where the block lacks the field the path leads to, and names the row', () => {
@@ -1004,7 +1004,7 @@ describe('formMapErrors on a form with several lists', () => {
 
   it('marks the field of a row whose value holds the refused part', () => {
     const state = runMapErrors(answeredFailure('navigationLink'), fullAccessCapabilities, { collection: 'settings', repeater: 'navigation' })
-    expect(state.rowErrors).toEqual({ navigation: { 0: { fields: { link: 'validation.invalidFormat' } } } })
+    expect(state.rowErrors).toEqual({ navigation: { 0: { fields: { link: 'validation.linkAddress\nfix.label: validation.linkAddress.fix' } } } })
     expect(state.formError).toMatchObject({ places: [{ pointer: '/navigation/0/link' }] })
   })
 

@@ -1,10 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
 import { createValidator } from "@michaelthielemann/kestrel-validate-jsonschema/impl";
 import { silentLogger } from "@michaelthielemann/kestrel/logger";
-import { blockSchema } from "./block-schema";
+import { tempDir } from "../../test-setup/temp-dir.ts";
+import { blockSchema, linkValueSchema } from "./block-schema";
+import { orNull } from "./declared-schema";
 import { fieldBoundSchemas, referenceAccept, referenceFields, shippedFieldBounds } from "./field-bounds";
 import { boundaryCast } from "@michaelthielemann/kestrel/cast";
+import type { FieldTypes } from "./field-types";
+import { fieldBoundSchemaMismatches } from "./pipelines/field-bound-schemas";
 import { checkPreset, presetSchemas, referenceAccept as presetReferenceAccept, type PresetOptions } from "./pipelines";
+
+const uiOf = (value: Record<string, unknown>) => boundaryCast<PresetOptions["collectionsUi"]>(value, "host");
 
 const types = {
   pages: {
@@ -138,7 +146,6 @@ describe("fieldBoundSchemas", () => {
     const color = { type: "string", pattern: "^#" };
     const declared = { card: { storage: "json" as const, schema: card, empty: {} }, color: { storage: "text" as const, schema: color, empty: "" } };
     const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { card: { type: "card" }, tone: { type: "color" } } } } } } };
-    const orNull = (schema: unknown) => ({ anyOf: [schema, { type: "null" }] });
     expect(fieldBoundSchemas(types, shown, declared)["pages.tags"]).toEqual({ type: ["array", "null"], items: { ...noRows, properties: { card: orNull(card), tone: orNull(color) } } });
     expect(fieldBoundSchemas(types, shown)["pages.tags"]).toEqual({ type: ["array", "null"], items: { ...noRows, properties: { card: {}, tone: {} } } });
   });
@@ -165,6 +172,90 @@ describe("fieldBoundSchemas", () => {
   it("leaves an entry of a row's fields that is no field, and an accept that is no media type list, out", () => {
     const shown = { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields: { broken: null, text: "text", picture: { type: "media", options: { accept: [3] } } } } } } } };
     expect(fieldBoundSchemas(types, shown)["pages.tags"]).toEqual({ type: ["array", "null"], items: { ...noRows, properties: { picture: { anyOf: [{ type: "string", "x-kestrel-ref": "media" }, { type: "null" }] } } } });
+  });
+
+  it("states the whole value of a declared type that holds HTML in a row, one stored as rich text included", () => {
+    const remark = { type: "object", properties: { html: { type: "string", format: "html" } } };
+    const either = { anyOf: [{ type: "string", format: "html" }, { type: "null" }] };
+    const declared = {
+      remark: { storage: "json" as const, schema: { $id: "remark", ...remark } },
+      either: { storage: "json" as const, schema: either },
+      snippet: { storage: "richtext" as const, schema: { type: "string", maxLength: 9 } },
+    };
+    const fields = { remark: { type: "remark" }, either: { type: "either" }, snippet: { type: "snippet" } };
+    expect(fieldBoundSchemas(types, { pages: { fieldOverrides: { tags: { type: "repeater", options: { fields } } } } }, declared)["pages.tags"]).toEqual({
+      type: ["array", "null"],
+      items: {
+        ...noRows,
+        properties: {
+          remark: orNull(remark),
+          either: orNull(either),
+          snippet: orNull({ type: "string", format: "html", allOf: [{ type: "string", maxLength: 9 }] }),
+        },
+      },
+    });
+  });
+
+  it("states the HTML of a text or json field the admin shows as rich text or as a declared type that holds HTML", () => {
+    const remark = { type: "object", properties: { html: { type: "string", format: "html" } } };
+    const declared = { remark: { storage: "json" as const, schema: remark }, color: { storage: "text" as const, schema: { type: "string" } } };
+    const shown = { pages: { fieldOverrides: { title: { type: "richtext", options: { maxLength: 5 } }, tags: { type: "remark" } } } };
+    expect(fieldBoundSchemas(types, shown, declared)).toEqual({ "pages.title": { type: ["string", "null"], format: "html" }, "pages.score": unbounded, "pages.tags": orNull(remark) });
+    expect(fieldBoundSchemas(types, { pages: { fieldOverrides: { title: { type: "color" } } } }, declared)).toEqual({ "pages.score": unbounded });
+  });
+
+  it("refuses to show a field as a declared type that holds HTML and refers to another part of itself", () => {
+    const shown = { pages: { fieldOverrides: { tags: { type: "card" }, title: { type: "card" } } } };
+    const card = (part: Record<string, unknown>) => ({ card: { storage: "json" as const, schema: { properties: { text: { $ref: "#/$defs/text" } }, $defs: { text: part } } } });
+    expect(() => fieldBoundSchemas(types, shown, card({ type: "string", format: "html" }))).toThrow(
+      'pages.title: a collection field cannot be shown as the field type "card", because its schema refers to another part of itself ("$ref": "#/$defs/text"), which cannot be found from inside the schema of the field. Write that part in place of the "$ref" in shared/field-types.ts, or give the field the type "card" in the content model.',
+    );
+    expect(fieldBoundSchemas(types, shown, card({ type: "string" }))).toEqual({ "pages.score": unbounded });
+  });
+
+  describe("a field of a declared type that the admin shows as another type", () => {
+    const model = { notes: { kind: "multi" as const, fields: { cell: { type: "own" } } } };
+    const shownAs = (override: Record<string, unknown>, schema: Record<string, unknown>, storage: "json" | "text" = "json") => {
+      const collectionsUi = { notes: { fieldOverrides: { cell: override } } };
+      const fieldTypes = { own: { storage, schema } };
+      return [fieldBoundSchemas(model, collectionsUi, fieldTypes)["notes.cell"], presetSchemas({ features: [], collections: model, collectionsUi: uiOf(collectionsUi) ?? {}, fieldTypes })["notes.cell"]];
+    };
+    const rows = (type: string, options: Record<string, unknown> = {}) => ({ type: "repeater", options: { ...options, fields: { cell: { type } } } });
+    const html = { type: "string", format: "html" };
+
+    it("states what the server protects in that type together with its own schema", () => {
+      const own = { $id: "own", type: ["array", "null"], maxItems: 2 };
+      const inside = { type: ["array", "null"], maxItems: 2 };
+      const list = { type: ["array", "null"], items: { ...noRows, properties: { cell: orNull(html) } }, allOf: [inside] };
+      expect(shownAs(rows("richtext"), own)).toEqual([list, list]);
+      const link = { ...orNull(linkValueSchema()), allOf: [inside] };
+      expect(shownAs({ type: "link" }, own)).toEqual([link, link]);
+      const text = { type: ["string", "null"], format: "html", allOf: [{ type: "string" }] };
+      expect(shownAs({ type: "richtext" }, { type: "string" }, "text")).toEqual([text, text]);
+      const files = { type: ["array", "null"], items: { type: "string", "x-kestrel-ref": "media" }, allOf: [inside] };
+      expect(shownAs({ type: "media", options: { multiple: true } }, own)).toEqual([files, files]);
+    });
+
+    it("leaves the field to its own schema where that type holds nothing to protect", () => {
+      const own = { type: "array", items: { type: "object", properties: { cell: html } } };
+      for (const override of [rows("text", { max: 3 }), { type: "json" }, { type: "own" }, { options: { max: 2 } }]) expect(shownAs(override, own)).toEqual([undefined, own]);
+    });
+
+    it("states the HTML its own schema marks as well, also at a place the shown type does not hold", () => {
+      const own = { type: "array", items: { type: "object", properties: { cell: html } } };
+      const list = { type: ["array", "null"], items: { ...noRows, properties: { cell: orNull(html) } }, allOf: [own] };
+      expect(shownAs(rows("richtext"), own)).toEqual([list, list]);
+      const links = { type: ["array", "null"], items: { ...noRows, properties: { cell: orNull(linkValueSchema()) } }, allOf: [own] };
+      expect(shownAs(rows("link"), own)).toEqual([links, links]);
+    });
+
+    it("stops the start for a schema that refers to another part of itself, naming the $ref", () => {
+      const own = { $ref: "#/$defs/list", $defs: { list: { type: "array" } } };
+      expect(() => shownAs(rows("richtext"), own)).toThrow(
+        'notes.cell: a field of the declared type "own" cannot be shown as another type, because its schema refers to another part of itself ("$ref": "#/$defs/list"), which cannot be found from inside the schema of the field. Write that part in place of the "$ref" in shared/field-types.ts, or give the field the type "json" in the content model.',
+      );
+      expect(shownAs(rows("text"), own)).toEqual([undefined, own]);
+    });
   });
 
   it("refuses a required row field whose condition the schema cannot state, naming the field and the row", () => {
@@ -270,8 +361,6 @@ describe("referenceAccept", () => {
   });
 });
 
-const uiOf = (value: Record<string, unknown>) => boundaryCast<PresetOptions["collectionsUi"]>(value, "host");
-
 describe("the preset checks the bounds of the fields it derives", () => {
   const base = (modules: PresetOptions["modules"], extra: Partial<PresetOptions> = {}): PresetOptions => ({
     modules,
@@ -322,6 +411,47 @@ describe("the preset checks the bounds of the fields it derives", () => {
     };
     expect(codes({})).toEqual([1, 0]);
     expect(codes({ "settings.navigation": { type: "array", items: {} } })).toEqual([0, 0]);
+  });
+
+  it("warns about a schema file that is not the derived schema, and accepts one that is and one that cannot be read", () => {
+    const root = tempDir("kestrel-web-bounds-");
+    const codesWith = (file: string): string[] => {
+      const { problems, warnings } = checkPreset(base([authz, validate({ "pages.title": file })]));
+      return [...problems, ...warnings].map(({ code }) => code).filter((code) => code === "preset/field-bounds-schema");
+    };
+    try {
+      vi.stubEnv("KESTREL_APP_ROOT", root);
+      writeFileSync(join(root, "older.json"), JSON.stringify({ type: "string" }));
+      writeFileSync(join(root, "derived.json"), JSON.stringify({ type: ["string", "null"], maxLength: 8 }));
+      expect(codesWith("older.json")).toEqual(["preset/field-bounds-schema"]);
+      expect(codesWith(join(root, "older.json"))).toEqual(["preset/field-bounds-schema"]);
+      expect(codesWith("derived.json")).toEqual([]);
+      writeFileSync(join(root, "named.json"), JSON.stringify({ $schema: "https://json-schema.org/draft/2020-12/schema", $id: "pages.title", type: ["string", "null"], maxLength: 8 }));
+      expect(codesWith("named.json")).toEqual([]);
+      expect(codesWith("none.json")).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("compares the schema of a declared field type as well, and accepts the one of shared/field-types.ts", () => {
+    const notes = { kind: "multi" as const, fields: { remark: { type: "remark" }, motto: { type: "motto" } } };
+    const remark = { $id: "remark", type: "object", properties: { html: { type: "string", format: "html" } } };
+    const motto = { type: "string", maxLength: 80 };
+    const fieldTypes: FieldTypes = { remark: { storage: "json", schema: remark }, motto: { storage: "richtext", schema: motto } };
+    const different = (schemas: Record<string, unknown>) => fieldBoundSchemaMismatches([validate(schemas)], { notes }, undefined, fieldTypes);
+    expect(different({ "notes.remark": remark, "notes.motto": motto })).toEqual({ missing: [], different: [] });
+    expect(different({ "notes.remark": { type: "object", properties: { html: { type: "string" } } }, "notes.motto": motto })).toEqual({ missing: [], different: ["notes.remark"] });
+  });
+
+  it("does not compare the schema files the preset names itself", () => {
+    const rows = { type: "repeater", options: { max: 4, fields: { text: { type: "richtext" } } } };
+    const posts = { kind: "multi" as const, fields: { title: { type: "text" }, body: { type: "json" } } };
+    const settings = { kind: "single" as const, fields: { navigation: { type: "json" } } };
+    const options = base([], { collections: { posts, settings }, collectionsUi: uiOf({ posts: { fieldOverrides: { body: rows } }, settings: { fieldOverrides: { navigation: rows } } }) });
+    const modules = [authz, validate(presetSchemas({ features: [], collections: { posts, settings }, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) }))];
+    expect(fieldBoundSchemaMismatches(modules, { posts, settings }, options.collectionsUi)).toEqual({ missing: [], different: [] });
   });
 
   it("warns about a references-default entry that lists other media types than the preset derives", () => {

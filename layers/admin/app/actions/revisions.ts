@@ -12,6 +12,7 @@ import { gapGroups } from '../utils/gap-places'
 import { incompleteNotice } from '../utils/gap-notice'
 import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } from '../utils/revision-restore'
 import { unwordedEntries } from '../utils/unworded-entries'
+import { validationParts } from '../utils/validation-text'
 import { withoutNullBranch } from '../utils/schema-problems'
 import { checkedField, missingText, positionPlace } from '../utils/refusal-lines'
 import { mediaTypeText } from '../utils/media-type-text'
@@ -169,7 +170,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
           const wording: ProblemWording = {
             message: (text) => {
               if (schemaMessageProblem(text) === null) unsaid = true
-              return humanizeSchemaMessage(t, deps.lang?.(), text)
+              return validationParts(t, humanizeSchemaMessage(t, deps.lang?.(), text)).cause
             },
             missing: (target) => missingText(t, target),
             checked,

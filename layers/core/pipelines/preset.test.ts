@@ -1491,6 +1491,23 @@ describe("definePreset HTML fields outside body", () => {
     expect(steps).not.toContain("validate.sanitizeHtml:headline");
   });
 
+  it("sanitizes the body of a single collection stored as rich text", () => {
+    const withBody = { ...collections, imprint: { kind: "single" as const, fields: { body: "richtext" } } };
+    const steps = definePreset({ modules: baseModules, features: [], collections: withBody, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === "setImprint")?.steps ?? [];
+    expect(steps).toContain("validate.sanitizeHtml:body");
+  });
+
+  it("sanitizes the HTML in the rows of a field shown as a repeater, between two checks", () => {
+    const collectionsUi = { talks: { fieldOverrides: { extras: { type: "repeater", options: { fields: { text: { type: "richtext" } } } }, links: { type: "repeater", options: { fields: { target: { type: "link" } } } } } } };
+    const withRows = { ...collections, talks: { kind: "multi" as const, fields: { title: "text", extras: "json", links: "json" } } };
+    const modules = [...baseModules.filter((entry) => entry.use !== "@michaelthielemann/kestrel-validate-jsonschema"), { use: "@michaelthielemann/kestrel-validate-jsonschema", config: { schemas: presetSchemas({ features: [], collections: withRows, fieldTypes, collectionsUi }) } }];
+    const steps = definePreset({ modules, features: [], collections: withRows, fieldTypes, collectionsUi, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === "updateTalks")?.steps ?? [];
+    const at = steps.indexOf("validate.sanitize:talks.extras");
+    expect(steps.slice(at - 1, at + 2)).toEqual(["validate.check:talks.extras", "validate.sanitize:talks.extras", "validate.check:talks.extras"]);
+    expect(steps).toContain("validate.check:talks.links");
+    expect(steps).not.toContain("validate.sanitize:talks.links");
+  });
+
   it("sanitizes the HTML fields of settings in setSettings", () => {
     const withSettings = { ...collections, settings: { kind: "single" as const, fields: { title: "text", footer: "richtext", navigation: "json" } } };
     const steps = definePreset({ modules: baseModules, features: [], collections: withSettings, fieldTypes, unlimitedLogin: true }).pipelines.find((pipeline) => pipeline.name === "setSettings")?.steps ?? [];

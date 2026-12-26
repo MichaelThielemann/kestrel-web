@@ -4,8 +4,7 @@ import { fileURLToPath } from "node:url";
 import { pipelineDefiner } from "@michaelthielemann/kestrel/definePipeline";
 import type { PresetStep } from "../module-registry";
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
-import { fieldTypeSchemas } from "../field-types";
-import { fieldBoundSchemas, referenceAccept as referenceAcceptOf } from "../field-bounds";
+import { referenceAccept as referenceAcceptOf, withFieldSchemas } from "../field-bounds";
 import type { FieldTypes } from "../field-types";
 import { MOUNTS_FIELD, RESERVED_PAGE_SEGMENTS } from "../mount-path";
 import { buildPreset, throwSink } from "./checkPreset";
@@ -150,9 +149,7 @@ export function presetSchemas({
   for (const [name, fields] of Object.entries(linkOverrideFields(resolved, collectionsUi))) {
     for (const field of fields) schemas[`${name}.${field}`] ??= { anyOf: [linkValueSchema(), { type: "null" }] };
   }
-  for (const [target, schema] of Object.entries(fieldTypeSchemas(resolved, fieldTypes ?? {}, collectionsUi))) schemas[target] = schema;
-  for (const [target, schema] of Object.entries(fieldBoundSchemas(resolved, collectionsUi, fieldTypes))) schemas[target] ??= schema;
-  return schemas;
+  return withFieldSchemas(schemas, resolved, collectionsUi, fieldTypes ?? {});
 }
 
 /**

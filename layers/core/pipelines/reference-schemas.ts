@@ -1,5 +1,5 @@
 import { REF_KEYWORD } from "@michaelthielemann/kestrel-references-default/impl";
-import { marksReferences } from "../block-schema";
+import { marksReferences } from "../declared-schema";
 import { resolveStorageTypes, STORAGE_FIELD_TYPES } from "../field-types";
 import type { FieldTypes } from "../field-types";
 import { MOUNTS_FIELD } from "../mount-path";

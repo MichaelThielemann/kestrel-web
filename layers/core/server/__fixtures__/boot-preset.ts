@@ -7,7 +7,7 @@ import { boundaryCast } from "@michaelthielemann/kestrel/cast";
 import { presetModules } from "#kestrel/modules";
 import type { FieldTypes } from "../../field-types";
 import { definePreset, presetModuleConfig, type ContentModelType, type Feature, type ModuleEntry, type WorkflowEntry } from "#kestrel/pipelines";
-import type { CollectionUi } from "../../collections-ui";
+import type { CollectionUi, SerializedFieldOverride } from "../../collections-ui";
 import { layerBootInput } from "../utils/boot-input";
 
 export const ADMIN_PASSWORD = "change-me";

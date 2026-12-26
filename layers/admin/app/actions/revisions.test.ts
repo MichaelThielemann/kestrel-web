@@ -292,6 +292,15 @@ describe('restoreRevision', () => {
     expect(errors[1]).toMatchObject({ lines: [`References › gaps.row:{"n":2} › Label: ${tooLong}`, `References › gaps.row:{"n":3} › Steps › gaps.row:{"n":2} › Title: ${tooLong}`] })
   })
 
+  it('gives one way out for a refused link address, that of the version', async () => {
+    const answer = answeredFailure('navigationLink')
+    const { deps } = fakeDeps([Object.assign(apiError(answer.status, answer.message), { data: { error: answer.message, code: answer.code, retryable: false, step: answer.step, details: answer.details } })])
+    const { ops, errors } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { navigation: 'Navigation' }, blockName, ops, refresh: vi.fn() })
+
+    expect(errors[1]).toMatchObject({ lines: [expect.stringMatching(/^Navigation › .*: validation\.linkAddress$/)], fix: BY_HAND })
+  })
+
   it('says that a restore without an answer did not reach the server, with its error id', async () => {
     const { deps } = fakeDeps([unansweredFetchError('0a0b0c0d0e0f')])
     const { ops, errors } = fakeOps()

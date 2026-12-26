@@ -4,7 +4,7 @@ import type { UploadRef } from './useUploadOutcomes'
 import { findInTree } from '../utils/block-tree'
 import { listedPlaces, problemPlaces } from '../utils/gap-places'
 import { fieldLabel } from '../utils/field-label'
-import { typeFixApart } from '../utils/media-type-text'
+import { fixApart } from '../utils/media-type-text'
 import { rowProblems } from '../utils/row-errors'
 import { onePerPlace } from '../utils/one-per-place'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -133,7 +133,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   function markedFields() {
     const labelOf = (name: string) => (name === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', name, fields.value[name]))
     const marked = Object.entries(errors).flatMap(([name, cause]) => (cause ? [{ label: labelOf(name), pointer: `/${name}`, cause }] : []))
-    const { problems, fix } = typeFixApart(deps.t, onePerPlace(marked, opts.heldPlaces()))
+    const { problems, fix } = fixApart(deps.t, onePerPlace(marked, opts.heldPlaces()))
     return { ...listedPlaces(problems), ...(fix === undefined ? {} : { fix }) }
   }
 
@@ -166,7 +166,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
         return { pointer: [block, 'props', mark.field, ...rows].join('/'), cause }
       })
     })
-    const { problems: causes, fix } = typeFixApart(deps.t, onePerPlace(problems))
+    const { problems: causes, fix } = fixApart(deps.t, onePerPlace(problems))
     return { ...problemPlaces(causes, values, { fields: fields.value, blocks: defs }, deps.lang?.() ?? 'en', deps.t), fix }
   }
 
@@ -175,7 +175,7 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const marked = Object.entries(rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
     const unmarked = held.filter(({ pointer }) => !marked.some((problem) => problem.pointer === pointer))
     const rows = onePerPlace([...marked, ...unmarked], held)
-    const { problems, fix } = typeFixApart(deps.t, rows)
+    const { problems, fix } = fixApart(deps.t, rows)
     const count = new Set(rows.map(({ pointer }) => pointer.split('/').slice(0, 3).join('/'))).size
     return { count, ...problemPlaces(problems, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t), ...(fix === undefined ? {} : { fix }) }
   }

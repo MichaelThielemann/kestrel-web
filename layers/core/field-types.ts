@@ -1,4 +1,5 @@
 import { boundaryCast } from "./app/utils/cast";
+import { marksHtml } from "./declared-schema";
 import { ADMIN_FIELD_TYPES, BUILTIN_FIELD_TYPE_NAMES, TIME_OF_DAY_PATTERN } from "./field-type-names";
 import type { FieldType, SerializedBlock, SerializedField } from "./app/types/kestrel";
 
@@ -159,30 +160,25 @@ export function customFieldTypes(types: Record<string, FieldTypesModel>, declare
 export interface HtmlFields {
   /** Fields stored as `richtext` whose type marks no HTML position in a schema: the whole value is sanitized. */
   whole: string[];
-  /** Fields of a custom type whose schema marks a position `format: "html"`: those positions are sanitized. */
+  /** Fields whose schema marks a position `format: "html"`: those positions are sanitized. */
   bySchema: string[];
 }
 
-function marksHtml(schema: unknown): boolean {
-  if (Array.isArray(schema)) return schema.some(marksHtml);
-  if (!isFieldObject(schema)) return false;
-  return schema.format === "html" || Object.values(schema).some(marksHtml);
-}
-
 /**
- * Per collection with at least one such field, the fields other than `body` that hold HTML: a field declared
- * `richtext` or of a custom type stored as `richtext` goes to `whole`, a field of a custom type whose schema
- * carries `format: "html"` anywhere goes to `bySchema` instead.
+ * Per collection with at least one such field, the fields that hold HTML, other than the `body` of a multi collection:
+ * a field declared `richtext` or of a custom type stored as `richtext` goes to `whole`; a field whose schema carries
+ * `format: "html"` anywhere, that of its custom type or its entry `<collection>.<field>` in `schemas`, goes to
+ * `bySchema` instead.
  */
-export function htmlFieldsOf(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes): Record<string, HtmlFields> {
+export function htmlFieldsOf(types: Record<string, FieldTypesModel>, fieldTypes: FieldTypes, schemas: Readonly<Record<string, unknown>>): Record<string, HtmlFields> {
   const result: Record<string, HtmlFields> = {};
   for (const [collection, model] of Object.entries(types)) {
     const fields: HtmlFields = { whole: [], bySchema: [] };
     for (const [field, raw] of Object.entries(model.fields)) {
-      if (field === "body") continue;
+      if (field === "body" && model.kind === "multi") continue;
       const type = fieldTypeName(raw);
       const definition = type === undefined ? undefined : fieldTypes[type];
-      if (definition !== undefined && marksHtml(definition.schema)) fields.bySchema.push(field);
+      if (marksHtml(definition?.schema) || marksHtml(schemas[`${collection}.${field}`])) fields.bySchema.push(field);
       else if ((definition?.storage ?? type) === "richtext") fields.whole.push(field);
     }
     if (fields.whole.length + fields.bySchema.length > 0) result[collection] = { whole: fields.whole.sort(), bySchema: fields.bySchema.sort() };

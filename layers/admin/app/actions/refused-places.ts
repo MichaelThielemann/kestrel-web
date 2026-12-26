@@ -2,7 +2,7 @@ import type { BlockError, BodyError } from '../utils/edit-form'
 import { blockPlace, rowPlace } from '../utils/gap-marks'
 import { listedPlaces, placeName, SHOWN, type ListedPlaces } from '../utils/gap-places'
 import type { LostPlace } from '../utils/row-errors'
-import { typeFixApart } from '../utils/media-type-text'
+import { fixApart } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import type { EditFormPort, Translate } from './types'
 
@@ -64,7 +64,7 @@ export function lostPlaces(t: Translate, lang: string | undefined, form: EditFor
     }
   })
   return {
-    ...listedPlaces(typeFixApart(t, found).problems),
+    ...listedPlaces(fixApart(t, found).problems),
     unlisted: found.some((place) => place.unlisted),
     causes: found.flatMap(({ cause }) => cause ?? []),
     unsaid: found.flatMap(({ unsaid }) => unsaid),

@@ -168,10 +168,11 @@ Two files have to agree on the name:
      `presetSchemas()`.
    - Any other field that holds HTML is sanitized on every write, with the allowlist block richtext uses:
      a `richtext` field, or one of a custom type stored as `richtext`, gets `validate.sanitizeHtml:<field>`
-     in `create<Name>`, `update<Name>`, `set<Name>`, `setSettings` and `setRedirects`; a field of a custom type whose schema
-     marks a position `format: "html"` gets `validate.sanitize:<name>.<field>` between two
+     in `create<Name>`, `update<Name>`, `set<Name>`, `setSettings` and `setRedirects`; a field whose schema
+     marks a position `format: "html"`, that of a custom type or of a `json` field shown as a repeater with rich
+     text in its rows, gets `validate.sanitize:<name>.<field>` between two
      `validate.check:<name>.<field>` steps instead. Markup outside the allowlist, such as event handler
-     attributes and `<script>`, is dropped when the value is saved.
+     attributes and `<script>`, is dropped when the value is saved (§3.5, "Stored HTML").
    - `seo`, when present, must be `type: "json"` — it is editor-owned.
    - A collection the preset routes into the public `resolvePage` route or publishes through a
      `publishStatus` pipeline must additionally have both `title` and `status` — today that is only
@@ -1818,7 +1819,7 @@ a path, a unique value or a missing reference that conflicts answers `409` and k
 pass a value outside a bound, such as `maxLength`, `max` of a list or a bound in the schema of a field type of your own,
 and one that breaks a rule of `x-kestrel-rules` in such a schema (`noEmptyContent`, `email`, `url`, a pattern rule):
 they run as `validate.check:<c>.<field>?origin=trash`, also when a job restores a selection or undoes a bulk delete.
-Structure, allowed values, sanitizing, references and accepted file types are judged as in a save. The restores take the
+Structure, allowed values, the address of a link, sanitizing, references and accepted file types are judged as in a save. The restores take the
 checks the preset composes into `create<Name>` and `update<Name>`; a check you add to these with `patches` or `overrides`
 does not run in a restore. Where an entry has to pass it to come back, patch `restore<Name>FromTrash` and
 `restore<Name>TranslationFromTrash` too; a step you add there runs exactly as you write it. The restored
@@ -3407,7 +3408,8 @@ start with `http:`, `https:`, `mailto:` or `tel:` (any letter case) or be relati
 `PUT /settings` for an external navigation link. The same holds for a collection's `json` field that
 `collectionsUi` shows as a link (`fieldOverrides.<field>.type: "link"`): the preset checks it with
 `validate.check:<collection>.<field>` on every write, and `presetModuleConfig()` registers its schema. A
-hand-written module list passes the same `collectionsUi` to `presetSchemas()`. The server refuses to start
+hand-written module list passes the same `collectionsUi` to `presetSchemas()`. A `link` field in the rows of a
+collection's repeater, at any depth, is checked in the same way, by the schema of the repeater. The server refuses to start
 while such a field's write pipeline lacks the check (the map did not reach `definePreset()`), and the boot
 fails with `no schema configured` while the schema is missing. The admin shows the same rule on the field before saving.
 A `dateRange` field follows the same pattern: the server refuses to start while its schema checks another mode than
@@ -3423,6 +3425,33 @@ through `useLinkHref()` rather than reading `url` yourself.
 `kestrel upgrade data` reports stored link values outside the rule (`data/link-target`), per collection and
 field, with the documents and locales that hold them. Replace those targets in the admin; the document
 cannot be saved until then.
+
+### Stored HTML
+The server sanitizes rich text when it is saved, wherever it stands: in the blocks of an entry, in a field of a collection, of a single
+collection and of the settings, and in the rows of a repeater in any of them, at every depth. This holds for a `richtext`
+field, for a text or `json` field that `collectionsUi` shows as `richtext`, and for a declared field type that is stored as
+`richtext` or whose schema marks a position `format: "html"`. Creating, changing and translating an entry, saving and
+applying a working copy, restoring a version or an entry from the trash and importing all run the same steps. The
+position has to be a text, a link a link value and a repeater a list: a value of another form is refused with 400,
+because the sanitizer and the link rule could not judge it.
+
+In the schema of a declared type the server finds `format: "html"` below `properties`, `patternProperties`,
+`additionalProperties`, `items`, `prefixItems`, a `$ref`, every member of `allOf` and every branch of `anyOf` and `oneOf` that
+the value can match, also for a value that lacks the `type` such branches are told apart by. Under any other keyword, such as
+`then`, it stops the start and names the place: mark the HTML beside the condition. Where one branch takes a text as HTML and
+another takes the same text as plain text, the text is sanitized, and the start warns about the union
+(`html-or-plain-text`). In a `oneOf` whose branches all have a constant as their `type`, a value without one of these constants
+is refused with 400.
+
+A field that the content model declares with a type of your own is checked with the schema of that type. Where `collectionsUi`
+shows it as another type (`fieldOverrides.<field>.type`) that holds HTML, a link, files or entries, such as a `repeater` with
+rich text in its rows, a value has to meet both schemas, and the server sanitizes and restricts what either of them marks.
+The start stops, naming the field, when the schema of your type holds a `$ref`: write the part in place of the `$ref`, or
+declare the field as `json` in the content model.
+
+A save changes only the fields it carries, so text stored before a field was declared as rich text stays as it is until
+then. `kestrel upgrade data` names it as `data/stored-html`, with the markup the next save removes. `<KestrelRichtext>`
+sanitizes when it renders and shows none of it; a view that puts stored text into `v-html` shows it as stored.
 
 ### Field bounds and media types
 Who checks which bound:
@@ -3453,7 +3482,10 @@ the bounds and the rules of `x-kestrel-rules`.
 `kestrel-references-default`, which refuses a file of another type with `MEDIA_TYPE_NOT_ACCEPTED`, naming the field.
 `presetModuleConfig()` sets both; a hand-written module list passes the same `collectionsUi` to `presetSchemas()` and sets
 `accept: referenceAccept({ collections, collectionsUi })` on the references entry. `definePreset()` reports a validator
-without a derived schema as `preset/field-bounds-schema` (every number field and every field shown as a repeater has one), and a references entry with other media types than
+without a derived schema as `preset/field-bounds-schema` (every number field and every field shown as a repeater has one),
+and warns under the same code about one that gives the field another schema, inline or as the path of a file. Not compared are
+the file of a page body (`schemas/<name>.body.json`) and the schemas of `settings.navigation` and `redirects.rules`, which get
+the bounds when the server runs. It reports a references entry with other media types than
 `collectionsUi` accepts as `preset/references-needs-accept`.
 
 The rows of a repeater hold files and entries as the rows in a block do: `media` and `relation` fields in them, and the
@@ -3466,9 +3498,10 @@ changed or removed, so stored rows count without being saved again.
 the stricter of the two holds: `redirects.rules` never takes more than its 1,000 rows. Under `nuxt dev`, restart after you change
 such a schema file while bounds are declared.
 
-A declared type cannot hold a `$ref` where a row uses it, because its schema becomes a part of the
-schema of the rows. The start stops then and names the field; write the part in place of the `$ref`. The type may hold one
-where a collection uses it as a field of its own. An `$id` in it has no effect in a row. A block that uses such a type stops
+A declared type cannot hold a `$ref` where a row uses it, nor one that marks HTML where `collectionsUi` shows a text or `json`
+field as the type, because its schema becomes a part of the schema of that field. The start stops then and names the field;
+write the part in place of the `$ref`. The type may hold one where the content model gives a field that type. An `$id` in it
+has no effect in a row. A block that uses such a type stops
 the start as well, with the message of the schema compiler: `can't resolve
 reference #/$defs/… from id pages.body`.
 
@@ -3491,7 +3524,10 @@ correct those documents first, in the admin or with a migration; a migration tha
 content outside a bound stays readable and is delivered; a write that carries the field must meet the bound,
 and restoring a version of such a document or importing it is refused, naming the field. An entry in the trash comes back as it was stored, also outside a bound its fields have since, and is stored
 content like any other afterwards. One bound still holds there: an entry whose slug is longer than 255 characters stays in
-the trash. Its media types and references are checked as in a save.
+the trash. Everything else is checked as in a save: its media types and references, the address of a link, in a row too, and
+the form of each value. An entry with a refused one stays in the trash, and the admin names the field. Nothing in the trash can
+be edited, so the way out is to create the entry again with an allowed value. Before you restrict a field, restore and
+correct the entries in the trash you still need.
 
 ### Required fields of live content
 
@@ -3506,9 +3542,9 @@ the field optional or to drop the condition. Two things still need a value: a ne
 its collection (not the required places inside a block or repeater row), and a field without languages that another
 language shows live cannot be emptied from a draft, because it would empty that live page.
 
-An entry restored from the trash is never refused and the answer names its empty places as `_incomplete`. It comes back
-unpublished where its collection has a state that is not live. A restored translation of a collection whose languages
-share one state comes back with that state, so it can stand live with its gap.
+An entry restored from the trash is never refused for an empty required field, and the answer names its empty places as
+`_incomplete`. It comes back unpublished where its collection has a state that is not live. A restored translation of a
+collection whose languages share one state comes back with that state, so it can stand live with its gap.
 
 Content that is live today stays live and is never withdrawn. Without working copies, a live page with an empty
 required field can be saved again only once the field is filled, the row removed or the block hidden. Run

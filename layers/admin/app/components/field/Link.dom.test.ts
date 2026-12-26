@@ -108,3 +108,16 @@ describe('field/Link type segment', () => {
     wrapper.unmount()
   })
 })
+
+describe('field/Link error', () => {
+  it('sets what to do about a refused address apart from its cause', async () => {
+    const error = `${en['validation.linkAddress']}\n${en['fix.label']}: ${en['validation.linkAddress.fix']}`
+    const wrapper = await mountSuspended(Link, { props: { field: { type: 'link' }, name: 'Link', locale: 'en', modelValue: { type: 'external', url: 'no-address' }, error } })
+    expect(wrapper.get('.ui-field__error .ui-message-lines__message').text()).toBe(en['validation.linkAddress'])
+    expect(wrapper.get('.ui-field__error .fix-line').text()).toBe(`${en['fix.label']}: ${en['validation.linkAddress.fix']}`)
+    await wrapper.setProps({ error: 'Required' })
+    expect(wrapper.get('.ui-field__error').text()).toBe('Required')
+    expect(wrapper.find('.fix-line').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

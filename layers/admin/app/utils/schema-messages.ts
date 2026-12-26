@@ -1,8 +1,11 @@
+import { SAFE_LINK_URL_PATTERN } from '#kestrel-core/app/utils/link-url'
 import type { Translate } from '../actions/types'
 import { REQUIRED, type ValidationProblem } from './kestrel/field-validate'
 import { validationText } from './validation-text'
 
 const minLength = (min: number): ValidationProblem => (min === 1 ? REQUIRED : { key: 'validation.minLength', params: { min } })
+
+const LINK_ADDRESS = `must match pattern "${SAFE_LINK_URL_PATTERN}"`
 
 const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
   [/^must have required property '[^']+'$/, () => REQUIRED],
@@ -40,6 +43,7 @@ const RULES: [RegExp, (m: RegExpMatchArray) => ValidationProblem][] = [
 
 /** The catalog key and values of a JSON-schema message the server sent, or null for a message no rule knows. */
 export function schemaMessageProblem(message: string): ValidationProblem | null {
+  if (message === LINK_ADDRESS) return { key: 'validation.linkAddress' }
   for (const [pattern, render] of RULES) {
     const m = pattern.exec(message)
     if (m) return render(m)

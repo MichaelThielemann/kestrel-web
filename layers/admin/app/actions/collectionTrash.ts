@@ -13,6 +13,7 @@ import { gapGroups, placeName, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
 import { blockNamer, restoreProblems, type ProblemWording } from '../utils/revision-restore'
 import { unwordedEntries } from '../utils/unworded-entries'
+import { validationParts } from '../utils/validation-text'
 import { withoutNullBranch } from '../utils/schema-problems'
 import { seesServerDetail } from '../utils/reason-text'
 import { checkedField, missingText } from '../utils/refusal-lines'
@@ -153,7 +154,7 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   const wording: ProblemWording = {
     message: (text) => {
       if (schemaMessageProblem(text) === null) unsaid = true
-      return humanizeSchemaMessage(t, lang, text)
+      return validationParts(t, humanizeSchemaMessage(t, lang, text)).cause
     },
     missing: (target) => missingText(t, target),
     checked,

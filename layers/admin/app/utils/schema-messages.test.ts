@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, it, expect } from 'vitest'
+import { SAFE_LINK_URL_PATTERN } from '#kestrel-core/app/utils/link-url'
 import { catalogEntry, catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { humanizeSchemaMessage, humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
 import { validationKeys } from './validation-text'
@@ -31,6 +32,10 @@ describe('humanizeSchemaMessage', () => {
   it('words the bare required answer of the content store in the admin language', () => {
     expect(humanizeSchemaMessage(t, 'en', 'required')).toBe('This field is required.')
     expect(humanizeSchemaMessage(tGerman, 'de', 'required')).not.toBe('required')
+  })
+
+  it('says of a refused link address that it is not allowed, and which ones are', () => {
+    expect(humanizeSchemaMessage(t, 'en', `must match pattern "${SAFE_LINK_URL_PATTERN}"`)).toBe('This address is not allowed.\nFix: Use an http(s), mailto or tel address, or a path starting with /, # or ?.')
   })
 
   it('turns type failures into the required message', () => {

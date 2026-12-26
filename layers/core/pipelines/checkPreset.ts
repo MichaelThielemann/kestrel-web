@@ -914,13 +914,14 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const [name, fields] of Object.entries(linkOverrideFields(collections, options.collectionsUi))) {
     customFields[name] = { ...Object.fromEntries(fields.map((field) => [field, "link"])), ...customFields[name] };
   }
-  for (const key of Object.keys(fieldBoundSchemas(collections, options.collectionsUi, options.fieldTypes))) {
+  const boundSchemas = fieldBoundSchemas(collections, options.collectionsUi, options.fieldTypes);
+  for (const key of Object.keys(boundSchemas)) {
     const [name = "", field = ""] = key.split(".");
     customFields[name] = { [field]: "bounds", ...customFields[name] };
   }
   const siteConfig = parsedConfigOf(options.modules, SITE_DEFAULT_MODULE);
   const prefixPrimary = siteConfig !== undefined && valueOf(siteConfig, "prefixPrimary") === true;
-  const htmlFields = htmlFieldsOf(collections, options.fieldTypes ?? {});
+  const htmlFields = htmlFieldsOf(collections, options.fieldTypes ?? {}, boundSchemas);
   const context: PresetContext = { exportDir, homeSlug, prefixPrimary, collections, customFields, htmlFields, modules: options.modules, ...(options.collectionsUi === undefined ? {} : { collectionsUi: options.collectionsUi }) };
 
   const pagesModel = collections.pages;
@@ -1417,8 +1418,8 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const key of bounds.different) {
     sink.warn({
       code: "preset/field-bounds-schema",
-      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks "${key}" with a schema other than the one the preset derives from the field, so the server enforces that schema`,
-      hint: "state the bounds in the schema as well, or pass the same collectionsUi to presetSchemas() or presetModuleConfig()",
+      message: `preset: module "${VALIDATE_JSONSCHEMA_MODULE}" checks "${key}" with a schema other than the one the preset derives from the field, so the server checks and sanitizes the field by that schema`,
+      hint: "give the field the schema of presetSchemas() or presetModuleConfig(), called with the same collectionsUi and fieldTypes; a schema of your own has to state the bounds, links and HTML of the field itself",
     });
   }
 

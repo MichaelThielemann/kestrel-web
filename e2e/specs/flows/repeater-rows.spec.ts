@@ -78,3 +78,45 @@ test("the bin names itself in a tooltip like the arrows", async ({ page }) => {
   await page.locator(".ui-repeater__row").first().locator(".ui-repeater__remove").hover();
   await expect(page.locator(".ui-tooltip")).toContainText("löschen");
 });
+
+for (const width of [1440, 390]) {
+  test(`at ${width} px a link address the server refuses is marked at the link field of its row`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin/settings");
+    const navigation = page.getByRole("group", { name: "Navigation", exact: true });
+    await navigation.locator(".ui-repeater__add").last().click();
+    const row = navigation.locator(".ui-repeater__rows").first().locator("> .ui-repeater__row-wrap").last();
+    await row.getByRole("textbox", { name: "Label" }).first().fill("Fahrplan");
+    await row.getByText("URL", { exact: true }).first().click();
+    const address = row.locator(".ui-link__text-wrap input").first();
+    await address.fill("javascript:void(0)");
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(address).toHaveAttribute("aria-invalid", "true");
+    await expect(address).toHaveAccessibleDescription(/Diese Adresse ist nicht erlaubt\. *Lösung: Eine http\(s\)-, mailto- oder tel-Adresse/);
+  });
+}
+
+for (const width of [1440, 390]) {
+  test(`at ${width} px a refused link address in a row of a row marks both rows, and the notice above the form names it`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin/settings");
+    const navigation = page.getByRole("group", { name: "Navigation", exact: true });
+    await navigation.locator(".ui-repeater__add").last().click();
+    const row = navigation.locator(".ui-repeater__rows").first().locator("> .ui-repeater__row-wrap").last();
+    await row.getByRole("textbox", { name: "Label" }).first().fill("Fahrplan");
+    await row.getByText("URL", { exact: true }).first().click();
+    await row.locator(".ui-link__text-wrap input").first().fill("/fahrplan");
+    const children = row.getByRole("group", { name: "Untereinträge", exact: true });
+    await children.locator(".ui-repeater__add").click();
+    await children.getByRole("textbox", { name: "Label" }).fill("Sommer");
+    await children.getByText("URL", { exact: true }).click();
+    const address = children.locator(".ui-link__text-wrap input");
+    await address.fill("javascript:void(0)");
+    await page.getByRole("button", { name: "Speichern", exact: true }).click();
+    await expect(address).toHaveAttribute("aria-invalid", "true");
+    for (const marked of [row, children.locator(".ui-repeater__row-wrap")]) await expect(marked.locator("> .ui-repeater__row")).toHaveAttribute("data-row-invalid", "true");
+    const notice = page.locator(".editor__error");
+    await expect(notice).toContainText("Untereinträge › Zeile 1 › Link: Diese Adresse ist nicht erlaubt.");
+    await expect(notice).toContainText("Lösung: Eine http(s)-, mailto- oder tel-Adresse");
+  });
+}
