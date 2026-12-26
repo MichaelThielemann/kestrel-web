@@ -57,6 +57,35 @@ describe('going to a place a notice names', () => {
     expect(document.activeElement).toBe(fifth().findAll('input')[1]!.element)
   })
 
+  it('goes to a refused list itself and to a refused field inside it, each by its own place', async () => {
+    const steps: FieldDef = { type: 'repeater', options: { fields: { title: { type: 'text' } } } }
+    const links: FieldDef = { type: 'repeater', options: { fields: { steps } } }
+    const rowErrors = { 0: { fields: { steps: { message: 'Too many.', rows: { 1: { fields: { title: 'Too long.' } } } } } } }
+    const Host = defineComponent({
+      setup: () => () => h('form', [h('div', { 'data-field-key': 'links' }, [h(Repeater, { field: links, name: 'Links', fieldKey: 'links', locale: 'en', rowErrors, modelValue: [{ steps: [{ title: 'a' }, { title: 'b' }] }] })])]),
+    })
+    const wrapper = await mountSuspended(Host, { attachTo: document.body })
+    unmount.push(() => wrapper.unmount())
+    const go = (pointer: string) => goToPlace(wrapper.get('form').element, pointer, { blocksField: '', values: {}, showBlock: () => {} })
+    const inner = wrapper.get('[data-field-key="steps"]')
+
+    await go('/links/0/steps')
+    expect(document.activeElement).toBe(inner.get('.ui-repeater__add').element)
+    await go('/links/0/steps/1/title')
+    expect(document.activeElement).toBe(inner.findAll('input')[1]!.element)
+  })
+
+  it('goes to the first refused field in a list that is not refused itself', async () => {
+    const form = document.createElement('form')
+    form.innerHTML = '<div data-field-key="links"><fieldset class="ui-repeater"><div class="ui-repeater__row"><input><input aria-invalid="true"></div><button class="ui-repeater__add">Add</button></fieldset></div>'
+    document.body.append(form)
+    unmount.push(() => form.remove())
+
+    await goToPlace(form, '/links', { blocksField: '', values: {}, showBlock: () => {} })
+
+    expect(document.activeElement).toBe(form.querySelector('[aria-invalid="true"]'))
+  })
+
   it('shows the block a place lies in, at any depth of slots', async () => {
     const form = document.createElement('form')
     form.innerHTML = '<div class="block-fields" data-history-panel="inner"><div data-field-key="heading"><input></div></div>'

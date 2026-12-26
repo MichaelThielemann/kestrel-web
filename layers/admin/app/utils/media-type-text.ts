@@ -17,6 +17,6 @@ export function mediaTypeText(t: Translate, accept: readonly string[], contentTy
  */
 export function typeFixApart<P extends { cause?: string }>(t: Translate, problems: readonly P[]): { problems: P[], fix?: string } {
   const fix = t('field.media.typeNotAccepted.fix')
-  const apart = problems.map((problem) => (problem.cause?.endsWith(` ${fix}`) ? { ...problem, cause: problem.cause.slice(0, -fix.length - 1) } : problem))
+  const apart = problems.map((problem) => (problem.cause?.endsWith(` ${fix}`) ? { ...problem, cause: problem.cause.replaceAll(` ${fix}`, '') } : problem))
   return { problems: apart, ...(problems.length > 0 && apart.every((problem, at) => problem !== problems[at]) ? { fix } : {}) }
 }

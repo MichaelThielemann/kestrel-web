@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
 import { followRowErrors, nestedRowErrorsOf, rowFieldErrors, rowMessage, scalarErrorsOf, schemaRowErrorsOf, type RowErrorMap, rowProblems } from './row-errors'
+import { humanizeSchemaMessage } from './schema-messages'
 import { answeredFailure } from '../actions/__fixtures__/error-answers'
 
 const t = catalogTranslate('en')
@@ -47,6 +48,38 @@ describe('schema row errors from problems', () => {
         },
       },
     })
+  })
+})
+
+describe('two refusals of one field of a row', () => {
+  const wrongFormat = t('validation.invalidFormat')
+  const tooLongText = t('validation.maxLength', { max: 12 })
+  const tooManyText = humanizeSchemaMessage(t, 'en', 'must NOT have more than 2 items')
+  const tooMany = ['/2/steps', 'must NOT have more than 2 items'] as [string, string]
+  const tooLong = ['/2/steps/0/title', 'must NOT have more than 12 characters'] as [string, string]
+  const steps = { 2: { fields: { steps: { message: tooManyText, rows: { 0: { fields: { title: tooLongText } } } } } } }
+
+  it('keeps what is wrong with a list beside what is wrong in its rows, whichever comes first', () => {
+    expect(rowsOf('pages.links', tooMany, tooLong)).toEqual(steps)
+    expect(rowsOf('pages.links', tooLong, tooMany)).toEqual(steps)
+    expect(rowProblems('/links', rowsOf('pages.links', tooMany, tooLong) ?? {})).toEqual([
+      { pointer: '/links/2/steps', cause: tooManyText },
+      { pointer: '/links/2/steps/0/title', cause: tooLongText },
+    ])
+  })
+
+  it('says both causes where two parts of one value are refused, and one cause once', () => {
+    const at = (...problems: [string, string][]) => schemaRowErrorsOf(t, 'en', { message: 'refused', step: 'validate.check:pages.links', details: { problems: problems.map(([path, message]) => ({ path, message })) } }, 'pages.links', (segments) => segments.slice(0, 2))?.rows
+    expect(at(['/0/link/url', 'must match pattern "^/"'], ['/0/link/label', 'must NOT have more than 12 characters'])).toEqual({ 0: { fields: { link: `${wrongFormat} ${tooLongText}` } } })
+    expect(at(['/0/link/url', 'must match pattern "^/"'], ['/0/link/label', 'must match pattern "^a"'])).toEqual({ 0: { fields: { link: wrongFormat } } })
+    expect(at(['/0', 'must match pattern "^/"'], ['/0', 'must NOT have more than 12 characters'])).toEqual({ 0: { message: `${wrongFormat} ${tooLongText}` } })
+  })
+
+  it('drops what was wrong with a list once its rows change, and keeps the rows that did not', () => {
+    const errors = structuredClone(steps)
+    const row = (titles: string[]) => ({ steps: titles.map((title) => ({ title })) })
+    followRowErrors(errors, [{}, {}, row(['Longer than allowed', 'b', 'c'])], [{}, {}, row(['Longer than allowed', 'b'])])
+    expect(errors).toEqual({ 2: { fields: { steps: { rows: { 0: { fields: { title: tooLongText } } } } } } })
   })
 })
 

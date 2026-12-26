@@ -2,10 +2,9 @@
 import { computed, inject, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import type { LimitPlace } from '../composables/useEditFormValidation'
 import { useT } from '#kestrel-admin/composables/useT'
-import type { DisplayText } from '../utils/display-text'
+import { placesOf, type DisplayText } from '../utils/display-text'
 import { goToPlace } from '../utils/go-to-place'
 import { useHeldHeight } from '../composables/useHeldHeight'
-import { placeParts } from '../utils/place-parts'
 import { editorFormContextKey } from '../utils/editor-form-context'
 
 const props = defineProps<{
@@ -20,7 +19,8 @@ const emit = defineEmits<{ jump: [place: LimitPlace], lead: [pointer: string], r
 
 const { t } = useT()
 
-const offersJump = computed(() => props.jumps && !placeParts(props.error ?? null)?.some((part) => part.pointer !== undefined))
+const said = computed(() => placesOf(props.error ?? '').places ?? [])
+const offersJump = computed(() => props.jumps && !said.value.some((place) => place.pointer !== undefined))
 
 const box = useTemplateRef<HTMLElement>('box')
 const height = useHeldHeight(box, () => props.error)
@@ -37,7 +37,7 @@ function lead(pointer: string) {
 
 <template>
   <KestrelEditorLimitNotice :places="places" :blocked="blocked" @jump="emit('jump', $event)" />
-  <KestrelEditorMissingNotice v-if="form?.canWrite.value" @jump="emit('lead', $event.pointer)" />
+  <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="said.map(({ label }) => label)" @jump="emit('lead', $event.pointer)" />
   <div v-if="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
     <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
       <KestrelUiMessageLines class="editor__error-text" :text="error" link-places :locale-href="form?.localeHref" @place="lead" />

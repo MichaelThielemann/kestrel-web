@@ -9,12 +9,13 @@ import { BLOCKS_FIELD } from '../utils/block-fields'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { trashName, trashStatus } from '../utils/collection-trash'
-import { gapGroups, type GapGroup } from '../utils/gap-places'
+import { gapGroups, placeName, type GapGroup } from '../utils/gap-places'
 import { humanizeFieldName } from '../utils/humanize'
 import { blockNamer, restoreProblems, type ProblemWording } from '../utils/revision-restore'
 import { unwordedEntries } from '../utils/unworded-entries'
 import { withoutNullBranch } from '../utils/schema-problems'
-import { checkedField, missingText, positionPlace } from '../utils/refusal-lines'
+import { seesServerDetail } from '../utils/reason-text'
+import { checkedField, missingText } from '../utils/refusal-lines'
 import { isStaleConflict, withExpectedUpdatedAt } from '../utils/save-conflict'
 import { defineUiStep } from './define'
 import { localizedPathProblems } from './path-problems'
@@ -159,8 +160,8 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
     redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
     blockName: blockNamer(item.fields[blocksField], definitions, lang, (n) => t('revisions.restoreBlockUnnamed', { n })),
     block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
-    position: (segments) => positionPlace(t, { name: checked === undefined ? undefined : labelOf(checked) ?? humanizeFieldName(checked), block: checked === blocksField }, segments),
-    mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType),
+    position: (segments) => placeName(`/${[checked ?? [], segments].flat().join('/')}`, item.fields, { fields, blocks: definitions }, lang, t),
+    mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType, 'trash.refusal.mediaType'),
   }
   const worded = problems.texts.length > 0
   const rest = worded ? problems.rest : details?.fields ?? []
@@ -170,7 +171,9 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
   const named = worded || refs.length > 0 || [...outside, ...found].some((entry) => schemaMessageProblem(entry.message) !== null)
   const lines = [...problems.texts, ...others, ...labels]
   const onlyTaken = lines.length > 0 && lines.length === details?.conflicts?.length
-  const fix = problems.fix ?? (problems.languageFix !== undefined && item.kind === 'translation' && hasState ? t('trash.refusal.languageFix') : onlyTaken ? t('trash.refusal.path.fix') : undefined)
+  const address = problems.fix ?? (problems.languageFix !== undefined && item.kind === 'translation' && hasState ? t('trash.refusal.languageFix') : onlyTaken ? t('trash.refusal.path.fix') : undefined)
+  const rules = others.length > 0 && !unsaid ? t(seesServerDetail() ? 'trash.refusal.rules.adminFix' : 'trash.refusal.rules.fix') : undefined
+  const fix = [address, rules].filter(Boolean).join(' ') || undefined
   return { lines, unsaid, named, raw: unwordedEntries(outside, found, err.message), ...(fix === undefined ? {} : { fix }) }
 }
 

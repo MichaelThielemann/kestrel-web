@@ -14,7 +14,14 @@
       "row": 2,
       "field": "from",
       "reason": "reserved-path",
-      "path": "/admin"
+      "path": "/admin",
+      "fields": [
+        {
+          "field": "rules",
+          "path": "/rules/1/from",
+          "message": "Row 2: \"From\" can match the reserved path /admin, which the application serves itself"
+        }
+      ]
     }
   }
 }

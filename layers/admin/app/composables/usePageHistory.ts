@@ -11,6 +11,7 @@ import { useBlocks } from '#kestrel-admin/composables/useBlocks'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { findCollection } from '#kestrel-admin/utils/collections'
 import { answeredPlaces } from '../utils/gap-notice'
+import { placeName } from '../utils/gap-places'
 
 export const HISTORY_PAGE_SIZE = 50
 
@@ -184,19 +185,19 @@ export function usePageHistory(opts: UsePageHistoryOptions) {
 
   async function restore(revisionId: string): Promise<boolean> {
     clearRestoreFailure()
-    const blocks = detail.value?.id === revisionId ? detail.value.snapshot?.[opts.blocksField()] : undefined
+    const snapshot = detail.value?.id === revisionId ? detail.value.snapshot ?? null : null
+    const blocks = snapshot?.[opts.blocksField()]
+    const named = { fields: findCollection(schema.value, opts.collection)?.fields ?? {}, blocks: blockDefinitions.value }
+    const lang = deps.lang?.() ?? 'en'
     const result = await runAction(restoreRevision, {
       ...scope(),
       revisionId,
       confirmed: true,
       online: opts.online(),
       fieldLabels: opts.fieldLabels.value,
-      gapPlaces: (gaps) => {
-        const fields = findCollection(schema.value, opts.collection)?.fields ?? {}
-        const snapshot = detail.value?.id === revisionId ? detail.value.snapshot ?? null : null
-        return answeredPlaces(gaps, Object.keys(fields), snapshot, { fields, blocks: blockDefinitions.value }, deps.lang?.() ?? 'en', deps.t, opts.locale.value)
-      },
-      blockName: blockNamer(blocks, blockDefinitions.value, deps.lang?.() ?? 'en', (n) => deps.t('revisions.restoreBlockUnnamed', { n })),
+      gapPlaces: (gaps) => answeredPlaces(gaps, Object.keys(named.fields), snapshot, named, lang, deps.t, opts.locale.value),
+      placeName: (pointer) => placeName(pointer, snapshot, named, lang, deps.t),
+      blockName: blockNamer(blocks, named.blocks, lang, (n) => deps.t('revisions.restoreBlockUnnamed', { n })),
       ops: restoreOps,
       expectedUpdatedAt: opts.expectedUpdatedAt(),
       onStale: async () => {

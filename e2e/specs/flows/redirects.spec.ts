@@ -61,6 +61,11 @@ async function refuseLastRow(page: Page, body: (row: number) => object): Promise
   return row;
 }
 
+async function refusedAt(page: Page, line: string): Promise<void> {
+  await expect(page.locator(".editor__error .ui-message-lines__message")).toHaveText("Nicht gespeichert. 1 Zeile hat fehlerhafte Felder:");
+  await expect(page.locator(".editor__error").getByRole("listitem")).toContainText(line);
+}
+
 async function leadsToTheLastRow(page: Page, place: string): Promise<void> {
   await page.getByRole("button", { name: "Alle zuklappen" }).click();
   await page.locator(".editor__error").getByRole("link", { name: place }).click();
@@ -72,14 +77,14 @@ test("a rule the schema check refuses is named by row and field and led to", asy
   const short = "must NOT have fewer than 1 characters";
   const row = await refuseLastRow(page, (n) => ({ error: `redirects.rules: /${n - 1}/from ${short}`, step: "validate.check:redirects.rules", details: { problems: [{ path: `/${n - 1}/from`, message: short }] } }));
 
-  await expect(page.locator(".editor__error")).toContainText(`Nicht gespeichert. 1 Zeile hat fehlerhafte Felder: Regeln › Zeile ${row} › Von:`);
+  await refusedAt(page, `Regeln › Zeile ${row} › Von: `);
   await leadsToTheLastRow(page, `Regeln › Zeile ${row} › Von`);
 });
 
 test("a row the server refuses without words is named and opened", async ({ page }) => {
   const row = await refuseLastRow(page, (n) => ({ error: `redirects: Row ${n}: from is reserved by the house style`, details: { row: n, field: "from", reason: "something-new" } }));
 
-  await expect(page.locator(".editor__error")).toContainText(`Nicht gespeichert. 1 Zeile hat fehlerhafte Felder: Regeln › Zeile ${row}: Der Server nimmt diese Zeile nicht an.`);
+  await refusedAt(page, `Regeln › Zeile ${row}: Der Server nimmt diese Zeile nicht an.`);
   await leadsToTheLastRow(page, `Regeln › Zeile ${row}`);
 });
 

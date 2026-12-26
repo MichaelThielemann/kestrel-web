@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { gapGroups, gapPlaceLinks, gapPlaces, problemPlaces } from './gap-places'
+import { gapGroups, gapList, gapPlaces, joinedPlaces, listedPlaces, placeLines, problemPlaces } from './gap-places'
 
 const t = catalogTranslate('en')
 const field = (type: string, label: string, options?: Record<string, unknown>) => boundaryCast<SerializedField>({ type, label, required: true, unique: false, ...(options ? { options } : {}) }, 'json')
@@ -84,7 +84,23 @@ describe('the places a reader can be led to', () => {
   it('are those the sentence names, with a pointer where the place is of the language shown', () => {
     const groups = [{ paths: ['/title'], total: 1 }, { locale: 'de', paths: ['/title'], total: 1 }]
 
-    expect(gapPlaceLinks(groups, {}, schema, 'en', t, 'en')).toEqual([{ label: 'Title', pointer: '/title' }, { label: 'Title (DE)', locale: 'de' }])
+    expect(gapList(groups, {}, schema, 'en', t, 'en').links).toEqual([{ label: 'Title', pointer: '/title' }, { label: 'Title (DE)', locale: 'de' }])
+  })
+})
+
+describe('gapList', () => {
+  it('names three places, a line each, and counts what the answer does not list among the rest', () => {
+    const found = gapList([{ paths: [0, 1, 2, 3].map((row) => `/days/${row}/label`), total: 6 }], {}, schema, 'en', t)
+
+    expect(found).toEqual({ lines: found.links.map(({ label }) => label), links: [0, 1, 2].map((row) => ({ label: `Days › Row ${row + 1} › Label`, pointer: `/days/${row}/label` })), rest: 3 })
+    expect(placeLines(t, found)).toEqual([...found.lines, t('gaps.rest', { n: 3 })])
+    expect(placeLines(t, { ...found, rest: 0 })).toEqual(found.lines)
+  })
+})
+
+describe('listedPlaces', () => {
+  it('ends the line at the name where nothing is known to be wrong there', () => {
+    expect(listedPlaces([{ label: 'Days', cause: 'No.', pointer: '/days' }, { label: 'Title' }])).toEqual({ lines: ['Days: No.', 'Title'], links: [{ label: 'Days', pointer: '/days' }, { label: 'Title' }], rest: 0 })
   })
 })
 
@@ -92,16 +108,14 @@ describe('problemPlaces', () => {
   it('names each refused field of a block with its cause and leads to it', () => {
     const found = problemPlaces([{ pointer: '/body/1/props/heading', cause: 'Add at least 2 rows.' }, { pointer: '/body/0', cause: 'Not allowed.' }], document, schema, 'en', t)
 
-    expect(found.text).toBe(`${at('Teaser', 2)} › Heading: Add at least 2 rows; ${at('Columns', 1)}: Not allowed`)
+    expect(found.lines).toEqual([`${at('Teaser', 2)} › Heading: Add at least 2 rows.`, `${at('Columns', 1)}: Not allowed.`])
     expect(found.links).toEqual([{ label: `${at('Teaser', 2)} › Heading`, pointer: '/body/1/props/heading' }, { label: at('Columns', 1), pointer: '/body/0' }])
   })
 
-  it('names three and counts the rest', () => {
-    const found = problemPlaces([0, 1, 2, 3].map(() => ({ pointer: '/body/1/props/heading', cause: 'No.' })), document, schema, 'en', t)
+  it('names three and counts the rest, and one that reads like another once', () => {
+    const found = problemPlaces([0, 1, 1, 2, 3, 4].map((row) => ({ pointer: `/days/${row}/label`, cause: 'No.' })), document, schema, 'en', t)
 
-    expect(found.links).toHaveLength(3)
-    expect(found.text).toContain('1')
-    expect(found.text.match(/Heading/g)).toHaveLength(3)
+    expect(found).toEqual({ lines: [1, 2, 3].map((row) => `Days › Row ${row} › Label: No.`), links: [0, 1, 2].map((row) => ({ label: `Days › Row ${row + 1} › Label`, pointer: `/days/${row}/label` })), rest: 2 })
   })
 })
 
@@ -111,16 +125,16 @@ describe('a place of a page field that its condition hides', () => {
 
   it('says which field hides it and does not lead there', () => {
     expect(gapPlaces(groups, { title: '' }, hiding, 'en', t)).toBe('Reason (hidden, depends on Title), Title')
-    expect(gapPlaceLinks(groups, { title: '' }, hiding, 'en', t)).toEqual([{ label: 'Reason (hidden, depends on Title)', hiddenBy: 'Title' }, { label: 'Title', pointer: '/title' }])
+    expect(gapList(groups, { title: '' }, hiding, 'en', t).links).toEqual([{ label: 'Reason (hidden, depends on Title)', hiddenBy: 'Title' }, { label: 'Title', pointer: '/title' }])
   })
 
   it('claims nothing about hidden fields where the document is not known, for all languages or for one', () => {
     expect(gapPlaces(groups, null, hiding, 'en', t)).toBe('Reason, Title')
-    expect(gapPlaceLinks([{ locale: 'de', paths: ['/reason'], total: 1, document: null }], { title: '' }, hiding, 'en', t, 'en')).toEqual([{ label: 'Reason (DE)', locale: 'de' }])
+    expect(gapList([{ locale: 'de', paths: ['/reason'], total: 1, document: null }], { title: '' }, hiding, 'en', t, 'en').links).toEqual([{ label: 'Reason (DE)', locale: 'de' }])
   })
 
   it('does not take the document shown for that of another language', () => {
-    expect(gapPlaceLinks([{ locale: 'de', paths: ['/reason'], total: 1 }], { title: '' }, hiding, 'en', t, 'en')).toEqual([{ label: 'Reason (DE)', locale: 'de' }])
+    expect(gapList([{ locale: 'de', paths: ['/reason'], total: 1 }], { title: '' }, hiding, 'en', t, 'en').links).toEqual([{ label: 'Reason (DE)', locale: 'de' }])
   })
 })
 
@@ -135,7 +149,7 @@ describe('a place in a block or row that its condition hides', () => {
     const value = { body: [{ id: 'a', type: 'offer', props: {} }], days: [{ kind: 'none' }] }
     expect(gapPlaces([{ paths: ['/body/0/props/code', '/days/0/code'], total: 2 }], value, own, 'en', t))
       .toBe(`${at('Offer', 1)} › Code (hidden, depends on Kind), Days › Row 1 › Code (hidden, depends on Kind)`)
-    expect(gapPlaceLinks([{ paths: ['/body/0/props/code'], total: 1 }], value, own, 'en', t)).toEqual([{ label: `${at('Offer', 1)} › Code (hidden, depends on Kind)`, hiddenBy: 'Kind' }])
+    expect(gapList([{ paths: ['/body/0/props/code'], total: 1 }], value, own, 'en', t).links).toEqual([{ label: `${at('Offer', 1)} › Code (hidden, depends on Kind)`, hiddenBy: 'Kind' }])
   })
 
   it('says nothing about a field its condition shows', () => {
@@ -145,6 +159,20 @@ describe('a place in a block or row that its condition hides', () => {
 
   it('calls a row field shown that only the default of a sibling would hide, since rows take no default', () => {
     const rows = { fields: { days: field('repeater', 'Days', { fields: { kind: { ...field('text', 'Kind'), default: 'none' }, code: boundaryCast<SerializedField>({ type: 'text', label: 'Code', required: true, unique: false, condition: { not: { field: 'kind', is: 'none' } } }, 'json') } }) }, blocks: [] }
-    expect(gapPlaceLinks([{ paths: ['/days/0/code'], total: 1 }], { days: [{}] }, rows, 'en', t)).toEqual([{ label: 'Days › Row 1 › Code', pointer: '/days/0/code' }])
+    expect(gapList([{ paths: ['/days/0/code'], total: 1 }], { days: [{}] }, rows, 'en', t).links).toEqual([{ label: 'Days › Row 1 › Code', pointer: '/days/0/code' }])
+  })
+})
+
+describe('the places of several parts in one notice', () => {
+  const part = (fix: string | undefined, ...names: string[]) => ({ ...listedPlaces(names.map((label) => ({ label, pointer: `/${label}` }))), ...(fix === undefined ? {} : { fix }) })
+
+  it('names the first three over all of them and counts the others', () => {
+    expect(joinedPlaces([part(undefined, 'a', 'b'), part(undefined, 'c', 'd', 'e', 'f')])).toEqual({ lines: ['a', 'b', 'c'], links: ['a', 'b', 'c'].map((label) => ({ label, pointer: `/${label}` })), rest: 3 })
+  })
+
+  it('keeps the way out only where every part has the same', () => {
+    expect(joinedPlaces([part('x', 'a'), part('x', 'b')]).fix).toBe('x')
+    expect(joinedPlaces([part('x', 'a'), part(undefined, 'b')]).fix).toBeUndefined()
+    expect(joinedPlaces([part('x', 'a'), part('y', 'b')]).fix).toBeUndefined()
   })
 })

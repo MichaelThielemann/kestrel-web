@@ -4,20 +4,21 @@ import { defineAction, runAction, type ActionContext } from '#kestrel-core/app/u
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps, ApiClient, EditFormPort, SaveFailure, SaveOutcome, WithDeps } from '../types'
 import type { ApiRoute } from '../../utils/capabilities'
+import { listedPlaces } from '../../utils/gap-places'
 import { rowProblems, type RowErrorMap } from '../../utils/row-errors'
 import type { BlockRow } from '../../utils/block-tree'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
 import { answeredFailure } from '../__fixtures__/error-answers'
-import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure, askFailure, askFix, askPartly, serverFailure } from '../__fixtures__/fake-deps'
+import { fullAccessCapabilities, fullAccessSchema, ledFailure, referencedFailure, askFailure, askFix, labelInWords, refusedFields, serverFailure } from '../__fixtures__/fake-deps'
 import { capabilityResolver } from '../../utils/capabilities'
 import type { ApiErrorDetails } from '#kestrel-admin/types/api'
+import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { apiWrite } from './api'
 import { formMapErrors, formReset, formValidate, showApplyFailure } from './form'
-import { hasAdditionalPropertiesProblem } from '../../utils/edit-form'
+import { blockRowErrors, hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
-import type { SerializedField } from '#kestrel-admin/types/kestrel'
-import { plainText, technicalOf, type DisplayText, fixOf, messageOf } from '../../utils/display-text'
+import { linesOf, plainText, technicalOf, type DisplayText, fixOf, messageOf } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -28,17 +29,30 @@ function fakeApiClient(): ApiClient {
   return api
 }
 
-interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: string | null, blocksField?: string, blocks?: BlockRow[], liveRefused?: () => Promise<void>, blockPlaces?: string, localizedSlug?: boolean, fields?: Record<string, SerializedField>, markedFix?: string }
+const field = (type: string, fields?: Record<string, SerializedField>): SerializedField => ({ type, required: false, unique: false, ...(fields ? { options: { fields } } : {}) })
+const linked = { label: field('text'), link: field('link') }
+const repeaters = {
+  rules: field('repeater', { from: field('text'), to: field('text'), status: field('choice') }),
+  navigation: field('repeater', { ...linked, children: field('repeater', linked) }),
+}
+const list = field('repeater', { label: field('text'), picture: field('media'), steps: field('repeater', { title: field('text'), files: field('media') }) })
+
+interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: keyof typeof repeaters, fields?: Record<string, SerializedField>, blocksField?: string, blocks?: BlockRow[], blockDefs?: SerializedBlock[], values?: Record<string, unknown>, liveRefused?: () => Promise<void>, blockPlaces?: string[], localizedSlug?: boolean, markedFix?: string, referencePlace?: EditFormPort['referencePlace'] }
 
 function fakeForm(options: FakeFormOptions = {}) {
+  const fields: Record<string, SerializedField> = {
+    ...(options.localizedSlug === undefined ? {} : { slug: { type: 'slug', required: true, unique: false, localized: options.localizedSlug } }),
+    ...(options.repeater === undefined ? {} : { [options.repeater]: repeaters[options.repeater] }),
+    ...options.fields,
+  }
+  const labelOf = (name: string) => { const label = fields[name]?.label; return typeof label === 'string' ? label : labelInWords(name) }
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean, tone: 'error' | 'warning' } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
-    markedBlockPlaces: () => options.blockPlaces ?? '',
-    markedBlockFix: () => options.markedFix,
+    markedBlockPlaces: () => ({ ...listedPlaces((options.blockPlaces ?? []).map((place) => ({ label: place, cause: 'refused' }))), fix: options.markedFix }),
     markedRows: () => {
       const marked = Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
-      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), text: marked.map(({ pointer, cause }) => `${pointer}: ${cause}`).join('; '), links: marked.map(({ pointer }) => ({ label: pointer, pointer })), fix: options.markedFix }
+      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), ...listedPlaces(marked.map(({ pointer, cause }) => ({ label: pointer, pointer, cause }))), fix: options.markedFix }
     },
     id: 'p1',
     mode: 'multi',
@@ -48,14 +62,16 @@ function fakeForm(options: FakeFormOptions = {}) {
     status: () => '',
     saving: () => false,
     blocksField: () => options.blocksField ?? '',
-    fieldKeys: () => options.fieldKeys ?? ['title', 'slug', 'status'],
+    fieldKeys: () => options.fieldKeys ?? [...new Set(['title', 'slug', 'status', ...Object.keys(fields)])],
     locales: () => ({ locale: 'de', locales: ['de', 'en'] }),
-    ...(options.localizedSlug === undefined ? {} : { gapSchema: () => ({ fields: { slug: { type: 'slug', required: true, unique: false, localized: options.localizedSlug === true } }, blocks: [] }) }),
-    ...(options.fields === undefined ? {} : { gapSchema: () => ({ fields: options.fields ?? {}, blocks: [] }) }),
+    gapSchema: () => ({ fields, blocks: options.blockDefs ?? [] }),
     dirtyKeys: () => ['title', 'slug'],
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
     blocks: () => options.blocks ?? [],
-    repeaterField: () => options.repeater ?? null,
+    values: () => ({ ...(options.blocksField && options.blocks ? { [options.blocksField]: options.blocks } : {}), ...options.values }),
+    ...(options.referencePlace === undefined ? {} : { referencePlace: options.referencePlace }),
+    fieldLabel: labelOf,
+    markedFields: () => listedPlaces(Object.entries(state.fieldErrors).map(([name, cause]) => ({ label: labelOf(name), pointer: `/${name}`, cause }))),
     ...(options.rowLabel === undefined ? {} : { rowLabel: options.rowLabel }),
     ...(options.liveRefused === undefined ? {} : { liveRefused: options.liveRefused }),
     formError: () => state.formError,
@@ -184,7 +200,7 @@ describe('formMapErrors', () => {
       details: { fields: [{ field: 'title', message: 'is required' }, { field: 'slug', message: 'is not unique' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.required', slug: 'validation.refused' })
-    expect(state.formError).toEqual({ ...askPartly('editor.fixPageFields'), fix: 'editor.fixPageFields.fix reason.details.editor' })
+    expect(state.formError).toEqual({ ...refusedFields({ title: 'validation.required', slug: 'validation.refused' }, 'editor.invalidFields.fix reason.details.editor'), unworded: 'part' })
   })
 
   it('words a JSON-schema message of a field error from the catalog, and any other as the general sentence', () => {
@@ -204,7 +220,7 @@ describe('formMapErrors', () => {
       details: { fields: [{ field: 'title', message: 'is required' }, { field: 'nope', message: 'required' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.required' })
-    expect(state.formError).toEqual(askFailure('editor.saveFailed'))
+    expect(state.formError).toEqual({ ...refusedFields({ title: 'validation.required' }, 'editor.invalidFields.fix_one reason.details.editor'), unworded: 'part' })
   })
 
   it('names no problem of the answer that belongs to no field of the form', () => {
@@ -212,7 +228,7 @@ describe('formMapErrors', () => {
       status: 400, code: 'VALIDATION', retryable: false, message: 'pages: title is required; $.other is bad',
       details: { fields: [{ field: 'title', message: 'is required' }], problems: [{ path: '$.title', message: 'is required' }, { path: '$.other', message: 'must be string' }] },
     })
-    expect(state.formError).toEqual(askFailure('editor.saveFailed'))
+    expect(state.formError).toEqual({ ...refusedFields({ title: 'validation.required' }, 'editor.invalidFields.fix_one reason.details.editor'), unworded: 'part' })
   })
 
   it('marks the field named by a schema problem of an answer that carries no field errors', () => {
@@ -221,7 +237,7 @@ describe('formMapErrors', () => {
       step: 'content.update:pages', details: { problems: [{ path: '$.title', message: 'must be string' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.required' })
-    expect(state.formError).toEqual(askFix('editor.fixPageField'))
+    expect(state.formError).toEqual(refusedFields({ title: 'validation.required' }))
   })
 
   it('marks the field for a schema problem of the locale being edited', () => {
@@ -238,7 +254,11 @@ describe('formMapErrors', () => {
       step: 'content.update:pages', details: { problems: [{ path: '/title/en', message: 'must be string' }, { path: '/slug/de', message: 'must be string' }] },
     })
     expect(state.fieldErrors).toEqual({ slug: 'validation.required' })
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'Title (EN): validation.required'), 400))
+    expect(state.formError).toEqual({
+      ...refusedFields({ slug: 'validation.required' }),
+      message: 'editor.notSaved editor.invalidFields_other',
+      lines: ['Slug: validation.required', 'Title (EN): validation.required'],
+    })
   })
 
   it('names only the marked fields once every problem of the answer is on a field', () => {
@@ -246,7 +266,7 @@ describe('formMapErrors', () => {
       status: 400, code: 'VALIDATION', retryable: false, message: 'pages: payload does not match schema ($.title is required)',
       details: { fields: [{ field: 'title', message: 'is required' }], problems: [{ path: '$.title', message: 'is required' }] },
     })
-    expect(state.formError).toEqual(askFix('editor.fixPageField'))
+    expect(state.formError).toEqual(refusedFields({ title: 'validation.required' }))
   })
 
   it('names no field for details that name no known field, and shows the message in the form error', () => {
@@ -308,29 +328,47 @@ describe('formMapErrors', () => {
       .toBe(ledFailure('editor.saveFailed', 'error.status.403'))
   })
 
-  it('maps a DANGLING_REF body like a validation error', () => {
-    const state = runMapErrors({
-      status: 400,
-      code: 'DANGLING_REF',
-      retryable: false,
-      message: 'pages: slug references media/m1 which does not exist',
-      details: {
-        fields: [{ field: 'slug', message: 'references media/m1 which does not exist' }],
-        refs: [{ field: 'slug', to: 'media', id: 'm1' }],
-      },
-    })
-    expect(state.fieldErrors).toEqual({ slug: 'field.media.missing' })
-    expect(fixOf(state.formError)).toBe('editor.missing.fix.file')
-    expect(technicalOf(state.formError).filter((part) => part.server || part.errorId)).toEqual([])
-  })
+  describe('a reference to a file or an entry that is gone', () => {
+    const shape = { photo: { ...field('media'), label: 'Foto', single: true }, department: { ...field('relation'), label: 'Abteilung', single: true, options: { collection: 'departments' } } }
+    const gone = { photo: { field: 'photo', to: 'media', id: 'm1' }, department: { field: 'department', to: 'departments', id: 'd1' }, unknown: { field: 'badge', to: 'media', id: 'm2' } }
+    const refused = (...names: (keyof typeof gone)[]): SaveFailure => {
+      const refs = names.map((name) => gone[name])
+      const messages = refs.map(({ to, id }) => `references ${to}/${id} which does not exist`)
+      return { status: 400, code: 'DANGLING_REF', retryable: false, message: `team: ${refs.map(({ field }, i) => `${field} ${messages[i]}`).join('; ')}`, details: { fields: refs.map(({ field }, i) => ({ field, message: messages[i] ?? '' })), refs } }
+    }
 
-  it('says of a refused reference what is gone, a file or an entry, and what to do, in the words the field has before the save', () => {
-    const refs = [{ field: 'title', to: 'departments', id: 'd1' }, { field: 'slug', to: 'media', id: 'm1' }]
-    const fields = refs.map(({ field, to, id }) => ({ field, message: `references ${to}/${id} which does not exist` }))
-    const state = runMapErrors({ status: 400, code: 'DANGLING_REF', retryable: false, message: 'pages: title references departments/d1 which does not exist', details: { fields, refs } })
-    expect(state.fieldErrors).toEqual({ title: 'field.relation.missing', slug: 'field.media.missing' })
-    expect(messageOf(state.formError)).toContain('Title: error.refMissing Slug: error.fileMissing')
-    expect(fixOf(state.formError)).toBe('editor.missing.fix.any')
+    it('is an expected refusal whose notice leads to each field with one cause and one way out', () => {
+      const state = runMapErrors(refused('photo', 'department'), fullAccessCapabilities, { fields: shape })
+      expect(state.tone).toBe('warning')
+      expect(messageOf(state.formError)).toBe('editor.notSaved editor.invalidFields_other')
+      expect(linesOf(state.formError)).toEqual(['Foto: field.media.missing', 'Abteilung: field.relation.missing'])
+      expect(state.formError).toMatchObject({ places: [{ label: 'Foto', pointer: '/photo' }, { label: 'Abteilung', pointer: '/department' }] })
+      expect(fixOf(state.formError)).toBe('editor.missing.fix.any')
+      expect(technicalOf(state.formError)).toEqual([])
+    })
+
+    it.each([['photo', 'field.media.missing', 'file'], ['department', 'field.relation.missing', 'entry']] as const)('says at the field %s what the notice says, with the same way out', (name, cause, kind) => {
+      const state = runMapErrors(refused(name), fullAccessCapabilities, { fields: shape })
+      expect(state.fieldErrors).toEqual({ [name]: `${cause} editor.missing.fix.${kind}` })
+      expect(messageOf(state.formError)).toBe('editor.notSaved editor.invalidFields_one')
+      expect(linesOf(state.formError)).toEqual([expect.stringContaining(`: ${cause}`)])
+      expect(fixOf(state.formError)).toBe(`editor.missing.fix.${kind}`)
+    })
+
+    it('leads to the field that hides the place and says how to bring it on screen', () => {
+      const place = { where: 'Foto (ausgeblendet, abhängig von Layout)', pointer: '/layout', hiddenBy: ['Layout'] }
+      const state = runMapErrors(refused('photo'), fullAccessCapabilities, { fields: shape, referencePlace: (name) => (name === 'photo' ? place : undefined) })
+      expect(state.formError).toMatchObject({ places: [{ label: place.where, pointer: '/layout' }] })
+      expect(linesOf(state.formError)).toEqual([`${place.where}: field.media.missing`])
+      expect(fixOf(state.formError)).toBe('editor.missing.fix.file editor.places.fix.hidden:{"fields":"Layout"}')
+    })
+
+    it('marks nothing for a field the form does not have and says so', () => {
+      const state = runMapErrors(refused('unknown', 'photo'), fullAccessCapabilities, { fields: shape })
+      expect(Object.keys(state.fieldErrors)).toEqual(['photo'])
+      expect(linesOf(state.formError)).toEqual(['Foto: field.media.missing', 'editor.refusedPlace.unknown: field.media.missing'])
+      expect(state.formError).toMatchObject({ places: [{ label: 'Foto', pointer: '/photo' }, { label: 'editor.refusedPlace.unknown' }] })
+    })
   })
 
   it('maps a CONFLICT body onto the form error', () => {
@@ -483,7 +521,8 @@ describe('formMapErrors', () => {
 })
 
 const refusedRow = (pointer: string) => ({
-  message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: `${pointer}: validation.rowRefused` })}`,
+  message: 'editor.notSaved editor.rowsHaveProblems_one:{"n":1}',
+  lines: [`${pointer}: validation.rowRefused`],
   fix: 'reason.details.editor',
   places: [{ label: pointer, pointer }],
   unworded: 'part',
@@ -574,7 +613,7 @@ describe('api.write to form.mapErrors', () => {
       details: { fields: [{ field: 'title', message: 'is required' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.required' })
-    expect(state.formError).toEqual(askFix('editor.fixPageField'))
+    expect(state.formError).toEqual(refusedFields({ title: 'validation.required' }))
   })
 })
 
@@ -597,17 +636,18 @@ describe('formMapErrors on answers of a booted kestrel', () => {
   it('places the block problems of the schema check on their blocks, from the problems of the answer whatever its message says', () => {
     const state = runMapErrors(reworded(answeredFailure('blockSchema')), fullAccessCapabilities, onBlocks)
     expect(blockErrorsOf(state)).toEqual(expectedBlocks)
-    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_other:{"n":3,"blocks":""}', fix: 'editor.invalidFields.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_other:{"n":3}', fix: 'editor.invalidFields.fix' })
   })
 
   it('names the blocks and says only once that a working copy was not published', () => {
-    const { form, state } = fakeForm({ ...onBlocks, blockPlaces: 'Hero (position 1)' })
+    const heroes = [1, 2, 4].map((n) => `Hero (position ${n})`)
+    const { form, state } = fakeForm({ ...onBlocks, blockPlaces: heroes })
     const t = vi.fn((key: string, params?: Record<string, unknown>) => (params ? `${key}:${JSON.stringify(params)}` : key))
     const deps: ActionDeps = { api: fakeApiClient(), t, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
 
     showApplyFailure(deps, form, reworded(answeredFailure('blockSchema')))
 
-    expect(state.formError).toEqual({ message: 'workingCopy.applyFailed editor.blocksHaveProblems_other:{"n":3,"blocks":"Hero (position 1)"}', fix: 'editor.invalidFields.fix', technical: [] })
+    expect(state.formError).toEqual({ message: 'workingCopy.applyFailed editor.blocksHaveProblems_other:{"n":3}', lines: heroes.map((place) => `${place}: refused`), places: heroes.map((label) => ({ label })), fix: 'editor.invalidFields.fix', technical: [] })
   })
 
   it('places no block problem from the message when the answer carries neither step nor problems', () => {
@@ -617,7 +657,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
 
   it('places the row problems of a repeater on their rows from the problems of the answer, not from the message', () => {
     const rows = { 0: { fields: { label: 'validation.required' } }, 2: { fields: { children: { rows: { 0: { fields: { label: 'validation.required' } } } } } } }
-    const options = { collection: 'settings', repeater: 'navigation' }
+    const options: FakeFormOptions = { collection: 'settings', repeater: 'navigation' }
     expect(runMapErrors(reworded(answeredFailure('navigationRows')), fullAccessCapabilities, options).rowErrors).toEqual({ navigation: rows })
     const fromText = runMapErrors(withoutStructure(answeredFailure('navigationRows')), fullAccessCapabilities, options)
     expect(fromText.rowErrors).toEqual({})
@@ -630,7 +670,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
       details: { problems: [{ path: '/to', message: 'must NOT have fewer than 3 characters' }] },
     })
     expect(state.fieldErrors).toEqual({ title: 'validation.minLength:{"min":"3"}' })
-    expect(state.formError).toEqual(askFix('editor.fixPageField'))
+    expect(state.formError).toEqual(refusedFields({ title: 'validation.minLength:{"min":"3"}' }))
   })
 
   it('names a problem below a block prop at that prop', () => {
@@ -655,7 +695,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     const own = runMapErrors(refused('teaser', ['cover']), fullAccessCapabilities, options)
     expect(own.fieldErrors.teaser).toContain('field.media.typeNotAccepted')
     expect(own.rowErrors).toEqual({})
-    expect(own.formError).toEqual({ message: 'editor.fixPageField', fix: 'editor.fixPageField.fix' })
+    expect(own.formError).toEqual(refusedFields({ teaser: own.fieldErrors.teaser ?? '' }))
     const listed = runMapErrors(refused('teaser', [0, 'cover']), fullAccessCapabilities, options)
     expect(listed.fieldErrors.teaser).toContain('field.media.typeNotAccepted')
     expect(listed.rowErrors).toEqual({})
@@ -665,7 +705,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
 
   it('marks a file of another type at the field of its row, also in a list of files and below a nested row', () => {
     const at = (path: (string | number)[]) => ({ field: 'panels', path, to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] })
-    const state = runMapErrors({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [at([1, 'picture']), at([0, 'steps', 2, 'files', 3])] } }, fullAccessCapabilities, { fieldKeys: ['title', 'panels'], fields: panelFields })
+    const state = runMapErrors({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [at([1, 'picture']), at([0, 'steps', 2, 'files', 3])] } }, fullAccessCapabilities, { fields: { panels: list } })
     const marked = runMapErrors({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ ...at([]), field: 'title' }] } }).fieldErrors.title
     expect(marked).toBeTruthy()
     expect(state.fieldErrors).toEqual({})
@@ -681,11 +721,11 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(field.fieldErrors.cover).toContain('field.media.typeNotAccepted')
     expect(field.fieldErrors.cover).toContain('PDF')
     expect(field.fieldErrors.cover).not.toContain('application/pdf')
-    expect(field.formError).toEqual(askFix('editor.fixPageField'))
+    expect(field.formError).toEqual(refusedFields({ cover: field.fieldErrors.cover ?? '' }))
 
     const block = runMapErrors(refusal({ field: 'body', path: [0, 'props', 'image'], contentType: 'application/pdf', accept: ['image/*'] }), fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'hero', props: { image: 'm1' } }] })
     expect([...(block.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field }) => field)])).toEqual([['b1', ['image']]])
-    expect(block.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1,"blocks":""}', fix: 'editor.invalidFields.fix' })
+    expect(block.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1}', fix: 'editor.invalidFields.fix' })
   })
 
   it('gives the way out of the marked rows or blocks where the form knows one for all of them, else the general one', () => {
@@ -804,7 +844,8 @@ describe('a value the server refuses without a known reason', () => {
   it('reads as one general sentence at the field, and the server text once in the form notice', () => {
     const state = runMapErrors(failure('title', 'must be a valid title'))
     expect(state.fieldErrors).toEqual({ title: 'validation.refused' })
-    expect(state.formError).toMatchObject({ message: 'editor.saveFailed', fix: 'reason.details.editor' })
+    expect(state.formError).toMatchObject(refusedFields({ title: 'validation.refused' }, 'reason.details.editor'))
+    expect(state.tone).toBe('error')
     expect(technicalOf(state.formError).map((part) => part.errorId)).toEqual(['run-7'])
   })
 
@@ -821,21 +862,38 @@ describe('a value the server refuses without a known reason', () => {
   })
 })
 
-describe('formMapErrors, the lead of a form notice that only points at what is marked', () => {
+describe('formMapErrors, a refusal that marks fields of the page', () => {
   const refused = (fields: { field: string, message: string }[]) => runMapErrors({ status: 400, code: 'VALIDATION', retryable: false, message: 'pages: invalid', details: { fields } })
 
-  it('speaks of one field where one is marked, and of several where several are', () => {
-    expect(refused([{ field: 'title', message: 'required' }]).formError).toEqual(askFix('editor.fixPageField'))
-    expect(refused([{ field: 'title', message: 'required' }, { field: 'slug', message: 'required' }]).formError).toEqual(askFix('editor.fixPageFields'))
+  it('says that nothing was saved and leads to each marked field by its name, with the words it shows', () => {
+    const required = 'validation.required'
+    const one = refused([{ field: 'title', message: 'required' }])
+    expect(one.formError).toEqual(refusedFields({ title: required }))
+    expect(one.tone).toBe('warning')
+    expect(refused([{ field: 'title', message: 'required' }, { field: 'slug', message: 'required' }]).formError).toEqual(refusedFields({ title: required, slug: required }))
   })
 
-  it('says that saving failed, and asks for no correction, where the server gave no reason for any marked field', () => {
-    expect(refused([{ field: 'title', message: 'is reserved' }]).formError).toEqual(askPartly('editor.saveFailed'))
-    expect(refused([{ field: 'title', message: 'is reserved' }, { field: 'slug', message: 'is reserved' }]).formError).toEqual(askPartly('editor.saveFailed'))
+  it('asks for no correction, as an error, where the server gave no reason for any marked field', () => {
+    const none = 'validation.refused'
+    const one = refused([{ field: 'title', message: 'is reserved' }])
+    expect(one.formError).toEqual({ ...refusedFields({ title: none }, 'reason.details.editor'), unworded: 'part' })
+    expect(one.tone).toBe('error')
+    expect(refused([{ field: 'title', message: 'is reserved' }, { field: 'slug', message: 'is reserved' }]).formError).toEqual({ ...refusedFields({ title: none, slug: none }, 'reason.details.editor'), unworded: 'part' })
+  })
+
+  it('names a refused file of a field, of a row and of a block in one list', () => {
+    const at = (field: string, path: (string | number)[]) => ({ field, path, to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] })
+    const state = runMapErrors(
+      { status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [at('body', [0, 'props', 'image']), at('panels', [1, 'picture']), at('cover', [])] } },
+      fullAccessCapabilities,
+      { fields: { cover: field('media'), panels: list }, blocksField: 'body', blocks: [{ id: 'b1', type: 'hero', props: { image: 'm1' } }], blockPlaces: ['Hero'] },
+    )
+    expect(messageOf(state.formError)).toBe('editor.notSaved editor.invalidFields_other')
+    expect(state.formError).toMatchObject({ places: [{ pointer: '/cover' }, { pointer: '/panels/1/picture' }, { label: 'Hero' }] })
   })
 
   it('keeps asking for a correction where one of the marked fields has words', () => {
-    expect(refused([{ field: 'title', message: 'required' }, { field: 'slug', message: 'is reserved' }]).formError).toEqual({ ...askPartly('editor.fixPageFields'), fix: 'editor.fixPageFields.fix reason.details.editor' })
+    expect(refused([{ field: 'title', message: 'required' }, { field: 'slug', message: 'is reserved' }]).formError).toEqual({ ...refusedFields({ title: 'validation.required', slug: 'validation.refused' }, 'editor.invalidFields.fix reason.details.editor'), unworded: 'part' })
   })
 })
 
@@ -864,7 +922,8 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
   it('names the marked rows and fields as places to lead to, as a block refusal does', () => {
     const state = onRows([emptyFrom])
     expect(state.formError).toEqual({
-      message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: '/rules/5/from: validation.required' })}`,
+      message: 'editor.notSaved editor.rowsHaveProblems_one:{"n":1}',
+      lines: ['/rules/5/from: validation.required'],
       fix: 'editor.invalidFields.fix_one',
       places: [{ label: '/rules/5/from', pointer: '/rules/5/from' }],
     })
@@ -873,7 +932,7 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
 
   it('counts the rows, and adds whom to ask where one of the named problems has no words', () => {
     const state = onRows([emptyFrom, reservedTo])
-    expect(messageOf(state.formError)).toContain('editor.rowsHaveProblems_other:{"n":2,')
+    expect(messageOf(state.formError)).toContain('editor.rowsHaveProblems_other:{"n":2}')
     expect(state.formError).toMatchObject({ fix: both })
     expect(state.tone).toBe('warning')
   })
@@ -886,21 +945,184 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
   })
 })
 
+describe('formMapErrors on a list in a block', () => {
+  const options: FakeFormOptions = {
+    fields: { body: field('blocks') },
+    blocksField: 'body',
+    blocks: [{ id: 'b1', type: 'cards', props: {} }],
+    blockDefs: [{ name: 'cards', fields: { items: field('repeater', linked) } }],
+  }
+  const marks = (state: ReturnType<typeof runMapErrors>) => [...state.blockErrors ?? []].map(([id, errors]) => [id, blockRowErrors(errors)])
+
+  it('marks the field of a row whose value holds the refused part', () => {
+    const state = runMapErrors(answeredFailure('blockRowLink'), fullAccessCapabilities, options)
+    expect(marks(state)).toEqual([['b1', { items: { 0: { fields: { link: 'validation.invalidFormat' } } } }]])
+  })
+
+  it('marks no row where the block lacks the field the path leads to, and names the row', () => {
+    const answer = answeredFailure('blockRowLink')
+    const state = runMapErrors({ ...answer, details: { problems: [{ path: '/0/props/items/0/colour', message: 'must NOT have more than 12 characters' }] } }, fullAccessCapabilities, options)
+    expect(marks(state)).toEqual([])
+    expect(state.fieldErrors).toEqual({})
+    expect(linesOf(state.formError)).toEqual([expect.stringMatching(/^editor\.refusedPlace\.beyond:.*Cards.* › Items › gaps\.row.*: validation\.maxLength/)])
+  })
+
+  it('names the blocks field where the form has no such block', () => {
+    const state = runMapErrors({ ...answeredFailure('blockRowLink'), details: { problems: [{ path: '/7/props/items', message: 'must be array' }] } }, fullAccessCapabilities, options)
+    expect(marks(state)).toEqual([])
+    expect(linesOf(state.formError)).toEqual([expect.stringMatching(/^editor\.refusedPlace\.beyond:\{"place":"Body"\}: /)])
+  })
+})
+
+describe('formMapErrors on a form with several lists', () => {
+  const lists = { facts: list, links: list }
+  const tooLong = 'validation.maxLength:{"max":"12"}'
+  const marked = { 1: { fields: { label: tooLong } }, 2: { fields: { steps: { rows: { 1: { fields: { title: tooLong } } } } } } }
+  const refusal = (extra: Partial<SaveFailure>): SaveFailure => ({ status: 400, code: 'VALIDATION', retryable: false, message: 'refused', ...extra })
+  const lost = (place: string) => ({ message: 'editor.notSaved editor.refusedPlace_one:{"n":1}', lines: [`${place}: ${tooLong}`], places: [{ label: place }] })
+  const beyond = (place: string) => `editor.refusedPlace.beyond:${JSON.stringify({ place })}`
+  const row = (n: number) => `gaps.row:${JSON.stringify({ n })}`
+
+  it.each([
+    ['page settings', 'pageRows', { collection: 'pages', fields: lists, blocksField: 'body' }],
+    ['a collection entry', 'entryRows', { collection: 'exhibits', fields: lists }],
+    ['a single collection', 'singleRows', { collection: 'imprint', fields: lists }],
+    ['the settings', 'settingsRows', { collection: 'settings', fields: { navigation: repeaters.navigation, links: list } }],
+  ] as const)('marks the rows of the list the answer names, also a row within a row: %s', (_, answer, options) => {
+    const state = runMapErrors(answeredFailure(answer), fullAccessCapabilities, options)
+    expect(state.rowErrors).toEqual({ links: marked })
+    expect(state.fieldErrors).toEqual({})
+    expect(state.formError).toMatchObject({ places: [{ pointer: '/links/1/label' }, { pointer: '/links/2/steps/1/title' }] })
+  })
+
+  it('marks a file of another type in the list the answer names', () => {
+    const state = runMapErrors(answeredFailure('pageRowFile'), fullAccessCapabilities, { fields: lists })
+    expect(Object.keys(state.rowErrors)).toEqual(['links'])
+    expect(rowProblems('/links', state.rowErrors.links ?? {})).toMatchObject([{ pointer: '/links/1/picture' }])
+    expect(state.formError).toMatchObject({ places: [{ pointer: '/links/1/picture' }] })
+  })
+
+  it('marks the field of a row whose value holds the refused part', () => {
+    const state = runMapErrors(answeredFailure('navigationLink'), fullAccessCapabilities, { collection: 'settings', repeater: 'navigation' })
+    expect(state.rowErrors).toEqual({ navigation: { 0: { fields: { link: 'validation.invalidFormat' } } } })
+    expect(state.formError).toMatchObject({ places: [{ pointer: '/navigation/0/link' }] })
+  })
+
+  it('marks the rules of the redirects beside another list', () => {
+    const options = { collection: 'redirects', fields: { facts: list, rules: repeaters.rules } }
+    expect(Object.keys(runMapErrors(answeredFailure('redirectRule'), fullAccessCapabilities, options).rowErrors)).toEqual(['rules'])
+    expect(runMapErrors(answeredFailure('redirectSchema'), fullAccessCapabilities, options).rowErrors).toEqual({ rules: { 0: { fields: { from: 'validation.required' } } } })
+  })
+
+  it('marks the list a step names for an answer that only counts rows', () => {
+    const state = runMapErrors(refusal({ step: 'rows.check:pages.links', message: 'pages: Row 2: from is not allowed here' }), fullAccessCapabilities, { fields: lists })
+    expect(state.rowErrors).toEqual({ links: { 1: 'validation.rowRefused' } })
+  })
+
+  it('names a row the list does not have without a mark', () => {
+    for (const options of [{ fields: { links: list }, values: { links: [{}] } }, { fields: lists, values: { facts: [{}, {}, {}, {}, {}], links: [{}] } }]) {
+      const state = runMapErrors(refusal({ step: 'rows.check:pages.links', message: 'pages: Row 5: from is not allowed here' }), fullAccessCapabilities, options)
+      expect(state.rowErrors).toEqual({})
+      expect(state.formError).toMatchObject({ message: 'editor.notSaved editor.refusedPlace_one:{"n":1}', lines: [`Links › ${row(5)}`], unworded: 'part' })
+    }
+    const rule = runMapErrors(refusal({ message: 'redirects: Row 5: from is required', details: { row: 5, field: 'from', reason: 'blank' } }), fullAccessCapabilities, { collection: 'redirects', repeater: 'rules', values: { rules: [{}] } })
+    expect(rule.rowErrors).toEqual({})
+  })
+
+  it('marks nothing and names the lists a row may be in where the answer does not say which one it counts', () => {
+    for (const [options, line] of [
+      [{ fields: lists }, `Facts › ${row(2)} or Links › ${row(2)}`],
+      [{ fields: { links: list }, blocksField: 'body' }, `Links › ${row(2)}`],
+      [{ fields: { links: list, body: field('blocks') }, blocksField: 'body', blocks: ['b1', 'b2'].map((id) => ({ id, type: 'cards', props: {} })) }, `Links › ${row(2)}`],
+    ] as const satisfies [FakeFormOptions, string][]) {
+      const state = runMapErrors(refusal({ message: 'pages: Row 2: from is not allowed here' }), fullAccessCapabilities, options)
+      expect(state.rowErrors).toEqual({})
+      expect(state.fieldErrors).toEqual({})
+      expect(state.formError).toEqual({ message: 'editor.notSaved editor.refusedRow_one:{"n":1}', lines: [line], places: [{ label: line }], fix: 'editor.refusedRow.fix_one reason.details.editor', unworded: 'part' })
+      expect(state.tone).toBe('error')
+    }
+  })
+
+  it('counts the rows, not what is wrong in them', () => {
+    const problems = ['/1/label', '/1/picture', '/2/label'].map((path) => ({ path, message: 'must NOT have more than 12 characters' }))
+    const at = (count: number) => runMapErrors(refusal({ details: { problems: problems.slice(0, count) } }), fullAccessCapabilities, { fields: lists }).formError
+    expect(at(2)).toMatchObject({ message: 'editor.notSaved editor.refusedRow_one:{"n":1}', fix: 'editor.refusedRow.fix_one' })
+    expect(at(3)).toMatchObject({ message: 'editor.notSaved editor.refusedRow_other:{"n":2}', fix: 'editor.refusedRow.fix' })
+  })
+
+  it('names no list that has fewer rows than the answer counts', () => {
+    const state = runMapErrors(refusal({ message: 'pages: Row 2: from is not allowed here' }), fullAccessCapabilities, { fields: lists, values: { facts: [{}], links: [{}, {}] } })
+    expect(state.formError).toMatchObject({ lines: [`Links › ${row(2)}`] })
+  })
+
+  it('names the row alone where more lists come into question than a notice names', () => {
+    const state = runMapErrors(refusal({ message: 'pages: Row 2: from is not allowed here' }), fullAccessCapabilities, { fields: { ...lists, more: list, others: list } })
+    expect(state.formError).toMatchObject({ lines: [row(2)] })
+  })
+
+  it('marks nothing and names the part of the way the form knows where it lacks the field', () => {
+    const at = (path: string, step = 'validate.check:pages.links') => runMapErrors(refusal({ step, details: { problems: [{ path, message: 'must NOT have more than 12 characters' }] } }), fullAccessCapabilities, { fields: lists })
+    for (const [state, place] of [
+      [at('/1/colour'), beyond(`Links › ${row(2)}`)],
+      [at('/2/steps/1/colour'), beyond(`Links › ${row(3)} › Steps › ${row(2)}`)],
+      [at('/1/label', 'validate.check:pages.notes'), 'editor.refusedPlace.unknown'],
+    ] as const) {
+      expect(state.rowErrors).toEqual({})
+      expect(state.fieldErrors).toEqual({})
+      expect(state.formError).toEqual({ ...lost(place), fix: 'reason.details.editor', unworded: 'part' })
+      expect(state.tone).toBe('error')
+    }
+  })
+
+  it('names the lists that have the place where neither the step nor the path names a field', () => {
+    const at = (path: string, fields: Record<string, SerializedField> = lists) => runMapErrors(refusal({ step: 'rows.check', details: { problems: [{ path, message: 'must NOT have more than 12 characters' }] } }), fullAccessCapabilities, { fields })
+    const label = `${row(2)} › Label`
+    expect(at('/1/label').rowErrors).toEqual({})
+    expect(at('/1/label').formError).toEqual({ message: 'editor.notSaved editor.refusedRow_one:{"n":1}', lines: [`Facts › ${label} or Links › ${label}: ${tooLong}`], places: [{ label: `Facts › ${label} or Links › ${label}` }], fix: 'editor.refusedRow.fix_one' })
+    expect(at('/1/label').tone).toBe('warning')
+    expect(at('/1/label', { ...lists, facts: field('repeater', {}) }).formError).toMatchObject({ lines: [`Links › ${label}: ${tooLong}`] })
+    expect(at('/1/colour').formError).toEqual({ ...lost(beyond(row(2))), fix: 'reason.details.editor', unworded: 'part' })
+  })
+
+  it('names what the form knows of the way to a file whose place it lacks', () => {
+    const ref = (field: string, path: (string | number)[]) => ({ field, path, to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] })
+    const refs = [ref('notes', [0, 'picture']), ref('links', [1, 'photo']), ref('body', [4, 'props', 'image'])]
+    const state = runMapErrors(refusal({ code: 'MEDIA_TYPE_NOT_ACCEPTED', details: { refs } }), fullAccessCapabilities, { fields: { ...lists, body: field('blocks') }, blocksField: 'body' })
+    expect(state.rowErrors).toEqual({})
+    expect(linesOf(state.formError).map((line) => line.replace(/: field\.media.*$/, ''))).toEqual(['editor.refusedPlace.unknown', beyond(`Links › ${row(2)}`), beyond('Body')])
+  })
+
+  it('lists what it could not place after what it marks, and counts what is left', () => {
+    const problem = (path: string) => ({ path, message: 'must NOT have more than 12 characters' })
+    const state = runMapErrors(refusal({ step: 'validate.check:pages.links', details: { problems: [problem('/1/label'), problem('/1/colour'), problem('/2/colour'), problem('/3/colour'), problem('/4/colour'), problem('/5/colour')] } }), fullAccessCapabilities, { fields: lists })
+    expect(state.rowErrors).toEqual({ links: { 1: { fields: { label: tooLong } } } })
+    expect(state.formError).toEqual({
+      message: 'editor.notSaved editor.refusedPlace_other:{"n":6}',
+      lines: [`/links/1/label: ${tooLong}`, ...[2, 3, 4].map((n) => `${beyond(`Links › ${row(n)}`)}: ${tooLong}`), 'gaps.rest:{"n":2}'],
+      fix: 'editor.invalidFields.fix_one reason.details.editor',
+      places: [{ label: '/links/1/label', pointer: '/links/1/label' }, ...[2, 3, 4].map((n) => ({ label: beyond(`Links › ${row(n)}`) }))],
+      unworded: 'part',
+    })
+    expect(state.tone).toBe('warning')
+  })
+})
+
 describe('the notice of a form with invalid fields', () => {
   it('names each field as a place to lead to', async () => {
     const { form, state } = fakeForm()
-    form.validateAll = () => false
-    form.refusedFields = () => [{ label: 'Address', pointer: '/slug' }, { label: 'Title', pointer: '/title' }]
+    form.validateAll = () => {
+      form.setFieldError('slug', 'too long')
+      form.setFieldError('title', 'too short')
+      return false
+    }
     const run = defineAction<Input, SaveOutcome>({ name: 'validate', steps: [formReset(), formValidate()] })
 
     const t = (key: string, values?: object) => (values === undefined ? key : `${key}:${JSON.stringify(values)}`)
     const deps: ActionDeps = { api: fakeApiClient(), t, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
     await runAction(run, { deps, form })
 
-    const notice = state.formError
-    expect(messageOf(notice)).toBe('editor.notSaved editor.invalidFields:{"fields":"Address, Title"}')
-    const places = typeof notice === 'string' ? [] : notice.places ?? []
-    expect(places.map((place) => place.pointer)).toEqual(['/slug', '/title'])
-    expect(places.map((place) => messageOf(notice).slice(place.at ?? 0, (place.at ?? 0) + place.label.length))).toEqual(['Address', 'Title'])
+    expect(messageOf(state.formError)).toBe('editor.notSaved editor.invalidFields_other')
+    expect(linesOf(state.formError)).toEqual(['Slug: too long', 'Title: too short'])
+    expect(state.formError).toMatchObject({ places: [{ label: 'Slug', pointer: '/slug' }, { label: 'Title', pointer: '/title' }] })
   })
 })

@@ -94,7 +94,8 @@ describe('CollectionEditor and a server refusal for a field a condition hides', 
   ] as const)('names the field of %s and what hides it', async (_name, collection, path, place) => {
     const wrapper = await refusedSave(collection, path)
 
-    await vi.waitFor(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toContain(interpolate(en['gaps.empty_one'], { places: place })))
+    await vi.waitFor(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toContain(en['gaps.emptyList_one']))
+    expect(wrapper.findAll('.editor__error li').map((line) => line.text())).toEqual([place])
     expect(wrapper.get('.editor__error').text()).toContain(interpolate(en['gaps.fix.hidden'], { fields: 'Kind' }))
   })
 })

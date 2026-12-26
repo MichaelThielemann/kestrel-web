@@ -1,6 +1,7 @@
 <script setup lang="ts" generic="P extends NoticePlace">
-import { onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import type { NoticePlace } from '../utils/notice-place'
+import type { ListedPlace } from '../utils/place-parts'
 
 const props = defineProps<{
   places: readonly P[]
@@ -10,6 +11,12 @@ const props = defineProps<{
   open: number
 }>()
 const emit = defineEmits<{ jump: [place: P] }>()
+
+const listed = computed(() => props.places.map(({ key, where }): ListedPlace => ({ key, name: where, leads: true })))
+function go(at: number) {
+  const place = props.places[at]
+  if (place) emit('jump', place)
+}
 
 const settled = ref(false)
 let settledTimer: ReturnType<typeof setTimeout> | null = null
@@ -29,12 +36,8 @@ onUnmounted(() => {
   <div class="editor__limits" role="status" aria-live="polite">
     <KestrelUiAlert v-if="places.length" variant="warning" live="off" class="editor__limits-alert">
       <p class="editor__limits-lead">{{ lead }}</p>
-      <ul class="editor__limits-places">
-        <li v-for="place in places" :key="place.key">
-          <KestrelUiPlaceLink @go="emit('jump', place)">{{ place.where }}</KestrelUiPlaceLink>
-        </li>
-      </ul>
-      <KestrelUiFixLine v-if="fix" :fix="fix" class="editor__limits-fix" />
+      <KestrelUiPlaceList :places="listed" class="editor__limits-places" @go="go" />
+      <KestrelUiFixLine v-if="fix" :fix="fix" />
     </KestrelUiAlert>
     <span v-if="settled" class="editor__limits-cleared">{{ cleared }}</span>
   </div>
@@ -47,17 +50,6 @@ onUnmounted(() => {
 #{$root} {
   .editor__limits-lead {
     margin: 0;
-  }
-  .editor__limits-places {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--k-space-4) var(--k-space-8);
-    margin: var(--k-space-4) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-  .editor__limits-fix {
-    margin-block-start: var(--k-space-4);
   }
   .editor__limits-cleared {
     @include mixins.sr-only;

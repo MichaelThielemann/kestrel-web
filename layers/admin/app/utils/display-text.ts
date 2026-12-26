@@ -17,7 +17,7 @@ export interface FailureParts {
   blocks?: readonly FailureParts[]
   /** Said elsewhere already, such as in a dialog: no toast repeats it. */
   silent?: boolean
-  /** The places `message` names by these labels, which an editor leads to. */
+  /** The places `message` or the beginnings of `lines` name by these labels, which an editor leads to. */
   places?: readonly PlaceLink[]
   technical?: readonly TechnicalPart[]
   /** Set where the answer says something the admin has no words for: `all` of it, or a `part` beside what `message` words. */
@@ -99,11 +99,19 @@ const compactParts = (text: DisplayText): FailureParts => {
   return { message: messageOf(text), ...(fix === undefined ? {} : { fix }) }
 }
 
+/** Whether `line` is the place `label` or says what is wrong there. */
+export const beginsWith = (line: string, label: string): boolean => line === label || line.startsWith(`${label}:`)
+
+function saidLines(text: DisplayText): string {
+  const names = new Set(placesOf(text).places?.map(({ label }) => label))
+  return linesOf(text).reduce((said, line, at, lines) => (at === 0 ? line : `${said}${names.has(line) && names.has(lines[at - 1] ?? '') ? ',' : ''} ${line}`), '')
+}
+
 /** `text` in one line, for a live region or any other place that takes a string: the sentence, followed by the fix and the technical segments. */
 export function plainText(text: DisplayText): string {
   const technical = technicalOf(text)
   const blocks = typeof text === 'string' ? undefined : text.blocks
-  const said = blocks ? blocks.map(plainText).join(' ') : [messageOf(text), ...linesOf(text), fixOf(text)].filter(Boolean).join(' ')
+  const said = blocks ? blocks.map(plainText).join(' ') : [messageOf(text), saidLines(text), fixOf(text)].filter(Boolean).join(' ')
   return technical.length ? `${said} ${technical.map((part) => part.text).join(' · ')}` : said
 }
 

@@ -1,6 +1,6 @@
 import { toRaw, type Ref } from 'vue'
 import type { DisplayText } from '../utils/display-text'
-import type { GapGroup } from '../utils/gap-places'
+import type { GapGroup, ListedPlaces } from '../utils/gap-places'
 import { incompleteNotice, type RefusedWrite } from '../utils/gap-notice'
 import type { Translate } from '../actions/types'
 
@@ -10,8 +10,7 @@ export interface GapRefusalOptions {
   blocksField: () => string
   /** Marks the places that are empty now and returns their pointers; `everywhere` includes rows and blocks. */
   mark: (everywhere: boolean) => string[]
-  named: (groups: GapGroup[]) => string
-  links: (groups: GapGroup[]) => NonNullable<Parameters<typeof incompleteNotice>[3]>['links']
+  listed: (groups: GapGroup[]) => ListedPlaces
   /** The pointers of the required places that are empty now. */
   empty: () => string[]
   /** Whether the place has one value for all languages. */
@@ -50,7 +49,7 @@ export function useGapRefusal(opts: GapRefusalOptions) {
       held = null
       return true
     }
-    const notice = incompleteNotice(opts.t, held.write, opts.named(groups), { paths: groups.flatMap((group) => group.paths), blocksField: opts.blocksField(), links: opts.links(groups), elsewhere: opts.elsewhere(groups) })
+    const notice = incompleteNotice(opts.t, held.write, opts.listed(groups), { paths: groups.flatMap((group) => group.paths), blocksField: opts.blocksField(), elsewhere: opts.elsewhere(groups) })
     opts.formError.value = notice
     held.shown = notice
     return true

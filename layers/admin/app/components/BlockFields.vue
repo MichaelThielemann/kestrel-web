@@ -5,6 +5,7 @@ import type { SerializedBlock } from '#kestrel-admin/types/kestrel'
 import type { BlockRow } from '../utils/block-tree'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { blockRowErrors, cloneDefault, withPropDefaults } from '../utils/edit-form'
+import { besides } from '../utils/row-errors'
 import { blockImageSizesKey } from '../utils/media-crop'
 import type { FieldSource } from '../utils/field-source'
 import { fieldScopeKey } from '../utils/editor-form-context'
@@ -51,7 +52,7 @@ const subFields = computed(() =>
 const hasRows = (field: string) => subFields.value[field]?.type === 'repeater'
 const fieldErrors = computed<Record<string, string>>(() => {
   const out: Record<string, string> = {}
-  for (const e of props.errors ?? []) if (e.field && e.field in subFields.value && (!e.path?.length || !hasRows(e.field))) out[e.field] ??= e.message
+  for (const e of props.errors ?? []) if (e.field && e.field in subFields.value && (!e.path?.length || !hasRows(e.field))) out[e.field] = besides(out[e.field], e.message)
   return out
 })
 const aliasError = computed(() => (props.errors ?? []).find((e) => e.alias)?.message)

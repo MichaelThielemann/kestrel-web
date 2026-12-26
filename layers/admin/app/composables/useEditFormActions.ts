@@ -1,7 +1,9 @@
 import { blockPointers } from '../utils/gap-marks'
+import { documentReferences, referencePlace } from '../utils/document-references'
 import type { UploadRef } from './useUploadOutcomes'
 import { findInTree } from '../utils/block-tree'
-import { problemPlaces } from '../utils/gap-places'
+import { listedPlaces, problemPlaces } from '../utils/gap-places'
+import { fieldLabel } from '../utils/field-label'
 import { typeFixApart } from '../utils/media-type-text'
 import { rowProblems } from '../utils/row-errors'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
@@ -96,7 +98,6 @@ export interface UseEditFormActionsOptions {
   readStored: () => Promise<StoredRecord | null>
   rebaseOnto: (stored: StoredRecord, keep: Record<string, unknown>) => void
   applyingCopy?: EditFormPort['applyingCopy']
-  refusedFields?: EditFormPort['refusedFields']
 }
 
 export function useEditFormActions(opts: UseEditFormActionsOptions) {
@@ -125,6 +126,12 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     revealErrorFn?.()
   }
 
+  function markedFields() {
+    const labelOf = (name: string) => (name === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', name, fields.value[name]))
+    const { problems, fix } = typeFixApart(deps.t, Object.entries(errors).flatMap(([name, cause]) => (cause ? [{ label: labelOf(name), pointer: `/${name}`, cause }] : [])))
+    return { ...listedPlaces(problems), ...(fix === undefined ? {} : { fix }) }
+  }
+
   function markedProblems() {
     const blocks = blocksOf(values, blocksField.value)
     const at = (ids: Iterable<string>) => blockPointers(blocks, new Set(ids))
@@ -149,6 +156,12 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
     const { problems, fix } = typeFixApart(deps.t, Object.entries(rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows)))
     const count = Object.values(rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0)
     return { count, ...problemPlaces(problems, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t), ...(fix === undefined ? {} : { fix }) }
+  }
+
+  function placeOfReference(name: string) {
+    const document = { fields: fields.value, values, blocksField: blocksField.value, blocks: [] }
+    const held = documentReferences(document).find(({ pointer }) => pointer === `/${name}`)
+    return held && referencePlace(held, document, deps.lang?.() ?? 'en', deps.t)
   }
 
   function port(): EditFormPort {
@@ -185,16 +198,14 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ...(opts.copyRebase === undefined ? {} : { copyRebase: opts.copyRebase }),
       ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),
       ...(opts.applyingCopy === undefined ? {} : { applyingCopy: opts.applyingCopy }),
-      ...(opts.refusedFields === undefined ? {} : { refusedFields: opts.refusedFields }),
       blocks: () => blocksOf(values, blocksField.value),
       gapSchema: () => ({ fields: fields.value, blocks: useBlocks().blocks.value }),
+      referencePlace: placeOfReference,
       values: () => values,
-      markedBlockPlaces: () => markedProblems().text,
-      markedBlockLinks: () => markedProblems().links,
-      markedBlockFix: () => markedProblems().fix,
+      markedBlockPlaces: markedProblems,
+      markedFields,
       markedRows,
       refusedGaps,
-      repeaterField: () => Object.keys(fields.value).find((name) => fields.value[name]?.type === 'repeater') ?? null,
       formError: () => formError.value,
       formErrorTone: () => formErrorTone.value,
       setField: (name, value) => setField(name, value),

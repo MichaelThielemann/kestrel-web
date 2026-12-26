@@ -1,7 +1,6 @@
 import { boundaryCast } from '#kestrel/cast'
 import type { BlockNode } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
-import { withoutFinalPeriod } from './api-failure'
 import { BLOCKS_FIELD } from './block-fields'
 import { blockTypeLabel } from './block-tree'
 import { humanizeFieldName } from './humanize'
@@ -11,7 +10,8 @@ import { slotLabel } from './slot-label'
 import { isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { conditionFields } from '#kestrel-core/condition'
 
-const SHOWN = 3
+/** How many places a notice names before it counts the rest. */
+export const SHOWN = 3
 
 /** The empty required fields of one language, as an answer lists them: JSON Pointers into the document and how many there are in all. */
 export interface GapGroup {
@@ -68,12 +68,13 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
   let hiddenBy = ''
   let inProps = false
   const tokens = tokensOf(pointer)
+  const position = Number(tokens[0] || NaN)
   const defs = Object.fromEntries(schema.blocks.map((def) => [def.name, def]))
   const unnamed = (position: number) => t('editor.conflictBlockLabel', { block: t('gaps.block'), position })
-  const parts: string[] = []
-  let fields: Record<string, SerializedField> = schema.fields
+  const parts = Number.isInteger(position) ? [t('gaps.row', { n: position + 1 })] : []
+  let fields: Record<string, SerializedField> = parts.length ? {} : schema.fields
   let value: unknown = document
-  let i = 0
+  let i = parts.length
   while (i < tokens.length) {
     const name = tokens[i] ?? ''
     const field: SerializedField | undefined = fields[name]
@@ -111,19 +112,22 @@ function walkPlace(pointer: string, document: GapDocument, schema: GapSchema, la
       i += 3
     }
     if (tokens[i] === 'props') i += 1
-    if (!node) {
+    if (!node && schema.blocks.length > 0) {
       const shared = sharedLabel(schema.blocks, tokens[i] ?? '', lang)
       if (shared !== null) parts.push(shared)
       break
     }
-    fields = defs[node.type]?.fields ?? {}
-    value = node.props ?? {}
+    fields = defs[node?.type ?? '']?.fields ?? {}
+    value = node?.props ?? {}
     inProps = true
   }
   return { name: parts.join(' › '), hiddenBy }
 }
 
-/** The name of the place `pointer` points at in `document`, from the labels of the blocks, rows and fields on the way. */
+/**
+ * The name of the place `pointer` points at in `document`, from the labels of the blocks, rows and fields on the way; one
+ * that starts with a position names a row and not its list. A field `schema` does not hold reads as its name in words.
+ */
 export function placeName(pointer: string, document: GapDocument, schema: GapSchema, lang: string, t: Translate): string {
   return walkPlace(pointer, document, schema, lang, t).name
 }
@@ -156,23 +160,61 @@ function placed(groups: readonly GapGroup[], document: GapDocument, schema: GapS
   return [...all]
 }
 
-/** The places of empty required fields for a sentence, at most three over all languages; places that read alike are named once and a language is named when it is not `shown`. */
-export function gapPlaces(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): string {
-  const all = placed(groups, document, schema, lang, t, shown).map(([label]) => label)
-  const places = all.slice(0, SHOWN).join(', ')
-  const rest = all.length - Math.min(all.length, SHOWN) + groups.reduce((sum, group) => sum + Math.max(0, group.total - group.paths.length), 0)
+/** Places for a notice: a line for each of the first three, with what is wrong there where that is known, their names and how many more there are. */
+export interface ListedPlaces {
+  lines: string[]
+  links: PlaceLink[]
+  rest: number
+}
+
+/** The places a form marks, with the way out where one text covers all of them. */
+export interface MarkedPlaces extends ListedPlaces {
+  fix?: string
+}
+
+/** The places of empty required fields, over all languages; places that read alike are named once and a language is named when it is not `shown`. */
+export function gapList(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): ListedPlaces {
+  const all = placed(groups, document, schema, lang, t, shown)
+  const links = all.slice(0, SHOWN).map(([label, place]) => ({ label, ...place }))
+  const unnamed = groups.reduce((sum, group) => sum + Math.max(0, group.total - group.paths.length), 0)
+  return { lines: links.map(({ label }) => label), links, rest: all.length - links.length + unnamed }
+}
+
+/** The places of `gapList` for a sentence. */
+export function gapPlaces(...of: Parameters<typeof gapList>): string {
+  const { lines, rest } = gapList(...of)
+  const [, , , , t] = of
+  const places = lines.join(', ')
   return rest > 0 ? t('gaps.more', { places, n: rest }) : places
 }
 
-/** The places `gapPlaces` names that lie in the document shown, to lead to from their names. */
-export function gapPlaceLinks(groups: readonly GapGroup[], document: GapDocument, schema: GapSchema, lang: string, t: Translate, shown?: string): PlaceLink[] {
-  return placed(groups, document, schema, lang, t, shown).slice(0, SHOWN).map(([label, place]) => ({ label, ...place }))
+/** The lines of a notice for `places`, the last one with how many more there are. */
+export const placeLines = (t: Translate, { lines, rest }: ListedPlaces): string[] => (rest > 0 ? [...lines, t('gaps.rest', { n: rest })] : lines)
+
+/** `places` as the lines of a notice; those that read alike, cause included, are named once. */
+export function listedPlaces(places: readonly { label: string, cause?: string, pointer?: string }[]): ListedPlaces {
+  const lines = new Map(places.map((place) => [place.cause === undefined ? place.label : `${place.label}: ${place.cause}`, place]))
+  const shown = [...lines].slice(0, SHOWN)
+  return {
+    lines: shown.map(([line]) => line),
+    links: shown.map(([, { label, pointer }]) => ({ label, ...(pointer === undefined ? {} : { pointer }) })),
+    rest: lines.size - shown.length,
+  }
 }
 
-/** The first three refused places of the document shown, each with what is wrong there, and their names to lead to. */
-export function problemPlaces(problems: readonly { pointer: string, cause: string }[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): { text: string, links: PlaceLink[] } {
-  const shown = problems.slice(0, SHOWN).map(({ pointer, cause }) => ({ pointer, cause, label: placeName(pointer, document, schema, lang, t) }))
-  const places = shown.map(({ label, cause }) => `${label}: ${withoutFinalPeriod(cause)}`).join('; ')
-  const rest = problems.length - shown.length
-  return { text: rest > 0 ? t('gaps.more', { places, n: rest }) : places, links: shown.map(({ label, pointer }) => ({ label, pointer })) }
+/** `parts` as the places of one notice, with their way out where all of them have the same. */
+export function joinedPlaces(parts: readonly MarkedPlaces[]): MarkedPlaces {
+  const lines = parts.flatMap((part) => part.lines)
+  const [fix] = parts.map((part) => part.fix)
+  return {
+    lines: lines.slice(0, SHOWN),
+    links: parts.flatMap((part) => part.links).slice(0, SHOWN),
+    rest: parts.reduce((sum, part) => sum + part.rest, Math.max(0, lines.length - SHOWN)),
+    ...(fix !== undefined && parts.every((part) => part.fix === fix) ? { fix } : {}),
+  }
+}
+
+/** The refused places of the document shown, each with what is wrong there and its name to lead to. */
+export function problemPlaces(problems: readonly { pointer: string, cause: string }[], document: Record<string, unknown>, schema: GapSchema, lang: string, t: Translate): ListedPlaces {
+  return listedPlaces(problems.map(({ pointer, cause }) => ({ pointer, cause, label: placeName(pointer, document, schema, lang, t) })))
 }

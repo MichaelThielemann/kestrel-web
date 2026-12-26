@@ -1,0 +1,26 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/exhibits"
+  },
+  "status": 400,
+  "body": {
+    "error": "exhibits.links: /1/label must NOT have more than 12 characters; /2/steps/1/title must NOT have more than 12 characters",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "validate.check:exhibits.links",
+    "details": {
+      "problems": [
+        {
+          "path": "/1/label",
+          "message": "must NOT have more than 12 characters"
+        },
+        {
+          "path": "/2/steps/1/title",
+          "message": "must NOT have more than 12 characters"
+        }
+      ]
+    }
+  }
+}

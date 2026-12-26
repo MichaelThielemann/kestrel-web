@@ -2157,9 +2157,8 @@
 
 - Admin: an address derived from a title, numbered for a duplicate or copied into a translation is shortened to 255
   characters, at a hyphen in the second half where there is one. An address you type is never shortened.
-- Admin: the notice about fields with errors leads to each field it names. A reserved or language-code address names
-  its step apart (`field.slug.reserved.fix`, `field.slug.locale.fix`); check texts of your own for
-  `field.slug.reserved` and `field.slug.locale`.
+- Admin: a reserved or language-code address names its step apart (`field.slug.reserved.fix`, `field.slug.locale.fix`);
+  check texts of your own for `field.slug.reserved` and `field.slug.locale`.
 - A failure because the service is temporarily unavailable says first what failed, and the same sentence everywhere.
   More admin texts keep their step in a `.fix` string of its own (`translationRefusal.*`, `editor.translationDeleteBelow`,
   `media.upload.tooManyPixels`, `transfer.failure.TRANSIENT`, `transfer.refused.checksum`,
@@ -3297,6 +3296,26 @@
 - `kestrel upgrade data` lists stored addresses longer than 255 characters for a project on this layer.
 - An empty slug field that is not required no longer refuses the save of a block or a row: the server takes the empty text the
   admin writes for it. A required one is a gap, like every other required field.
+- What the server refuses in a row is marked in the repeater its answer names, not in the first one of the form: in page
+  settings, entries, single collections and settings, also for a row inside a row. A refused part of a link or another
+  composed value marks its field, in a block's rows too. Two things wrong at one place are both said, also about a list and
+  about its rows. The notice above the form lists the refused places with a link to each, and says beside a place what is
+  wrong there where the server does. The link to a list that is refused itself leads to that list, not to a field in its
+  rows. Where the form has no field for the place, nothing is marked and the notice names the way to it as far as the form
+  knows it; accounts that may manage the system find the path in the server message. `EditFormPort.repeaterField` is removed;
+  the actions read the repeaters from `gapSchema`.
+- The notice of a write refused for empty required fields lists the fields instead of naming them in one sentence
+  (`gaps.emptyList_one` / `gaps.emptyList`), and an empty part of a link or another composed value marks its field in a row too.
+- A refused restore of a version names the way into a row by the labels of its fields.
+- An entry the trash cannot restore because of a value, a block or a type of file its fields do not take any more says how
+  to get it back (`trash.refusal.rules.fix`, `trash.refusal.rules.adminFix`), and a file of a type its field does not take is
+  no longer answered with the advice to choose another one there (`trash.refusal.mediaType`).
+- A save refused for fields of the page no longer says only that the marked field is invalid: the notice says that nothing
+  was saved and lists the fields with a link to each and the text the field shows, in one list with refused rows and blocks,
+  also where the editor refuses the save itself (`editor.invalidFields_one` / `_other`).
+- A save refused because a file or an entry does not exist any more is an expected refusal, as every other one: the notice
+  lists the fields with a link to each and says the same as the field, with one way out. While it stands, the notice about
+  missing files and entries leaves these places to it.
 - A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
   refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait
@@ -3760,7 +3779,7 @@
 - The head of the record editor no longer cuts a record's title short while it still has actions to fold away: the
   title keeps up to 16rem, and the note naming the source of a translation gives way before it. A page whose first
   delivery is still owed reads "Delivery pending".
-- Admin texts, for a project that overrides them: `editor.notSaved`, `editor.invalidFields`,
+- Admin texts, for a project that overrides them: `editor.notSaved`, `editor.invalidFields_one` / `_other`,
   `editor.invalidFields.fix`, `editor.reloadPage` and the `workingCopy.*` keys of these notices are new.
 - An unexpected error while retrying failed events under System → Events, or while saving the framing of an
   image, is reported like every other admin action: retrying one event toasts "Retry failed. Unexpected error.",

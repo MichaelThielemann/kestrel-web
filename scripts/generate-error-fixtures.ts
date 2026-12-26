@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { boot, loadModules, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
+import { boot, effectiveModuleConfig, loadModules, silentLogger, type Kestrel } from "@michaelthielemann/kestrel";
 import { createKestrelHandler } from "@michaelthielemann/kestrel-h3";
 import { createApp, defineEventHandler, toNodeListener, use } from "h3";
 import { blockSchema } from "../layers/core/block-schema.ts";
@@ -22,6 +22,7 @@ const ADMIN_PASSWORD_HASH = "scrypt$522f4ac87bfe4bcd100ba47a7d2aaec2$dbfc3f2d6cc
 const BLOCKS: SerializedBlock[] = [
   { name: "hero", fields: { heading: { type: "text", required: true, unique: false }, lead: { type: "text", required: false, unique: false } } },
   { name: "section", slots: ["items"], fields: { title: { type: "text", required: false, unique: false } } },
+  { name: "cards", fields: { items: { type: "repeater", required: false, unique: false, options: { fields: { label: { type: "text", required: false, unique: false }, link: { type: "link", required: false, unique: false } } } } } },
 ];
 
 const fieldTypes = defineFieldTypes({
@@ -30,7 +31,42 @@ const fieldTypes = defineFieldTypes({
 
 const features: Feature[] = ["references", "redirects"];
 
-const collectionsUi = { pages: { editor: "blocks" as const }, blog: { editor: "blocks" as const } };
+const LABEL_LENGTH = 12;
+
+const listField = {
+  type: "repeater",
+  options: {
+    fields: {
+      label: { type: "text", required: true, unique: false },
+      picture: { type: "media", required: false, unique: false, options: { accept: "image" } },
+      steps: { type: "repeater", required: false, unique: false, options: { fields: { title: { type: "text", required: false, unique: false } } } },
+    },
+  },
+};
+const lists = { facts: listField, links: listField };
+const listsStored = { facts: { type: "json" }, links: { type: "json" } } as const;
+const label = (singular: string) => ({ singular, plural: `${singular}s` });
+
+const types = {
+  ...contentTypes,
+  pages: { ...contentTypes.pages, fields: { ...contentTypes.pages.fields, ...listsStored } },
+  settings: { ...contentTypes.settings, fields: { ...contentTypes.settings.fields, links: listsStored.links } },
+  exhibits: { kind: "multi", fields: { name: { type: "text", required: true }, ...listsStored } },
+  imprint: { kind: "single", fields: { name: { type: "text" }, ...listsStored } },
+} as const;
+
+const collectionsUi = {
+  pages: { editor: "blocks" as const, fieldOverrides: lists },
+  blog: { editor: "blocks" as const },
+  settings: { fieldOverrides: { links: listField } },
+  exhibits: { label: label("Exhibit"), fieldOverrides: lists },
+  imprint: { label: label("Imprint"), fieldOverrides: lists },
+};
+
+const VALIDATE_JSONSCHEMA_MODULE = "@michaelthielemann/kestrel-validate-jsonschema";
+const CHECKED_LISTS = ["pages.facts", "pages.links", "settings.links", "exhibits.facts", "exhibits.links", "imprint.facts", "imprint.links"];
+const text = (maxLength: number) => ({ type: ["string", "null"], maxLength });
+const listSchema = { type: "array", items: { type: "object", properties: { label: text(LABEL_LENGTH), steps: { type: "array", items: { type: "object", properties: { title: text(LABEL_LENGTH) } } } } } };
 
 const UNNAMED_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 
@@ -45,6 +81,12 @@ interface Fixture extends Answer {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function withListSchemas(entry: { use: string; config?: unknown }): { use: string; config: unknown } {
+  const config: unknown = effectiveModuleConfig(entry);
+  const own = isRecord(config) ? config : {};
+  return { use: entry.use, config: { ...own, schemas: { ...(isRecord(own.schemas) ? own.schemas : {}), ...Object.fromEntries(CHECKED_LISTS.map((key) => [key, listSchema])) } } };
 }
 
 async function serve(kestrel: Kestrel): Promise<{ server: Server; base: string }> {
@@ -93,6 +135,10 @@ async function collect(base: string): Promise<Map<string, Fixture>> {
     locale: "de", slug: "unbekannt", title: "Unbekannt", status: "draft",
     body: [{ id: "b1", type: "hero", props: { heading: "Heading", colour: "red" } }],
   }));
+  out.set("block-row-link", await call("POST", "/pages", {
+    locale: "de", slug: "karten", title: "Karten", status: "draft",
+    body: [{ id: "b1", type: "cards", props: { items: [{ label: "Ok", link: { type: "external", url: "example" } }] } }],
+  }));
   out.set("unknown-field", await call("POST", "/pages", { locale: "de", slug: "feld", title: "Feld", status: "draft", subtitle: "x" }));
   out.set("navigation-rows", await call("PUT", "/settings", {
     locale: "de", title: "Site",
@@ -102,6 +148,21 @@ async function collect(base: string): Promise<Map<string, Fixture>> {
       { label: "Children", link: { type: "external", url: "https://example.com" }, children: [{ link: { type: "external", url: "https://example.com" } }] },
     ],
   }));
+  out.set("navigation-link", await call("PUT", "/settings", { locale: "de", title: "Site", navigation: [{ label: "Ok", link: { type: "external", url: "example" } }] }));
+
+  const rows = { facts: [{ label: "Ok" }], links: [{ label: "Ok" }, { label: "Longer than allowed" }, { label: "Ok", steps: [{ title: "Ok" }, { title: "Longer than allowed" }] }] };
+  const page = { locale: "de", slug: "listen", title: "Listen", status: "published" };
+  out.set("page-rows", await call("POST", "/pages", { ...page, ...rows }));
+  out.set("entry-rows", await call("POST", "/exhibits", { name: "Listen", ...rows }));
+  out.set("single-rows", await call("PUT", "/imprint", { name: "Listen", ...rows }));
+  out.set("settings-rows", await call("PUT", "/settings", { locale: "de", title: "Site", links: rows.links }));
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52])], { type: "application/pdf" }), "plan.pdf");
+  const uploaded: unknown = await (await fetch(`${base}/media`, { method: "POST", headers: { authorization: `Bearer ${token}` }, body: form })).json();
+  const file = isRecord(uploaded) && typeof uploaded.id === "string" ? uploaded.id : "";
+  if (file === "") throw new Error(`uploading a file answered ${JSON.stringify(uploaded)}`);
+  ids.set(file, "<id:file>");
+  out.set("page-row-file", await call("POST", "/pages", { ...page, facts: rows.facts, links: [{ label: "Ok" }, { label: "Ok", picture: file }] }));
   out.set("redirect-rule", await call("PUT", "/redirects", { rules: [{ from: "/old", to: "/new" }, { from: "/admin/x", to: "/new" }] }));
   out.set("redirect-schema", await call("PUT", "/redirects", { rules: [{ from: "", to: "/new" }] }));
 
@@ -149,10 +210,10 @@ async function main(): Promise<void> {
     const dataDir = join(workDir, "data");
     mkdirSync(dataDir, { recursive: true });
 
-    const modules = presetModuleConfig({
+    const derived = presetModuleConfig({
       dataDir,
       blobstore: { use: "@michaelthielemann/kestrel-blobstore-filesystem", config: { root: join(dataDir, "blobs") } },
-      model: contentModel,
+      model: { ...contentModel, types },
       features,
       collectionsUi,
       fieldTypes,
@@ -161,7 +222,8 @@ async function main(): Promise<void> {
       bootstrap: { username: "admin", passwordHash: ADMIN_PASSWORD_HASH },
       pipelines: { unlimitedLogin: true },
     });
-    const preset = definePreset({ modules, features, collections: contentTypes, fieldTypes, unlimitedLogin: true });
+    const modules = derived.map((entry) => (entry.use === VALIDATE_JSONSCHEMA_MODULE ? withListSchemas(entry) : entry));
+    const preset = definePreset({ modules, features, collections: types, collectionsUi, fieldTypes, unlimitedLogin: true });
     const config = { modules, triggers: preset.triggers, http: null };
     kestrel = await boot({ config, modules: await loadModules(repoRoot, config), pipelines: preset.pipelines, logger: silentLogger });
     await kestrel.start();

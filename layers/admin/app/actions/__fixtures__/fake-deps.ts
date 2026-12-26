@@ -66,10 +66,14 @@ export function askFailure<T>(lead: T): { message: T, fix: string, unworded: 'al
   return { message: lead, fix: 'reason.details.editor', unworded: 'all' }
 }
 
-/** `askFailure` for an answer the admin words only in part. */
-export function askPartly<T>(lead: T): { message: T, fix: string, unworded: 'part' } {
-  return { message: lead, fix: 'reason.details.editor', unworded: 'part' }
+/** The notice of a save refused for `marked` fields: the text each shows by its name, its label in words, and the way out. */
+export function refusedFields(marked: Record<string, string>, fix = Object.keys(marked).length === 1 ? 'editor.invalidFields.fix_one' : 'editor.invalidFields.fix') {
+  const places = Object.keys(marked).map((name) => ({ label: labelInWords(name), pointer: `/${name}` }))
+  return { message: `editor.notSaved editor.invalidFields_${places.length === 1 ? 'one' : 'other'}`, lines: Object.entries(marked).map(([name, text]) => `${labelInWords(name)}: ${text}`), fix, places }
 }
+
+/** The label of a field without one, as a form names it. */
+export const labelInWords = (name: string) => `${name.charAt(0).toUpperCase()}${name.slice(1)}`
 
 /** A `$fetch` error of a request sent with `requestId` that got no answer at all. */
 export function unansweredFetchError(requestId: string): Error {

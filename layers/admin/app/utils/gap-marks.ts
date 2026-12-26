@@ -1,6 +1,7 @@
 import { boundaryCast } from '#kestrel/cast'
 import { formGaps, type FormDefinitions } from '#kestrel-core/app/utils/form-gaps'
-import { blockErrorFromPointer } from './edit-form'
+import { findInTree } from './block-tree'
+import { blockErrorFromPointer, type BlockError, type BodyError } from './edit-form'
 import { insert, type RowErrorMap } from './row-errors'
 import type { BlockRow } from './block-tree'
 import type { Translate } from '../actions/types'
@@ -40,6 +41,17 @@ export function rowPlace(fields: FormDefinitions['fields'], name: string, path: 
   return [...path]
 }
 
+/** The mark for `error` in `blocks`, in the rows of a block's repeater at the place `rowPlace` gives; `null` where there is no such place. */
+export function blockPlace(t: Translate, lang: string | undefined, defs: FormDefinitions['blocks'], blocks: BlockRow[], error: BodyError): BlockError | null {
+  const found = blockErrorFromPointer(t, lang, blocks, error)
+  if (found?.field === undefined || found.path === undefined) return found
+  const type = findInTree(blocks, found.blockId)?.block.type
+  const fields = defs.find((def) => def.name === type)?.fields ?? {}
+  if (fields[found.field]?.type !== 'repeater') return found
+  const path = rowPlace(fields, found.field, found.path)
+  return path === null ? null : { blockId: found.blockId, field: found.field, message: found.message, path }
+}
+
 function fieldAt(form: MarkedForm, blocks: BlockRow[], path: readonly string[]) {
   const [name = '', index, ...rest] = path
   if (name !== form.blocksField) return fieldIn(form.fields, path)
@@ -71,14 +83,17 @@ export function gapMarks(paths: readonly string[], form: MarkedForm, blocks: Blo
     const [name = '', ...rest] = path.split('/').slice(1)
     const message = t(oneEnd ? 'validation.dateRangeBothEnds' : 'validation.required')
     if (name === form.blocksField && rest.length) {
-      const place = blockErrorFromPointer(t, lang, blocks, { pointer: `/${rest.join('/')}`, message, worded: true })
+      const place = blockPlace(t, lang, form.blocks, blocks, { pointer: `/${rest.join('/')}`, message, worded: true })
       if (!place) continue
-      const inRows = Number.isInteger(Number(place.path?.[0]))
-      marks.blocks.set(place.blockId, [...(marks.blocks.get(place.blockId) ?? []), { field: place.field, message, ...(inRows ? { path: place.path } : {}) }])
+      const { blockId, field } = place
+      const inRows = Number.isInteger(Number(place.path?.[0])) ? place.path : undefined
+      const said = marks.blocks.get(blockId) ?? []
+      if (!said.some((mark) => mark.field === field && mark.message === message && mark.path?.join('/') === inRows?.join('/'))) marks.blocks.set(blockId, [...said, { field, message, ...(inRows ? { path: inRows } : {}) }])
     } else if (!rest.length) {
       marks.fields.push(name)
     } else if (form.fields[name]?.type === 'repeater') {
-      insert(marks.rows[name] ??= {}, rest, message)
+      const place = rowPlace(form.fields, name, rest)
+      if (place) insert(marks.rows[name] ??= {}, place, message)
     } else if (!marks.fields.includes(name)) {
       marks.fields.push(name)
     }

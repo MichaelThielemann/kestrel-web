@@ -1,6 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { idOf } from "../../support/api.ts";
 import { violations } from "../../support/axe.ts";
+import { saveButton } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
 import { blankPng } from "../../support/png.ts";
@@ -35,7 +36,7 @@ test("files a page points at that do not exist any more are listed above it, and
     const row = page.locator(".ui-sort-row").filter({ hasText: "Datei nicht gefunden" });
     const cause = row.locator(".ui-sort-row__warning");
     await expect(cause).toBeFocused();
-    await expect(cause).toHaveText("Diese Datei gibt es nicht mehr. Eine andere wählen oder sie entfernen.");
+    await expect(cause).toHaveText("Diese Datei gibt es nicht mehr. Eine andere Datei wählen oder die fehlende entfernen.");
     await expect.poll(() => outline(row)).toBe("solid");
     expect(await violations(page)).toEqual([]);
 
@@ -51,5 +52,31 @@ test("files a page points at that do not exist any more are listed above it, and
     await expect.poll(() => outline(field)).toBe("none");
   } finally {
     await adminApi.call("DELETE", `/pages/${id}`);
+  }
+});
+
+test("a save refused for an entry deleted meanwhile lists the field with its cause, and the link lands on it", async ({ page, adminApi }) => {
+  const department = idOf(await adminApi.call("POST", "/departments", { locale: "de", name: "Werft am Steg" }));
+  const person = idOf(await adminApi.call("POST", "/team", { locale: "de", name: "Jonas Steg", status: "draft" }));
+  try {
+    await page.goto(`/admin/team/${person}?locale=de`);
+    const field = page.locator('[data-field-key="department"]');
+    await field.getByRole("combobox").click();
+    await page.getByRole("option", { name: "Werft am Steg" }).click();
+    await adminApi.call("DELETE", `/departments/${department}`);
+    await saveButton(page).click();
+
+    const notice = page.locator(".editor__error");
+    await expect(notice).toHaveClass(/ui-alert--warning/);
+    await expect(notice.locator(".ui-message-lines__message")).toHaveText("Nicht gespeichert. Fehlerhaftes Feld:");
+    await expect(notice.getByRole("listitem")).toHaveText(["Abteilung: Den gewählten Eintrag gibt es nicht mehr."]);
+    await expect(notice).toContainText("Einen anderen Eintrag wählen oder den fehlenden entfernen.");
+    await expect(field).toContainText("Den gewählten Eintrag gibt es nicht mehr. Einen anderen Eintrag wählen oder den fehlenden entfernen.");
+
+    await notice.getByRole("link", { name: "Abteilung" }).click();
+    await expect(field.getByRole("combobox")).toBeFocused();
+  } finally {
+    await adminApi.raw("DELETE", `/team/${person}`);
+    await adminApi.raw("DELETE", `/departments/${department}`);
   }
 });

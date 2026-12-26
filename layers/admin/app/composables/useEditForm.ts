@@ -8,7 +8,7 @@ import { BLOCK_SCOPE_PREFIX } from '../utils/editor-form-context'
 import { addressOf, isFieldVisible } from '#kestrel-admin/utils/kestrel'
 import { BLOCKS_FIELD } from '#kestrel-admin/utils/block-fields'
 import { findCollection, homeSlugOf } from '#kestrel-admin/utils/collections'
-import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, blocksOf, sentKeys } from '../utils/edit-form'
+import { assertFormField, buildBody, derivedSlugFields, pruneBlockProps, rememberingValuesEqual, snapshotValues, valuesEqual, withPropDefaults, writeKeys, sentKeys } from '../utils/edit-form'
 import type { SubmitResult } from '../utils/edit-form'
 import { planCopyMerge, planRebase, sameFieldValue, type StoredRecord } from '../utils/save-conflict'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
@@ -44,8 +44,7 @@ import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { gapPlaceLinks, gapPlaces, type GapGroup, type PlaceLink } from '../utils/gap-places'
-import { blockPointers } from '../utils/gap-marks'
+import { gapList, type GapGroup } from '../utils/gap-places'
 import { useGapRefusal } from './useGapRefusal'
 import { isGapMessage } from '../utils/row-gaps'
 import { incompleteNotice, placesElsewhere } from '../utils/gap-notice'
@@ -126,8 +125,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     t: deps.t,
     blocksField: () => blocksField.value,
     mark: markGaps,
-    named: (groups) => gapPlaces(...namedPlaces(groups)),
-    links: (groups) => gapPlaceLinks(...namedPlaces(groups)),
+    listed: (groups) => gapList(...namedPlaces(groups)),
     empty: () => emptyPlaces(),
     shared: (pointer) => fields.value[pointer.split('/')[1] ?? '']?.localized !== true,
     elsewhere: (groups) => placesElsewhere(groups, locale.value, fields.value),
@@ -544,7 +542,6 @@ export function useEditForm(opts: UseEditFormOptions) {
     sayUploadsLeft: uploads.sayLeft,
     replacing: uploads.replacing,
     applyingCopy: () => workingCopy.view.value.applying,
-    refusedFields: () => refusedFields(),
     contentLocales: () => contentLocales.value,
     deps,
     statusShown: opts.statusShown === true,
@@ -799,16 +796,15 @@ export function useEditForm(opts: UseEditFormOptions) {
   }
   onUnmounted(() => question.value?.answer('cancel'))
 
-  function refusedFields(): PlaceLink[] {
+  function refusedFields(): string[] {
     const keys = Object.keys(errors).filter((key) => errors[key])
     keys.push(...Object.keys(rowErrors).filter((key) => !keys.includes(key)))
     if (blockErrors.value.size > 0 && !keys.includes(blocksField.value)) keys.push(blocksField.value)
-    const inBlocks = () => `/${blocksField.value}${blockPointers(blocksOf(values, blocksField.value), new Set(blockErrors.value.keys()))[0] ?? ''}`
-    return keys.map((key) => (key === blocksField.value ? { label: deps.t('editor.conflictBlocks'), pointer: inBlocks() } : { label: fieldLabel(deps.t, deps.lang?.() ?? 'en', key, fields.value[key]), pointer: `/${key}` }))
+    return keys.map((key) => (key === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', key, fields.value[key])))
   }
 
   function takeRefusal(): DisplayText {
-    const named = refusedFields().map((field) => field.label)
+    const named = refusedFields()
     const reason = named.length
       ? deps.t('workflow.refusedFields', { fields: named.join(', ') })
       : conflict.value !== null
@@ -862,7 +858,7 @@ export function useEditForm(opts: UseEditFormOptions) {
       const paths = emptyPlaces()
       const named = [[{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t] as const
       formErrorTone.value = 'warning'
-      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, gapPlaces(...named), { paths, blocksField: blocksField.value, links: gapPlaceLinks(...named) })
+      formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, gapList(...named), { paths, blocksField: blocksField.value })
       gapRefusal.hold({ lead: 'editor.notApplied', online: true }, true)
       revealError()
       return false

@@ -4,6 +4,7 @@ import type { CollectionTrashItem } from '#kestrel-admin/types/api'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { emptyCollectionTrash, purgeTrash, restoreTrash } from './collectionTrash'
+import { answeredFailure } from './__fixtures__/error-answers'
 import { fakeDeps, ledFailure } from './__fixtures__/fake-deps'
 import { messageOf } from '../utils/display-text'
 
@@ -122,7 +123,23 @@ describe('restoreTrash', () => {
 
     const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
 
-    expect(result.ok && result.result?.outcomes[0]?.lines).toEqual(['Links, error.rowPosition:{"n":2}, Href: validation.required'])
+    expect(result.ok && result.result?.outcomes[0]?.lines).toEqual(['Links › gaps.row:{"n":2} › Href: validation.required'])
+  })
+
+  it('names every row on the way to a refused field by the labels of its fields', async () => {
+    const answer = answeredFailure('entryRows')
+    const { deps } = fakeDeps([Object.assign(apiError(answer.status, answer.code ?? '', answer.message), { data: { error: answer.message, code: answer.code, retryable: false, step: answer.step, details: answer.details } })])
+    const list = { type: 'repeater', label: 'References', options: { fields: { label: { type: 'text', label: 'Caption' }, steps: { type: 'repeater', label: 'Stages', options: { fields: { title: { type: 'text', label: 'Heading' } } } } } } }
+    const fields = boundaryCast<Record<string, SerializedField>>({ links: list }, 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]).toMatchObject({ refusal: 'other', fix: 'trash.refusal.rules.fix' })
+    const tooLong = 'validation.maxLength:{"max":"12"}'
+    expect(result.ok && result.result?.outcomes[0]?.lines).toEqual([
+      `References › gaps.row:{"n":2} › Caption: ${tooLong}`,
+      `References › gaps.row:{"n":3} › Stages › gaps.row:{"n":2} › Heading: ${tooLong}`,
+    ])
   })
 
   it('words a file of another type a field takes as that, and not as a deleted entry', async () => {
@@ -133,7 +150,8 @@ describe('restoreTrash', () => {
 
     const outcome = result.ok ? result.result?.outcomes[0] : undefined
     expect(outcome?.refusal).toBe('other')
-    expect(outcome?.lines).toEqual([expect.stringMatching(/^Hero image: field\.media\.typeNotAccepted/)])
+    expect(outcome?.lines).toEqual([expect.stringMatching(/^Hero image: trash\.refusal\.mediaType:/)])
+    expect(outcome?.fix).toBe('trash.refusal.rules.fix')
     expect(outcome?.named).toBe(true)
   })
 
@@ -146,6 +164,7 @@ describe('restoreTrash', () => {
     const outcome = result.ok ? result.result?.outcomes[0] : undefined
     expect(outcome?.lines).toEqual(['Title: validation.refused'])
     expect(outcome?.named).toBeUndefined()
+    expect(outcome?.fix).toBeUndefined()
     expect(outcome?.message).toMatchObject({ message: 'trash.refusal.other', fix: 'reason.details.editor', unworded: 'all' })
   })
 

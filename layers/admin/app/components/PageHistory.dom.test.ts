@@ -3,6 +3,7 @@ import { setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { computed, type ComponentPublicInstance } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { AdminSchema, RevisionDetail, RevisionSummary } from '#kestrel-admin/types/api'
 import { en } from '#kestrel-admin/i18n/en'
 import fullAccessSchemaFixture from '#kestrel-core/server/__fixtures__/admin-schema.json'
@@ -227,6 +228,26 @@ describe('PageHistory restore confirmation', () => {
     await vi.waitFor(() => expect(document.activeElement?.textContent?.trim()).toBe(en['common.close']))
     const dialog = document.activeElement?.closest('[role="dialog"]')
     expect(dialog?.textContent).not.toContain(en['revisions.restoreAction'])
+  })
+
+  it('names the way into a row the site refuses by the labels of its fields', async () => {
+    const fields = schema.collections.find((entry) => entry.name === 'pages')?.fields
+    if (!fields) throw new Error('the schema has no pages')
+    const field = (type: string, label: string, rows?: Record<string, SerializedField>): SerializedField => boundaryCast<SerializedField>({ type, label, required: false, unique: false, ...(rows ? { options: { fields: rows } } : {}) }, 'json')
+    fields.links = field('repeater', 'References', { label: field('text', 'Caption') })
+    onTestFinished(() => { delete fields.links })
+    serveHistory({ ...SAVED, status: 'draft', links: [{ label: 'a' }, { label: 'Longer than allowed' }] })
+    unregisterAll.push(registerEndpoint('/api/admin/pages/p1/revisions/r1/restore', {
+      method: 'POST',
+      handler: (event) => {
+        setResponseStatus(event, 400)
+        return { error: 'pages.links: invalid', code: 'VALIDATION', retryable: false, step: 'validate.check:pages.links', details: { problems: [{ path: '/1/label', message: 'must NOT have more than 12 characters' }] } }
+      },
+    }))
+    await openConfirm()
+    confirmButton()?.click()
+
+    await vi.waitFor(() => expect(document.querySelector('.ui-alert--warning')?.textContent).toContain('References › Row 2 › Caption:'))
   })
 
   it('keeps the restore enabled and the consequences shown when only a concurrent claim of the address failed it', async () => {

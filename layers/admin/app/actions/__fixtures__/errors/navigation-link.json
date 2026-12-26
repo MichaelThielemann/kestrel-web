@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "PUT",
+    "path": "/settings"
+  },
+  "status": 400,
+  "body": {
+    "error": "settings.navigation: /0/link/url must match pattern \"^(?:[Hh][Tt][Tt][Pp][Ss]?:|[Mm][Aa][Ii][Ll][Tt][Oo]:|[Tt][Ee][Ll]:|[/#?])\"",
+    "code": "VALIDATION",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "validate.check:settings.navigation",
+    "details": {
+      "problems": [
+        {
+          "path": "/0/link/url",
+          "message": "must match pattern \"^(?:[Hh][Tt][Tt][Pp][Ss]?:|[Mm][Aa][Ii][Ll][Tt][Oo]:|[Tt][Ee][Ll]:|[/#?])\""
+        }
+      ]
+    }
+  }
+}

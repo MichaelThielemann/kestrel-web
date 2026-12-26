@@ -16,7 +16,6 @@ function noticeOf(step: string, problems: { path: string, message: string }[], m
     fieldKeys: () => ['title', 'body'],
     blocksField: () => 'body',
     blocks: () => [{ id: 'b1', type: 'event', props: {} }],
-    repeaterField: () => (message === 'refused' ? null : 'rules'),
     setRowErrors: () => {},
     setBlockErrors: () => {},
     setFieldError: () => {},
@@ -51,11 +50,11 @@ describe('the server text of problems the form marks nowhere', () => {
       .toContain('/7/props/title: is reserved by the house style')
   })
 
-  it('keeps the advice alone for the marked fields, with the server text beside it', () => {
+  it('says beside the advice for the marked fields what to do about the place the form lacks', () => {
     holdSystemManager(true)
 
     expect(fixOf(noticeOf('validate.check:pages.body', [{ path: '/0/props/period', message: 'must be string' }, { path: '/7/props/title', message: 'is reserved by the house style' }])))
-      .toBe('editor.invalidFields.fix')
+      .toBe('editor.invalidFields.fix editor.refusedPlace.adminFix')
   })
 
   it('keeps the part of a row message that names no row', () => {

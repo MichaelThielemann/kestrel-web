@@ -1,7 +1,8 @@
 import type { UploadRef } from '../composables/useUploadOutcomes'
 import type { OutcomeWords } from '../utils/api-failure'
 import type { RefusedWrite } from '../utils/gap-notice'
-import type { GapGroup, PlaceLink, GapSchema } from '../utils/gap-places'
+import type { ReferencePlace } from '../utils/document-references'
+import type { GapGroup, GapSchema, MarkedPlaces } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
@@ -131,18 +132,18 @@ export interface EditFormPort {
   blocks: () => BlockRow[]
   /** The definitions the places of empty required fields are named from. */
   gapSchema?: () => GapSchema
-  /** The names of the blocks that are marked, as places. */
-  markedBlockPlaces?: () => string
-  markedBlockLinks?: () => PlaceLink[]
-  /** The way out of everything the marked blocks hold, where one text covers it. */
-  markedBlockFix?: () => string | undefined
-  /** The rows the form marks: how many, their places for a sentence, the same places to lead to and the way out, where one text covers them all. */
-  markedRows?: () => { count: number, text: string, links: PlaceLink[], fix?: string }
+  /** The fields of the document the form marks itself, as places. */
+  markedFields?: () => MarkedPlaces
+  /** What the marked blocks hold, as places. */
+  markedBlockPlaces?: () => MarkedPlaces
+  /** The rows the form marks: how many, and what they hold as places. */
+  markedRows?: () => MarkedPlaces & { count: number }
+  /** The place of the file or the entry the form's own field `name` holds, for a notice; undefined where it holds none. */
+  referencePlace?: (name: string) => ReferencePlace | undefined
   /** The values of the open form. */
   values?: () => Record<string, unknown>
   /** The empty required places for which the form refused this save, as JSON Pointers. */
   refusedGaps?: () => string[]
-  repeaterField: () => string | null
   formError: () => DisplayText
   /** The tone of the form notice; a port that leaves it out reads as `error`. */
   formErrorTone?: () => 'error' | 'warning'
@@ -168,8 +169,6 @@ export interface EditFormPort {
   validateBlocks: () => number
   /** Whether a working copy is being published, which the save before it is part of. */
   applyingCopy?: () => boolean
-  /** The fields the form marks, to name them in a message and lead to them. */
-  refusedFields?: () => PlaceLink[]
   /** Whether the write carries a list above its maximum, which the server refuses. */
   limitsBlock: () => boolean
   /** Whether the form marks a field, a repeater row, a block or a list above its maximum with the reason of the last refused save. */

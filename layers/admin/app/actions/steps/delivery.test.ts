@@ -23,7 +23,6 @@ function fakeForm(hasDelivery: boolean): EditFormPort {
     dirtyKeys: () => [],
     bodyFor: () => ({}),
     blocks: () => [],
-    repeaterField: () => null,
     formError: () => '',
     formErrorTone: () => 'error',
     setField: () => {},

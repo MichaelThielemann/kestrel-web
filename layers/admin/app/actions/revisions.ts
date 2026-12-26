@@ -14,7 +14,6 @@ import { fieldNames, restoreProblems, type BlockNamer, type ProblemWording } fro
 import { unwordedEntries } from '../utils/unworded-entries'
 import { withoutNullBranch } from '../utils/schema-problems'
 import { checkedField, missingText, positionPlace } from '../utils/refusal-lines'
-import { humanizeFieldName } from '../utils/humanize'
 import { mediaTypeText } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import { localizedPathProblems } from './path-problems'
@@ -53,6 +52,8 @@ export interface RestoreRevisionInput extends RevisionScope {
   blockName: BlockNamer
   /** The places the `gaps` of a refusal name, in words. */
   gapPlaces?: (gaps: unknown) => string
+  /** The place a JSON Pointer into the version names, in words; absent, only the field it starts at has its label. */
+  placeName?: (pointer: string) => string
   /** Whether a version of the entry is online now, which a refused restore leaves there; absent, one is. */
   online?: boolean
   ops: RestorePort
@@ -175,7 +176,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
             redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
             blockName: ctx.input.blockName,
             block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
-            position: (segments) => positionPlace(t, { name: checked === undefined ? undefined : ctx.input.fieldLabels[checked] ?? (checked === BLOCKS_FIELD ? t('error.blocksField') : humanizeFieldName(checked)), block: checked === BLOCKS_FIELD }, segments),
+            position: (segments) => ctx.input.placeName?.(`/${[checked ?? [], segments].flat().join('/')}`) ?? positionPlace(t, deps.lang?.(), { field: checked, label: ctx.input.fieldLabels[checked ?? ''], block: checked === BLOCKS_FIELD }, segments),
             mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType, 'revisions.restoreMediaType'),
           }
           const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels, wording)

@@ -50,6 +50,10 @@ function mark(root: Element, place: Element): void {
   root.addEventListener('focusout', release)
 }
 
+const inRow = (held: Element, row: Element | null, selector: string) => [...held.querySelectorAll<HTMLElement>(selector)].find((found) => found.closest('.ui-repeater__row') === row)
+
+const refusedItself = (held: Element, row: Element | null) => inRow(held, row, '[aria-invalid="true"]') ?? (inRow(held, row, '.ui-repeater[data-invalid="true"]') && inRow(held, row, '.ui-repeater__add'))
+
 const reveal = (target: Element) => target.dispatchEvent(new CustomEvent(REVEAL_EVENT, { bubbles: true }))
 
 const FRAMES = 60
@@ -67,7 +71,8 @@ let chosen = 0
 
 /**
  * Takes the editor to the place a JSON Pointer of the document names and marks it until the focus leaves it: its block,
- * its field or, where it ends at a row or at a file of a list, that row or file. The rows around it open.
+ * its field or, where it ends at a row or at a file of a list, that row or file. The rows around it open. A list that is
+ * refused itself is gone to before what is refused in its rows.
  */
 export async function goToPlace(root: Element, pointer: string, form: PlaceForm): Promise<void> {
   const choice = ++chosen
@@ -98,7 +103,7 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm)
   const held: Element | undefined = ended ?? cell
   const cause = ended?.matches('.ui-repeater__row') ? null : ended?.querySelector<HTMLElement>('.ui-sort-row__warning')
   const control = held && (cause ?? await rendered(() => (ended?.querySelector('[data-field-key]') ?? held).querySelector<HTMLElement>(CONTROLS)))
-  const invalid = (held ?? (path.length ? undefined : scope))?.querySelector<HTMLElement>('[aria-invalid="true"]')
+  const invalid = (held && refusedItself(held, row)) ?? (held ?? (path.length ? undefined : scope))?.querySelector<HTMLElement>('[aria-invalid="true"]')
   const retry = held?.querySelector<HTMLElement>('.media-upload-row__retry')
   const title = scope.querySelector<HTMLElement>('.block-fields__title')
   const target = invalid ?? retry ?? control ?? title

@@ -357,9 +357,9 @@ describe('an answer the admin has no words for', () => {
     expect(apiErrorDisplay(catalogTranslate('de'), new ApiError(403, 'x', 'FORBIDDEN', false, 'run-7'), 'Speichern fehlgeschlagen.')).toBeTypeOf('string')
   })
 
-  it('names the blocks field and the block for a problem whose path starts with a block position', () => {
+  it('names the block for a problem whose path starts with a block position', () => {
     const text = plainText(answeredMessage(catalogTranslate('de'), refused({ problems: [{ path: '/0/props/heading', message: 'must be string' }] }, 'validate.check:pages.body'), 'Fehler.'))
-    expect(text).toContain('Blöcke, Block 1, Heading: ')
+    expect(text).toContain('Block (Position 1) › Heading: ')
     expect(text).not.toContain('0: ')
   })
 

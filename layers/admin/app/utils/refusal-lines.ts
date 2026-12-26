@@ -2,8 +2,10 @@ import type { ApiErrorDetails, ApiFieldError } from '#kestrel-admin/types/api'
 import type { Translate } from '../actions/types'
 import { MEDIA_TARGET } from '#kestrel-core/held-references'
 import { BLOCKS_FIELD } from './block-fields'
+import { placeName } from './gap-places'
 import { humanizeFieldName } from './humanize'
 import { mediaTypeText } from './media-type-text'
+import { missingKind } from './notice-place'
 import { isParentCode, isTreeReason, parentReasonText, treeReasonText } from './path-reasons'
 import { humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
 import { validationText } from './validation-text'
@@ -44,21 +46,23 @@ export interface RefusalNames {
 export const checkedField = (step: string | undefined): string | undefined => /:[^.:]+\.([^.:?]+)(?:\?.*)?$/.exec(step ?? '')?.[1]
 
 /**
- * Where a problem path that starts with a position lies: the field `name`, the block or else the row at the last
- * position of the path, then the prop.
+ * Where a problem path that starts with a position lies in the list `field`, whose definitions are not at hand: every
+ * row and block on the way and the field at its end, as `placeName` gives them.
  */
-export function positionPlace(t: Translate, at: { name?: string, block: boolean }, segments: readonly string[]): string {
-  const propAt = segments.lastIndexOf('props')
-  const head = propAt > 0 ? segments.slice(0, propAt) : segments
-  const index = head.findLastIndex((segment) => /^\d+$/.test(segment))
-  const unit = t(at.block ? 'revisions.restoreBlockUnnamed' : 'error.rowPosition', { n: Number(head[index]) + 1 })
-  const place = at.name === undefined ? unit : `${at.name}, ${unit}`
-  const prop = propAt > 0 ? segments[propAt + 1] : head[index + 1]
-  return prop === undefined ? place : `${place}, ${humanizeFieldName(prop)}`
+export function positionPlace(t: Translate, lang: string | undefined, list: { field?: string, label?: string, block: boolean }, segments: readonly string[]): string {
+  const { field, label, block } = list
+  const fields = field === undefined ? {} : { [field]: { type: block ? 'blocks' : 'repeater', required: false, unique: false, ...(label === undefined ? {} : { label }) } }
+  return placeName(`/${[...Object.keys(fields), ...segments].join('/')}`, null, { fields, blocks: [] }, lang ?? 'en', t)
 }
 
 /** What a reference to nothing says: that its file is gone or, for any other target, its entry. */
-export const missingText = (t: Translate, target: string): string => t(target === MEDIA_TARGET ? 'error.fileMissing' : 'error.refMissing')
+export const missingText = (t: Translate, target: string): string => t(target === MEDIA_TARGET ? 'field.media.missing' : 'field.relation.missing')
+
+/** The way out of references to nothing with these targets. */
+export const missingFix = (t: Translate, targets: readonly string[]): string => t(`editor.missing.fix.${missingKind(targets.map((target) => (target === MEDIA_TARGET ? 'file' : 'entry')))}`)
+
+/** `missingText` with the way out behind it, for the field that holds the reference. */
+export const missingFieldText = (t: Translate, target: string): string => `${missingText(t, target)} ${missingFix(t, [target])}`
 
 /**
  * The sentences for `details.refs`, `details.fields` and `details.problems`, each field led by its label. A reference
@@ -88,7 +92,7 @@ export function refusalLines(t: Translate, details: ApiErrorDetails | undefined,
   }
   const checked = checkedField(step)
   const isBlocks = checked === (names.blocksField ?? BLOCKS_FIELD)
-  const checkedName = checked === undefined ? undefined : names.label === undefined && checked === BLOCKS_FIELD ? t('error.blocksField') : label(checked)
+  const checkedName = checked === undefined ? undefined : label(checked)
   for (const problem of withoutNullBranch(details?.problems ?? [])) {
     const worded = humanizeSchemaProblem(t, lang, segmentsOf(problem.path), problem.message)
     const [field] = worded.segments
@@ -98,7 +102,7 @@ export function refusalLines(t: Translate, details: ApiErrorDetails | undefined,
     if (field === undefined || schemaMessageProblem(problem.message) === null) rest = true
     else if (!inBlock) say(field, worded.message)
     else if (checked !== undefined && checkedName === undefined) rest = true
-    else said.add(`${positionPlace(t, { name: checkedName, block: isBlocks }, worded.segments)}: ${worded.message}`)
+    else said.add(`${positionPlace(t, lang, { field: checked, label: checkedName, block: isBlocks }, worded.segments)}: ${worded.message}`)
   }
   return { lines: [...said], rest }
 }

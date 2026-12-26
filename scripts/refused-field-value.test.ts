@@ -4,7 +4,8 @@ import { silentLogger } from "@michaelthielemann/kestrel/logger";
 import { fakeDeps } from "../layers/admin/app/actions/__fixtures__/fake-deps";
 import { formMapErrors } from "../layers/admin/app/actions/steps/form";
 import type { ActionDeps, EditFormPort, SaveFailure, SaveOutcome } from "../layers/admin/app/actions/types";
-import { fixOf, messageOf, type DisplayText } from "../layers/admin/app/utils/display-text";
+import { fixOf, linesOf, messageOf, type DisplayText } from "../layers/admin/app/utils/display-text";
+import { listedPlaces } from "../layers/admin/app/utils/gap-places";
 import { restoreProblems, type ProblemWording } from "../layers/admin/app/utils/revision-restore";
 import { schemaMessageProblem } from "../layers/admin/app/utils/schema-messages";
 import { linkValueSchema } from "../layers/core/block-schema";
@@ -34,8 +35,8 @@ function save(failure: SaveFailure, change: { status?: string, previousStatus?: 
     fieldKeys: () => ['cta', 'tags'],
     blocksField: () => '',
     blocks: () => [],
-    repeaterField: () => null,
     setFieldError: (name: string, message: string) => { fieldErrors[name] = message },
+    markedFields: () => listedPlaces(Object.entries(fieldErrors).map(([name, cause]) => ({ label: name, pointer: `/${name}`, cause }))),
     setFormError: (text: DisplayText) => { formError = text },
     setSessionExpired: () => {},
     workflow: () => ({ field: 'status', live: 'live' }),
@@ -50,7 +51,7 @@ function save(failure: SaveFailure, change: { status?: string, previousStatus?: 
   return { fieldErrors, formError: formError as DisplayText }
 }
 
-const step = 'editor.fixPageField.fix'
+const step = 'editor.invalidFields.fix_one'
 const adminFix = 'reason.details.editor'
 
 describe('a value the installed validator refuses at a field that may be empty', () => {
@@ -58,7 +59,8 @@ describe('a value the installed validator refuses at a field that may be empty',
     const shown = save(refused('cta', {}))
 
     expect(shown.fieldErrors).toEqual({ cta: 'validation.required' })
-    expect(messageOf(shown.formError)).toBe('editor.fixPageField')
+    expect(messageOf(shown.formError)).toBe('editor.notSaved editor.invalidFields_one')
+    expect(linesOf(shown.formError)).toEqual(['cta: validation.required'])
     expect(fixOf(shown.formError)).toBe(step)
   })
 
@@ -80,8 +82,8 @@ describe('a value the installed validator refuses at a field that may be empty',
   it('leads the form notice of a status change like a refusal at a row does', () => {
     const general = { ...refused('cta', {}), details: { problems: [{ path: '/', message: 'is reserved' }] } }
 
-    expect(messageOf(save(general).formError)).toBe('editor.saveFailed')
-    expect(messageOf(save(general, { status: 'live', previousStatus: 'draft' }).formError)).toBe('error.refused')
+    expect(messageOf(save(general).formError)).toBe('editor.notSaved editor.invalidFields_one')
+    expect(messageOf(save(general, { status: 'live', previousStatus: 'draft' }).formError)).toBe('editor.invalidFields_one')
   })
 
   it('names the field and no unexpected value in a refused restore', () => {

@@ -13,6 +13,7 @@ import type { FieldComponentProps, FieldOption } from '../../utils/field-compone
 import { entryLimits } from '#kestrel-admin/utils/kestrel'
 import { pluralRule } from '../../utils/validation-text'
 import { resolveLocalized } from '../../utils/localized'
+import { missingFieldText } from '../../utils/refusal-lines'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { fieldIs } from '#kestrel-admin/types/kestrel'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -59,7 +60,7 @@ const shownOptions = computed(() => (gone.value ? options.value.filter((o) => !s
 const missing = computed(() => {
   const n = selected.value.filter((option) => option.missing).length
   if (n === 0) return undefined
-  return cfg.value.many ? t(`field.relation.missingInList_${pluralRule(lang.value, n)}`, { n }) : t('field.relation.missing')
+  return cfg.value.many ? t(`field.relation.missingInList_${pluralRule(lang.value, n)}`, { n }) : missingFieldText(t, collection.value)
 })
 const { collections } = useCollections()
 const max = computed(() => entryLimits(props.field).max)

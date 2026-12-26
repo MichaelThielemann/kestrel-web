@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { labelRevision, loadRevisions, readRevision, restoreRevision, type RestorePort } from './revisions'
 import { capabilityResolver } from '../utils/capabilities'
+import { answeredFailure } from './__fixtures__/error-answers'
 import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, referencedFailure, unansweredFetchError } from './__fixtures__/fake-deps'
 import type { DisplayText } from '../utils/display-text'
 import type { BlockNamer } from '../utils/revision-restore'
@@ -279,6 +280,16 @@ describe('restoreRevision', () => {
     expect(text).toContain('"block":"Gallery 2","field":"Label of images"')
     expect(text).toContain('"block":"Gallery 1","field":"Label of image"')
     expect(text).toContain('revisions.restoreMediaType')
+  })
+
+  it('names every row on the way to a refused field', async () => {
+    const answer = answeredFailure('entryRows')
+    const { deps } = fakeDeps([Object.assign(apiError(answer.status, answer.message), { data: { error: answer.message, code: answer.code, retryable: false, step: answer.step, details: answer.details } })])
+    const { ops, errors } = fakeOps()
+    await runAction(restoreRevision, { deps, ...scope, revisionId: 'r1', confirmed: true, fieldLabels: { links: 'References' }, blockName, ops, refresh: vi.fn() })
+
+    const tooLong = 'validation.maxLength:{"max":"12"}'
+    expect(errors[1]).toMatchObject({ lines: [`References › gaps.row:{"n":2} › Label: ${tooLong}`, `References › gaps.row:{"n":3} › Steps › gaps.row:{"n":2} › Title: ${tooLong}`] })
   })
 
   it('says that a restore without an answer did not reach the server, with its error id', async () => {

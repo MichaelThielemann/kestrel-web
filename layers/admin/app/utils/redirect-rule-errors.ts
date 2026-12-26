@@ -1,6 +1,9 @@
 import type { ApiErrorDetails, RedirectRuleReason } from '#kestrel-admin/types/api'
 import type { CatalogKey } from '../i18n/define'
 
+/** The field of the redirects that holds the rules; the answer to a rejected rule names the row, not the field. */
+export const REDIRECT_RULES_FIELD = 'rules'
+
 export type RedirectRuleField = 'from' | 'to' | 'status'
 
 type Slot = RedirectRuleField | 'list'

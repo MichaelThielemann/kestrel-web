@@ -68,6 +68,12 @@ describe('a text for a failure without words', () => {
 describe('a failure that names things line by line', () => {
   const text = { message: 'Not restored.', lines: ['Title: required.'] }
 
+  it('sets lines that only name places apart by commas', () => {
+    const places = [{ label: 'Title' }, { label: 'Slug' }, { label: 'Level' }]
+    expect(plainText({ message: 'Empty:', lines: ['Title', 'Slug', 'and 2 more'], places })).toBe('Empty: Title, Slug and 2 more')
+    expect(plainText({ message: 'Refused:', lines: ['Title: Too long.', 'Slug'], places })).toBe('Refused: Title: Too long. Slug')
+  })
+
   it('keeps its lines in one string, with a fix and beside other texts', () => {
     expect(compactText(text)).toEqual(text)
     expect(plainText(text)).toBe('Not restored. Title: required.')

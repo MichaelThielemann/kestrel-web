@@ -1,0 +1,37 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/pages"
+  },
+  "status": 400,
+  "body": {
+    "error": "pages: links 1.picture accepts only image/*; the chosen file is application/pdf",
+    "code": "MEDIA_TYPE_NOT_ACCEPTED",
+    "retryable": false,
+    "runId": "<runId>",
+    "step": "references.check:pages",
+    "details": {
+      "fields": [
+        {
+          "field": "links",
+          "message": "1.picture accepts only image/*; the chosen file is application/pdf"
+        }
+      ],
+      "refs": [
+        {
+          "field": "links",
+          "path": [
+            1,
+            "picture"
+          ],
+          "to": "media",
+          "id": "<id:file>",
+          "contentType": "application/pdf",
+          "accept": [
+            "image/*"
+          ]
+        }
+      ]
+    }
+  }
+}

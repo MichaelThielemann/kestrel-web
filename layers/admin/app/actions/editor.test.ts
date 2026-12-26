@@ -6,10 +6,11 @@ import type { BlockRow } from '../utils/block-tree'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, duplicateRecord, leaveEditor, markTranslationCurrent, previewDeleteRecord, saveRecord, setStatus, switchSystemTab } from './editor'
 import type { ActionDeps, EditFormPort } from './types'
+import { listedPlaces } from '../utils/gap-places'
 import { rowProblems, type RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import { noConflict } from './__fixtures__/conflict-port'
-import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, askPartly, serverFailure, askFix } from './__fixtures__/fake-deps'
+import { fakeDeps, fullAccessSchema, ledFailure, noAnswerFailure, noTrashCapabilities, referencedFailure, unansweredFetchError, askFailure, labelInWords, refusedFields, serverFailure, askFix } from './__fixtures__/fake-deps'
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import { fixOf, messageOf, plainText, technicalOf, type DisplayText } from '../utils/display-text'
 
@@ -50,7 +51,8 @@ interface FormState {
 }
 
 const refusedRow = (pointer: string) => ({
-  message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: `${pointer}: validation.rowRefused` })}`,
+  message: 'editor.notSaved editor.rowsHaveProblems_one:{"n":1}',
+  lines: [`${pointer}: validation.rowRefused`],
   fix: 'reason.details.editor',
   places: [{ label: pointer, pointer }],
   unworded: 'part',
@@ -88,16 +90,16 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     dirtyKeys: () => ['title'],
     bodyFor: (keys) => Object.fromEntries(keys.map((k) => [k, state.values[k]])),
     blocks: () => opts.blocks ?? [],
-    repeaterField: () => null,
     formError: () => state.formError,
     formErrorTone: () => state.formErrorTone,
     setField: (name, value) => { state.values[name] = value },
     clearErrors: () => { state.cleared++; state.formError = ''; state.sessionExpired = false },
     setFieldError: (name, message) => { state.fieldErrors[name] = message },
     setRowErrors: (field, errors) => { state.rowErrors[field] = errors },
+    markedFields: () => listedPlaces(Object.entries(state.fieldErrors).map(([name, cause]) => ({ label: labelInWords(name), pointer: `/${name}`, cause: String(cause) }))),
     markedRows: () => {
       const marked = Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
-      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), text: marked.map(({ pointer, cause }) => `${pointer}: ${cause}`).join('; '), links: marked.map(({ pointer }) => ({ label: pointer, pointer })) }
+      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), ...listedPlaces(marked.map(({ pointer, cause }) => ({ label: pointer, pointer, cause }))) }
     },
     setBlockErrors: (errors) => { state.blockErrors = errors },
     setFormError: (message, tone = 'error') => { state.formError = message; state.formErrorTone = tone },
@@ -121,6 +123,13 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
 
   return { form, state }
 }
+
+const text: SerializedField = { type: 'text', required: false, unique: false }
+const listOf = (fields: Record<string, SerializedField>): SerializedField => ({ type: 'repeater', required: false, unique: false, options: { fields } })
+const withList = (name: string, fields: Record<string, SerializedField>): Pick<EditFormPort, 'fieldKeys' | 'gapSchema'> => ({
+  fieldKeys: () => ['title', name],
+  gapSchema: () => ({ fields: { title: text, [name]: listOf(fields) }, blocks: [] }),
+})
 
 const doc = (extra: Record<string, unknown> = {}): Document => ({ id: 'p1', createdAt: 1, updatedAt: 2, ...extra })
 
@@ -189,7 +198,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
-    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_other:{"n":2,"blocks":""}', fix: 'editor.invalidFields.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_other:{"n":2}', fix: 'editor.invalidFields.fix' })
     expect(state.revealed).toBe(1)
     expect(toast.error).not.toHaveBeenCalled()
   })
@@ -202,7 +211,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
-    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1,"blocks":""}', fix: 'editor.invalidFields.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1}', fix: 'editor.invalidFields.fix' })
   })
 
   it('sends nothing while the write carries a list above its maximum, and says so in a warning beside the notice of the form', async () => {
@@ -238,7 +247,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect([...boundaryCast<Map<string, unknown[]>>(state.blockErrors, 'json').keys()]).toEqual(['b1'])
-    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1,"blocks":""}', fix: 'editor.invalidFields.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1}', fix: 'editor.invalidFields.fix' })
   })
 
   it('raises no toast for a refusal the form marks at a block, and points a toast to the notice for one it cannot mark', async () => {
@@ -280,7 +289,7 @@ describe('saveRecord', () => {
 
   it('maps a 400 row error onto the repeater field', async () => {
     const { deps } = fakeDeps([apiError(400, 'pages: Row 2: from is required')])
-    const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', repeaterField: () => 'rules' })
+    const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', ...withList('rules', { from: text }) })
 
     await runAction(saveRecord, { deps, form })
 
@@ -290,7 +299,7 @@ describe('saveRecord', () => {
 
   it('names only the part of a row message that names no row', async () => {
     const { deps } = fakeDeps([apiError(400, 'pages: Row 2: from is required; the list is too long')])
-    const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', repeaterField: () => 'rules' })
+    const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', ...withList('rules', { from: text }) })
 
     await runAction(saveRecord, { deps, form })
 
@@ -301,7 +310,7 @@ describe('saveRecord', () => {
 
   it('maps a generic 400 json-schema error onto the repeater field, nested arbitrarily deep', async () => {
     const { deps } = fakeDeps([apiError(400, 'pages.blocks: /0/items/1/label must NOT have fewer than 1 characters', { problems: [{ path: '/0/items/1/label', message: 'must NOT have fewer than 1 characters' }] }, 'validate.check:pages.blocks')])
-    const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', repeaterField: () => 'blocks' })
+    const { form, state } = fakeForm({ collection: 'pages', blocksField: () => '', ...withList('blocks', { items: listOf({ label: text }) }) })
 
     await runAction(saveRecord, { deps, form })
 
@@ -309,7 +318,8 @@ describe('saveRecord', () => {
       blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'validation.required' } } } } } } },
     })
     expect(state.formError).toEqual({
-      message: `editor.notSaved editor.rowsHaveProblems_one:${JSON.stringify({ n: 1, rows: '/blocks/0/items/1/label: validation.required' })}`,
+      message: 'editor.notSaved editor.rowsHaveProblems_one:{"n":1}',
+      lines: ['/blocks/0/items/1/label: validation.required'],
       fix: 'editor.invalidFields.fix_one',
       places: [{ label: '/blocks/0/items/1/label', pointer: '/blocks/0/items/1/label' }],
     })
@@ -322,7 +332,7 @@ describe('saveRecord', () => {
     await runAction(saveRecord, { deps, form })
 
     expect(state.fieldErrors).toEqual({ slug: 'validation.refused' })
-    expect(state.formError).toEqual(askPartly('editor.saveFailed'))
+    expect(state.formError).toEqual({ ...refusedFields({ slug: 'validation.refused' }, 'reason.details.editor'), unworded: 'part' })
   })
 
   it('falls back to the conflict and failure messages', async () => {

@@ -18,4 +18,11 @@ describe('the refusal of a file of another type', () => {
     expect(typeFixApart(t, [{ path: '/a', cause: refused }, { path: '/b' }])).toEqual({ problems: [{ path: '/a', cause }, { path: '/b' }] })
     expect(typeFixApart(t, [])).toEqual({ problems: [] })
   })
+
+  it('takes the way out off each of two refusals joined in one cause', () => {
+    const zip = mediaTypeText(t, ['image/*'], 'application/zip')
+    const { problems, fix } = typeFixApart(t, [{ cause: `${refused} ${zip}` }])
+    expect(problems).toEqual([{ cause: 'This field takes only images, but the file is PDF. This field takes only images, but the file is ZIP.' }])
+    expect(fix).toBe('Choose another file.')
+  })
 })

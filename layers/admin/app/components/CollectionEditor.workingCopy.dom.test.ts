@@ -7,7 +7,6 @@ import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import type { EditorExpose } from '../utils/editor-expose'
 import { en } from '../i18n/en'
-import { interpolate } from '#kestrel-admin/composables/useT'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import CollectionEditor from './CollectionEditor.vue'
 import WorkingCopyDialogs from './WorkingCopyDialogs.vue'
@@ -129,7 +128,8 @@ describe('CollectionEditor when a working copy could not be published', () => {
     await editor.applyWorkingCopy()
 
     await vi.waitFor(() => expect(notice(wrapper)).toContain(en['editor.notApplied']))
-    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notApplied']} ${interpolate(en['gaps.empty_one'], { places: 'Title' })} ${en['gaps.copyKept']} ${en['gaps.previousOnline']}`)
+    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notApplied']} ${en['gaps.copyKept']} ${en['gaps.previousOnline']} ${en['gaps.emptyList_one']}`)
+    expect(wrapper.findAll('.editor__error li a').map((link) => link.text())).toEqual(['Title'])
     expect(fixLine(wrapper)).toContain(en['gaps.fix.fields_one'])
     expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
     expect(wrapper.get('input[type=text]').attributes('aria-invalid')).toBe('true')
@@ -142,7 +142,8 @@ describe('CollectionEditor when a working copy could not be published', () => {
     await (publishing ? editor.applyWorkingCopy() : editor.save())
 
     const lead = publishing ? en['workingCopy.applyFailed'] : en['editor.notSaved']
-    await vi.waitFor(() => expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${lead} ${interpolate(en['editor.invalidFields'], { fields: 'Meta' })}`))
+    await vi.waitFor(() => expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${lead} ${en['editor.invalidFields_one']}`))
+    expect(wrapper.findAll('.editor__error li a').map((link) => link.text())).toEqual(['Meta'])
     expect(fixLine(wrapper)).toContain(en['editor.invalidFields.fix_one'])
   })
 

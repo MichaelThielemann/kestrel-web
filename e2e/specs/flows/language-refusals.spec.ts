@@ -106,7 +106,7 @@ test("an empty required field of another language keeps the notice that links to
     await answer(page, id, UNTITLED);
     await refusedSave(page, id);
     const notice = page.locator(".editor__error");
-    await expect(notice).toContainText("Nicht gespeichert. Pflichtfeld ist leer: Titel (EN)");
+    await expect(notice).toContainText(/Nicht gespeichert\. Pflichtfeld ist leer:\s*Titel \(EN\)/);
     await expect(notice).toContainText("EN in einem neuen Tab öffnen");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);

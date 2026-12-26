@@ -96,7 +96,8 @@ describe('a block with an empty required field', () => {
 
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe('Not saved. Required field is empty: Hero (position 2) › Heading.'))
+    await vi.waitFor(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe('Not saved. Required field is empty:'))
+    expect(wrapper.findAll('.editor__error li').map((line) => line.text())).toEqual(['Hero (position 2) › Heading'])
     expect(saved).toHaveLength(0)
     expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--error')
     expect(wrapper.get('[data-block-id="b1"]').classes()).not.toContain('block-tree__node--error')
@@ -116,12 +117,12 @@ describe('a block with an empty required field', () => {
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     expect(wrapper.find('.editor__error-action').exists()).toBe(false)
 
-    await wrapper.get('.editor__error a.ui-message-lines__place').trigger('click')
+    await wrapper.get('.editor__error li a').trigger('click')
     await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
     wrapper.unmount()
   })
 
-  it('leads to the block from the name of the blocks field where a page field is refused too', async () => {
+  it('leads to the block from the notice where a page field is refused too', async () => {
     const { wrapper } = await mountHome()
     await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
     await wrapper.get('.editor3__fields input').setValue('')
@@ -129,13 +130,13 @@ describe('a block with an empty required field', () => {
     await wrapper.get('[data-field-key="title"] input').setValue('ab')
     await wrapper.get('form').trigger('submit')
     await vi.waitFor(() => expect(wrapper.find('.editor__error-text').exists()).toBe(true))
-    const places = wrapper.findAll('.editor__error a.ui-message-lines__place')
-    expect(places.map((place) => place.text())).toEqual(['Title', 'Blocks'])
+    const places = wrapper.findAll('.editor__error a.ui-place-link')
+    expect(places.map((place) => place.text())).toEqual(['Title', 'Hero (position 2) › Heading'])
     expect(wrapper.get('.editor__error').classes()).toContain('ui-alert--warning')
 
     await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
     expect(wrapper.find('.editor__error-action').exists()).toBe(false)
-    await places[1]!.trigger('click')
+    await places[1]?.trigger('click')
     await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
     wrapper.unmount()
   })

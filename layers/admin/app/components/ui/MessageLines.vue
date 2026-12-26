@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useSpokenText } from '#kestrel-admin/composables/useQuietDisclosure'
 import { fixOf, linesOf, messageOf, technicalOf, type DisplayText } from '../../utils/display-text'
 import { breakParts } from '../../utils/break-parts'
-import { placeParts } from '../../utils/place-parts'
+import { linePlaces, placeParts, type ListedPlace } from '../../utils/place-parts'
 
 const props = withDefaults(defineProps<{ text?: DisplayText | null; copyId?: boolean; keepNames?: boolean; subject?: string; linkPlaces?: boolean; localeHref?: (locale: string) => string }>(), { text: null, copyId: true, keepNames: false, subject: undefined, linkPlaces: false, localeHref: undefined })
 const emit = defineEmits<{ place: [pointer: string] }>()
@@ -14,14 +14,29 @@ const message = computed(() => (props.text ? messageOf(props.text) : ''))
 const blocks = computed(() => (typeof props.text === 'string' ? [] : props.text?.blocks ?? []))
 const segments = computed(() => message.value.split(/(\s+)/).map((text) => ({ text, parts: /[-/]/.test(text.trim()) && /\S/.test(text) ? breakParts(text) : null })))
 const lines = computed(() => (props.text ? linesOf(props.text) : []))
+const listed = computed(() => {
+  const named = props.linkPlaces ? linePlaces(props.text) : []
+  return named.some(({ place }) => place) ? named : []
+})
 const fix = computed(() => (props.text ? fixOf(props.text) : undefined))
 const technical = computed(() => (props.text ? technicalOf(props.text).filter((part) => !part.server) : []))
 const server = computed(() => (props.text ? technicalOf(props.text).filter((part) => part.server) : []))
 const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
+const places = computed(() => listed.value.map(({ place, text }): ListedPlace => ({
+  name: place?.label,
+  leads: place?.pointer !== undefined,
+  href: place?.locale === undefined ? undefined : props.localeHref?.(place.locale),
+  text,
+})))
+
+function go(at: number) {
+  const pointer = listed.value[at]?.place?.pointer
+  if (pointer !== undefined) emit('place', pointer)
+}
 </script>
 
 <template>
-  <component :is="server.length ? 'div' : 'span'" class="ui-message-lines">
+  <component :is="server.length || places.length ? 'div' : 'span'" class="ui-message-lines">
     <template v-if="blocks.length">
       <span v-for="(block, i) in blocks" :key="i" class="ui-message-lines__block">
         <span class="ui-message-lines__message">{{ block.message }}</span>
@@ -34,7 +49,8 @@ const linked = computed(() => placeParts(props.linkPlaces ? props.text : null))
         <template v-else-if="keepNames"><template v-for="(segment, i) in segments" :key="i"><span v-if="segment.parts" class="ui-message-lines__name"><template v-for="(part, n) in segment.parts" :key="n">{{ part }}<wbr></template></span><template v-else>{{ segment.text }}</template></template></template>
         <template v-else>{{ message }}</template>
       </span>
-      <span v-for="line in lines" :key="line" class="ui-message-lines__line">{{ line }}</span>
+      <KestrelUiPlaceList v-if="places.length" :places="places" @go="go" />
+      <template v-else><span v-for="(line, i) in lines" :key="i" class="ui-message-lines__line">{{ line }}</span></template>
       <KestrelUiFixLine v-if="fix" as="span" :fix="fix" />
     </template>
     <KestrelServerMessage v-for="(part, i) in server" :key="i" :text="part.text" :label="subject" />

@@ -32,6 +32,8 @@ import { uploadQuestion } from '../../utils/questions'
 import { leavesContent } from '../../utils/route-update'
 import { matchesMediaAccept, mediaAcceptPatterns } from '#kestrel-core/app/utils/media-accept'
 import { mediaTypeText } from '#kestrel-admin/utils/media-type-text'
+import { missingFieldText } from '#kestrel-admin/utils/refusal-lines'
+import { MEDIA_TARGET } from '#kestrel-core/held-references'
 
 const props = defineProps<FieldComponentProps>()
 const model = defineModel<string | string[] | null>()
@@ -127,7 +129,7 @@ const typeWarning = computed(() => (viewOnly.value ? undefined : resolved.value.
 const missingWarning = computed(() => {
   const n = ids.value.filter((id) => absent.value.has(id)).length
   if (n === 0 || viewOnly.value) return undefined
-  return multiple.value ? t(`field.media.missingInList_${pluralRule(lang.value, n)}`, { n }) : t('field.media.missing')
+  return multiple.value ? t(`field.media.missingInList_${pluralRule(lang.value, n)}`, { n }) : missingFieldText(t, MEDIA_TARGET)
 })
 const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? typeWarning.value ?? missingWarning.value ?? limitWarning.value ?? props.gap)
 const altMissing = (id: string) => {
@@ -211,7 +213,7 @@ const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
 function problemOf({ id, item }: { id: string, item: MediaItem | null }): string | undefined {
-  if (item === null) return t(absent.value.has(id) ? 'field.media.missing' : trashed.value[id] === undefined ? 'field.media.notFound' : 'field.media.trashed')
+  if (item === null) return absent.value.has(id) ? missingFieldText(t, MEDIA_TARGET) : t(trashed.value[id] === undefined ? 'field.media.notFound' : 'field.media.trashed')
   return refusals.value[id] ?? (altMissing(id) ? t('media.altMissing') : undefined)
 }
 const warnings = computed(() => Object.fromEntries(listed.value.flatMap((entry) => {

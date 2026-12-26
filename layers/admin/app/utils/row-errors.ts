@@ -20,54 +20,82 @@ export type RowErrorMap = Record<number, string | RepeaterRowError>
 
 function rowOf(tree: RowErrorMap, index: number): RepeaterRowError {
   const existing = tree[index]
-  const row: RepeaterRowError = typeof existing === 'object' ? existing : {}
+  const row: RepeaterRowError = typeof existing === 'string' ? { message: existing } : existing ?? {}
   tree[index] = row
   return row
 }
 
+/** `message` after what is wrong at the same place already, each cause once. */
+export const besides = (said: string | undefined, message: string): string =>
+  (said === undefined ? message : said.includes(message) ? said : `${said} ${message}`)
+
 function fieldRowsOf(row: RepeaterRowError, name: string): RowErrorMap {
   const fields = row.fields ?? (row.fields = {})
   const existing = fields[name]
-  const field: FieldError = typeof existing === 'object' ? existing : {}
+  const field: FieldError = typeof existing === 'string' ? { message: existing } : existing ?? {}
   field.rows ??= {}
   fields[name] = field
   return field.rows
 }
 
+/** Adds `message` at the place `segments` leads to, beside what is wrong there or in the rows below it. */
 export function insert(tree: RowErrorMap, segments: string[], message: string): void {
   const [head, ...rest] = segments
   const index = Number(head)
   if (!Number.isInteger(index)) return
   const row = rowOf(tree, index)
-  if (rest.length === 0) {
-    row.message = message
-    return
-  }
   const [name, ...deeper] = rest
-  if (deeper.length === 0) {
-    row.fields = row.fields ?? {}
-    row.fields[name!] = message
+  if (name === undefined) {
+    row.message = besides(row.message, message)
     return
   }
-  insert(fieldRowsOf(row, name!), deeper, message)
+  if (deeper.length > 0) {
+    insert(fieldRowsOf(row, name), deeper, message)
+    return
+  }
+  row.fields ??= {}
+  const existing = row.fields[name]
+  if (typeof existing === 'object') existing.message = besides(existing.message, message)
+  else row.fields[name] = besides(existing, message)
 }
 
 function rowSegments(problem: ApiSchemaProblem): string[] {
   return problem.path.startsWith('/') ? problem.path.split('/').filter(Boolean) : []
 }
 
-function rowTree(t: Translate, lang: string | undefined, problems: readonly ApiSchemaProblem[]): RowErrorMap | null {
+/** A refused place the form marks nothing for, as the answer names it. */
+export interface LostPlace {
+  /** The field `path` leads into; absent where the answer names none. */
+  field?: string
+  path: readonly string[]
+  /** What the server says is wrong there. */
+  message: string
+  /** Set where `message` is already in the admin's words. */
+  worded?: boolean
+}
+
+type PlaceOf = (segments: string[]) => string[] | null
+
+function rowTree(t: Translate, lang: string | undefined, problems: readonly ApiSchemaProblem[], field: string, placeOf: PlaceOf): { rows: RowErrorMap, unworded: string[], lost: LostPlace[] } | null {
   const tree: RowErrorMap = {}
+  const unworded: string[] = []
+  const lost: LostPlace[] = []
   let found = false
   for (const entry of problems) {
     const segments = rowSegments(entry)
     if (segments.length === 0) continue
     const problem = humanizeSchemaProblem(t, lang, segments, entry.message)
-    const wholeRow = problem.segments.length === 1 && schemaMessageProblem(entry.message) === null
-    insert(tree, problem.segments, wholeRow ? t('validation.rowRefused') : problem.message)
+    const worded = schemaMessageProblem(entry.message) !== null
+    const place = placeOf(problem.segments)
     found = true
+    if (place === null) {
+      lost.push({ field, path: problem.segments, message: entry.message })
+      continue
+    }
+    if (!worded) unworded.push(`${entry.path}: ${entry.message}`)
+    insert(tree, place, problem.segments.length === 1 && !worded ? t('validation.rowRefused') : problem.message)
   }
-  return found ? tree : null
+  return found ? { rows: tree, unworded, lost } : null
 }
 
 function unplaced(problems: readonly ApiSchemaProblem[]): string[] {
@@ -76,14 +104,16 @@ function unplaced(problems: readonly ApiSchemaProblem[]): string[] {
 
 /**
  * The row errors of an answer, from the problems of the repeater field's schema check; `null` when another step refused
- * it. `unplaced` holds the problems that name no row, `unworded` those a row shows as a general sentence.
+ * it. `unplaced` holds the problems that name no row, `unworded` the text of those no row shows in words and `lost`
+ * those for whose path `placeOf`, which gives the place the form marks, answers `null`.
  */
-export function schemaRowErrorsOf(t: Translate, lang: string | undefined, failure: { message: string, step?: string, details?: ApiErrorDetails }, target: string): { rows: RowErrorMap, unplaced: string[], unworded?: string[] } | null {
+export function schemaRowErrorsOf(t: Translate, lang: string | undefined, failure: { message: string, step?: string, details?: ApiErrorDetails }, target: string, placeOf: PlaceOf = (segments) => segments): { rows: RowErrorMap, unplaced: string[], unworded?: string[], lost?: LostPlace[] } | null {
   const problems = schemaProblemsOf(failure, target)
   if (problems === null) return null
-  const rows = rowTree(t, lang, problems)
-  const unworded = problems.filter((problem) => rowSegments(problem).length > 0 && schemaMessageProblem(problem.message) === null).map((problem) => `${problem.path}: ${problem.message}`)
-  return rows === null ? null : { rows, unplaced: unplaced(problems), ...(unworded.length > 0 ? { unworded } : {}) }
+  const tree = rowTree(t, lang, problems, target.slice(target.indexOf('.') + 1), placeOf)
+  if (tree === null) return null
+  const { rows, unworded, lost } = tree
+  return { rows, unplaced: unplaced(problems), ...(unworded.length > 0 ? { unworded } : {}), ...(lost.length > 0 ? { lost } : {}) }
 }
 
 export function rowMessage(entry: string | RepeaterRowError | undefined): string | null {
@@ -119,7 +149,7 @@ function followedRow(entry: string | RepeaterRowError, before: unknown, after: u
     if (same(before[name], after[name])) fields[name] = value
     else if (typeof value === 'object' && value.rows) {
       followRowErrors(value.rows, before[name], after[name])
-      if (Object.keys(value.rows).length) fields[name] = value
+      if (Object.keys(value.rows).length) fields[name] = { rows: value.rows }
     }
   }
   return Object.keys(fields).length ? { fields } : null

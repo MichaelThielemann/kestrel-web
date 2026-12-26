@@ -211,7 +211,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['gaps.empty_one'], { places: 'Title' })}`))
+    await until(() => expect(wrapper.find('.editor__error .editor__error-text').text()).toMatch(new RegExp(`^${en['editor.notSaved']} ${en['gaps.emptyList_one']}\\s*Title`)))
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     expect(toast.items.some((item) => item.type === 'error')).toBe(false)
 
@@ -270,7 +270,7 @@ describe('CollectionEditor', () => {
 
     await wrapper.get('input').setValue('')
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['gaps.empty_one'], { places: 'Title' })}`))
+    await until(() => expect(wrapper.find('.editor__error .editor__error-text').text()).toMatch(new RegExp(`^${en['editor.notSaved']} ${en['gaps.emptyList_one']}\\s*Title`)))
     expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
     expect(toast.items.filter((item) => item.type !== 'success')).toEqual([])
   })
@@ -317,7 +317,9 @@ describe('CollectionEditor', () => {
 
     fail = false
     await wrapper.get('form').trigger('submit')
-    await until(() => expect(wrapper.find('.editor__error-text').text()).toBe(`${en['editor.fixPageField']}Fix: ${en['editor.fixPageField.fix']}`))
+    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${en['editor.invalidFields_one']}`))
+    expect(wrapper.get('.editor__error li').text()).toBe(`Title: ${en['validation.required']}`)
+    expect(wrapper.get('.editor__error .fix-line').text()).toContain(en['editor.invalidFields.fix_one'])
     expect(wrapper.findAll('.editor__error button').some((button) => button.attributes('aria-label')?.startsWith('Copy error ID '))).toBe(false)
   })
 
@@ -781,7 +783,8 @@ describe('CollectionEditor and a server refusal for a field its condition hides'
     await wrapper.get('input').setValue('New title')
     await wrapper.get('form').trigger('submit')
 
-    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['gaps.empty_one'], { places: 'Code (hidden, depends on Title)' })}`))
+    await until(() => expect(wrapper.find('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${en['gaps.emptyList_one']}`))
+    expect(wrapper.findAll('.editor__error li').map((line) => line.text())).toEqual(['Code (hidden, depends on Title)'])
     expect(wrapper.get('.editor__error').text()).toContain(interpolate(en['gaps.fix.hidden'], { fields: 'Title' }))
   })
 })
