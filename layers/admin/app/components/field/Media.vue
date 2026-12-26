@@ -20,7 +20,7 @@ import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 import { reorderShown } from '#kestrel-admin/utils/reorder'
-import { pluralRule } from '#kestrel-admin/utils/validation-text'
+import { causeAndFix, pluralRule } from '#kestrel-admin/utils/validation-text'
 import { editorFormContextKey, fieldScopeKey } from '../../utils/editor-form-context'
 import { rowPathKey } from '../../utils/row-memory'
 import { fitNotice, uploadedEntries } from '../../utils/uploaded-entries'
@@ -31,7 +31,7 @@ import { useUnsavedGuard } from '#kestrel-admin/composables/useUnsavedGuard'
 import { uploadQuestion } from '../../utils/questions'
 import { leavesContent } from '../../utils/route-update'
 import { matchesMediaAccept, mediaAcceptPatterns } from '#kestrel-core/app/utils/media-accept'
-import { mediaTypeText } from '#kestrel-admin/utils/media-type-text'
+import { mediaTypeFieldText } from '#kestrel-admin/utils/media-type-text'
 import { missingFieldText } from '#kestrel-admin/utils/refusal-lines'
 import { MEDIA_TARGET } from '#kestrel-core/held-references'
 
@@ -123,13 +123,15 @@ const limitWarning = computed(() => {
 })
 const refusals = computed(() => {
   const patterns = mediaAcceptPatterns(accept.value)
-  return Object.fromEntries(resolved.value.flatMap(({ id, item }) => (item === null || matchesMediaAccept(item.contentType, patterns) ? [] : [[id, mediaTypeText(t, patterns ?? [], item.contentType)]])))
+  return Object.fromEntries(resolved.value.flatMap(({ id, item }) => (item === null || matchesMediaAccept(item.contentType, patterns) ? [] : [[id, mediaTypeFieldText(t, patterns ?? [], item.contentType)]])))
 })
 const typeWarning = computed(() => (viewOnly.value ? undefined : resolved.value.map(({ id }) => refusals.value[id]).find((text) => text !== undefined)))
 const missingWarning = computed(() => {
   const n = ids.value.filter((id) => absent.value.has(id)).length
   if (n === 0 || viewOnly.value) return undefined
-  return multiple.value ? t(`field.media.missingInList_${pluralRule(lang.value, n)}`, { n }) : missingFieldText(t, MEDIA_TARGET)
+  if (!multiple.value) return missingFieldText(t, [MEDIA_TARGET])
+  const rule = pluralRule(lang.value, n)
+  return causeAndFix(t, t(`field.media.missingInList_${rule}`, { n }), t(`field.media.missingInList.fix_${rule}`))
 })
 const warning = computed(() => (limit.value.over ? limitWarning.value : undefined) ?? typeWarning.value ?? missingWarning.value ?? limitWarning.value ?? props.gap)
 const altMissing = (id: string) => {
@@ -213,7 +215,7 @@ const nameOf = (id: string, item: MediaItem | null) => item?.filename ?? trashed
 
 const sortItems = computed(() => listed.value.map((r) => ({ key: r.id, label: nameOf(r.id, r.item) })))
 function problemOf({ id, item }: { id: string, item: MediaItem | null }): string | undefined {
-  if (item === null) return absent.value.has(id) ? missingFieldText(t, MEDIA_TARGET) : t(trashed.value[id] === undefined ? 'field.media.notFound' : 'field.media.trashed')
+  if (item === null) return absent.value.has(id) ? missingFieldText(t, [MEDIA_TARGET]) : t(trashed.value[id] === undefined ? 'field.media.notFound' : 'field.media.trashed')
   return refusals.value[id] ?? (altMissing(id) ? t('media.altMissing') : undefined)
 }
 const warnings = computed(() => Object.fromEntries(listed.value.flatMap((entry) => {

@@ -48,7 +48,7 @@ describe('withDetail', () => {
   })
 
   it('takes only causes that stand as a sentence after the lead', () => {
-    const causes = /^(error\.(status|referenced|removalBlocked|reason)|reason\.(site|content|workflow|media)|languageRefusal|account\.write|redirects\.(reason|rowReason)|workflow\.blocked|revisions\.pathClaimed)/
+    const causes = /^(error\.(status|referenced|removalBlocked|reason)|reason\.(site|content|workflow|media)|languageRefusal|account\.write|redirects\.reason|workflow\.blocked|revisions\.pathClaimed)/
     for (const lang of ['de', 'en'] as const) {
       const said = Object.entries(catalogs[lang]).filter(([key]) => causes.test(key) && !/fix$/i.test(key))
       expect(said.length).toBeGreaterThan(40)

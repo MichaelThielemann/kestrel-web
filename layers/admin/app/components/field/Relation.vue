@@ -11,7 +11,7 @@ import { PARENT_FIELD } from '../../composables/usePathPreview'
 import { editorFormContextKey } from '../../utils/editor-form-context'
 import type { FieldComponentProps, FieldOption } from '../../utils/field-component'
 import { entryLimits } from '#kestrel-admin/utils/kestrel'
-import { pluralRule } from '../../utils/validation-text'
+import { causeAndFix, pluralRule } from '../../utils/validation-text'
 import { resolveLocalized } from '../../utils/localized'
 import { missingFieldText } from '../../utils/refusal-lines'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -60,7 +60,9 @@ const shownOptions = computed(() => (gone.value ? options.value.filter((o) => !s
 const missing = computed(() => {
   const n = selected.value.filter((option) => option.missing).length
   if (n === 0) return undefined
-  return cfg.value.many ? t(`field.relation.missingInList_${pluralRule(lang.value, n)}`, { n }) : missingFieldText(t, collection.value)
+  if (!cfg.value.many) return missingFieldText(t, [collection.value])
+  const rule = pluralRule(lang.value, n)
+  return causeAndFix(t, t(`field.relation.missingInList_${rule}`, { n }), t(`field.relation.missingInList.fix_${rule}`))
 })
 const { collections } = useCollections()
 const max = computed(() => entryLimits(props.field).max)

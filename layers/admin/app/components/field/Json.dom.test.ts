@@ -32,7 +32,7 @@ describe('field/Json', () => {
     document.cookie = 'kestrel-admin-lang=de; path=/'
     const { wrapper } = await mountField()
     await wrapper.get('textarea').setValue('{ "a": ')
-    expect(wrapper.get('.ui-field__error').text()).toBe(de['validation.invalidJson'])
+    expect(wrapper.get('.ui-field__error').text()).toBe(`${de['validation.invalidJson']}${de['fix.label']}: ${de['validation.invalidJson.fix']}`)
     wrapper.unmount()
   })
 
@@ -40,7 +40,7 @@ describe('field/Json', () => {
     document.cookie = 'kestrel-admin-lang=en; path=/'
     const { wrapper } = await mountField()
     await wrapper.get('textarea').setValue('{ "a": ')
-    expect(wrapper.get('.ui-field__error').text()).toBe(en['validation.invalidJson'])
+    expect(wrapper.get('.ui-field__error').text()).toBe(`${en['validation.invalidJson']}${en['fix.label']}: ${en['validation.invalidJson.fix']}`)
     wrapper.unmount()
   })
 

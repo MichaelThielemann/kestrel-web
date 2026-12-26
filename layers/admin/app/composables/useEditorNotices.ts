@@ -2,6 +2,7 @@ import { nextTick, ref } from 'vue'
 import type { Ref } from 'vue'
 import { goToPlace, type PlaceForm } from '../utils/go-to-place'
 import { afterToastsPainted, revealAboveToasts } from '../utils/reveal-above-toasts'
+import { firstPointer, type DisplayText } from '../utils/display-text'
 import { revealInvalid } from '../utils/reveal'
 import type { LimitPlace } from './useEditFormValidation'
 
@@ -11,14 +12,20 @@ export interface UseEditorNoticesOptions {
   revealBlock: (blockId: string) => void
   /** What the editor's document holds, to lead to a place in it. */
   form: () => Omit<PlaceForm, 'showBlock'>
+  /** The notice of the form, whose first place a refused save leads to. */
+  notice?: () => DisplayText
 }
 
 /** The notices above the editor's form: the jump to a limit, `leadTo` for the place a JSON Pointer names, and the focus on what a save refused. */
 export function useEditorNotices(opts: UseEditorNoticesOptions) {
   const formEl = ref<HTMLFormElement | null>(null)
 
+  async function go(pointer: string, how?: { marks: boolean }) {
+    if (formEl.value) await goToPlace(formEl.value, pointer, { ...opts.form(), showBlock: opts.revealBlock }, how)
+  }
+
   function leadTo(pointer: string) {
-    if (formEl.value) void goToPlace(formEl.value, pointer, { ...opts.form(), showBlock: opts.revealBlock })
+    void go(pointer)
   }
 
   function showLimit(place: LimitPlace) {
@@ -29,6 +36,8 @@ export function useEditorNotices(opts: UseEditorNoticesOptions) {
     await nextTick()
     if (formEl.value) revealInvalid(formEl.value)
     await nextTick()
+    const listed = firstPointer(opts.notice?.() ?? '')
+    if (listed !== undefined) return go(listed, { marks: false })
     if (opts.blocked.value && !formEl.value?.querySelector('[aria-invalid="true"]:not([data-block-id])')) {
       formEl.value?.querySelector<HTMLElement>('.editor__limits-places a')?.focus()
       return

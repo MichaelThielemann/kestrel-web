@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { pluralRule, validationParts, validationText } from './validation-text'
+import { causeAndFix, fieldText, pluralRule, validationParts, validationText } from './validation-text'
+import { besides } from './row-errors'
 
 describe('pluralRule', () => {
   it('tells one from every other count', () => {
@@ -28,8 +29,8 @@ describe('validationText', () => {
   it('takes the plural form of an item count', () => {
     expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.minItems', params: { count: 1 } })).toBe('Mindestens 1 Zeile hinzufügen.')
     expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.minItems', params: { count: 2 } })).toBe('Mindestens 2 Zeilen hinzufügen.')
-    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 1 } })).toBe('Use at most 1 item.')
-    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 4 } })).toBe('Use at most 4 items.')
+    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 1 } })).toBe('At most 1 is allowed.')
+    expect(validationText(catalogTranslate('en'), 'en', { key: 'validation.maxEntries', params: { count: 4 } })).toBe('At most 4 are allowed.')
   })
 
   it('says on a line of its own what to do about a refused link address, and takes the two apart again', () => {
@@ -39,11 +40,36 @@ describe('validationText', () => {
     const text = validationText(t, 'de', { key: 'validation.linkAddress' })
     expect(text).toBe(`${cause}\nLösung: ${fix}`)
     expect(validationParts(t, text)).toEqual({ cause, fix })
-    expect(validationParts(t, `${text} Ungültiges Format.`)).toEqual({ cause: `${cause} Ungültiges Format.`, fix })
+    expect(validationParts(t, besides(text, 'Ungültiges Format.'))).toEqual({ cause: `${cause} Ungültiges Format.`, fix })
     expect(validationParts(t, 'Ungültiges Format.')).toEqual({ cause: 'Ungültiges Format.' })
   })
 
   it('needs no params for a problem without any', () => {
     expect(validationText(catalogTranslate('de'), 'de', { key: 'validation.required' })).toBe('Dieses Feld ist erforderlich.')
+  })
+})
+
+describe('a text at a field with its way out', () => {
+  const t = catalogTranslate('de')
+  const text = causeAndFix(t, 'Die Datei fehlt.', 'Eine andere wählen.')
+
+  it('keeps the way out on a line of its own and gives both apart', () => {
+    expect(text).toBe('Die Datei fehlt.\nLösung: Eine andere wählen.')
+    expect(validationParts(t, text)).toEqual({ cause: 'Die Datei fehlt.', fix: 'Eine andere wählen.' })
+    expect(fieldText(t, text)).toEqual({ message: 'Die Datei fehlt.', fix: 'Eine andere wählen.' })
+  })
+
+  it('stays as it is without one', () => {
+    expect(validationParts(t, 'Zu lang.')).toEqual({ cause: 'Zu lang.' })
+    expect(fieldText(t, 'Zu lang.')).toBe('Zu lang.')
+    expect(fieldText(t, { message: 'Vergeben.', fix: 'Ändern.' })).toEqual({ message: 'Vergeben.', fix: 'Ändern.' })
+    expect(fieldText(t, null)).toBeNull()
+  })
+
+  it('names the causes before the ways out where two problems stand at one place, each once', () => {
+    const both = besides(text, causeAndFix(t, 'Der Eintrag fehlt.', 'Einen anderen wählen.'))
+    expect(both).toBe('Die Datei fehlt. Der Eintrag fehlt.\nLösung: Eine andere wählen.\nLösung: Einen anderen wählen.')
+    expect(validationParts(t, both)).toEqual({ cause: 'Die Datei fehlt. Der Eintrag fehlt.', fix: 'Eine andere wählen. Einen anderen wählen.' })
+    expect(besides(besides(text, 'Zu lang.'), text)).toBe('Die Datei fehlt. Zu lang.\nLösung: Eine andere wählen.')
   })
 })

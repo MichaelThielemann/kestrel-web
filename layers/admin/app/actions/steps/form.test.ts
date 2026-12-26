@@ -4,7 +4,7 @@ import { defineAction, runAction, type ActionContext } from '#kestrel-core/app/u
 import { ApiError } from '#kestrel-core/app/utils/api-error'
 import type { ActionDeps, ApiClient, EditFormPort, SaveFailure, SaveOutcome, WithDeps } from '../types'
 import type { ApiRoute } from '../../utils/capabilities'
-import { listedPlaces } from '../../utils/gap-places'
+import type { MarkedPlace } from '../../utils/gap-places'
 import { rowProblems, type RowErrorMap } from '../../utils/row-errors'
 import type { BlockRow } from '../../utils/block-tree'
 import type { BlockErrors } from '../../composables/useEditFormValidation'
@@ -18,7 +18,7 @@ import { formMapErrors, formReset, formValidate, showApplyFailure } from './form
 import { blockRowErrors, hasAdditionalPropertiesProblem } from '../../utils/edit-form'
 import { de } from '../../i18n/de'
 import { en } from '../../i18n/en'
-import { linesOf, plainText, technicalOf, type DisplayText, fixOf, messageOf } from '../../utils/display-text'
+import { linesOf, plainText, technicalOf, type DisplayText, fixOf, messageOf, type partsOf } from '../../utils/display-text'
 
 type Input = WithDeps & { form: EditFormPort }
 
@@ -37,7 +37,7 @@ const repeaters = {
 }
 const list = field('repeater', { label: field('text'), picture: field('media'), steps: field('repeater', { title: field('text'), files: field('media') }) })
 
-interface FakeFormOptions { rowLabel?: (field: string, index: number) => string, fieldKeys?: string[], collection?: string, repeater?: keyof typeof repeaters, fields?: Record<string, SerializedField>, blocksField?: string, blocks?: BlockRow[], blockDefs?: SerializedBlock[], values?: Record<string, unknown>, liveRefused?: () => Promise<void>, blockPlaces?: string[], localizedSlug?: boolean, markedFix?: string, referencePlace?: EditFormPort['referencePlace'], namesStartPage?: boolean }
+interface FakeFormOptions { fieldKeys?: string[], collection?: string, repeater?: keyof typeof repeaters, fields?: Record<string, SerializedField>, blocksField?: string, blocks?: BlockRow[], blockDefs?: SerializedBlock[], values?: Record<string, unknown>, liveRefused?: () => Promise<void>, blockPlaces?: string[], localizedSlug?: boolean, namesStartPage?: boolean, marks?: Record<string, Partial<MarkedPlace>> }
 
 function fakeForm(options: FakeFormOptions = {}) {
   const fields: Record<string, SerializedField> = {
@@ -49,11 +49,11 @@ function fakeForm(options: FakeFormOptions = {}) {
   const state: { formError: DisplayText, fieldErrors: Record<string, string>, rowErrors: Record<string, RowErrorMap>, blockErrors?: BlockErrors, sessionExpired: boolean, tone: 'error' | 'warning' } = { formError: '', fieldErrors: {}, rowErrors: {}, sessionExpired: false, tone: 'error' }
   const form: EditFormPort = {
     collection: options.collection ?? 'pages',
-    markedBlockPlaces: () => ({ ...listedPlaces((options.blockPlaces ?? []).map((place) => ({ label: place, cause: 'refused' }))), fix: options.markedFix }),
-    markedRows: () => {
-      const marked = Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
-      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), ...listedPlaces(marked.map(({ pointer, cause }) => ({ label: pointer, pointer, cause }))), fix: options.markedFix }
-    },
+    markedPlaces: () => [
+      ...Object.entries(state.fieldErrors).map(([name, cause]) => ({ label: labelOf(name), pointer: `/${name}`, cause, ...options.marks?.[name] })),
+      ...Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows)).map(({ pointer, cause }) => ({ label: pointer, pointer, cause })),
+      ...(options.blockPlaces?.map((label) => ({ label, cause: 'refused' })) ?? [...(state.blockErrors ?? [])].flatMap(([id, marks]) => marks.map(({ message }) => ({ label: id, cause: message })))),
+    ],
     id: 'p1',
     mode: 'multi',
     deliveryEnabled: true,
@@ -69,11 +69,8 @@ function fakeForm(options: FakeFormOptions = {}) {
     bodyFor: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, ''])),
     blocks: () => options.blocks ?? [],
     values: () => ({ ...(options.blocksField && options.blocks ? { [options.blocksField]: options.blocks } : {}), ...options.values }),
-    ...(options.referencePlace === undefined ? {} : { referencePlace: options.referencePlace }),
     fieldLabel: labelOf,
     namesStartPage: () => options.namesStartPage === true,
-    markedFields: () => listedPlaces(Object.entries(state.fieldErrors).map(([name, cause]) => ({ label: labelOf(name), pointer: `/${name}`, cause }))),
-    ...(options.rowLabel === undefined ? {} : { rowLabel: options.rowLabel }),
     ...(options.liveRefused === undefined ? {} : { liveRefused: options.liveRefused }),
     formError: () => state.formError,
     formErrorTone: () => state.tone,
@@ -191,6 +188,8 @@ describe('formMapErrors with the real catalog', () => {
 })
 
 describe('formMapErrors', () => {
+  const addressListed = (cause: string, fix: string) => ({ message: 'editor.notSaved editor.invalidFields_one', lines: [`Slug: ${cause}`], places: [{ label: 'Slug', pointer: '/slug' }], fix })
+
   it('tells the editor to save into a working copy and hands the refusal to the form when a save to a live entry is refused', () => {
     const liveRefused = vi.fn(() => Promise.resolve())
     const state = runMapErrors({ status: 409, code: 'CONFLICT', retryable: false, message: '', details: { reason: 'workingCopy' } }, fullAccessCapabilities, { liveRefused })
@@ -357,18 +356,26 @@ describe('formMapErrors', () => {
 
     it.each([['photo', 'field.media.missing', 'file'], ['department', 'field.relation.missing', 'entry']] as const)('says at the field %s what the notice says, with the same way out', (name, cause, kind) => {
       const state = runMapErrors(refused(name), fullAccessCapabilities, { fields: shape })
-      expect(state.fieldErrors).toEqual({ [name]: `${cause} editor.missing.fix.${kind}` })
+      expect(state.fieldErrors).toEqual({ [name]: `${cause}\nfix.label: editor.missing.fix.${kind}` })
       expect(messageOf(state.formError)).toBe('editor.notSaved editor.invalidFields_one')
       expect(linesOf(state.formError)).toEqual([expect.stringContaining(`: ${cause}`)])
       expect(fixOf(state.formError)).toBe(`editor.missing.fix.${kind}`)
     })
 
     it('leads to the field that hides the place and says how to bring it on screen', () => {
-      const place = { where: 'Foto (ausgeblendet, abhängig von Layout)', pointer: '/layout', hiddenBy: ['Layout'] }
-      const state = runMapErrors(refused('photo'), fullAccessCapabilities, { fields: shape, referencePlace: (name) => (name === 'photo' ? place : undefined) })
-      expect(state.formError).toMatchObject({ places: [{ label: place.where, pointer: '/layout' }] })
-      expect(linesOf(state.formError)).toEqual([`${place.where}: field.media.missing`])
+      const label = 'Foto (ausgeblendet, abhängig von Layout)'
+      const state = runMapErrors(refused('photo'), fullAccessCapabilities, { fields: shape, marks: { photo: { label, pointer: '/layout', hiddenBy: ['Layout'] } } })
+      expect(state.formError).toMatchObject({ places: [{ label, pointer: '/layout' }] })
+      expect(linesOf(state.formError)).toEqual([`${label}: field.media.missing`])
       expect(fixOf(state.formError)).toBe('editor.missing.fix.file editor.places.fix.hidden:{"fields":"Layout"}')
+    })
+
+    it('says at a field that misses a file and an entry both, with one way out', () => {
+      const both = { ...refused('photo'), details: { refs: [gone.photo, { ...gone.department, field: 'photo' }] } }
+      const state = runMapErrors(both, fullAccessCapabilities, { fields: shape })
+      expect(state.fieldErrors).toEqual({ photo: 'field.media.missing field.relation.missing\nfix.label: editor.missing.fix.any' })
+      expect(linesOf(state.formError)).toEqual(['Foto: field.media.missing field.relation.missing'])
+      expect(fixOf(state.formError)).toBe('editor.missing.fix.any')
     })
 
     it('marks nothing for a field the form does not have and says so', () => {
@@ -395,8 +402,8 @@ describe('formMapErrors', () => {
       details: { fields: [{ field: 'slug', message, reason: 'taken', path: '/ueber-uns', locale: 'de' }], conflicts: [{ path: '/ueber-uns', locale: 'de', type: 'pages', id: 'p2', label: 'About us', moving: { type: 'pages', id: 'p1' } }] },
     })
     const taken = 'field.slug.taken:{"path":"/ueber-uns","locale":"DE","label":"About us"}'
-    expect(state.fieldErrors).toEqual({ slug: taken })
-    expect(state.formError).toEqual({ message: `editor.notSaved ${taken}`, fix: 'field.slug.taken.fix', lines: ['Slug'], places: [{ label: 'Slug', pointer: '/slug' }] })
+    expect(state.fieldErrors).toEqual({ slug: `${taken}\nfix.label: field.slug.taken.fix` })
+    expect(state.formError).toEqual(addressListed(taken, 'field.slug.taken.fix'))
     expect(JSON.stringify(state)).not.toContain('is taken by')
   })
 
@@ -408,11 +415,11 @@ describe('formMapErrors', () => {
   it.each([
     ['a typed address', false, '/ueber-uns', 'field.slug.taken'],
     ['the empty address of the start page', true, '/', 'field.slug.homeTaken'],
-  ])('says at the top what the field says about %s, with the way to the field and the fix', (_name, namesStartPage, path, key) => {
+  ])('lists %s with what the field says about it, the way to the field and the fix once', (_name, namesStartPage, path, key) => {
     const state = runMapErrors(takenAddressFailure(path), fullAccessCapabilities, { namesStartPage })
     const statement = `${key}:{"path":"${path}","locale":"DE","label":"About us"}`
-    expect(state.fieldErrors).toEqual({ slug: statement })
-    expect(state.formError).toMatchObject({ message: `editor.notSaved ${statement}`, fix: `${key}.fix`, lines: ['Slug'], places: [{ label: 'Slug', pointer: '/slug' }] })
+    expect(state.fieldErrors).toEqual({ slug: `${statement}\nfix.label: ${key}.fix` })
+    expect(state.formError).toEqual(addressListed(statement, `${key}.fix`))
     expect(state.tone).toBe('warning')
   })
 
@@ -483,8 +490,8 @@ describe('formMapErrors', () => {
       details: { fields: [{ field: 'slug', message, reason: 'taken', path: '/team', locale: 'de' }], conflicts: [{ path: '/team', locale: 'de', type: 'blog', id: 'b1', label: 'Unreleased launch plan', moving: { type: 'pages', id: 'p1' } }] },
     }, withoutBlog)
     const pathOnly = 'editor.pathTaken:{"path":"/team","locale":"DE"}'
-    expect(state.fieldErrors).toEqual({ slug: pathOnly })
-    expect(state.formError).toEqual({ message: `editor.notSaved ${pathOnly}`, fix: 'field.slug.taken.fix', lines: ['Slug'], places: [{ label: 'Slug', pointer: '/slug' }] })
+    expect(state.fieldErrors).toEqual({ slug: `${pathOnly}\nfix.label: field.slug.taken.fix` })
+    expect(state.formError).toEqual(addressListed(pathOnly, 'field.slug.taken.fix'))
     expect(JSON.stringify(state)).not.toContain('Unreleased')
   })
 
@@ -556,7 +563,7 @@ describe('formMapErrors', () => {
 })
 
 const refusedRow = (pointer: string) => ({
-  message: 'editor.notSaved editor.rowsHaveProblems_one:{"n":1}',
+  message: 'editor.notSaved editor.invalidFields_one',
   lines: [`${pointer}: validation.rowRefused`],
   fix: 'reason.details.editor',
   places: [{ label: pointer, pointer }],
@@ -569,32 +576,53 @@ describe('formMapErrors on a rejected redirect rule', () => {
   const rejected = (details: ApiErrorDetails, message = serverText): SaveFailure => ({ status: 400, code: 'VALIDATION', retryable: false, message, requestId: 'a1b2c3d4e5f6', details })
   const text = 'redirects.reason.from.reservedPath:{"path":"/admin"}'
 
-  it('shows the translated reason at the field of its row and in the banner instead of the server text', () => {
-    const state = runMapErrors(rejected({ row: 2, field: 'from', reason: 'reserved-path', path: '/admin' }), fullAccessCapabilities, redirects)
+  const reserved = { row: 2, field: 'from', reason: 'reserved-path', path: '/admin' }
+  const named = (path: string) => ({ fields: [{ field: 'rules', path, message: serverText }] })
+  const banner = (line: string, rest: Partial<ReturnType<typeof partsOf>> = {}) => ({ message: 'editor.notSaved editor.invalidFields_one', lines: [line], fix: 'editor.invalidFields.fix_one', ...rest })
+
+  it('shows the translated reason at the place the answer names and lists it in the notice with a way there', () => {
+    const state = runMapErrors(rejected({ ...reserved, ...named('/rules/1/from') }), fullAccessCapabilities, redirects)
     expect(state.rowErrors).toEqual({ rules: { 1: { fields: { from: text } } } })
-    const banner = `redirects.rowReason:${JSON.stringify({ row: 2, text })}`
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', banner), 400, 'a1b2c3d4e5f6'))
-    expect(state.formError).not.toContain('can match the reserved path')
+    expect(state.formError).toEqual(banner(`/rules/1/from: ${text}`, { places: [{ label: '/rules/1/from', pointer: '/rules/1/from' }] }))
+    expect(state.tone).toBe('warning')
     expect(state.fieldErrors).toEqual({})
   })
 
-  it('names the refused row in the banner by what it says', () => {
-    const rowLabel = vi.fn(() => '/jobs')
-    const state = runMapErrors(rejected({ row: 2, field: 'from', reason: 'reserved-path', path: '/admin' }), fullAccessCapabilities, { ...redirects, rowLabel })
-    expect(rowLabel).toHaveBeenCalledWith('rules', 1)
-    const banner = `redirects.rowReasonNamed:${JSON.stringify({ row: 2, label: '/jobs', text })}`
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', banner), 400, 'a1b2c3d4e5f6'))
+  it('takes the list from the answer, whatever it is called, and only where the form has it', () => {
+    const answer = (field: string) => rejected({ ...reserved, fields: [{ field, path: `/${field}/1/from`, message: serverText }] })
+    const fields = { moves: field('repeater', { from: field('text'), to: field('text') }), others: list }
+    expect(runMapErrors(answer('moves'), fullAccessCapabilities, { collection: 'redirects', fields }).rowErrors).toEqual({ moves: { 1: { fields: { from: text } } } })
+    const lost = runMapErrors(answer('gone'), fullAccessCapabilities, { collection: 'redirects', fields })
+    expect(lost.rowErrors).toEqual({})
+    expect(lost.formError).toMatchObject({ message: 'editor.notSaved editor.refusedPlace_one:{"n":1}', lines: [`editor.refusedPlace.unknown: ${text}`] })
   })
 
-  it('shows a rule reason that belongs to no field at the row', () => {
-    const state = runMapErrors(rejected({ row: 3, reason: 'too-many-rules' }, 'redirects: too many rules'), fullAccessCapabilities, redirects)
-    expect(state.rowErrors).toEqual({ rules: { 2: { message: 'redirects.reason.tooManyRules' } } })
+  it('finds the place by the position and the field of the rule for an answer that names no list, where the form has only one', () => {
+    expect(runMapErrors(rejected(reserved), fullAccessCapabilities, redirects).rowErrors).toEqual({ rules: { 1: { fields: { from: text } } } })
+    const two = runMapErrors(rejected(reserved), fullAccessCapabilities, { collection: 'redirects', fields: { moves: list, others: list } })
+    expect(two.rowErrors).toEqual({})
   })
 
-  it('names a rejected list in the banner without a row', () => {
-    const state = runMapErrors(rejected({ reason: 'too-many-rules' }, 'redirects: too many rules'), fullAccessCapabilities, redirects)
+  it('gives the way out of a reason that has one on a line of its own, and once in the notice', () => {
+    const state = runMapErrors(rejected({ row: 1, field: 'to', reason: 'redirect-loop', path: '/a', ...named('/rules/0/to') }), fullAccessCapabilities, redirects)
+    const cause = 'redirects.reason.to.redirectLoop:{"path":"/a"}'
+    expect(state.rowErrors).toEqual({ rules: { 0: { fields: { to: `${cause}\nfix.label: redirects.reason.to.chain.fix` } } } })
+    expect(state.formError).toMatchObject({ lines: [`/rules/0/to: ${cause}`], fix: 'redirects.reason.to.chain.fix' })
+  })
+
+  it('shows a reason that belongs to no field at the row, and one about all rules at the list', () => {
+    const row = runMapErrors(rejected({ row: 3, reason: 'too-many-rules', ...named('/rules/2') }), fullAccessCapabilities, redirects)
+    expect(row.rowErrors).toEqual({ rules: { 2: { message: 'redirects.reason.tooManyRules' } } })
+    const whole = runMapErrors(rejected({ reason: 'too-many-rules', ...named('/rules') }), fullAccessCapabilities, redirects)
+    expect(whole.rowErrors).toEqual({})
+    expect(whole.fieldErrors).toEqual({ rules: 'redirects.reason.tooManyRules' })
+    expect(whole.formError).toEqual(banner('Rules: redirects.reason.tooManyRules', { places: [{ label: 'Rules', pointer: '/rules' }] }))
+  })
+
+  it('names a rule the form no longer holds and marks nothing', () => {
+    const state = runMapErrors(rejected({ ...reserved, ...named('/rules/1/from') }), fullAccessCapabilities, { ...redirects, values: { rules: [{}] } })
     expect(state.rowErrors).toEqual({})
-    expect(state.formError).toBe(referencedFailure(ledFailure('editor.saveFailed', 'redirects.reason.tooManyRules'), 400, 'a1b2c3d4e5f6'))
+    expect(linesOf(state.formError)).toEqual([expect.stringContaining(text)])
   })
 
   it('keeps the server text off the row for a reason it does not know, and gives it in the notice of the marked rows', () => {
@@ -671,7 +699,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
   it('places the block problems of the schema check on their blocks, from the problems of the answer whatever its message says', () => {
     const state = runMapErrors(reworded(answeredFailure('blockSchema')), fullAccessCapabilities, onBlocks)
     expect(blockErrorsOf(state)).toEqual(expectedBlocks)
-    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_other:{"n":3}', fix: 'editor.invalidFields.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.invalidFields_other', lines: ['b1', 'b2', 'b4'].map((id) => `${id}: validation.required`), places: ['b1', 'b2', 'b4'].map((label) => ({ label })), fix: 'editor.invalidFields.fix' })
   })
 
   it('names the blocks and says only once that a working copy was not published', () => {
@@ -682,7 +710,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
 
     showApplyFailure(deps, form, reworded(answeredFailure('blockSchema')))
 
-    expect(state.formError).toEqual({ message: 'workingCopy.applyFailed editor.blocksHaveProblems_other:{"n":3}', lines: heroes.map((place) => `${place}: refused`), places: heroes.map((label) => ({ label })), fix: 'editor.invalidFields.fix', technical: [] })
+    expect(state.formError).toEqual({ message: 'workingCopy.applyFailed editor.invalidFields_other', lines: heroes.map((place) => `${place}: refused`), places: heroes.map((label) => ({ label })), fix: 'editor.invalidFields.fix', technical: [] })
   })
 
   it('places no block problem from the message when the answer carries neither step nor problems', () => {
@@ -717,6 +745,8 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect([...(state.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field, path }) => ({ field, path }))])).toEqual([['b1', [{ field: 'period', path: ['to'] }]]])
   })
 
+  const wrongType = 'field.media.typeNotAccepted:{"types":"media.accept.images","type":"PDF"}'
+  const wrongTypeFix = 'field.media.typeNotAccepted.fix'
   const plainField = (type: string, extra: Partial<SerializedField> = {}): SerializedField => ({ type, required: false, unique: false, ...extra })
   const files = plainField('media', { options: { multiple: true } })
   const panelFields = { title: plainField('text'), panels: plainField('repeater', { options: { fields: { picture: plainField('media'), card: plainField('card'), steps: plainField('repeater', { options: { fields: { files } } }) } } }) }
@@ -730,7 +760,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     const own = runMapErrors(refused('teaser', ['cover']), fullAccessCapabilities, options)
     expect(own.fieldErrors.teaser).toContain('field.media.typeNotAccepted')
     expect(own.rowErrors).toEqual({})
-    expect(own.formError).toEqual(refusedFields({ teaser: own.fieldErrors.teaser ?? '' }))
+    expect(own.formError).toEqual(refusedFields({ teaser: wrongType }, wrongTypeFix))
     const listed = runMapErrors(refused('teaser', [0, 'cover']), fullAccessCapabilities, options)
     expect(listed.fieldErrors.teaser).toContain('field.media.typeNotAccepted')
     expect(listed.rowErrors).toEqual({})
@@ -756,25 +786,25 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     expect(field.fieldErrors.cover).toContain('field.media.typeNotAccepted')
     expect(field.fieldErrors.cover).toContain('PDF')
     expect(field.fieldErrors.cover).not.toContain('application/pdf')
-    expect(field.formError).toEqual(refusedFields({ cover: field.fieldErrors.cover ?? '' }))
+    expect(field.formError).toEqual(refusedFields({ cover: wrongType }, wrongTypeFix))
 
     const block = runMapErrors(refusal({ field: 'body', path: [0, 'props', 'image'], contentType: 'application/pdf', accept: ['image/*'] }), fullAccessCapabilities, { blocksField: 'body', blocks: [{ id: 'b1', type: 'hero', props: { image: 'm1' } }] })
     expect([...(block.blockErrors ?? [])].map(([id, list]) => [id, list.map(({ field }) => field)])).toEqual([['b1', ['image']]])
-    expect(block.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1}', fix: 'editor.invalidFields.fix' })
+    expect(block.formError).toEqual({ message: 'editor.notSaved editor.invalidFields_one', lines: [`b1: ${wrongType}`], places: [{ label: 'b1' }], fix: wrongTypeFix })
   })
 
   it('gives the way out of the marked rows or blocks where the form knows one for all of them, else the general one', () => {
     const at = (field: string, path: (string | number)[]): SaveFailure => ({ status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field, path, to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] } })
     const rows = { fieldKeys: ['title', 'panels'], fields: panelFields }
     const inBlock = { blocksField: 'body', blocks: [{ id: 'b1', type: 'hero', props: { image: 'm1' } }] }
-    expect(fixOf(runMapErrors(at('panels', [1, 'picture']), fullAccessCapabilities, { ...rows, markedFix: 'another file' }).formError)).toBe('another file')
-    expect(fixOf(runMapErrors(at('body', [0, 'props', 'image']), fullAccessCapabilities, { ...inBlock, markedFix: 'another file' }).formError)).toBe('another file')
-    expect(fixOf(runMapErrors(at('panels', [1, 'picture']), fullAccessCapabilities, rows).formError)).toBe('editor.invalidFields.fix_one')
+    expect(fixOf(runMapErrors(at('panels', [1, 'picture']), fullAccessCapabilities, rows).formError)).toBe(wrongTypeFix)
+    expect(fixOf(runMapErrors(at('body', [0, 'props', 'image']), fullAccessCapabilities, inBlock).formError)).toBe(wrongTypeFix)
+    expect(fixOf(runMapErrors(at('panels', [1, 'picture']), fullAccessCapabilities, { ...rows, blockPlaces: ['Hero'] }).formError)).toBe('editor.invalidFields.fix')
   })
 
   it('names the types a media field takes and the type of the file in the admin language', () => {
     const state = runMapErrorsIn(en, { status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] } })
-    expect(state.fieldErrors.title).toBe(`${en['field.media.typeNotAccepted'].replace('{types}', 'images').replace('{type}', 'PDF')} ${en['field.media.typeNotAccepted.fix']}`)
+    expect(state.fieldErrors.title).toBe(`${en['field.media.typeNotAccepted'].replace('{types}', 'images').replace('{type}', 'PDF')}\n${en['fix.label']}: ${en['field.media.typeNotAccepted.fix']}`)
     expect(state.fieldErrors.title).not.toContain('application/pdf')
     expect(runMapErrorsIn(en, { status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'refused', details: { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/x-unknown-thing', accept: ['image/*'] }] } }).fieldErrors.title).toContain('the file is File.')
   })
@@ -817,9 +847,9 @@ describe('formMapErrors on answers of a booted kestrel', () => {
   })
 
   it('names the holder of a taken path from the answer as it is, and only the path once its title is hidden', () => {
-    expect(runMapErrors(answeredFailure('pathTaken')).fieldErrors).toEqual({ slug: 'field.slug.taken:{"path":"/plan","locale":"DE","label":"Launch plan"}' })
+    expect(runMapErrors(answeredFailure('pathTaken')).fieldErrors).toEqual({ slug: 'field.slug.taken:{"path":"/plan","locale":"DE","label":"Launch plan"}\nfix.label: field.slug.taken.fix' })
     expect(runMapErrors(answeredFailure('pathTakenHidden'), capabilityResolver({ ...fullAccessSchema, collections: fullAccessSchema.collections.map((c) => (c.name === 'blog' ? { ...c, capabilities: {} } : c)) })).fieldErrors)
-      .toEqual({ slug: 'editor.pathTaken:{"path":"/plan","locale":"DE"}' })
+      .toEqual({ slug: 'editor.pathTaken:{"path":"/plan","locale":"DE"}\nfix.label: field.slug.taken.fix' })
   })
 
   it('shows the banner of a path problem in the warning tone, and any other failure in the error tone', () => {
@@ -838,7 +868,7 @@ describe('formMapErrors on answers of a booted kestrel', () => {
     const failure = answeredFailure('pathTakenHidden')
     const conflicts = failure.details?.conflicts ?? []
     const state = runMapErrors({ ...failure, message: 'refused', details: { conflicts: conflicts.map((c) => ({ ...c, label: 'Launch plan' })), fields: [{ field: 'slug', message: 'refused', reason: 'taken', path: '/plan', locale: 'de' }] } })
-    expect(state.fieldErrors).toEqual({ slug: 'field.slug.taken:{"path":"/plan","locale":"DE","label":"Launch plan"}' })
+    expect(state.fieldErrors).toEqual({ slug: 'field.slug.taken:{"path":"/plan","locale":"DE","label":"Launch plan"}\nfix.label: field.slug.taken.fix' })
   })
 })
 
@@ -957,7 +987,7 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
   it('names the marked rows and fields as places to lead to, as a block refusal does', () => {
     const state = onRows([emptyFrom])
     expect(state.formError).toEqual({
-      message: 'editor.notSaved editor.rowsHaveProblems_one:{"n":1}',
+      message: 'editor.notSaved editor.invalidFields_one',
       lines: ['/rules/5/from: validation.required'],
       fix: 'editor.invalidFields.fix_one',
       places: [{ label: '/rules/5/from', pointer: '/rules/5/from' }],
@@ -965,16 +995,16 @@ describe('formMapErrors, a refusal that marks rows or blocks', () => {
     expect(state.tone).toBe('warning')
   })
 
-  it('counts the rows, and adds whom to ask where one of the named problems has no words', () => {
+  it('gives the number of places by its list alone, and adds whom to ask where one of the named problems has no words', () => {
     const state = onRows([emptyFrom, reservedTo])
-    expect(messageOf(state.formError)).toContain('editor.rowsHaveProblems_other:{"n":2}')
+    expect(messageOf(state.formError)).toBe('editor.notSaved editor.invalidFields_other')
     expect(state.formError).toMatchObject({ fix: both })
     expect(state.tone).toBe('warning')
   })
 
   it('reads as an error that only says whom to ask where no marked row has words', () => {
     const state = onRows([reservedTo])
-    expect(messageOf(state.formError)).toContain('editor.rowsHaveProblems_one')
+    expect(messageOf(state.formError)).toBe('editor.notSaved editor.invalidFields_one')
     expect(state.formError).toMatchObject({ fix: 'reason.details.editor' })
     expect(state.tone).toBe('error')
   })
@@ -1058,7 +1088,7 @@ describe('formMapErrors on a form with several lists', () => {
     for (const options of [{ fields: { links: list }, values: { links: [{}] } }, { fields: lists, values: { facts: [{}, {}, {}, {}, {}], links: [{}] } }]) {
       const state = runMapErrors(refusal({ step: 'rows.check:pages.links', message: 'pages: Row 5: from is not allowed here' }), fullAccessCapabilities, options)
       expect(state.rowErrors).toEqual({})
-      expect(state.formError).toMatchObject({ message: 'editor.notSaved editor.refusedPlace_one:{"n":1}', lines: [`Links › ${row(5)}`], unworded: 'part' })
+      expect(state.formError).toMatchObject({ message: 'editor.notSaved editor.refusedPlace_one:{"n":1}', lines: [`Links › ${row(5)}: editor.refusedPlace.rowGone`], unworded: 'part' })
     }
     const rule = runMapErrors(refusal({ message: 'redirects: Row 5: from is required', details: { row: 5, field: 'from', reason: 'blank' } }), fullAccessCapabilities, { collection: 'redirects', repeater: 'rules', values: { rules: [{}] } })
     expect(rule.rowErrors).toEqual({})
@@ -1073,7 +1103,7 @@ describe('formMapErrors on a form with several lists', () => {
       const state = runMapErrors(refusal({ message: 'pages: Row 2: from is not allowed here' }), fullAccessCapabilities, options)
       expect(state.rowErrors).toEqual({})
       expect(state.fieldErrors).toEqual({})
-      expect(state.formError).toEqual({ message: 'editor.notSaved editor.refusedRow_one:{"n":1}', lines: [line], places: [{ label: line }], fix: 'editor.refusedRow.fix_one reason.details.editor', unworded: 'part' })
+      expect(state.formError).toEqual({ message: 'editor.notSaved editor.refusedRow_one:{"n":1}', lines: [`${line}: validation.rowRefused`], places: [{ label: line }], fix: 'editor.refusedRow.fix_one reason.details.editor', unworded: 'part' })
       expect(state.tone).toBe('error')
     }
   })
@@ -1087,12 +1117,12 @@ describe('formMapErrors on a form with several lists', () => {
 
   it('names no list that has fewer rows than the answer counts', () => {
     const state = runMapErrors(refusal({ message: 'pages: Row 2: from is not allowed here' }), fullAccessCapabilities, { fields: lists, values: { facts: [{}], links: [{}, {}] } })
-    expect(state.formError).toMatchObject({ lines: [`Links › ${row(2)}`] })
+    expect(state.formError).toMatchObject({ lines: [`Links › ${row(2)}: validation.rowRefused`] })
   })
 
   it('names the row alone where more lists come into question than a notice names', () => {
     const state = runMapErrors(refusal({ message: 'pages: Row 2: from is not allowed here' }), fullAccessCapabilities, { fields: { ...lists, more: list, others: list } })
-    expect(state.formError).toMatchObject({ lines: [row(2)] })
+    expect(state.formError).toMatchObject({ lines: [`${row(2)}: validation.rowRefused`] })
   })
 
   it('marks nothing and names the part of the way the form knows where it lacks the field', () => {
@@ -1133,9 +1163,9 @@ describe('formMapErrors on a form with several lists', () => {
     expect(state.rowErrors).toEqual({ links: { 1: { fields: { label: tooLong } } } })
     expect(state.formError).toEqual({
       message: 'editor.notSaved editor.refusedPlace_other:{"n":6}',
-      lines: [`/links/1/label: ${tooLong}`, ...[2, 3, 4].map((n) => `${beyond(`Links › ${row(n)}`)}: ${tooLong}`), 'gaps.rest:{"n":2}'],
+      lines: [`/links/1/label: ${tooLong}`, ...[2, 3].map((n) => `${beyond(`Links › ${row(n)}`)}: ${tooLong}`), 'gaps.rest:{"n":3}'],
       fix: 'editor.invalidFields.fix_one reason.details.editor',
-      places: [{ label: '/links/1/label', pointer: '/links/1/label' }, ...[2, 3, 4].map((n) => ({ label: beyond(`Links › ${row(n)}`) }))],
+      places: [{ label: '/links/1/label', pointer: '/links/1/label' }, ...[2, 3].map((n) => ({ label: beyond(`Links › ${row(n)}`) }))],
       unworded: 'part',
     })
     expect(state.tone).toBe('warning')

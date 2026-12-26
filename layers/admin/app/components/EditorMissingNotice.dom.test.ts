@@ -146,16 +146,24 @@ describe('EditorMissingNotice', () => {
   it('leaves the places to the refusal of a save that names them, and does not call them settled', async () => {
     const office = field('relation', { label: 'Office', single: true, relation: { collection: 'offices', many: false } })
     const values = { office: 'closed', panels: [{ picture: 'gone' }] }
-    const beside = await opened(values, { fields: { office, panels }, written: ['office'], namedInRefusal: ['Office'] })
+    const beside = await opened(values, { fields: { office, panels }, written: ['office'], namedInRefusal: ['/office'] })
     expect(linksOf(beside)).toEqual(['Panels › Row 1 › Picture'])
     expect(leadOf(beside)).toBe(interpolate(en['editor.missing.lead_one'], { count: 1, target: en['editor.missing.target.file'] }))
     beside.unmount()
 
     const alone = await opened({ office: 'closed' }, { fields: { office }, written: ['office'], namedInRefusal: [] })
     expect(linksOf(alone)).toEqual(['Office'])
-    await alone.setProps({ namedInRefusal: ['Office'] })
+    await alone.setProps({ namedInRefusal: ['/office'] })
     expect(alone.text()).toBe('')
     alone.unmount()
+  })
+
+  it('keeps a missing file whose field has the name of one the refusal names, and one that leads to the same place', async () => {
+    const hidden = (label: string) => field('media', { label, condition: { field: 'kind', is: 'image' } })
+    const fields = { kind: field('text', { label: 'Kind' }), cover: hidden('Picture'), teaser: hidden('Picture'), logo: hidden('Logo') }
+    const wrapper = await opened({ kind: 'text', cover: 'gone', teaser: 'gone', logo: 'gone' }, { fields, namedInRefusal: ['/cover'] })
+    expect(linksOf(wrapper)).toEqual(['Picture (hidden, depends on Kind)', 'Logo (hidden, depends on Kind)'])
+    wrapper.unmount()
   })
 
   it('names a field a condition hides and leads to the field of its row that decides on it', async () => {

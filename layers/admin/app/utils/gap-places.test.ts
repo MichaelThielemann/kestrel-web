@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { gapGroups, gapList, gapPlaces, joinedPlaces, listedPlaces, placeLines, problemPlaces } from './gap-places'
+import { formOrder, gapGroups, gapList, gapPlaces, listedPlaces, markedPlaces, placeLines } from './gap-places'
 
 const t = catalogTranslate('en')
 const field = (type: string, label: string, options?: Record<string, unknown>) => boundaryCast<SerializedField>({ type, label, required: true, unique: false, ...(options ? { options } : {}) }, 'json')
@@ -50,13 +50,13 @@ describe('gapPlaces', () => {
   })
 
   it('takes the label of a field in a block of unknown type only when every type with that field names it alike', () => {
-    expect(named(['/body/5/props/subHeading', '/body/0/slots/main/4/props/heading', '/openingHours'])).toBe(`${at('Block', 6)}, ${at('Columns', 1)} › ${at('Block', 5)} › Heading, Opening Hours`)
+    expect(named(['/body/5/props/subHeading', '/body/0/slots/main/4/props/heading', '/openingHours'])).toBe(`Opening Hours, ${at('Columns', 1)} › ${at('Block', 5)} › Heading, ${at('Block', 6)}`)
     const quote = boundaryCast<SerializedBlock>({ name: 'quote', label: 'Quote', fields: { heading: field('text', 'Headline') } }, 'json')
     expect(gapPlaces([{ paths: ['/body/5/props/heading'], total: 1 }], {}, { fields: schema.fields, blocks: [...schema.blocks, quote] }, 'en', t)).toBe(at('Block', 6))
   })
 
   it('names the gaps of one block once when nothing tells them apart, in the list and in the count', () => {
-    expect(named(['/body/5/props/first', '/body/5/props/second', '/title'], 10)).toBe(`${at('Block', 6)}, Title and 7 more`)
+    expect(named(['/body/5/props/first', '/body/5/props/second', '/title'], 10)).toBe(`Title, ${at('Block', 6)} and 7 more`)
   })
 
   it('names a block by its type alone, without its excerpt or alias', () => {
@@ -104,18 +104,74 @@ describe('listedPlaces', () => {
   })
 })
 
-describe('problemPlaces', () => {
-  it('names each refused field of a block with its cause and leads to it', () => {
-    const found = problemPlaces([{ pointer: '/body/1/props/heading', cause: 'Add at least 2 rows.' }, { pointer: '/body/0', cause: 'Not allowed.' }], document, schema, 'en', t)
+describe('how many places a notice names', () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, row) => ({ label: `Row ${row + 1}`, cause: 'No.' }))
 
-    expect(found.lines).toEqual([`${at('Teaser', 2)} › Heading: Add at least 2 rows.`, `${at('Columns', 1)}: Not allowed.`])
-    expect(found.links).toEqual([{ label: `${at('Teaser', 2)} › Heading`, pointer: '/body/1/props/heading' }, { label: at('Columns', 1), pointer: '/body/0' }])
+  it('names three and counts the others, and names a fourth instead of counting it', () => {
+    expect(listedPlaces(rows(3))).toMatchObject({ lines: { length: 3 }, rest: 0 })
+    expect(listedPlaces(rows(4))).toMatchObject({ lines: { length: 4 }, links: { length: 4 }, rest: 0 })
+    expect(listedPlaces(rows(5))).toMatchObject({ lines: { length: 3 }, links: { length: 3 }, rest: 2 })
   })
 
-  it('names three and counts the rest, and one that reads like another once', () => {
-    const found = problemPlaces([0, 1, 1, 2, 3, 4].map((row) => ({ pointer: `/days/${row}/label`, cause: 'No.' })), document, schema, 'en', t)
+  it('names one that reads like another once', () => {
+    expect(listedPlaces([...rows(2), ...rows(2)])).toMatchObject({ lines: ['Row 1: No.', 'Row 2: No.'], rest: 0 })
+  })
 
-    expect(found).toEqual({ lines: [1, 2, 3].map((row) => `Days › Row ${row} › Label: No.`), links: [0, 1, 2].map((row) => ({ label: `Days › Row ${row + 1} › Label`, pointer: `/days/${row}/label` })), rest: 2 })
+  it('does so for empty required fields, and counts what has no name beside three', () => {
+    const paths = [0, 1, 2, 3].map((row) => `/days/${row}/label`)
+    expect(gapList([{ paths, total: 4 }], document, schema, 'en', t)).toMatchObject({ lines: { length: 4 }, rest: 0 })
+    expect(gapList([{ paths, total: 5 }], document, schema, 'en', t)).toMatchObject({ lines: { length: 3 }, rest: 2 })
+  })
+})
+
+describe('markedPlaces', () => {
+  it('names each refused field of a block with its cause and leads to it', () => {
+    expect(markedPlaces([{ pointer: '/body/0', cause: 'Not allowed.' }, { pointer: '/body/1/props/heading', cause: 'Add at least 2 rows.' }], document, schema, 'en', t)).toEqual([
+      { label: at('Columns', 1), pointer: '/body/0', cause: 'Not allowed.' },
+      { label: `${at('Teaser', 2)} › Heading`, pointer: '/body/1/props/heading', cause: 'Add at least 2 rows.' },
+    ])
+  })
+
+  it('takes the name and the target of a mark that brings its own', () => {
+    expect(markedPlaces([{ pointer: '/title', cause: 'Gone.', label: 'Title (hidden)', leads: '/days', hiddenBy: ['Days'] }], document, schema, 'en', t))
+      .toEqual([{ label: 'Title (hidden)', pointer: '/days', place: '/title', cause: 'Gone.', hiddenBy: ['Days'] }])
+  })
+})
+
+describe('the order of the places', () => {
+  const marks = (...pointers: string[]) => pointers.map((pointer) => ({ pointer, cause: 'No.' }))
+  const orderOf = (pointers: string[], own = schema) => markedPlaces(marks(...pointers), document, own, 'en', t).map(({ pointer }) => pointer)
+
+  it('is that of the form: its fields as arranged with their rows by position, then what it leaves out, then the blocks', () => {
+    const own = { ...schema, order: ['days', 'title'] }
+    expect(orderOf(['/body/1/props/heading', '/body/0', '/unknown', '/title', '/days/10/label', '/days/2/label', '/days/2'], own))
+      .toEqual(['/days/2', '/days/2/label', '/days/10/label', '/title', '/unknown', '/body/0', '/body/1/props/heading'])
+  })
+
+  it('keeps the rows of a list it does not know together', () => {
+    expect(orderOf(['/links/1/url', '/contacts/1/phone', '/links/0/url', '/contacts/0/phone'])).toEqual(['/contacts/0/phone', '/contacts/1/phone', '/links/0/url', '/links/1/url'])
+  })
+
+  it('arranges the fields of a row and of a block as their own layouts do', () => {
+    const inner = { a: field('text', 'A'), b: field('text', 'B') }
+    const layout = [{ kind: 'row', fields: ['b', 'a'], tracks: [1, 1] }]
+    const own = {
+      fields: { days: field('repeater', 'Days', { fields: inner, fieldLayout: layout }), body: field('blocks', 'Body') },
+      blocks: [boundaryCast<SerializedBlock>({ name: 'teaser', label: 'Teaser', fields: inner, fieldLayout: layout }, 'json')],
+    }
+    const value = { days: [{}], body: [{ id: 'x', type: 'teaser', props: {} }] }
+    const found = markedPlaces(marks('/body/0/props/a', '/body/0/props/b', '/days/0/a', '/days/0/b'), value, own, 'en', t)
+    expect(found.map(({ pointer }) => pointer)).toEqual(['/days/0/b', '/days/0/a', '/body/0/props/b', '/body/0/props/a'])
+  })
+
+  it('holds for empty required fields within each language', () => {
+    const groups = [{ paths: ['/title', '/days/0/label'], total: 2 }, { locale: 'de', paths: ['/title', '/days/1/label'], total: 2, document: null }]
+    expect(gapList(groups, document, { ...schema, order: ['days', 'title'] }, 'en', t, 'en').lines).toEqual(['Days › Row 1 › Label', 'Title', 'Days › Row 2 › Label (DE)', 'Title (DE)'])
+  })
+
+  it('puts the fields a layout leaves out behind it and those of the search settings last', () => {
+    const fields = { seoTitle: 1, title: 1, extra: 1, slug: 1 }
+    expect(formOrder(fields, [{ kind: 'row', fields: ['slug', 'title'], tracks: [1, 1] }], ['seoTitle'])).toEqual(['slug', 'title', 'extra', 'seoTitle'])
   })
 })
 
@@ -124,12 +180,12 @@ describe('a place of a page field that its condition hides', () => {
   const groups = [{ paths: ['/reason', '/title'], total: 2 }]
 
   it('says which field hides it and does not lead there', () => {
-    expect(gapPlaces(groups, { title: '' }, hiding, 'en', t)).toBe('Reason (hidden, depends on Title), Title')
-    expect(gapList(groups, { title: '' }, hiding, 'en', t).links).toEqual([{ label: 'Reason (hidden, depends on Title)', hiddenBy: 'Title' }, { label: 'Title', pointer: '/title' }])
+    expect(gapPlaces(groups, { title: '' }, hiding, 'en', t)).toBe('Title, Reason (hidden, depends on Title)')
+    expect(gapList(groups, { title: '' }, hiding, 'en', t).links).toEqual([{ label: 'Title', pointer: '/title' }, { label: 'Reason (hidden, depends on Title)', hiddenBy: 'Title' }])
   })
 
   it('claims nothing about hidden fields where the document is not known, for all languages or for one', () => {
-    expect(gapPlaces(groups, null, hiding, 'en', t)).toBe('Reason, Title')
+    expect(gapPlaces(groups, null, hiding, 'en', t)).toBe('Title, Reason')
     expect(gapList([{ locale: 'de', paths: ['/reason'], total: 1, document: null }], { title: '' }, hiding, 'en', t, 'en').links).toEqual([{ label: 'Reason (DE)', locale: 'de' }])
   })
 
@@ -148,7 +204,7 @@ describe('a place in a block or row that its condition hides', () => {
   it('names the field and says which field hides it', () => {
     const value = { body: [{ id: 'a', type: 'offer', props: {} }], days: [{ kind: 'none' }] }
     expect(gapPlaces([{ paths: ['/body/0/props/code', '/days/0/code'], total: 2 }], value, own, 'en', t))
-      .toBe(`${at('Offer', 1)} › Code (hidden, depends on Kind), Days › Row 1 › Code (hidden, depends on Kind)`)
+      .toBe(`Days › Row 1 › Code (hidden, depends on Kind), ${at('Offer', 1)} › Code (hidden, depends on Kind)`)
     expect(gapList([{ paths: ['/body/0/props/code'], total: 1 }], value, own, 'en', t).links).toEqual([{ label: `${at('Offer', 1)} › Code (hidden, depends on Kind)`, hiddenBy: 'Kind' }])
   })
 
@@ -160,19 +216,5 @@ describe('a place in a block or row that its condition hides', () => {
   it('calls a row field shown that only the default of a sibling would hide, since rows take no default', () => {
     const rows = { fields: { days: field('repeater', 'Days', { fields: { kind: { ...field('text', 'Kind'), default: 'none' }, code: boundaryCast<SerializedField>({ type: 'text', label: 'Code', required: true, unique: false, condition: { not: { field: 'kind', is: 'none' } } }, 'json') } }) }, blocks: [] }
     expect(gapList([{ paths: ['/days/0/code'], total: 1 }], { days: [{}] }, rows, 'en', t).links).toEqual([{ label: 'Days › Row 1 › Code', pointer: '/days/0/code' }])
-  })
-})
-
-describe('the places of several parts in one notice', () => {
-  const part = (fix: string | undefined, ...names: string[]) => ({ ...listedPlaces(names.map((label) => ({ label, pointer: `/${label}` }))), ...(fix === undefined ? {} : { fix }) })
-
-  it('names the first three over all of them and counts the others', () => {
-    expect(joinedPlaces([part(undefined, 'a', 'b'), part(undefined, 'c', 'd', 'e', 'f')])).toEqual({ lines: ['a', 'b', 'c'], links: ['a', 'b', 'c'].map((label) => ({ label, pointer: `/${label}` })), rest: 3 })
-  })
-
-  it('keeps the way out only where every part has the same', () => {
-    expect(joinedPlaces([part('x', 'a'), part('x', 'b')]).fix).toBe('x')
-    expect(joinedPlaces([part('x', 'a'), part(undefined, 'b')]).fix).toBeUndefined()
-    expect(joinedPlaces([part('x', 'a'), part('y', 'b')]).fix).toBeUndefined()
   })
 })

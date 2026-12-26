@@ -1,8 +1,7 @@
 import type { ApiErrorDetails, RedirectRuleReason } from '#kestrel-admin/types/api'
+import type { SerializedField } from '#kestrel-admin/types/kestrel'
+import { boundaryCast } from '#kestrel/cast'
 import type { CatalogKey } from '../i18n/define'
-
-/** The field of the redirects that holds the rules; the answer to a rejected rule names the row, not the field. */
-export const REDIRECT_RULES_FIELD = 'rules'
 
 export type RedirectRuleField = 'from' | 'to' | 'status'
 
@@ -11,11 +10,12 @@ type Slot = RedirectRuleField | 'list'
 interface Wording {
   key: CatalogKey
   withoutPath?: CatalogKey
+  fix?: CatalogKey
 }
 
 const WORDING: Record<RedirectRuleReason, Partial<Record<Slot, Wording>>> = {
   'blank': { from: { key: 'redirects.reason.from.blank' }, to: { key: 'redirects.reason.to.blank' } },
-  'only-slashes': { from: { key: 'redirects.reason.onlySlashes' }, to: { key: 'redirects.reason.onlySlashes' } },
+  'only-slashes': { from: { key: 'redirects.reason.onlySlashes', fix: 'redirects.reason.onlySlashes.fix' }, to: { key: 'redirects.reason.onlySlashes', fix: 'redirects.reason.onlySlashes.fix' } },
   'too-long': { from: { key: 'redirects.reason.from.tooLong' } },
   'scheme-or-host': { from: { key: 'redirects.reason.from.schemeOrHost' } },
   'query-or-fragment': { from: { key: 'redirects.reason.from.queryOrFragment' } },
@@ -32,12 +32,12 @@ const WORDING: Record<RedirectRuleReason, Partial<Record<Slot, Wording>>> = {
   'placeholder-in-host': { to: { key: 'redirects.reason.to.placeholderInHost' } },
   'placeholder-out-of-range': { to: { key: 'redirects.reason.to.placeholderOutOfRange' } },
   'placeholder-syntax': { to: { key: 'redirects.reason.to.placeholderSyntax' } },
-  'automatic-redirect-loop': { to: { key: 'redirects.reason.to.automaticRedirectChain', withoutPath: 'redirects.reason.to.automaticRedirectChainAny' } },
-  'redirect-loop': { to: { key: 'redirects.reason.to.redirectLoop', withoutPath: 'redirects.reason.to.redirectLoopAny' } },
+  'automatic-redirect-loop': { to: { key: 'redirects.reason.to.automaticRedirectChain', withoutPath: 'redirects.reason.to.automaticRedirectChainAny', fix: 'redirects.reason.to.chain.fix' } },
+  'redirect-loop': { to: { key: 'redirects.reason.to.redirectLoop', withoutPath: 'redirects.reason.to.redirectLoopAny', fix: 'redirects.reason.to.chain.fix' } },
   'invalid-status': { status: { key: 'redirects.reason.status.invalidStatus' } },
   'not-a-list': { list: { key: 'redirects.reason.notAList' } },
   'too-many-rules': { list: { key: 'redirects.reason.tooManyRules' } },
-  'too-complex': { list: { key: 'redirects.reason.tooComplex' } },
+  'too-complex': { list: { key: 'redirects.reason.tooComplex', fix: 'redirects.reason.tooComplex.fix' } },
 }
 
 function isReason(value: string): value is RedirectRuleReason {
@@ -65,6 +65,7 @@ export interface RedirectRuleError {
   row?: number
   field?: RedirectRuleField
   text: string
+  fix?: string
 }
 
 /**
@@ -79,5 +80,24 @@ export function redirectRuleError(t: (key: string, params?: Record<string, unkno
   if (!wording) return null
   const { row, field, path } = rejection
   const key = path === undefined ? (wording.withoutPath ?? wording.key) : wording.key
-  return { ...(row === undefined ? {} : { row }), ...(field === undefined ? {} : { field }), text: t(key, path === undefined ? undefined : { path }) }
+  return { ...(row === undefined ? {} : { row }), ...(field === undefined ? {} : { field }), text: t(key, path === undefined ? undefined : { path }), ...(wording.fix === undefined ? {} : { fix: t(wording.fix) }) }
+}
+
+/**
+ * Where a rejected rule stands: the list of rules and the way into it, empty where the list as a whole was rejected.
+ * An answer that names no list leaves `list` out and gives the way by the position and the field of the rule.
+ */
+export function redirectRulePlace(details: ApiErrorDetails | undefined): { list?: string, path: string[] } {
+  const [named] = details?.fields ?? []
+  if (named !== undefined) return { list: named.field, path: (named.path ?? '').split('/').slice(2) }
+  const { row, field } = redirectRuleDetails(details) ?? {}
+  return { path: row === undefined ? [] : [String(row - 1), ...(field === undefined ? [] : [field])] }
+}
+
+/** The field of the redirects that holds the rules: the list whose rows have a source and a target. */
+export function redirectRuleList(fields: Record<string, SerializedField> | undefined): string | undefined {
+  return Object.entries(fields ?? {}).find(([, { type, options }]) => {
+    const inRow = boundaryCast<Record<string, unknown>>(options?.fields ?? {}, 'json')
+    return type === 'repeater' && 'from' in inRow && 'to' in inRow
+  })?.[0]
 }

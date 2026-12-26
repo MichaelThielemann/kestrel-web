@@ -1,18 +1,10 @@
-import { blockPointers } from '../utils/gap-marks'
-import { documentReferences, referencePlace } from '../utils/document-references'
 import type { UploadRef } from './useUploadOutcomes'
-import { findInTree } from '../utils/block-tree'
-import { listedPlaces, problemPlaces } from '../utils/gap-places'
-import { fieldLabel } from '../utils/field-label'
-import { fixApart } from '../utils/media-type-text'
-import { rowProblems } from '../utils/row-errors'
-import { onePerPlace } from '../utils/one-per-place'
-import { useBlocks } from '#kestrel-admin/composables/useBlocks'
+import { formMarks } from '../utils/form-marks'
+import type { GapSchema } from '../utils/gap-places'
 import { toRaw, type ComputedRef, type Ref } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
-import type { FieldDef, SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
+import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import type { Document } from '#kestrel-admin/types/api'
-import { rowTitle } from '../utils/row-title'
 import { resolveLocalized } from '../utils/localized'
 import { humanizeFieldName } from '../utils/humanize'
 import { blocksOf, snapshotValues, startPageAt, toSubmitResult, type StartPage, type SubmitResult } from '../utils/edit-form'
@@ -21,18 +13,11 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ActionResult } from '#kestrel-core/app/utils/actions'
 import type { ActionDeps, EditFormPort, SaveOutcome } from '../actions/types'
 import type { BlockErrors, RowErrors } from './useEditFormValidation'
-import type { DisplayText } from '../utils/display-text'
+import { firstPointer, type DisplayText } from '../utils/display-text'
 import { mergedBlockValues, ownVersionOver, planRebase, type SaveConflict, type StoredRecord } from '../utils/save-conflict'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { KeptReason } from '../utils/block-merge'
 import type { BlockFieldsByType } from '../utils/revision-normalize'
-
-function rowLabelOf(field: SerializedField | undefined, rows: unknown, index: number): string {
-  const row: unknown = Array.isArray(rows) ? rows[index] : undefined
-  if (field === undefined || typeof row !== 'object' || row === null) return ''
-  const subFields = boundaryCast<Record<string, FieldDef> | undefined>(field.options?.fields, 'json')
-  return rowTitle(subFields ?? {}, boundaryCast<Record<string, unknown>>(row, 'json'))
-}
 
 export interface UseEditFormActionsOptions {
   /** The places of the held input in the page's own fields and rows. */
@@ -53,6 +38,8 @@ export interface UseEditFormActionsOptions {
   blocksField: ComputedRef<string>
   blockFields: () => BlockFieldsByType
   fields: Ref<Record<string, SerializedField>>
+  /** The definitions the places of the form are named from, with its fields in the order shown. */
+  placeSchema: () => GapSchema
   formError: Ref<DisplayText>
   formErrorTone: Ref<'error' | 'warning'>
   /** Set once a save found the record deleted meanwhile, until it is created again. */
@@ -127,63 +114,20 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
   }
 
   function revealError() {
-    revealErrorFn?.()
+    if (firstPointer(formError.value) === undefined) revealErrorFn?.()
   }
 
-  function markedFields() {
-    const labelOf = (name: string) => (name === blocksField.value ? deps.t('editor.conflictBlocks') : fieldLabel(deps.t, deps.lang?.() ?? 'en', name, fields.value[name]))
-    const marked = Object.entries(errors).flatMap(([name, cause]) => (cause ? [{ label: labelOf(name), pointer: `/${name}`, cause }] : []))
-    const { problems, fix } = fixApart(deps.t, onePerPlace(marked, opts.heldPlaces()))
-    return { ...listedPlaces(problems), ...(fix === undefined ? {} : { fix }) }
-  }
+  const marks = () => formMarks({ errors, rowErrors, blockErrors: blockErrors.value, held: opts.heldPlaces(), heldCause: opts.heldCause, values, blocksField: blocksField.value, schema: opts.placeSchema() }, deps.lang?.() ?? 'en', deps.t)
 
-  let followed: { shown: DisplayText, build: (blocks: number) => DisplayText } | null = null
+  let followed: { shown: DisplayText, build: () => DisplayText } | null = null
 
   function followHeld(): void {
     if (!followed || toRaw(formError.value) !== followed.shown) {
       followed = null
       return
     }
-    const marked = Object.values(errors).some(Boolean) || blockErrors.value.size > 0 || Object.keys(rowErrors).length > 0 || opts.heldPlaces().length > 0
-    formError.value = marked ? followed.build(blockErrors.value.size) : ''
+    formError.value = marks().length > 0 ? followed.build() : ''
     followed.shown = toRaw(formError.value)
-  }
-
-  function markedProblems() {
-    const blocks = blocksOf(values, blocksField.value)
-    const at = (ids: Iterable<string>) => blockPointers(blocks, new Set(ids))
-    const order = at(blockErrors.value.keys())
-    const marked = [...blockErrors.value].sort(([a], [b]) => order.indexOf(at([a])[0] ?? '') - order.indexOf(at([b])[0] ?? ''))
-    const defs = useBlocks().blocks.value
-    const problems = marked.flatMap(([id, marks]) => {
-      const block = `/${blocksField.value}${at([id])[0] ?? ''}`
-      return marks.map((mark) => {
-        if (mark.field === undefined || mark.alias) return { pointer: block, cause: mark.message }
-        const cause = opts.heldCause(id, mark.field, mark.path ?? []) ?? mark.message
-        const type = findInTree(blocks, id)?.block.type
-        const field = defs.find((def) => def.name === type)?.fields[mark.field]
-        const rows = field?.type === 'repeater' ? mark.path ?? [] : []
-        return { pointer: [block, 'props', mark.field, ...rows].join('/'), cause }
-      })
-    })
-    const { problems: causes, fix } = fixApart(deps.t, onePerPlace(problems))
-    return { ...problemPlaces(causes, values, { fields: fields.value, blocks: defs }, deps.lang?.() ?? 'en', deps.t), fix }
-  }
-
-  function markedRows() {
-    const held = opts.heldPlaces().filter(({ pointer }) => pointer.lastIndexOf('/') > 0)
-    const marked = Object.entries(rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
-    const unmarked = held.filter(({ pointer }) => !marked.some((problem) => problem.pointer === pointer))
-    const rows = onePerPlace([...marked, ...unmarked], held)
-    const { problems, fix } = fixApart(deps.t, rows)
-    const count = new Set(rows.map(({ pointer }) => pointer.split('/').slice(0, 3).join('/'))).size
-    return { count, ...problemPlaces(problems, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t), ...(fix === undefined ? {} : { fix }) }
-  }
-
-  function placeOfReference(name: string) {
-    const document = { fields: fields.value, values, blocksField: blocksField.value, blocks: [] }
-    const held = documentReferences(document).find(({ pointer }) => pointer === `/${name}`)
-    return held && referencePlace(held, document, deps.lang?.() ?? 'en', deps.t)
   }
 
   function port(): EditFormPort {
@@ -202,7 +146,6 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       status: () => (statusField.value ? boundaryCast<string | undefined>(values[statusField.value], 'json') ?? '' : ''),
       saving: () => saving.value,
       blocksField: () => blocksField.value,
-      rowLabel: (name, index) => rowLabelOf(fields.value[name], values[name], index),
       fieldKeys,
       fieldLabel: (name) => resolveLocalized(fields.value[name]?.label, deps.lang?.() ?? 'en') ?? humanizeFieldName(name),
       locales: () => ({ locale: locale.value, locales: opts.contentLocales() }),
@@ -221,16 +164,13 @@ export function useEditFormActions(opts: UseEditFormActionsOptions) {
       ...(opts.liveRefused === undefined ? {} : { liveRefused: opts.liveRefused }),
       ...(opts.applyingCopy === undefined ? {} : { applyingCopy: opts.applyingCopy }),
       blocks: () => blocksOf(values, blocksField.value),
-      gapSchema: () => ({ fields: fields.value, blocks: useBlocks().blocks.value }),
-      referencePlace: placeOfReference,
+      gapSchema: () => opts.placeSchema(),
       values: () => values,
-      markedBlockPlaces: markedProblems,
-      markedFields,
       namesStartPage: () => {
         const home = startPageAt(opts.startPage(), values)
         return home !== undefined && !values[home.field]
       },
-      markedRows,
+      markedPlaces: marks,
       followNotice: (build) => {
         followed = { shown: toRaw(formError.value), build }
       },

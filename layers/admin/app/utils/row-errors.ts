@@ -25,9 +25,13 @@ function rowOf(tree: RowErrorMap, index: number): RepeaterRowError {
   return row
 }
 
-/** `message` after what is wrong at the same place already, each cause once. */
-export const besides = (said: string | undefined, message: string): string =>
-  (said === undefined ? message : said.includes(message) ? said : `${said} ${message}`)
+/** `message` beside what is wrong at the same place already: the causes in the first line and the ways out in those after it, each once. */
+export function besides(said: string | undefined, message: string): string {
+  if (said === undefined) return message
+  const [cause = '', ...fixes] = said.split('\n')
+  const [more = '', ...others] = message.split('\n')
+  return [cause.includes(more) ? cause : `${cause} ${more}`, ...new Set([...fixes, ...others])].join('\n')
+}
 
 function fieldRowsOf(row: RepeaterRowError, name: string): RowErrorMap {
   const fields = row.fields ?? (row.fields = {})

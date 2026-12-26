@@ -3,6 +3,7 @@ import type { DisplayText } from '../utils/display-text'
 import type { NumberProblem } from '../utils/number-text'
 import { useT } from '#kestrel-admin/composables/useT'
 import { writeNumberText } from '../utils/number-text'
+import { causeAndFix } from '../utils/validation-text'
 
 /** What a number input holds: why its text gives no number, whether that is to be said already, and how a text was read. */
 export interface NumberInputReading {
@@ -16,10 +17,10 @@ export interface NumberInputReading {
 export function useNumberReading() {
   const { t, lang } = useT()
   const reading = shallowRef<NumberInputReading>({ problem: null, shown: false, text: '', readAs: null })
-  const messageOf = (problem: NumberProblem) => t(`numberInput.${problem}`)
+  const messageOf = (problem: NumberProblem) => causeAndFix(t, t(`numberInput.${problem}`), t(`numberInput.${problem}.fix`))
   const error = computed<DisplayText | null>(() => {
     const { problem, shown } = reading.value
-    return problem && shown ? { message: messageOf(problem), fix: t(`numberInput.${problem}.fix`) } : null
+    return problem && shown ? { message: t(`numberInput.${problem}`), fix: t(`numberInput.${problem}.fix`) } : null
   })
   const adjusted = shallowRef<{ typed: string, now: string, said: string } | null>(null)
   const note = computed(() => {

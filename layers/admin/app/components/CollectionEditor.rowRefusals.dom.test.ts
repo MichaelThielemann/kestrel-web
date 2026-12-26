@@ -33,12 +33,14 @@ const { schema } = vi.hoisted(() => {
       layout: field('text', 'Layout'),
       owner: { ...field('relation', 'Owner'), relation: { collection: 'imprint', many: false }, single: true },
       deputy: { ...field('relation', 'Deputy'), relation: { collection: 'imprint', many: false }, single: true, condition: { field: 'layout', is: 'wide' } },
+      photo: { ...field('media', 'Photo'), options: { accept: 'image' } },
+      poster: { ...field('media', 'Poster'), options: { accept: 'image' }, condition: { field: 'layout', is: 'wide' } },
     },
-    fieldLayout: [{ kind: 'row', fields: ['layout', 'owner', 'deputy'], tracks: [1, 1, 1] }, { kind: 'row', fields: ['facts'], tracks: [1] }, { kind: 'row', fields: ['links'], tracks: [1] }],
+    fieldLayout: [{ kind: 'row', fields: ['layout', 'owner', 'deputy', 'photo', 'poster'], tracks: [1, 1, 1, 1, 1] }, { kind: 'row', fields: ['facts'], tracks: [1] }, { kind: 'row', fields: ['links'], tracks: [1] }],
     editorOwned: [],
     capabilities: { get: { method: 'GET', path: '/imprint' }, set: { method: 'PUT', path: '/imprint' } },
   }
-  const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [imprint], features: [], capabilities: {} }
+  const schema: AdminSchema = { locales: { all: ['de'], primary: 'de', prefixPrimary: false }, collections: [imprint], features: [], capabilities: { listMedia: { method: 'GET', path: '/media' } } }
   return { schema }
 })
 
@@ -64,9 +66,10 @@ afterEach(() => {
 
 const rows = () => [{ label: 'One', steps: [] }, { label: 'Longer than allowed', steps: [] }, { label: 'Three', steps: [{ title: 'Ok' }, { title: 'Longer than allowed' }] }]
 
-async function refusedSave(failure: SaveFailure) {
+async function refusedSave(failure: SaveFailure, stored: Record<string, unknown> = {}) {
   undo.push(
-    registerEndpoint('/api/imprint', { method: 'GET', handler: (): Document => ({ id: 'single', facts: rows(), links: rows(), owner: 'gone', deputy: 'gone', createdAt: 0, updatedAt: 1 }) }),
+    registerEndpoint('/api/imprint', { method: 'GET', handler: (): Document => ({ id: 'single', facts: rows(), links: rows(), owner: 'gone', deputy: 'gone', ...stored, createdAt: 0, updatedAt: 1 }) }),
+    registerEndpoint('/api/media', { method: 'GET', handler: () => ({ items: [{ id: 'f1', filename: 'plan.pdf', contentType: 'application/pdf' }], total: 1 }) }),
     registerEndpoint('/api/imprint', {
       method: 'PUT',
       handler: (event) => {
@@ -94,7 +97,7 @@ describe('a save refused for the rows of the second list of a form', () => {
     const { wrapper, marks, focused } = await refusedSave(answeredFailure('singleRows'))
     const places = wrapper.findAll('.editor__error a.ui-place-link')
 
-    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${interpolate(en['editor.rowsHaveProblems_other'], { n: 2 })}`)
+    expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${en['editor.invalidFields_other']}`)
     expect(places.map((place) => place.text())).toEqual(['Links › Row 2 › Label', 'Links › Row 3 › Steps › Row 2 › Title'])
     expect(lines(wrapper)).toEqual(places.map((place) => `${place.text()}: ${tooLong}`))
     expect(marks('facts')).toBe(0)
@@ -142,12 +145,33 @@ describe('a save refused for references to entries that are gone', () => {
     expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${en['editor.notSaved']} ${en['editor.invalidFields_other']}`)
     expect(lines(wrapper)).toEqual([`Owner: ${en['field.relation.missing']}`, `${hidden}: ${en['field.relation.missing']}`])
     expect(wrapper.get('.editor__error .fix-line').text()).toContain(`${en['editor.missing.fix.entry']} ${interpolate(en['editor.places.fix.hidden'], { fields: 'Layout' })}`)
-    expect(wrapper.get('[data-field-key="owner"]').text()).toContain(`${en['field.relation.missing']} ${en['editor.missing.fix.entry']}`)
+    expect(wrapper.get('[data-field-key="owner"]').text()).toContain(`${en['field.relation.missing']}${en['fix.label']}: ${en['editor.missing.fix.entry']}`)
 
     const [owner, deputy] = wrapper.findAll('.editor__error a.ui-place-link')
     await owner?.trigger('click')
     await vi.waitFor(() => expect(document.activeElement?.closest('[data-field-key]')?.getAttribute('data-field-key')).toBe('owner'))
     await deputy?.trigger('click')
     await vi.waitFor(() => expect(document.activeElement?.closest('[data-field-key]')?.getAttribute('data-field-key')).toBe('layout'))
+  })
+})
+
+describe('a save refused for files a field does not take', () => {
+  const refusedFor = (...names: string[]): SaveFailure => ({
+    status: 400, code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, message: 'imprint: wrong type',
+    details: { refs: names.map((name) => ({ field: name, path: [], to: 'media', id: 'f1', contentType: 'application/pdf', accept: ['image/*'] })) },
+  })
+  const held = { owner: null, deputy: null, photo: 'f1', poster: 'f1' }
+  const broken = (wrapper: Awaited<ReturnType<typeof refusedSave>>['wrapper']) => wrapper.findAll('.editor__limits-places a').map((link) => link.text())
+
+  it('names each of them in one notice, the hidden one too', async () => {
+    const hidden = `Poster ${interpolate(en['gaps.hiddenBy'], { fields: 'Layout' })}`
+    const { wrapper } = await refusedSave(refusedFor('photo'), held)
+    expect(lines(wrapper)).toHaveLength(1)
+    await vi.waitFor(() => expect(broken(wrapper)).toEqual([hidden]))
+
+    const both = await refusedSave(refusedFor('photo', 'poster'), held)
+    await vi.waitFor(() => expect(both.wrapper.text()).toContain('plan.pdf'))
+    expect(lines(both.wrapper).map((line) => line.split(':')[0])).toEqual(['Photo', hidden])
+    expect(broken(both.wrapper)).toEqual([])
   })
 })

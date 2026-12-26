@@ -2079,7 +2079,7 @@ listed name is never registered.
 | `form.rebaseline` | `steps/form.ts` | Hands the saved document to `applySaved`. |
 | `form.rebase` | `steps/rebase.ts` | After a write refused as stale (`409` with `details.reason: "stale"`) or a `404` on an update, reads the record again and carries the form's own edits over onto it; see "Saving a record changed meanwhile" below. |
 | `form.mapErrors` | `steps/form.ts` | Turns the collected failure into a block, row, field or form error; an expired session (`UNAUTHENTICATED`) sets the expired-session notice instead and leaves the form error empty, and any other outcome clears that notice. |
-| `form.revealError` | `steps/form.ts` | Selects the first flagged block and shows its fields (on a phone it switches to them); the editor then focuses the first invalid input and scrolls it, with its message, above any toast (`utils/reveal-above-toasts.ts`). |
+| `form.revealError` | `steps/form.ts` | Leaves a notice that links to places to the editor, which goes to the first of them: it shows the block (on a phone its fields), opens the rows around the field, focuses it and scrolls it, with its message, above any toast (`utils/go-to-place.ts`, `utils/reveal-above-toasts.ts`). Without a link it selects the first flagged block, and the editor focuses the first invalid input. |
 | `form.outcome` | `steps/form.ts` | Converts a collected failure into `ctx.fail`. |
 | `toast.success` | `steps/notify.ts` | One success toast, skipped when the picker returns `null`. |
 | `toast.error` | `steps/notify.ts` | One error toast, from a raw message or a translation key (`message || t(key)`). |

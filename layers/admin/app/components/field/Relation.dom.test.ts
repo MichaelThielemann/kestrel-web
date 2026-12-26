@@ -157,7 +157,7 @@ describe('field/Relation that points at an entry that does not exist', () => {
   it('says so below the field with the way out, and shows the stand-in as a value, not as a placeholder', async () => {
     const wrapper = await mounted('closed')
     await vi.waitFor(() => expect(wrapper.find('.ui-field__warning').exists()).toBe(true))
-    expect(wrapper.get('.ui-field__warning').text()).toBe(`${en['field.relation.missing']} ${en['editor.missing.fix.entry']}`)
+    expect(wrapper.get('.ui-field__warning').text()).toBe(`${en['field.relation.missing']}${en['fix.label']}: ${en['editor.missing.fix.entry']}`)
     expect(wrapper.get('.ui-combobox__trigger').text()).toContain(en['combobox.not_found'])
     expect(wrapper.find('.ui-combobox__value--placeholder').exists()).toBe(false)
     wrapper.unmount()
@@ -166,7 +166,7 @@ describe('field/Relation that points at an entry that does not exist', () => {
   it('counts them where the field takes several', async () => {
     const wrapper = await mounted(['open', 'closed', 'moved'], { many: true })
     await vi.waitFor(() => expect(wrapper.find('.ui-field__warning').exists()).toBe(true))
-    expect(wrapper.get('.ui-field__warning').text()).toBe(interpolate(en['field.relation.missingInList_other'], { n: 2 }))
+    expect(wrapper.get('.ui-field__warning').text()).toBe(`${interpolate(en['field.relation.missingInList_other'], { n: 2 })}${en['fix.label']}: ${en['field.relation.missingInList.fix_other']}`)
     expect(wrapper.find('.ui-combobox__placeholder').exists()).toBe(false)
     wrapper.unmount()
   })

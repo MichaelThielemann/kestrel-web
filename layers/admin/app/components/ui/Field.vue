@@ -5,7 +5,9 @@ import UiNoteLine from './NoteLine.vue'
 import UiMessageLines from './MessageLines.vue'
 import UiLiveStatus from './LiveStatus.vue'
 import { spokenText, type DisplayText } from '../../utils/display-text'
+import { fieldText } from '../../utils/validation-text'
 import { useFieldA11y } from '../../utils/useFieldA11y'
+import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<{
@@ -23,11 +25,14 @@ const props = defineProps<{
 }>()
 
 const { fieldId, hintId, errId, describedby, ariaInvalid } = useFieldA11y(props)
+const { t } = useT()
 const viewOnly = useViewOnly()
 const showRequired = computed(() => !!props.required && !viewOnly.value)
 
 const hintBehindHelp = computed(() => !!props.hint && (!!props.label || !!props.hintElsewhere) && !props.hintVisible)
 
+const errorText = computed(() => fieldText(t, props.error))
+const warningText = computed(() => fieldText(t, props.warning))
 const warnId = computed(() => `${fieldId.value}-warning`)
 const showWarning = computed(() => !!props.warning && !props.error)
 const noteId = computed(() => `${fieldId.value}-note`)
@@ -55,8 +60,8 @@ const slotProps = computed(() => ({
     </div>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-field__hint" :class="{ 'ui-field__hint--described': hintBehindHelp }">{{ hint }}</p>
-    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert"><template v-if="typeof error === 'string'">{{ error }}</template><UiMessageLines v-else :text="error" /></UiNoteLine>
-    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning"><template v-if="typeof warning === 'string'">{{ warning }}</template><UiMessageLines v-else :text="warning!" /></UiNoteLine>
+    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-field__error" role="alert"><template v-if="typeof errorText === 'string'">{{ errorText }}</template><UiMessageLines v-else :text="errorText" /></UiNoteLine>
+    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-field__warning"><template v-if="typeof warningText === 'string'">{{ warningText }}</template><UiMessageLines v-else :text="warningText" /></UiNoteLine>
     <UiNoteLine v-if="note" :id="noteId" tone="info" size="sm" as="div"><UiMessageLines :text="note" /></UiNoteLine>
     <UiLiveStatus v-if="note !== undefined" :message="spokenNote" />
   </div>

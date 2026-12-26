@@ -6,7 +6,7 @@ import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { isFieldVisible, validateField } from '#kestrel-admin/utils/kestrel'
 import { fieldShownAt, pointerOfSteps, type RowMemory } from '../utils/row-memory'
 import type { Translate } from '../actions/types'
-import { validationText } from '../utils/validation-text'
+import { invalidJsonText, validationText } from '../utils/validation-text'
 import { formGaps } from '#kestrel-core/app/utils/form-gaps'
 import { gapMarks, nestedGaps } from '../utils/gap-marks'
 import { placeName } from '../utils/gap-places'
@@ -14,7 +14,7 @@ import { asFieldDef, blocksOf, withPropDefaults } from '../utils/edit-form'
 import { findInTree, type BlockRow } from '../utils/block-tree'
 import { humanizeFieldName } from '../utils/humanize'
 import { documentReferences, referencePlace, type DocumentForm } from '../utils/document-references'
-import { mediaTypeText } from '../utils/media-type-text'
+import { mediaTypeFieldText } from '../utils/media-type-text'
 import { matchesMediaAccept } from '#kestrel-core/app/utils/media-accept'
 import { resolveLocalized } from '../utils/localized'
 import type { RowErrorMap } from '../utils/row-errors'
@@ -61,6 +61,8 @@ export interface LimitPlace {
   /** The label of that field. */
   fieldLabel: string
   blockId?: string
+  /** The JSON Pointer of the place itself. */
+  place: string
   /** The JSON Pointer a link to the place leads to. */
   pointer: string
   /** The labels of the fields whose values hide the place; empty for a place on screen. */
@@ -150,7 +152,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
   const holdsInvalidInput = (key: string) => (invalidInputs.get(key)?.size ?? 0) > 0
 
   function heldMessage(key: string): string {
-    return [...(invalidInputs.get(key)?.values() ?? [])].find((held) => held.message)?.message ?? t('validation.invalidJson')
+    return [...(invalidInputs.get(key)?.values() ?? [])].find((held) => held.message)?.message ?? invalidJsonText(t)
   }
 
   const listedInputs = () => [...invalidInputs.values()].flatMap((tokens) => [...tokens.values()]).filter((held) => held.place !== undefined)
@@ -316,7 +318,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
           if (msg) list.push({ field: name, message: msg })
         }
         for (const held of invalidInputs.get(scope)?.values() ?? []) {
-          const text = held.message ?? t('validation.invalidJson')
+          const text = held.message ?? invalidJsonText(t)
           const at = held.place === undefined ? null : pointerOfSteps(props, held.place.split('/').slice(1), scope, rowMemory)
           if (at === null) list.push({ message: held.label ? `${held.label}: ${text}` : text })
           else {
@@ -405,7 +407,8 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
         ...carried(carrier),
         ...(blockId === undefined ? {} : { blockId }),
         key: `${reference.pointer}/type`,
-        message: mediaTypeText(t, accept, contentType),
+        place: reference.pointer,
+        message: mediaTypeFieldText(t, accept, contentType),
         kind: 'type',
       })
     }
@@ -424,7 +427,7 @@ export function useEditFormValidation(opts: UseEditFormValidationOptions) {
     for (const { block, name, field, value, pointer } of spots()) {
       const message = overLimit(field, value)
       const where = block ? placeName(pointer, values, { fields: form.fields, blocks: form.blocks }, lang?.() ?? 'en', t) : fieldName(name, field)
-      if (message !== undefined) found.push({ where, message, ...carried(block ? blocksField.value : name), ...(block ? { blockId: block.id } : {}), key: pointer, pointer, hiddenBy: [], kind: 'limit' })
+      if (message !== undefined) found.push({ where, message, ...carried(block ? blocksField.value : name), ...(block ? { blockId: block.id } : {}), key: pointer, place: pointer, pointer, hiddenBy: [], kind: 'limit' })
       found.push(...types.filter(({ key, hiddenBy }) => hiddenBy.length === 0 && key.startsWith(`${pointer}/`)))
     }
     return [...found, ...types.filter(({ hiddenBy }) => hiddenBy.length > 0)]

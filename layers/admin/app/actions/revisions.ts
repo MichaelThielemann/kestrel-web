@@ -177,7 +177,7 @@ export const restoreRevision = defineAction<RestoreRevisionInput, RestoreReport 
             redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
             blockName: ctx.input.blockName,
             block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
-            position: (segments) => ctx.input.placeName?.(`/${[checked ?? [], segments].flat().join('/')}`) ?? positionPlace(t, deps.lang?.(), { field: checked, label: ctx.input.fieldLabels[checked ?? ''], block: checked === BLOCKS_FIELD }, segments),
+            position: (segments, field) => ctx.input.placeName?.(`/${[field ?? [], segments].flat().join('/')}`) ?? positionPlace(t, deps.lang?.(), { field, label: ctx.input.fieldLabels[field ?? ''], block: field === BLOCKS_FIELD }, segments),
             mediaType: (accept, contentType) => mediaTypeText(t, accept, contentType, 'revisions.restoreMediaType'),
           }
           const others = restoreProblems({ ...err.details, fields: paths.rest }, ctx.input.fieldLabels, wording)

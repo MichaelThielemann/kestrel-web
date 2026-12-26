@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ApiErrorDetails, Document, EventRelayStatus } from '#kestrel-admin/types/api'
 import { boundaryCast } from '#kestrel/cast'
+import type { BlockErrors } from '../composables/useEditFormValidation'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import type { BlockRow } from '../utils/block-tree'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { copyTranslation, deleteRecord, deleteTranslation, discardRecord, duplicateRecord, leaveEditor, markTranslationCurrent, previewDeleteRecord, saveRecord, setStatus, switchSystemTab } from './editor'
 import type { ActionDeps, EditFormPort } from './types'
-import { listedPlaces } from '../utils/gap-places'
 import { rowProblems, type RowErrorMap } from '../utils/row-errors'
 import type { RebasePlan, SaveConflict, StoredRecord } from '../utils/save-conflict'
 import { noConflict } from './__fixtures__/conflict-port'
@@ -51,7 +51,7 @@ interface FormState {
 }
 
 const refusedRow = (pointer: string) => ({
-  message: 'editor.notSaved editor.rowsHaveProblems_one:{"n":1}',
+  message: 'editor.notSaved editor.invalidFields_one',
   lines: [`${pointer}: validation.rowRefused`],
   fix: 'reason.details.editor',
   places: [{ label: pointer, pointer }],
@@ -96,11 +96,12 @@ function fakeForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean
     clearErrors: () => { state.cleared++; state.formError = ''; state.sessionExpired = false },
     setFieldError: (name, message) => { state.fieldErrors[name] = message },
     setRowErrors: (field, errors) => { state.rowErrors[field] = errors },
-    markedFields: () => listedPlaces(Object.entries(state.fieldErrors).map(([name, cause]) => ({ label: labelInWords(name), pointer: `/${name}`, cause: String(cause) }))),
-    markedRows: () => {
-      const marked = Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows))
-      return { count: Object.values(state.rowErrors).reduce((sum, rows) => sum + Object.keys(rows).length, 0), ...listedPlaces(marked.map(({ pointer, cause }) => ({ label: pointer, pointer, cause }))) }
-    },
+    markedPlaces: () => [
+      ...Array.from({ length: opts.blockProblems ?? 0 }, (_, at) => ({ label: `block ${at + 1}`, cause: 'refused' })),
+      ...Object.entries(state.fieldErrors).map(([name, cause]) => ({ label: labelInWords(name), pointer: `/${name}`, cause: String(cause) })),
+      ...Object.entries(state.rowErrors).flatMap(([name, rows]) => rowProblems(`/${name}`, rows)).map(({ pointer, cause }) => ({ label: pointer, pointer, cause })),
+      ...(state.blockErrors instanceof Map ? [...boundaryCast<BlockErrors>(state.blockErrors, 'host')].flatMap(([id, marks]) => marks.map(({ message }) => ({ label: id, cause: message }))) : []),
+    ],
     setBlockErrors: (errors) => { state.blockErrors = errors },
     setFormError: (message, tone = 'error') => { state.formError = message; state.formErrorTone = tone },
     setSessionExpired: (on) => { state.sessionExpired = on },
@@ -198,7 +199,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
-    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_other:{"n":2}', fix: 'editor.invalidFields.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.invalidFields_other', lines: ['block 1: refused', 'block 2: refused'], places: [{ label: 'block 1' }, { label: 'block 2' }], fix: 'editor.invalidFields.fix' })
     expect(state.revealed).toBe(1)
     expect(toast.error).not.toHaveBeenCalled()
   })
@@ -211,7 +212,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect(calls).toHaveLength(0)
-    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1}', fix: 'editor.invalidFields.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.invalidFields_one', lines: ['block 1: refused'], places: [{ label: 'block 1' }], fix: 'editor.invalidFields.fix_one' })
   })
 
   it('sends nothing while the write carries a list above its maximum, and says so in a warning beside the notice of the form', async () => {
@@ -247,7 +248,7 @@ describe('saveRecord', () => {
 
     expect(result.ok).toBe(false)
     expect([...boundaryCast<Map<string, unknown[]>>(state.blockErrors, 'json').keys()]).toEqual(['b1'])
-    expect(state.formError).toEqual({ message: 'editor.notSaved editor.blocksHaveProblems_one:{"n":1}', fix: 'editor.invalidFields.fix' })
+    expect(state.formError).toEqual({ message: 'editor.notSaved editor.invalidFields_one', lines: ['b1: validation.required'], places: [{ label: 'b1' }], fix: 'editor.invalidFields.fix_one' })
   })
 
   it('raises no toast for a refusal the form marks at a block, and points a toast to the notice for one it cannot mark', async () => {
@@ -318,7 +319,7 @@ describe('saveRecord', () => {
       blocks: { 0: { fields: { items: { rows: { 1: { fields: { label: 'validation.required' } } } } } } },
     })
     expect(state.formError).toEqual({
-      message: 'editor.notSaved editor.rowsHaveProblems_one:{"n":1}',
+      message: 'editor.notSaved editor.invalidFields_one',
       lines: ['/blocks/0/items/1/label: validation.required'],
       fix: 'editor.invalidFields.fix_one',
       places: [{ label: '/blocks/0/items/1/label', pointer: '/blocks/0/items/1/label' }],
@@ -565,7 +566,7 @@ describe('setStatus', () => {
     expect(restored).toEqual([])
   })
 
-  function restoringForm(overrides: Partial<EditFormPort> = {}, opts: { valid?: boolean } = {}) {
+  function restoringForm(overrides: Partial<EditFormPort> = {}, opts: Parameters<typeof fakeForm>[1] = {}) {
     const made = fakeForm({ dirtyKeys: () => ['status'], ...overrides }, opts)
     const written: unknown[] = []
     const setField = vi.fn(made.form.setField)
@@ -648,6 +649,33 @@ describe('setStatus', () => {
 
     const shown = messageOf(state.formError)
     expect(shown).toBe(`${lead} reason.serverError`)
+  })
+
+  describe('refused at a marked place', () => {
+    const refusals = [
+      ['by the server', () => fakeDeps([apiError(400, 'refused', { problems: [{ path: '/', message: 'required' }] }, 'validate.check:pages.title'), doc()]), {}, 'Title: validation.required'],
+      ['by the form', () => fakeDeps([]), { blockProblems: 1 }, 'block 1: refused'],
+    ] as const
+
+    it.each(refusals)('%s says once that the entry was not published, before the places', async (_, answers, opts, line) => {
+      const { deps } = answers()
+      const { form, state } = restoringForm({}, opts)
+
+      await runAction(setStatus, { deps, form, status: 'published', previousStatus: 'draft' })
+
+      expect(state.formError).toMatchObject({ message: 'editor.notPublished editor.invalidFields_one', lines: [line] })
+      expect(state.values.status).toBe('draft')
+    })
+
+    it.each(refusals)('%s says once that the entry was not taken back', async (_, answers, opts, line) => {
+      const { deps } = answers()
+      const { form, state } = restoringForm({}, opts)
+      state.values.status = 'published'
+
+      await runAction(setStatus, { deps, form, status: 'draft', previousStatus: 'published' })
+
+      expect(state.formError).toMatchObject({ message: 'editor.unpublishFailedLead editor.invalidFields_one', lines: [line] })
+    })
   })
 
   it('keeps the new status once the write is saved', async () => {

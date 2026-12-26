@@ -30,7 +30,7 @@ export function ruleNotes(t: Translate, pages: readonly LivePage[], answer: Redi
   const notes: Record<number, RowNote> = {}
   for (const { row, field, reason, path } of answer.skippedRules) {
     const wording = redirectRuleError(t, { row, ...(field ? { field } : {}), reason, ...(path ? { path } : {}) })
-    if (wording) notes[row - 1] = { text: t('redirects.rule.skipped', { reason: wording.text }), field: field ?? 'from' }
+    if (wording) notes[row - 1] = { text: t('redirects.rule.skipped', { reason: [wording.text, wording.fix].filter(Boolean).join(' ') }), field: field ?? 'from' }
   }
   const byPath = new Map<string, LivePage>()
   for (const page of pages) if (!byPath.has(page.path)) byPath.set(page.path, page)

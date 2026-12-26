@@ -12,8 +12,6 @@ import { hasExtras, useLinkField } from '../../composables/useLinkField'
 import type { IconName } from '../../utils/icons'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { contentLang } from '../../utils/field-lang'
-import type { DisplayText } from '../../utils/display-text'
-import { validationParts } from '../../utils/validation-text'
 import { fieldIs, type LinkType, type LinkValue } from '#kestrel-admin/types/kestrel'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
@@ -33,11 +31,6 @@ const props = defineProps<FieldComponentProps>()
 const model = defineModel<LinkValue | null>()
 
 const required = computed(() => !!props.field.required)
-const shownError = computed<DisplayText | undefined>(() => {
-  if (!props.error) return undefined
-  const { cause, fix } = validationParts(t, props.error)
-  return fix === undefined ? cause : { message: cause, fix }
-})
 const lang = computed(() => contentLang(props.field, props.locale))
 const allowed = computed<LinkType[]>(() => {
   const field = props.field
@@ -66,7 +59,7 @@ const typeOptions = computed(() => SEGMENT_ORDER.filter((ltype) => allowed.value
 </script>
 
 <template>
-  <UiField :id="id" :label="name" :hint="hint" :error="shownError" :warning="gap" :required="required">
+  <UiField :id="id" :label="name" :hint="hint" :error="error" :warning="gap" :required="required">
     <template #default="f">
       <UiButtonGroup
         v-if="typeOptions.length > 1 && !viewOnly"

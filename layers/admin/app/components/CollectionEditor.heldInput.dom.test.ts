@@ -89,7 +89,7 @@ describe('CollectionEditor with input a field cannot take', () => {
 
     await wrapper.get('form').trigger('submit')
 
-    await vi.waitFor(() => expect(wrapper.get('.ui-field__error').text()).toBe(en['validation.invalidJson']))
+    await vi.waitFor(() => expect(wrapper.get('.ui-field__error').text()).toBe(`${en['validation.invalidJson']}${en['fix.label']}: ${en['validation.invalidJson.fix']}`))
     await vi.waitFor(() => expect(document.activeElement).toBe(wrapper.get('textarea').element))
     expect(written).not.toHaveBeenCalled()
     wrapper.unmount()

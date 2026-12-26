@@ -47,7 +47,8 @@ async function saveAndFollow(page: Page): Promise<void> {
   await saveButton(page).click();
 
   const notice = page.locator(".editor__error");
-  await expect(notice.locator(".ui-message-lines__message")).toHaveText("Nicht gespeichert. 2 Zeilen haben fehlerhafte Felder:");
+  await expect(notice.locator(".ui-message-lines__message")).toHaveText("Nicht gespeichert. Fehlerhafte Felder:");
+  await expect(list("links").getByRole("textbox", { name: "Beschriftung" }).and(page.locator(":focus"))).toHaveValue(tooLong);
   await expect(notice.getByRole("listitem")).toHaveText([/^Verweise › Zeile 2 › Beschriftung: .*12/, /^Verweise › Zeile 3 › Schritte › Zeile 2 › Titel: .*12/]);
   await expect(list("facts").locator(".ui-repeater__marker-text")).toHaveCount(0);
   for (const [place, name] of [["Verweise › Zeile 2 › Beschriftung", "Beschriftung"], ["Verweise › Zeile 3 › Schritte › Zeile 2 › Titel", "Titel"]] as const) {
@@ -84,7 +85,7 @@ test("a block marks and opens the link of the row that the server refuses", asyn
   await saveButton(page).click();
 
   const notice = page.locator(".editor__error");
-  await expect(notice.locator(".ui-message-lines__message")).toHaveText("Nicht gespeichert. 1 Block hat fehlerhafte Felder:");
+  await expect(notice.locator(".ui-message-lines__message")).toHaveText("Nicht gespeichert. Fehlerhaftes Feld:");
   await notice.getByRole("link", { name: /› Zeilen › Zeile 2 › Link$/ }).click();
   const row = page.locator('.block-fields [data-field-key="rows"] .ui-repeater__row').nth(1);
   await expect(row.locator('[data-field-key="target"]')).toContainText("Ungültiges Format.");

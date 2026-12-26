@@ -92,7 +92,8 @@ test("a taken address in the shown language marks its field and links no other l
     await answer(page, id, taken("de"), 409);
     await refusedSave(page, id);
     const notice = page.locator(".editor__error");
-    await expect(notice).toContainText("Nicht gespeichert. Diese Adresse ist vergeben: /vergeben (DE).");
+    await expect(notice).toContainText("Nicht gespeichert. Fehlerhaftes Feld:");
+    await expect(notice.getByRole("listitem")).toHaveText("Adresse: Diese Adresse ist vergeben: /vergeben (DE).");
     await expect(notice).toContainText("Lösung: Andere Adresse eintragen.");
     await expect(notice.getByRole("link")).toHaveText("Adresse");
     await expect(notice.getByRole("link")).not.toHaveAttribute("target", "_blank");

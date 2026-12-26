@@ -384,7 +384,7 @@ describe('useEditFormValidation stored limits', () => {
     const values = reactive<Record<string, unknown>>({ body: [{ id: 'h1', type: 'hero', props: { image: 'f1' } }] })
     const mediaTypes = () => Promise.resolve({ f1: 'application/pdf' })
     const validation = useEditFormValidation({ fields: ref({}), values, blocksField: computed(() => 'body'), t: catalogTranslate('en'), written: () => ['body'], mediaTypes })
-    await vi.waitFor(() => expect(validation.limitBlocks.value.get('h1')).toEqual(['This field takes only images, but the file is PDF. Choose another file.']))
+    await vi.waitFor(() => expect(validation.limitBlocks.value.get('h1')).toEqual(['This field takes only images, but the file is PDF.\nFix: Choose another file.']))
     expect(validation.limitPlaces.value).toEqual([expect.objectContaining({ blockId: 'h1', where: 'Hero (position 1) › Image', kind: 'type', blocking: true })])
   })
 

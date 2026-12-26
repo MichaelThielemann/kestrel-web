@@ -78,6 +78,7 @@ onUnmounted(() => {
     font-size: var(--k-text-md);
     font-weight: var(--k-weight-medium);
     line-height: var(--k-leading-md);
+    white-space: pre-line;
     z-index: var(--k-z-toast);
   }
 }

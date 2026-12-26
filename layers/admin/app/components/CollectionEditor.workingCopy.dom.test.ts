@@ -144,7 +144,8 @@ describe('CollectionEditor when a working copy could not be published', () => {
     const lead = publishing ? en['workingCopy.applyFailed'] : en['editor.notSaved']
     await vi.waitFor(() => expect(wrapper.get('.editor__error .ui-message-lines__message').text()).toBe(`${lead} ${en['editor.invalidFields_one']}`))
     expect(wrapper.findAll('.editor__error li a').map((link) => link.text())).toEqual(['Meta'])
-    expect(fixLine(wrapper)).toContain(en['editor.invalidFields.fix_one'])
+    expect(wrapper.findAll('.editor__error li').map((line) => line.text())).toEqual([`Meta: ${en['validation.invalidJson']}`])
+    expect(fixLine(wrapper)).toContain(en['validation.invalidJson.fix'])
   })
 
   it('says that the right is missing, without asking to publish again', async () => {

@@ -8,7 +8,7 @@ import { useHeldInput } from '#kestrel-admin/composables/useHeldInput'
 import { useT } from '#kestrel-admin/composables/useT'
 import { contentLang } from '../../utils/field-lang'
 import { roundsJsonNumbers } from '../../utils/number-text'
-import type { DisplayText } from '../../utils/display-text'
+import { causeAndFix, invalidJsonText } from '../../utils/validation-text'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<FieldComponentProps>()
@@ -20,14 +20,14 @@ const lang = computed(() => contentLang(props.field, props.locale))
 
 const serialize = (v: unknown) => (v == null ? '' : JSON.stringify(v, null, 2))
 const raw = ref(serialize(model.value))
-const localError = ref<DisplayText | null>(null)
+const localError = ref<string | null>(null)
 
-function refusalOf(text: string): DisplayText | null {
-  if (!tryParseJson(text).ok) return t('validation.invalidJson')
-  return roundsJsonNumbers(text) ? { message: t('validation.jsonRounded'), fix: t('validation.jsonRounded.fix') } : null
+function refusalOf(text: string): string | null {
+  if (!tryParseJson(text).ok) return invalidJsonText(t)
+  return roundsJsonNumbers(text) ? causeAndFix(t, t('validation.jsonRounded'), t('validation.jsonRounded.fix')) : null
 }
 
-const report = useHeldInput<string>(() => props.fieldKey, () => props.name, () => (roundsJsonNumbers(raw.value) && tryParseJson(raw.value).ok ? t('validation.jsonRounded') : ''), {
+const report = useHeldInput<string>(() => props.fieldKey, () => props.name, () => (tryParseJson(raw.value).ok ? refusalOf(raw.value) ?? '' : ''), {
   value: () => model.value,
   read: () => (localError.value === null ? null : { draft: raw.value, text: raw.value }),
   restore: (typed) => {

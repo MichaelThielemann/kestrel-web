@@ -97,18 +97,23 @@ that reason to the parent field once it shows an error.
 Block and repeater-row problems of a JSON-schema check are read from `details.problems` when the answer's `step` is
 the check of that field; the message is never read for them. The step names the repeater and the path its row and
 field, so the mark and the link in the notice stand there also on a form with several repeaters; a path into the value
-of a field, such as `/0/link/url`, marks that field, in the rows of a block too. The notice (`editor.rowsHaveProblems_one` /
-`_other` for rows, `editor.blocksHaveProblems_one` / `_other` for blocks, `editor.invalidFields_one` / `_other` for fields of
-the page and for more than one of these) lists the first three places, each a link followed by what is wrong
-there where the server says it, and counts the others (`gaps.rest`). The notice of a write refused for empty required fields
+of a field, such as `/0/link/url`, marks that field, in the rows of a block too. The notice (`editor.invalidFields_one` /
+`_other`) lists the places in the order of the form: its fields as arranged, each with its rows, then the blocks. Each is a
+link followed by what is wrong there. It names the first three, or all four, and counts the others (`gaps.rest`); a refused save
+takes the focus to the first one that has a link. The notice of a write refused for empty required fields
 (`gaps.emptyList_one` / `gaps.emptyList`) lists its places the same way; without a text of their own they stand side by side.
 
 Where the form has no field for a path, nothing is marked. The notice (`editor.refusedPlace_one` / `_other`) then names the way
 to it as far as the form has labels for it (`editor.refusedPlace.beyond`, `editor.refusedPlace.unknown`); the path itself stands
 in the server message, for accounts that may manage the system, and `editor.refusedPlace.adminFix` tells them what to do with
-it. A message that only counts rows (`pages: Row 2: …`) marks the repeater its step names, the `rules` of the redirects, or
+it. A message that only counts rows (`pages: Row 2: …`) marks the repeater its step or `details.fields` names, or
 the repeater of a form that has one and no blocks, as long as that has such a row; on any other form the notice says that the server does not name the list
-(`editor.refusedRow_one` / `_other`) and names up to three lists that have such a row.
+(`editor.refusedRow_one` / `_other`) and names up to three lists that have such a row. A place without a cause in the admin's
+words reads `validation.refused`, a row `validation.rowRefused`, and a row beyond the end of its list `editor.refusedPlace.rowGone`.
+
+A rejected redirect rule carries its reason in `details.reason`, worded by `redirects.reason.*`, and its place in
+`details.fields[0]` (`{ field: "rules", path: "/rules/1/from" }`); `details.path` is the address the reason is about. The mark, the
+link and the notice follow from that place, whatever the list is called.
 
 ## Validation messages
 
@@ -118,6 +123,10 @@ The editor's own checks and the messages of the server's JSON schema are worded 
 |---|---|
 | `validation.required`, `validation.minLength`, `validation.maxLength`, `validation.number`, `validation.integer`, `validation.min`, `validation.max`, `validation.linkAddress`, `validation.invalidDateTime`, `validation.selectAtLeastOne`, `validation.invalidSelection`, `validation.invalidJson` | what a field reports before the save, in the field and in a block's field list |
 | `validation.minEntries_one` / `_other`, `validation.maxEntries_one` / `_other`, `validation.invalidFormat`, `validation.allowedValue`, `validation.unexpected` | schema messages of the server for a repeater row or a block, together with the keys above |
+
+A text at a field that names a way out holds it apart from the cause: `causeAndFix()` joins both with a line break and
+`fix.label`, `KestrelUiField` and `KestrelUiFieldset` show the way out on a line of its own, and a notice takes it off each place and
+gives it once. `validation.invalidJson`, for example, has it in `validation.invalidJson.fix`.
 
 `{min}`, `{max}` and `{count}` carry the limit, written in the number format of the admin language (`1,5` and `10.000` in German). A schema message that no rule knows is shown as the server wrote it.
 After the lead of the action, as a sentence of its own (`error.detail`), a failure shows the first of these that applies:

@@ -19,7 +19,7 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
     validation.markInvalid('meta', token, true)
 
     expect(validation.validateAll()).toBe(false)
-    expect(validation.errors.meta).toBe('Not valid JSON: check the brackets, quotes and commas.')
+    expect(validation.errors.meta).toBe('Not valid JSON.\nFix: Check the brackets, quotes and commas.')
 
     validation.markInvalid('meta', token, false)
     expect(validation.validateAll()).toBe(true)
@@ -55,7 +55,7 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
 
     expect(validation.validateBlocksClientSide()).toBe(false)
     expect([...validation.blockErrors.value.keys()]).toEqual(['b2'])
-    expect(validation.blockErrors.value.get('b2')).toEqual([{ message: 'Data: Not valid JSON: check the brackets, quotes and commas.' }])
+    expect(validation.blockErrors.value.get('b2')).toEqual([{ message: 'Data: Not valid JSON.\nFix: Check the brackets, quotes and commas.' }])
   })
 
   it('names every field of a block that holds such input', () => {
@@ -65,8 +65,8 @@ describe('useEditFormValidation and input a field cannot turn into a value', () 
 
     validation.validateBlocksClientSide()
     expect(validation.blockErrors.value.get('b1')?.map((entry) => entry.message)).toEqual([
-      'Data: Not valid JSON: check the brackets, quotes and commas.',
-      'Notes: Not valid JSON: check the brackets, quotes and commas.',
+      'Data: Not valid JSON.\nFix: Check the brackets, quotes and commas.',
+      'Notes: Not valid JSON.\nFix: Check the brackets, quotes and commas.',
     ])
   })
 

@@ -2,7 +2,10 @@
 import { computed, useId } from 'vue'
 import UiNoteLine from './NoteLine.vue'
 import UiFieldHelp from './FieldHelp.vue'
+import UiMessageLines from './MessageLines.vue'
 import { useFieldA11y } from '../../utils/useFieldA11y'
+import { fieldText } from '../../utils/validation-text'
+import { useT } from '#kestrel-admin/composables/useT'
 import { useViewOnly } from '#kestrel-admin/composables/useViewOnly'
 
 const props = defineProps<{
@@ -18,12 +21,15 @@ const props = defineProps<{
 }>()
 
 const { hintId, errId, describedby, ariaInvalid, ariaRequired } = useFieldA11y(props)
+const { t } = useT()
 const viewOnly = useViewOnly()
 const showRequired = computed(() => !!props.required && !viewOnly.value)
 
 const hintBehindHelp = computed(() => !!props.hint && !!props.label && !props.hintVisible)
 const legendId = useId()
 
+const errorText = computed(() => fieldText(t, props.error))
+const warningText = computed(() => fieldText(t, props.warning))
 const warnId = useId()
 const showWarning = computed(() => !!props.warning && !props.error)
 const describedbyAll = computed(() => [describedby.value, showWarning.value ? warnId : undefined].filter(Boolean).join(' ') || undefined)
@@ -48,8 +54,8 @@ const slotProps = computed(() => ({
     </legend>
     <slot v-bind="slotProps" />
     <p v-if="hint" :id="hintId" class="ui-fieldset__hint" :class="{ 'ui-fieldset__hint--described': hintBehindHelp }">{{ hint }}</p>
-    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-fieldset__error" role="alert">{{ error }}</UiNoteLine>
-    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-fieldset__warning">{{ warning }}</UiNoteLine>
+    <UiNoteLine v-if="error" :id="errId" tone="error" size="sm" toned class="ui-fieldset__error" role="alert"><template v-if="typeof errorText === 'string'">{{ errorText }}</template><UiMessageLines v-else :text="errorText" /></UiNoteLine>
+    <UiNoteLine v-else-if="showWarning" :id="warnId" tone="warning" size="sm" toned class="ui-fieldset__warning"><template v-if="typeof warningText === 'string'">{{ warningText }}</template><UiMessageLines v-else :text="warningText" /></UiNoteLine>
   </fieldset>
 </template>
 

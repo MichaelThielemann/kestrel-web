@@ -73,7 +73,8 @@ const PickerStub = defineComponent({
   template: '<button data-test="stub-confirm" type="button" @click="$emit(\'confirm\', [\'f2\'])">confirm</button>',
 })
 
-const missingFile = `${en['field.media.missing']} ${en['editor.missing.fix.file']}`
+const withFix = (cause: string, fix: string) => `${cause}${en['fix.label']}: ${fix}`
+const missingFile = withFix(en['field.media.missing'], en['editor.missing.fix.file'])
 
 describe('field/Media load watch', () => {
   afterEach(() => {
@@ -623,8 +624,8 @@ describe('field/Media order of a multiple field', () => {
     const wrapper = await mountSuspended(FieldMedia, { props: { field: gallery, name: 'Gallery', locale: 'en', modelValue: ['f1', 'f9', 'f2'] }, attachTo: document.body })
     await vi.waitFor(() => expect(names(wrapper)).toEqual(['f1.jpg', en['field.media.notFound'], 'f2.jpg']))
     const row = wrapper.get('li[data-key="f9"]')
-    expect(row.get('.ui-sort-row__warning').text()).toBe(missingFile)
-    expect(wrapper.get('.ui-field__warning').text()).toBe(interpolate(en['field.media.missingInList_one'], { n: 1 }))
+    expect(row.get('.ui-sort-row__warning').text().replace('\n', '')).toBe(missingFile)
+    expect(wrapper.get('.ui-field__warning').text()).toBe(withFix(interpolate(en['field.media.missingInList_one'], { n: 1 }), en['field.media.missingInList.fix_one']))
     expect(wrapper.find('.ui-field__counter--warning').exists()).toBe(false)
     expect(row.get('[data-sort="down"]').attributes('aria-label')).toBe(interpolate(en['sortList.down'], { label: en['field.media.notFound'] }))
     await row.get('[data-sort="down"]').trigger('click')
@@ -676,7 +677,7 @@ describe('field/Media order of a multiple field', () => {
     const cause = interpolate(en['field.media.typeNotAccepted'], { types: 'images', type: 'PDF' })
     expect(wrapper.get('li[data-key="p1"] .ui-sort-row__warning').text()).toContain(cause)
     expect(wrapper.get('li[data-key="p2"] .ui-sort-row__warning').text()).toContain(cause)
-    expect(wrapper.get('.ui-field__warning').text()).toBe(`${cause} ${en['field.media.typeNotAccepted.fix']}`)
+    expect(wrapper.get('.ui-field__warning').text()).toBe(withFix(cause, en['field.media.typeNotAccepted.fix']))
     wrapper.unmount()
   })
 

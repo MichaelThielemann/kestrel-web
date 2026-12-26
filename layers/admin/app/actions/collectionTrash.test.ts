@@ -189,6 +189,15 @@ describe('restoreTrash', () => {
     expect(outcome?.named).toBe(true)
   })
 
+  it('names the row and the field of a file of another type in a list', async () => {
+    const { deps } = fakeDeps([apiError(400, 'MEDIA_TYPE_NOT_ACCEPTED', 'wrong type', { refs: [{ field: 'gallery', to: 'media', id: 'm1', path: [1, 'photo'], contentType: 'application/pdf', accept: ['image/*'] }] })])
+    const fields = boundaryCast<Record<string, SerializedField>>({ gallery: { type: 'repeater', label: 'Gallery', options: { fields: { photo: { type: 'media', label: 'Photo' } } } } }, 'json')
+
+    const result = await runAction(restoreTrash, { deps, collection: 'pages', confirmed: false, items: [row()], fields, refresh: vi.fn(() => undefined) })
+
+    expect(result.ok && result.result?.outcomes[0]?.lines).toEqual([expect.stringMatching(/^Gallery › gaps\.row:\{"n":2\} › Photo: trash\.refusal\.mediaType:/)])
+  })
+
   it('keeps the sentence and whom to ask where nothing the server names has words', async () => {
     const { deps } = fakeDeps([apiError(400, 'VALIDATION', 'content/default: pages: invalid', { fields: [{ field: 'title', message: 'is reserved by the house style' }] })])
     const fields = boundaryCast<Record<string, SerializedField>>({ title: { type: 'text', label: 'Title' } }, 'json')

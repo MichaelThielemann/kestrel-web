@@ -17,8 +17,14 @@ test("a redirect source under a path the server answers itself is refused at its
   const reason = "„Von“ kann auf den reservierten Pfad /admin passen, den der Server selbst beantwortet.";
   await expect(page.locator(".ui-repeater__row").first().locator(".ui-field__error")).toHaveText(reason);
   await expect(from).toHaveAccessibleDescription(reason);
-  await expect(page.locator(".editor__error")).toContainText(`Speichern fehlgeschlagen. Zeile 1, „/admin/x“: ${reason.slice(0, -1)}`);
-  await expect(page.locator(".editor__error")).not.toContainText("HTTP 400");
+  const notice = page.locator(".editor__error");
+  await refusedAt(page, `Regeln › Zeile 1 › Von: ${reason}`);
+  await expect(notice.locator(".fix-line")).toHaveText("Lösung: Das markierte Feld korrigieren.");
+  await expect(from).toBeFocused();
+  await page.getByRole("textbox", { name: "Nach" }).focus();
+  await notice.getByRole("link", { name: "Regeln › Zeile 1 › Von" }).click();
+  await expect(from).toBeFocused();
+  await expect(notice).not.toContainText("HTTP 400");
   await expect(page.getByRole("region", { name: "Benachrichtigungen" }).locator(".ui-toast--error")).toHaveCount(0);
   await expect(page.locator(".editor__error")).not.toContainText("can match the reserved path");
   await expect(from).toHaveValue("/admin/x");
@@ -62,7 +68,7 @@ async function refuseLastRow(page: Page, body: (row: number) => object): Promise
 }
 
 async function refusedAt(page: Page, line: string): Promise<void> {
-  await expect(page.locator(".editor__error .ui-message-lines__message")).toHaveText("Nicht gespeichert. 1 Zeile hat fehlerhafte Felder:");
+  await expect(page.locator(".editor__error .ui-message-lines__message")).toHaveText("Nicht gespeichert. Fehlerhaftes Feld:");
   await expect(page.locator(".editor__error").getByRole("listitem")).toContainText(line);
 }
 
@@ -79,6 +85,23 @@ test("a rule the schema check refuses is named by row and field and led to", asy
 
   await refusedAt(page, `Regeln › Zeile ${row} › Von: `);
   await leadsToTheLastRow(page, `Regeln › Zeile ${row} › Von`);
+});
+
+test("a rule that redirects in a circle says what to do about it at the field and once in the notice", async ({ page }) => {
+  const row = await refuseLastRow(page, (n) => ({
+    error: `redirects: Row ${n}: "To" /neu-3 redirects in a loop`,
+    step: "redirects.validate",
+    details: { row: n, field: "to", reason: "redirect-loop", path: "/neu-3", fields: [{ field: "rules", path: `/rules/${n - 1}/to`, message: "redirects in a loop" }] },
+  }));
+  const cause = "„Nach“ /neu-3 führt mit diesen Regeln in eine Weiterleitungsschleife oder eine Kette von mehr als 20 Weiterleitungen.";
+  const fix = "Lösung: Auf das endgültige Ziel verweisen.";
+
+  await refusedAt(page, `Regeln › Zeile ${row} › Nach: ${cause}`);
+  await expect(page.locator(".editor__error .fix-line")).toHaveText(fix);
+  await expect(page.getByRole("textbox", { name: "Nach" })).toBeFocused();
+  const error = page.locator(".ui-repeater__row").last().locator(".ui-field__error");
+  await expect(error.locator(".ui-message-lines__message")).toHaveText(cause);
+  await expect(error.locator(".fix-line")).toHaveText(fix);
 });
 
 test("a row the server refuses without words is named and opened", async ({ page }) => {

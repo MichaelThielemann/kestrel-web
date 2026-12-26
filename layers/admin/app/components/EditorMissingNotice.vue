@@ -10,7 +10,7 @@ const emit = defineEmits<{ jump: [place: MissingPlace] }>()
 
 const { t, lang } = useT()
 const places = useMissingReferences(useEditorFormContext())
-const own = computed(() => places.value.filter(({ where }) => !props.namedInRefusal.includes(where)))
+const own = computed(() => places.value.filter(({ key }) => !props.namedInRefusal.includes(key)))
 const refused = computed(() => own.value.filter((place) => place.blocking))
 const shown = computed(() => (refused.value.length > 0 ? refused.value : own.value))
 const kind = computed(() => missingKind(shown.value.map((place) => place.kind)))

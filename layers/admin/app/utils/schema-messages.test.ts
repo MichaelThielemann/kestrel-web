@@ -60,10 +60,10 @@ describe('humanizeSchemaMessage', () => {
   })
 
   it('picks the plural form of an item count', () => {
-    expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 1 items')).toBe('Add at least 1 item.')
-    expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 2 items')).toBe('Add at least 2 items.')
-    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 1 items')).toBe('Höchstens 1 Element verwenden.')
-    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 3 items')).toBe('Höchstens 3 Elemente verwenden.')
+    expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 1 items')).toBe('At least 1 is needed.')
+    expect(humanizeSchemaMessage(t, 'en', 'must NOT have fewer than 2 items')).toBe('At least 2 are needed.')
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 1 items')).toBe('Höchstens 1 ist erlaubt.')
+    expect(humanizeSchemaMessage(tGerman, 'de', 'must NOT have more than 3 items')).toBe('Höchstens 3 sind erlaubt.')
   })
 
   it('words an unknown message as one general sentence, without the server text', () => {

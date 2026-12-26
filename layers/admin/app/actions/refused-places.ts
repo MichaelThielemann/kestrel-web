@@ -1,8 +1,7 @@
 import type { BlockError, BodyError } from '../utils/edit-form'
 import { blockPlace, rowPlace } from '../utils/gap-marks'
-import { listedPlaces, placeName, SHOWN, type ListedPlaces } from '../utils/gap-places'
+import { placeName, SHOWN, type MarkedPlace } from '../utils/gap-places'
 import type { LostPlace } from '../utils/row-errors'
-import { fixApart } from '../utils/media-type-text'
 import { humanizeSchemaMessage, schemaMessageProblem } from '../utils/schema-messages'
 import type { EditFormPort, Translate } from './types'
 
@@ -22,12 +21,14 @@ export function hasRow(form: EditFormPort, field: string, index: number): boolea
 }
 
 /** Places of a refused write the form marks nothing for, in its words. */
-export interface LostPlaces extends ListedPlaces {
+export interface LostPlaces {
+  /** Every place with what is wrong there: in the server's words where the admin has them, else as far as the form can say it. */
+  places: MarkedPlace[]
   /** Whether the answer gives rows of the form without the list they are in. */
   unlisted: boolean
   /** What is wrong at the places the server says it of in words the admin has. */
   causes: string[]
-  /** What `lines` leave out of the server's text: its path to a place the form has no words for, and a message without words. */
+  /** What `places` leave out of the server's text: its path to a place the form has no words for, and a message without words. */
   unsaid: string[]
 }
 
@@ -51,6 +52,12 @@ export function lostPlaces(t: Translate, lang: string | undefined, form: EditFor
     return lists.length > SHOWN ? nameOf(path) : new Intl.ListFormat(lang ?? 'en', { type: 'disjunction' }).format(lists.map((field) => nameOf([field, ...path])))
   }
 
+  const wordless = (field: string | undefined, path: readonly string[]): string => {
+    const [row = ''] = path
+    if (field !== undefined && isList(form, field) && /^\d+$/.test(row) && !hasRow(form, field, Number(row))) return t('editor.refusedPlace.rowGone')
+    return t(/^\d+$/.test(path.at(-1) ?? '') ? 'validation.rowRefused' : 'validation.refused')
+  }
+
   const found = lost.map(({ field, path, message, worded }) => {
     const lists = field === undefined ? form.fieldKeys().filter((name) => isList(form, name) && holds(name, path) && hasRow(form, name, Number(path[0]))) : []
     const unlisted = lists.length > 0
@@ -58,15 +65,16 @@ export function lostPlaces(t: Translate, lang: string | undefined, form: EditFor
     const raw = field === undefined && path.length === 1 ? `Row ${Number(path[0]) + 1}` : `/${[field ?? [], path].flat().join('/')}`
     return {
       label: field === undefined ? possible(lists, path) : known(field, path),
-      ...(said ? { cause: worded === true ? message : humanizeSchemaMessage(t, lang, message) } : {}),
+      cause: worded === true ? message : said ? humanizeSchemaMessage(t, lang, message) : wordless(field, path),
+      said,
       unlisted,
       unsaid: said ? (unlisted ? [] : [raw]) : [`${raw}: ${message}`],
     }
   })
   return {
-    ...listedPlaces(fixApart(t, found).problems),
+    places: found.map(({ label, cause }) => ({ label, cause })),
     unlisted: found.some((place) => place.unlisted),
-    causes: found.flatMap(({ cause }) => cause ?? []),
+    causes: found.flatMap(({ said, cause }) => (said ? [cause] : [])),
     unsaid: found.flatMap(({ unsaid }) => unsaid),
   }
 }

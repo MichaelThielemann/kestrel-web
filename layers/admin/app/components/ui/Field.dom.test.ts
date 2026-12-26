@@ -33,6 +33,19 @@ describe('KestrelUiField messages', () => {
     }
   })
 
+  it('sets what to do apart from the cause in a text that names both, also in a fieldset', async () => {
+    const text = `Zu lang.\n${en['fix.label']}: Kürzen.`
+    const slots = { default: '<input>' }
+    for (const kind of ['error', 'warning'] as const) {
+      const field = await mountSuspended(Field, { props: { label: 'Titel', [kind]: text }, slots })
+      const fieldset = await mountSuspended(Fieldset, { props: { label: 'Titel', [kind]: text }, slots })
+      for (const line of [field.get(`.ui-field__${kind}`), fieldset.get(`.ui-fieldset__${kind}`)]) {
+        expect(line.get('.ui-message-lines__message').text()).toBe('Zu lang.')
+        expect(line.get('.fix-line').text()).toBe(`${en['fix.label']}: Kürzen.`)
+      }
+    }
+  })
+
   it('draws the same two icons in a fieldset', async () => {
     const error = await mountSuspended(Fieldset, { props: { label: 'Status', error: 'Pflichtfeld' }, slots: { default: '<input>' } })
     expect(error.get('.ui-fieldset__error .ui-icon').attributes('data-icon')).toBe('circle-x')

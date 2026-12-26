@@ -101,8 +101,8 @@ describe('a block with an empty required field', () => {
     expect(saved).toHaveLength(0)
     expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--error')
     expect(wrapper.get('[data-block-id="b1"]').classes()).not.toContain('block-tree__node--error')
+    await vi.waitFor(() => expect(wrapper.get('.editor3__fields input').attributes('aria-invalid')).toBe('true'))
     const field = wrapper.get('.editor3__fields input')
-    expect(field.attributes('aria-invalid')).toBe('true')
     await vi.waitFor(() => expect(document.activeElement).toBe(field.element))
     expect(toast.items.filter((item) => item.type === 'error')).toHaveLength(errorsBefore)
     wrapper.unmount()
@@ -119,6 +119,23 @@ describe('a block with an empty required field', () => {
 
     await wrapper.get('.editor__error li a').trigger('click')
     await vi.waitFor(() => expect(wrapper.get('[data-block-id="b2"]').classes()).toContain('block-tree__node--selected'))
+    wrapper.unmount()
+  })
+
+  it('takes the focus to the first place the notice lists, a page field before a block', async () => {
+    const { wrapper } = await mountHome()
+    await wrapper.get('[data-block-id="b2"] .block-tree__node-label').trigger('click')
+    await wrapper.get('.editor3__fields input').setValue('')
+    await wrapper.get('.block-tree__root').trigger('click')
+    await wrapper.get('[data-field-key="title"] input').setValue('ab')
+    await wrapper.get('[data-block-id="b1"] .block-tree__node-label').trigger('click')
+    await wrapper.get('form').trigger('submit')
+
+    await vi.waitFor(() => expect(wrapper.findAll('.editor__error a.ui-place-link').map((place) => place.text())).toEqual(['Title', 'Hero (position 2) › Heading']))
+    await vi.waitFor(() => expect(document.activeElement?.closest('[data-field-key]')?.getAttribute('data-field-key')).toBe('title'))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    expect(document.activeElement?.closest('[data-field-key]')?.getAttribute('data-field-key')).toBe('title')
+    expect(wrapper.find('[data-place-mark]').exists()).toBe(false)
     wrapper.unmount()
   })
 

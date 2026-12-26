@@ -1,4 +1,5 @@
 import type { Translate } from '../actions/types'
+import type { DisplayText } from './display-text'
 import type { ValidationKey, ValidationProblem } from './kestrel/field-validate'
 import { writeNumberText } from './number-text'
 
@@ -27,7 +28,10 @@ const PLURAL_KEYS: Partial<Record<ValidationKey, { one: string, other: string }>
   'validation.maxEntries': { one: 'validation.maxEntries_one', other: 'validation.maxEntries_other' },
 }
 
-const FIX_KEYS: Partial<Record<ValidationKey, ValidationKey>> = { 'validation.linkAddress': 'validation.linkAddress.fix' }
+const FIX_KEYS: Partial<Record<ValidationKey, ValidationKey>> = {
+  'validation.linkAddress': 'validation.linkAddress.fix',
+  'validation.invalidJson': 'validation.invalidJson.fix',
+}
 
 /** Every catalog key `validationText` can look up for `problem`: the key itself, or both plural forms of it, and that of its fix. */
 export function validationKeys(problem: ValidationProblem): string[] {
@@ -36,14 +40,10 @@ export function validationKeys(problem: ValidationProblem): string[] {
   return [...(plural ? [plural.one, plural.other] : [problem.key]), ...(fix === undefined ? [] : [fix])]
 }
 
-const fixLine = (t: Translate, key: ValidationKey) => `\n${t('fix.label')}: ${t(key)}`
+const fixMark = (t: Translate) => `\n${t('fix.label')}: `
 
-/** A text of `validationText`, or several joined, as the causes and, where one names it, what to do about it. */
-export function validationParts(t: Translate, text: string): { cause: string, fix?: string } {
-  const named = Object.values(FIX_KEYS).filter((key) => text.includes(fixLine(t, key)))
-  const cause = named.reduce((rest, key) => rest.replaceAll(fixLine(t, key), ''), text)
-  return named.length === 0 ? { cause } : { cause, fix: named.map((key) => t(key)).join(' ') }
-}
+/** The text of a mark at a field that names `cause` and, on a line of its own, what to do about it. */
+export const causeAndFix = (t: Translate, cause: string, fix: string): string => `${cause}${fixMark(t)}${fix}`
 
 /** The text of a problem in the admin language: its numbers in that language's format, a count in the right plural, and on a line of its own what to do about it where the catalog says so. */
 export function validationText(t: Translate, lang: string | undefined, problem: ValidationProblem): string {
@@ -52,5 +52,21 @@ export function validationText(t: Translate, lang: string | undefined, problem: 
   const count = problem.params?.count
   const key = plural ? plural[pluralRule(lang, count ?? 0)] : problem.key
   const fix = FIX_KEYS[problem.key]
-  return fix === undefined ? t(key, params) : `${t(key, params)}${fixLine(t, fix)}`
+  return fix === undefined ? t(key, params) : causeAndFix(t, t(key, params), t(fix))
+}
+
+/** The text of a field that holds no JSON. */
+export const invalidJsonText = (t: Translate): string => validationText(t, undefined, { key: 'validation.invalidJson' })
+
+/** The text of a mark as its cause and, where it names one, what to do about it. */
+export function validationParts(t: Translate, text: string): { cause: string, fix?: string } {
+  const [cause = '', ...fixes] = text.split(fixMark(t))
+  return { cause, ...(fixes.length ? { fix: fixes.join(' ') } : {}) }
+}
+
+/** The text of a mark as a field shows it: what to do about it apart from its cause. */
+export function fieldText(t: Translate, text: DisplayText | null | undefined): DisplayText | null | undefined {
+  if (typeof text !== 'string') return text
+  const { cause, fix } = validationParts(t, text)
+  return fix === undefined ? text : { message: cause, fix }
 }

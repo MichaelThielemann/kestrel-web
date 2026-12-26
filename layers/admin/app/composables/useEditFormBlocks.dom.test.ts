@@ -3,6 +3,7 @@ import { getQuery, readBody, setResponseStatus } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, nextTick, provide, type Component } from 'vue'
 import { boundaryCast } from '#kestrel/cast'
+import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, Document } from '#kestrel-admin/types/api'
 import type { FieldDef, SerializedField } from '#kestrel-admin/types/kestrel'
 import FieldRepeater from '../components/field/Repeater.vue'
@@ -525,6 +526,30 @@ describe('the notice of a refused save and a held number in a row', () => {
 
     expect(count(said(form), 'Not a readable number.')).toBe(1)
     expect(said(form)).not.toContain('required')
+  })
+
+  it('lists held numbers with the other places in the order of the form, each with its cause, and a shared way out once', async () => {
+    const form = await mountNumbers(() => [{ amount: 1 }, { amount: 2 }])
+    await enter('abc', 1)
+    await enter('12345678901234567890', 0)
+    form.setField('title', '')
+    await form.submit()
+
+    const unreadable = en['numberInput.unreadable']
+    expect(form.formError.value).toMatchObject({
+      message: `${en['editor.notSaved']} ${en['editor.invalidFields_other']}`,
+      lines: [`Title: ${en['validation.required']}`, `Links › Row 1 › Amount: ${en['numberInput.tooLarge']}`, `Links › Row 2 › Amount: ${unreadable}`],
+      places: [{ pointer: '/title' }, { pointer: '/links/0/amount' }, { pointer: '/links/1/amount' }],
+      fix: en['editor.invalidFields.fix'],
+    })
+
+    form.setField('title', 'Neu')
+    await enter('x', 0)
+    await form.submit()
+    expect(form.formError.value).toMatchObject({ lines: [`Links › Row 1 › Amount: ${unreadable}`, `Links › Row 2 › Amount: ${unreadable}`], fix: en['numberInput.unreadable.fix'] })
+
+    await enter('12345678901234567890', 0)
+    expect(form.formError.value).toMatchObject({ lines: [`Links › Row 1 › Amount: ${en['numberInput.tooLarge']}`, `Links › Row 2 › Amount: ${unreadable}`], fix: en['editor.invalidFields.fix'] })
   })
 
   it('names the held text where the server refuses the same place', async () => {

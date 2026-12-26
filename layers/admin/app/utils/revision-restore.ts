@@ -61,8 +61,8 @@ export interface ProblemWording {
   block: (block: string, field: string, text: string) => string
   /** The field the refusing step checks by a schema of its own, whose problem paths lead into the value of that field. */
   checked?: string
-  /** The place of a problem path that starts with a position and names no block prop. */
-  position: (segments: readonly string[]) => string
+  /** The place the way `segments` into the list `field` leads to; `field` is absent where the refusing step names none. */
+  position: (segments: readonly string[], field?: string) => string
   /** The text for a file of another type than the field accepts. */
   mediaType: (accept: readonly string[], contentType: string) => string
 }
@@ -74,7 +74,7 @@ const asLocation = (path: string): (string | number)[] => path.split('/').map((p
 function placeName(path: string, labels: Record<string, string>, wording: ProblemWording): string | undefined {
   const segments = segmentsOf(path)
   const [first] = segments
-  if (first !== undefined && /^\d+$/.test(first)) return wording.position(segments)
+  if (first !== undefined && /^\d+$/.test(first)) return wording.position(segments, wording.checked)
   const field = wording.checked ?? first
   return field === undefined ? undefined : labels[field] ?? humanizeFieldName(field)
 }
@@ -124,7 +124,9 @@ export function restoreProblems(details: ApiErrorDetails | undefined, labels: Re
       const path = ref.path ?? []
       const propAt = path.lastIndexOf('props')
       const prop = path[propAt + 1]
-      if (propAt > 0 && typeof prop === 'string') {
+      const [row, ...inRow] = propAt > 0 ? path.slice(propAt + 2) : path
+      if (typeof row === 'number' && inRow.length > 0) lines.push(`${wording.position(path.map(String), ref.field)}: ${text}`)
+      else if (propAt > 0 && typeof prop === 'string') {
         const place = wording.blockName(path.slice(0, propAt), prop)
         lines.push(place.field ? wording.block(place.block, place.field, text) : `${place.block}: ${text}`)
       } else lines.push(`${labels[ref.field] ?? humanizeFieldName(ref.field)}: ${text}`)

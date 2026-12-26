@@ -2,8 +2,7 @@ import type { ServerPause } from '../utils/server-pause'
 import type { UploadRef } from '../composables/useUploadOutcomes'
 import type { OutcomeWords } from '../utils/api-failure'
 import type { RefusedWrite } from '../utils/gap-notice'
-import type { ReferencePlace } from '../utils/document-references'
-import type { GapGroup, GapSchema, MarkedPlaces } from '../utils/gap-places'
+import type { GapGroup, GapSchema, MarkedPlace } from '../utils/gap-places'
 import type { ApiErrorDetails, Document, EventRelayStatus, DeleteRefusal, TranslationRefusal, ReferenceTo } from '#kestrel-admin/types/api'
 import type { HttpMethod, Workflow } from '#kestrel-admin/types/kestrel'
 import type { BlockErrors } from '../composables/useEditFormValidation'
@@ -105,8 +104,6 @@ export interface EditFormPort {
   status: () => string
   saving: () => boolean
   blocksField: () => string
-  /** What the row at `index` of the repeater `field` says, to name it in a message; `''` when it says nothing. */
-  rowLabel?: (field: string, index: number) => string
   fieldKeys: () => string[]
   /** The label of a field in the admin's language, to name it in a message. */
   fieldLabel?: (name: string) => string
@@ -133,18 +130,12 @@ export interface EditFormPort {
   blocks: () => BlockRow[]
   /** The definitions the places of empty required fields are named from. */
   gapSchema?: () => GapSchema
-  /** The fields of the document the form marks itself, as places. */
-  markedFields?: () => MarkedPlaces
   /** Whether the address field is empty and stands for the start page's own address. */
   namesStartPage?: () => boolean
-  /** What the marked blocks hold, as places. */
-  markedBlockPlaces?: () => MarkedPlaces
+  /** The places the form marks in its fields, rows and blocks, in the order it shows them. */
+  markedPlaces?: () => MarkedPlace[]
   /** Builds the notice just set again while it is shown and held input changes what it names. */
-  followNotice?: (build: (blocks: number) => DisplayText) => void
-  /** The rows the form marks: how many, and what they hold as places. */
-  markedRows?: () => MarkedPlaces & { count: number }
-  /** The place of the file or the entry the form's own field `name` holds, for a notice; undefined where it holds none. */
-  referencePlace?: (name: string) => ReferencePlace | undefined
+  followNotice?: (build: () => DisplayText) => void
   /** The values of the open form. */
   values?: () => Record<string, unknown>
   /** The empty required places for which the form refused this save, as JSON Pointers. */

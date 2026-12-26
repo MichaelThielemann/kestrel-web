@@ -113,7 +113,10 @@ const wordings: Record<string, Wording> = {
   },
   REDIRECT_RULE_REASONS: {
     keysOf: (code) => {
-      const keys = (['from', 'to', 'status', undefined] as const).flatMap((field) => [{ path: '/a' }, {}].map((path) => redirectRuleError((key) => key, { reason: code, ...(field === undefined ? {} : { field }), ...path })?.text))
+      const keys = (['from', 'to', 'status', undefined] as const).flatMap((field) => [{ path: '/a' }, {}].flatMap((path) => {
+        const said = redirectRuleError((key) => key, { reason: code, ...(field === undefined ? {} : { field }), ...path })
+        return [said?.text, said?.fix]
+      }))
       return [...new Set(keys.filter((key) => key !== undefined))]
     },
     belongs: (key) => key.startsWith('redirects.reason.'),

@@ -224,7 +224,7 @@ await f.ready.catch((e: unknown) => {
 
 const bodyComponent = computed(() => resolveCollectionEditor(editorType.value))
 
-const { formEl, showLimit, leadTo, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock, form: () => ({ blocksField: f.blocksField.value, values: f.values }) })
+const { formEl, showLimit, leadTo, focusFirstInvalid } = useEditorNotices({ places: limitPlaces, blocked: limitBlocked, revealBlock: f.revealLimitBlock, form: () => ({ blocksField: f.blocksField.value, values: f.values }), notice: () => formError.value })
 f.uploads.onReveal(leadTo)
 useFocusAfterQuestion(() => !!(conflict.value || f.copyLoad.conflict.value), () => saving.value)
 

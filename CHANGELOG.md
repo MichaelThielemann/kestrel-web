@@ -2492,9 +2492,8 @@
   number and title, so the text keys `field.repeater.move_up`, `.move_down`, `.duplicate_label`, `.remove_label`,
   `.moved`, `.duplicated`, `.first_row`, `.last_row` receive `{row}`, and `.removed` now words the toast. New text
   keys: `field.repeater.expand_all`, `.collapse_all`, `.row_error`, `.row_name`, `.removed_named`, `.duplicate`,
-  `.row_more` and `redirects.rowReasonNamed`, which names a refused redirect rule by its number and its "From". A
-  theme or a test that addressed `.ui-repeater__index`, `.ui-repeater__head`, `.ui-repeater__gutter`,
-  `.ui-repeater__move` or counted on every row being open needs an update; the fields of a row are in
+  `.row_more`. A theme or a test that addressed `.ui-repeater__index`, `.ui-repeater__head`,
+  `.ui-repeater__gutter`, `.ui-repeater__move` or counted on every row being open needs an update; the fields of a row are in
   `.ui-repeater__body` behind `.ui-repeater__toggle`.
 - The line with the button that inserts a row is one component, `KestrelUiInsertDivider`, and looks the same with a
   mouse and on touch: 8px free above and below the button. With a mouse it opens when the pointer rests on the gap or
@@ -3372,8 +3371,20 @@
   about its rows. The notice above the form lists the refused places with a link to each, and says beside a place what is
   wrong there where the server does. The link to a list that is refused itself leads to that list, not to a field in its
   rows. Where the form has no field for the place, nothing is marked and the notice names the way to it as far as the form
-  knows it; accounts that may manage the system find the path in the server message. `EditFormPort.repeaterField` is removed;
-  the actions read the repeaters from `gapSchema`.
+  knows it; accounts that may manage the system find the path in the server message. `EditFormPort.repeaterField` is
+  removed; the actions read the repeaters from `gapSchema` and the marked places from `markedPlaces`.
+- A notice above the form that lists places lists them in the order of the form: its fields as arranged, each with its rows, then
+  the blocks. It names three and counts the others, also where fields, rows and blocks are refused together, and names a
+  fourth instead of counting it. A refused save takes the focus to the first place listed, and every place says what is
+  wrong there. A refused publish says "Not published." before them. The notice about content that breaks the rules of its field
+  leaves out the places the refusal below it names.
+- A field that shows an error or a warning says what to do about it on a line of its own ("Fix:"), as a notice does. A field that
+  misses a file and an entry names both.
+- A refused redirect rule is listed like every other refused place, with a link to its row and what to do about it. The list of
+  rules is read from the answer of the server and from the fields of the redirects instead of being taken as `rules`.
+- A block property the server refuses and the type of the block does not have is named as one the form lacks. Before, the
+  block was marked, with the advice to correct a field it does not show.
+- A refused restore, of a version or from the trash, names the row and the field of a file of a type its field does not take.
 - The notice of a write refused for empty required fields lists the fields instead of naming them in one sentence
   (`gaps.emptyList_one` / `gaps.emptyList`), and an empty part of a link or another composed value marks its field in a row too.
 - A refused restore of a version names the way into a row by the labels of its fields.
@@ -4294,11 +4305,9 @@
   stored number that is not finite is reported as an invalid date or time.
 - A field's validation message, the messages of the server's JSON schema for a field, a repeater row or a block, the message of
   the JSON field and the note of a field type the admin has no component for are worded in the admin language
-  instead of English. The new keys are `validation.*`, `field.unsupported` and
-  `editor.blocksHaveProblems_one`; a catalog of your own falls back to English for them. Numbers in a validation
-  message follow the number format of the admin language, the item limits of a schema message pick the singular or
-  the plural form, and the count of blocks with problems no longer reads "block(s)". A schema message about a length
-  or a range now reads like the field's own ("Must be at least 3 characters.").
+  instead of English. The new keys are `validation.*` and `field.unsupported`; a catalog of your own falls back to
+  English for them. Numbers in a validation message follow the number format of the admin language, the item limits of a schema message pick the singular or
+  the plural form. A schema message about a length or a range now reads like the field's own ("Must be at least 3 characters.").
   A save that the server refuses only for problems the form marks on fields or rows says so in one sentence, without the
   server's text and the error ID, and a refusal that only partly marks fields or rows names just the problems it could
   not place; a refusal for blocks no longer shows the HTTP status and the error ID. The note above
@@ -4533,13 +4542,16 @@
   `_other` and `images.mediaCount_one` / `_other`) in their placeholders instead of numbers. These keys became
   `_one` / `_other` pairs, chosen by the caller with `pluralRule`: `refs.dashAlert`, `media.deleted`, `users.unknownRoles`, `images.pruneConfirm`, `images.registryMissing`,
   `images.registryConflict`, `images.failedCount`, `migrations.applyDone`, `migrations.confirmApply` and
-  `events.retriedAll`, `list.result` (formerly `list.result` / `list.results`), `list.searchResult` (formerly `list.searchResult` / `list.searchResults`),
-  and `editor.blocksHaveProblems`
+  `events.retriedAll`, `list.result` (formerly `list.result` / `list.results`) and `list.searchResult` (formerly `list.searchResult` / `list.searchResults`)
   (now `_one` / `_other`; the bare key is gone). The list footer has `list.pageHits_one` / `_other` and `list.pageHitsOnPage_one` / `_other`
   for an active search. An override of any of these in `shared/admin-i18n.ts` has to move to the new keys, or
   `pnpm typecheck` fails on the unknown key; an override of `list.col.status`, `images.orphaned` or
   `images.retryFailedDone` no longer takes effect. `media.conflicts.desc`, `media.conflictItems` and `list.quarantined` (with
-  `list.quarantinedOne` and `list.quarantinedCount`) are removed: delete the override.
+  `list.quarantinedOne` and `list.quarantinedCount`) are removed: delete the override. So are `editor.blocksHaveProblems`, whose
+  notice is `editor.invalidFields_one` / `_other` with the list of places, and `redirects.rowReason`: a refused rule is named by its place.
+- Admin strings, cause and way out: `redirects.reason.to.automaticRedirectChain`, `redirects.reason.to.redirectLoop` (each also with
+  `Any`) and `redirects.reason.tooComplex` hold the cause alone; the way out moved to `redirects.reason.to.chain.fix` and
+  `redirects.reason.tooComplex.fix`. An override that still names it says it twice: take it out there and set the new key.
 - Admin strings, shorter wording: no key of an earlier release was renamed or removed for it, and an override in
   `shared/admin-i18n.ts` still applies, but some texts moved to a key of their own. The dialogs keep `users.edit`,
   `paths.rebuild`, `images.retryFailed` and `replication.restoreToTime`; the row menu, the two panel buttons and the

@@ -95,6 +95,13 @@ describe('restoreProblems', () => {
 
   const plain = { message: (text: string) => text, missing: (target: string) => `gone from ${target}`, redundant: () => false, blockName: () => ({ block: '', field: '' }), block: () => '', position: () => 'Blocks', mediaType: () => '' }
 
+  it('names a file in a row by its row and field, in the document and in a block', () => {
+    const wording = { ...plain, mediaType: () => 'Wrong type.', position: (segments: readonly string[], field?: string) => [field, ...segments].join('.') }
+    const file = { to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }
+    expect(restoreProblems({ refs: [{ ...file, field: 'gallery', path: [2, 'photo'] }, { ...file, field: 'content', path: [0, 'props', 'gallery', 1, 'photo'] }, { ...file, field: 'files', path: [1] }] }, LABELS, wording))
+      .toEqual(['gallery.2.photo: Wrong type.', 'content.0.props.gallery.1.photo: Wrong type.', 'Files: Wrong type.'])
+  })
+
   it('names a reference to nothing by the label of its field and says that the entry is gone', () => {
     expect(restoreProblems({ refs: [{ field: 'shareImage', to: 'media', id: 'm1' }] }, LABELS, plain)).toEqual(['Teilen-Bild: gone from media'])
   })

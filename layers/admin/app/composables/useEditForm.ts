@@ -44,7 +44,7 @@ import { apiErrorCode, toApiError } from '#kestrel-core/app/utils/api-error'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useAuth } from '#kestrel-admin/composables/useAuth'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { gapList, type GapGroup } from '../utils/gap-places'
+import { formOrder, gapList, type GapGroup, type GapSchema } from '../utils/gap-places'
 import { useGapRefusal } from './useGapRefusal'
 import { isGapMessage } from '../utils/row-gaps'
 import { incompleteNotice, placesElsewhere } from '../utils/gap-notice'
@@ -121,7 +121,12 @@ export function useEditForm(opts: UseEditFormOptions) {
     },
   })
 
-  const namedPlaces = (groups: GapGroup[]) => [groups, values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t, locale.value] as const
+  const placeSchema = (): GapSchema => ({
+    fields: fields.value,
+    blocks: useBlocks().blocks.value,
+    order: formOrder(fields.value, fieldLayout.value, findCollection(schema.value, collection)?.seoFields),
+  })
+  const namedPlaces = (groups: GapGroup[]) => [groups, values, placeSchema(), deps.lang?.() ?? 'en', deps.t, locale.value] as const
   const gapRefusal = useGapRefusal({
     formError,
     t: deps.t,
@@ -586,6 +591,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     blocksField,
     blockFields,
     fields,
+    placeSchema,
     formError,
     formErrorTone,
     gone,
@@ -884,7 +890,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     actions.port().clearErrors()
     if (!refuseEmpty()) {
       const paths = emptyPlaces()
-      const named = [[{ paths, total: paths.length }], values, { fields: fields.value, blocks: useBlocks().blocks.value }, deps.lang?.() ?? 'en', deps.t] as const
+      const named = [[{ paths, total: paths.length }], values, placeSchema(), deps.lang?.() ?? 'en', deps.t] as const
       formErrorTone.value = 'warning'
       formError.value = incompleteNotice(deps.t, { lead: 'editor.notApplied', online: true }, gapList(...named), { paths, blocksField: blocksField.value })
       gapRefusal.hold({ lead: 'editor.notApplied', online: true }, true)

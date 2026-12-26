@@ -12,7 +12,7 @@ const tree = [{ id: 'a', label: 'About', parent: null, paths: { en: '/about' }, 
 
 function matchAnswer(body: Record<string, unknown> | FormData | undefined) {
   const paths = body instanceof FormData ? [] : boundaryCast<string[]>(Array.isArray(body?.paths) ? body.paths : [], 'json')
-  const rules = body instanceof FormData ? [] : boundaryCast<unknown[]>(Array.isArray(body?.rules) ? body.rules : [], 'json')
+  const rules = body instanceof FormData ? [] : boundaryCast<unknown[]>(Array.isArray(body?.moves) ? body.moves : [], 'json')
   const from = rules.map((rule) => boundaryCast<{ from?: string }>(rule, 'json').from)
   return { matches: paths.map((path) => ({ path, rule: from.includes(path) ? { row: 1, from: path, to: '/x', status: 301 } : null })), skippedRules: [] }
 }
@@ -28,7 +28,7 @@ function setup(options: { match?: boolean } = {}) {
   let notes!: ReturnType<typeof useRedirectRuleHints>
   const Probe = defineComponent({
     setup() {
-      notes = useRedirectRuleHints(deps, () => rules.value, () => 'en')
+      notes = useRedirectRuleHints(deps, { field: () => 'moves', rules: () => rules.value, primary: () => 'en' })
       return () => h('div')
     },
   })
@@ -51,8 +51,8 @@ describe('useRedirectRuleHints', () => {
     await vi.advanceTimersByTimeAsync(700)
     const matchCalls = s.calls.filter((c) => c.route.path.endsWith('/match'))
     expect(matchCalls).toHaveLength(1)
-    expect(matchCalls[0]?.body).toEqual({ paths: ['/about'], rules: [{ from: '/about', to: '/x', status: '301' }] })
-    expect(s.notes().value.rules?.[0]?.text).toBe('redirects.rule.coversPageExact')
+    expect(matchCalls[0]?.body).toEqual({ paths: ['/about'], moves: [{ from: '/about', to: '/x', status: '301' }] })
+    expect(s.notes().value.moves?.[0]?.text).toBe('redirects.rule.coversPageExact')
   })
 
   it('drops what it said about a rule as soon as that rule is changed', async () => {
@@ -61,12 +61,12 @@ describe('useRedirectRuleHints', () => {
     await s.probe()
     s.rules.value = [{ from: '/about', to: '/x', status: '301' }]
     await vi.advanceTimersByTimeAsync(700)
-    expect(s.notes().value.rules?.[0]).toBeDefined()
+    expect(s.notes().value.moves?.[0]).toBeDefined()
 
     s.rules.value = [{ from: '/about', to: '/y', status: '301' }]
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(s.notes().value.rules?.[0]).toBeUndefined()
+    expect(s.notes().value.moves?.[0]).toBeUndefined()
   })
 
   it('asks nothing without the match pipeline', async () => {
@@ -98,12 +98,12 @@ describe('useRedirectRuleHints', () => {
     let notes!: ReturnType<typeof useRedirectRuleHints>
     await mountSuspended(defineComponent({
       setup() {
-        notes = useRedirectRuleHints({ api, capabilities: fullAccessCapabilities, t: (key: string) => key }, () => rules.value, () => 'en')
+        notes = useRedirectRuleHints({ api, capabilities: fullAccessCapabilities, t: (key: string) => key }, { field: () => 'moves', rules: () => rules.value, primary: () => 'en' })
         return () => h('div')
       },
     }))
     await vi.advanceTimersByTimeAsync(700)
-    return { sizes, notes: () => notes.value.rules ?? {} }
+    return { sizes, notes: () => notes.value.moves ?? {} }
   }
 
   it('asks about every live page, in blocks, and warns about a page past the first block', async () => {

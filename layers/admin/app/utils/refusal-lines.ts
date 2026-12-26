@@ -8,7 +8,7 @@ import { mediaTypeText } from './media-type-text'
 import { missingKind } from './notice-place'
 import { isParentCode, isTreeReason, parentReasonText, treeReasonText } from './path-reasons'
 import { humanizeSchemaProblem, schemaMessageProblem } from './schema-messages'
-import { validationText } from './validation-text'
+import { causeAndFix, validationText } from './validation-text'
 import { withoutNullBranch } from './schema-problems'
 
 /** What the details of a refusal say in the admin's words. */
@@ -61,8 +61,9 @@ export const missingText = (t: Translate, target: string): string => t(target ==
 /** The way out of references to nothing with these targets. */
 export const missingFix = (t: Translate, targets: readonly string[]): string => t(`editor.missing.fix.${missingKind(targets.map((target) => (target === MEDIA_TARGET ? 'file' : 'entry')))}`)
 
-/** `missingText` with the way out behind it, for the field that holds the reference. */
-export const missingFieldText = (t: Translate, target: string): string => `${missingText(t, target)} ${missingFix(t, [target])}`
+/** What is missing at a field that holds references to nothing with these targets, with the way out on a line of its own. */
+export const missingFieldText = (t: Translate, targets: readonly string[]): string =>
+  causeAndFix(t, [...new Set(targets.map((target) => missingText(t, target)))].join(' '), missingFix(t, targets))
 
 /**
  * The sentences for `details.refs`, `details.fields` and `details.problems`, each field led by its label. A reference

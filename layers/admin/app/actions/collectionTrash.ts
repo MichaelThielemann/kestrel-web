@@ -176,7 +176,7 @@ function problemLines(deps: ActionDeps, err: ReturnType<typeof toApiError>, { fi
     redundant: (text) => schemaMessageProblem(text)?.key === 'validation.unexpected',
     blockName: blockNamer(item.fields[blocksField], definitions, lang, (n) => t('revisions.restoreBlockUnnamed', { n })),
     block: (block, field, text) => t('revisions.restoreProblemBlock', { block, field, text }),
-    position: (segments) => placeName(`/${[checked ?? [], segments].flat().join('/')}`, item.fields, { fields, blocks: definitions }, lang, t),
+    position: (segments, field) => placeName(`/${[field ?? [], segments].flat().join('/')}`, item.fields, { fields, blocks: definitions }, lang, t),
     mediaType: (accept, contentType) => {
       otherRefused = true
       return mediaTypeText(t, accept, contentType, 'trash.refusal.mediaType')

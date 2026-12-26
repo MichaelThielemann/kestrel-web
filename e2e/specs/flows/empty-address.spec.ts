@@ -82,7 +82,8 @@ test("opening an entry without an address asks nothing on leaving, and publishin
     await page.goto(`/admin/pages/${id}?locale=de`);
     await publish(page);
     const notice = page.locator(".editor__error");
-    await expect(notice).toContainText(`Nicht gespeichert. ${STATEMENT}`);
+    await expect(notice).toContainText("Nicht gespeichert. Fehlerhaftes Feld:");
+    await expect(notice.getByRole("listitem")).toContainText(`Adresse: ${STATEMENT}`);
     await expect(notice).toContainText("Lösung: Adresse eintragen.");
     expect(written).toEqual(["home"]);
     await notice.getByRole("link", { name: "Adresse" }).click();

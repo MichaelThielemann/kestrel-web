@@ -20,6 +20,7 @@ const emit = defineEmits<{ jump: [place: LimitPlace], lead: [pointer: string], r
 const { t } = useT()
 
 const said = computed(() => placesOf(props.error ?? '').places ?? [])
+const named = computed(() => said.value.flatMap(({ place, pointer }) => place ?? pointer ?? []))
 const offersJump = computed(() => props.jumps && !said.value.some((place) => place.pointer !== undefined))
 
 const box = useTemplateRef<HTMLElement>('box')
@@ -36,8 +37,8 @@ function lead(pointer: string) {
 </script>
 
 <template>
-  <KestrelEditorLimitNotice :places="places" :blocked="blocked" @jump="emit('jump', $event)" />
-  <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="said.map(({ label }) => label)" @jump="emit('lead', $event.pointer)" />
+  <KestrelEditorLimitNotice :places="places" :blocked="blocked" :named-in-refusal="named" @jump="emit('jump', $event)" />
+  <KestrelEditorMissingNotice v-if="form?.canWrite.value" :named-in-refusal="named" @jump="emit('lead', $event.pointer)" />
   <div v-if="error || height" ref="box" class="editor__refusal" :style="{ minBlockSize: height }">
     <KestrelUiAlert v-if="error" ref="alert" :variant="tone ?? 'error'" class="editor__error">
       <KestrelUiMessageLines class="editor__error-text" :text="error" link-places :locale-href="form?.localeHref" @place="lead" />

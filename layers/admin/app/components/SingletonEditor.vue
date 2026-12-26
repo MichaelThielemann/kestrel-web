@@ -8,7 +8,10 @@ import { useActionDeps } from '../composables/useActionDeps'
 import { useRedirectRuleHints } from '../composables/useRedirectRuleHints'
 import { rowNotesKey } from '../utils/row-notes'
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
+import { useSchema } from '#kestrel-admin/composables/useSchema'
+import { findCollection } from '#kestrel-admin/utils/collections'
 import { changesQuestion } from '../utils/questions'
+import { redirectRuleList } from '../utils/redirect-rule-errors'
 
 const props = withDefaults(defineProps<{
   collection: string
@@ -27,7 +30,9 @@ const { present } = usePresence({ collection: props.collection, root })
 
 if (props.collection === 'redirects') {
   const { primary } = useContentLocales()
-  provide(rowNotesKey, useRedirectRuleHints(useActionDeps(), () => editorRef.value?.values.rules, () => primary.value))
+  const { schema } = useSchema()
+  const field = computed(() => redirectRuleList(findCollection(schema.value, props.collection)?.fields))
+  provide(rowNotesKey, useRedirectRuleHints(useActionDeps(), { field: () => field.value, rules: () => editorRef.value?.values[field.value ?? ''], primary: () => primary.value }))
 }
 
 defineExpose({ editor: editorRef })

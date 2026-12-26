@@ -39,7 +39,7 @@ describe('useEditorNotices showLimit', () => {
       },
     })
     const wrapper = await mountSuspended(Host, { attachTo: document.body })
-    show!({ key: 'panels/type', where: 'Panels', message: '', kind: 'type', blocking: false, field: 'panels', fieldLabel: 'Panels', pointer: '/panels/1/icon', hiddenBy: [] })
+    show!({ key: 'panels/type', place: '/panels', where: 'Panels', message: '', kind: 'type', blocking: false, field: 'panels', fieldLabel: 'Panels', pointer: '/panels/1/icon', hiddenBy: [] })
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('second'))
     wrapper.unmount()
   })
@@ -55,7 +55,7 @@ describe('useEditorNotices showLimit', () => {
       },
     })
     const wrapper = await mountSuspended(Host, { attachTo: document.body })
-    show!({ key: 'b1/images', where: 'Images', message: '', kind: 'limit', blocking: false, field: 'body', fieldLabel: 'Blocks', blockId: 'b1', pointer: '/body/0/props/images', hiddenBy: [] })
+    show!({ key: 'b1/images', place: '/body/0/props/images', where: 'Images', message: '', kind: 'limit', blocking: false, field: 'body', fieldLabel: 'Blocks', blockId: 'b1', pointer: '/body/0/props/images', hiddenBy: [] })
     await vi.waitFor(() => expect(document.activeElement?.id).toBe('add'))
     expect(revealBlock).toHaveBeenCalledWith('b1')
     wrapper.unmount()

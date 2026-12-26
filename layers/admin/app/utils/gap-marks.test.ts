@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { boundaryCast } from '#kestrel/cast'
 import type { SerializedBlock, SerializedField } from '#kestrel-admin/types/kestrel'
 import { catalogTranslate } from '../i18n/__fixtures__/catalog-translate'
-import { gapMarks, nestedGaps, rowPlace } from './gap-marks'
+import { blockPlace, gapMarks, nestedGaps, rowPlace } from './gap-marks'
 
 const t = catalogTranslate('en')
 const field = (type: string, over: Partial<SerializedField> = {}): SerializedField => ({ type, required: true, unique: false, localized: false, ...over })
@@ -61,6 +61,27 @@ describe('the mark of an empty part of a composite value', () => {
     const marks = of('/links/0/colour', '/body/0/props/items/0/colour')
     expect(marks.rows).toEqual({})
     expect([...marks.blocks]).toEqual([])
+  })
+
+  it('is left out where the block type has no such field', () => {
+    expect([...of('/body/0/props/colour', '/body/0/props/colour/dark').blocks]).toEqual([])
+  })
+})
+
+describe('blockPlace', () => {
+  const defs = boundaryCast<SerializedBlock[]>([{ name: 'teaser', fields: { title: field('text') } }], 'json')
+  const at = (pointer: string, message = 'refused') => blockPlace(t, 'en', defs, [{ id: 'b1', type: 'teaser', props: {} }, { id: 'b2', type: 'gone', props: {} }], { pointer, message, worded: true })
+
+  it('is nothing for a property the type of the block has not', () => {
+    expect([at('/0/props/colour'), at('/0/props/colour/dark')]).toEqual([null, null])
+  })
+
+  it('is the block where only the message names a property its type has not', () => {
+    expect(at('/0/props', "must have required property 'colour'")).toMatchObject({ blockId: 'b1' })
+  })
+
+  it('is the property where the type of the block is not known', () => {
+    expect(at('/1/props/colour')).toMatchObject({ blockId: 'b2', field: 'colour' })
   })
 })
 

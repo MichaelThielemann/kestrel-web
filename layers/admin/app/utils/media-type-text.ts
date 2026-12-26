@@ -1,7 +1,7 @@
 import type { Translate } from '../actions/types'
 import { acceptLabel } from './media-accept'
 import { typeLabel } from './library'
-import { validationParts } from './validation-text'
+import { causeAndFix, validationParts } from './validation-text'
 
 /**
  * The refusal of a file whose type the field does not accept, naming both in the words of the media library, followed by
@@ -12,17 +12,16 @@ export function mediaTypeText(t: Translate, accept: readonly string[], contentTy
   return key === undefined ? `${cause} ${t('field.media.typeNotAccepted.fix')}` : cause
 }
 
-function partsOfCause(t: Translate, text: string): { cause: string, fix?: string } {
-  const typeFix = t('field.media.typeNotAccepted.fix')
-  return text.endsWith(` ${typeFix}`) ? { cause: text.replaceAll(` ${typeFix}`, ''), fix: typeFix } : validationParts(t, text)
-}
+/** `mediaTypeText` for a mark at the field, with the way out on a line of its own. */
+export const mediaTypeFieldText = (t: Translate, accept: readonly string[], contentType: string): string =>
+  causeAndFix(t, mediaTypeText(t, accept, contentType, 'field.media.typeNotAccepted'), t('field.media.typeNotAccepted.fix'))
 
 /**
- * `problems` with the way out taken off each cause that names one, the refusal of a file type or of a link address, for
- * a text that gives the way out once. `fix` is that way out where all of them share it; a problem without a cause has none.
+ * `problems` with the way out taken off each cause that names one, for a text that gives the way out once. `fix` is that
+ * way out where all of them share it; a problem without a cause has none.
  */
 export function fixApart<P extends { cause?: string }>(t: Translate, problems: readonly P[]): { problems: P[], fix?: string } {
-  const apart = problems.map((problem) => ({ problem, parts: problem.cause === undefined ? undefined : partsOfCause(t, problem.cause) }))
+  const apart = problems.map((problem) => ({ problem, parts: problem.cause === undefined ? undefined : validationParts(t, problem.cause) }))
   const fixes = new Set(apart.map(({ parts }) => parts?.fix))
   const [fix] = fixes
   return { problems: apart.map(({ problem, parts }) => (parts === undefined ? problem : { ...problem, cause: parts.cause })), ...(fixes.size === 1 && fix !== undefined ? { fix } : {}) }

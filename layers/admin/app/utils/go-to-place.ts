@@ -72,9 +72,9 @@ let chosen = 0
 /**
  * Takes the editor to the place a JSON Pointer of the document names and marks it until the focus leaves it: its block,
  * its field or, where it ends at a row or at a file of a list, that row or file. The rows around it open. A list that is
- * refused itself is gone to before what is refused in its rows.
+ * refused itself is gone to before what is refused in its rows. `marks: false` leaves the mark out.
  */
-export async function goToPlace(root: Element, pointer: string, form: PlaceForm): Promise<void> {
+export async function goToPlace(root: Element, pointer: string, form: PlaceForm, { marks = true }: { marks?: boolean } = {}): Promise<void> {
   const choice = ++chosen
   const { block, path } = located(pointer, form)
   form.showBlock(block)
@@ -108,7 +108,7 @@ export async function goToPlace(root: Element, pointer: string, form: PlaceForm)
   const title = scope.querySelector<HTMLElement>('.block-fields__title')
   const target = invalid ?? retry ?? control ?? title
   if (!target || choice !== chosen) return
-  mark(root, held ?? target.closest('[data-field-key]') ?? target)
+  if (marks) mark(root, held ?? target.closest('[data-field-key]') ?? target)
   target.focus({ preventScroll: true })
   afterToastsPainted(() => void revealAboveToasts(target))
 }

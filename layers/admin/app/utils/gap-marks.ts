@@ -41,13 +41,18 @@ export function rowPlace(fields: FormDefinitions['fields'], name: string, path: 
   return [...path]
 }
 
-/** The mark for `error` in `blocks`, in the rows of a block's repeater at the place `rowPlace` gives; `null` where there is no such place. */
+/**
+ * The mark for `error` in `blocks`, in the rows of a block's repeater at the place `rowPlace` gives; `null` where there
+ * is no such place, also for a property the type of the block does not have.
+ */
 export function blockPlace(t: Translate, lang: string | undefined, defs: FormDefinitions['blocks'], blocks: BlockRow[], error: BodyError): BlockError | null {
   const found = blockErrorFromPointer(t, lang, blocks, error)
-  if (found?.field === undefined || found.path === undefined) return found
+  if (found?.field === undefined) return found
   const type = findInTree(blocks, found.blockId)?.block.type
-  const fields = defs.find((def) => def.name === type)?.fields ?? {}
-  if (fields[found.field]?.type !== 'repeater') return found
+  const fields = defs.find((def) => def.name === type)?.fields
+  const field = fields?.[found.field]
+  if (fields && !field && (found.path !== undefined || error.pointer.endsWith(`/props/${found.field}`))) return null
+  if (!fields || field?.type !== 'repeater' || found.path === undefined) return found
   const path = rowPlace(fields, found.field, found.path)
   return path === null ? null : { blockId: found.blockId, field: found.field, message: found.message, path }
 }
