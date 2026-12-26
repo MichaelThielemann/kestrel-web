@@ -149,6 +149,7 @@ defineExpose({ focusTitle })
           margin: var(--k-space-8) var(--k-space-12);
         }
 
+        > .ui-alert--band:last-child,
         > .ui-stat-strip:last-child .ui-stat-strip__list {
           margin-block-end: calc(-1 * var(--k-line));
         }

@@ -6,7 +6,8 @@ const props = withDefaults(defineProps<{
   plain?: boolean
   stack?: boolean
   folds?: 'sm' | 'md' | 'container'
-}>(), { sticky: true, plain: false, stack: false, folds: undefined })
+  top?: boolean
+}>(), { sticky: true, plain: false, stack: false, folds: undefined, top: false })
 
 const table = ref<HTMLTableElement | null>(null)
 
@@ -32,7 +33,7 @@ onUpdated(labelCells)
 </script>
 
 <template>
-  <table ref="table" class="ui-table" :class="[{ 'ui-table--sticky': sticky, 'ui-table--plain': plain, 'ui-table--stack': stack }, folds && `ui-table--folds-${folds}`]">
+  <table ref="table" class="ui-table" :class="[{ 'ui-table--sticky': sticky, 'ui-table--plain': plain, 'ui-table--stack': stack, 'ui-table--top': top }, folds && `ui-table--folds-${folds}`]">
     <thead><tr><slot name="head" /></tr></thead>
     <tbody><slot name="body" /></tbody>
   </table>
@@ -250,6 +251,10 @@ onUpdated(labelCells)
   @media (min-width: 40.0625rem) {
     .ui-table--stack .ui-table__row--marked {
       @include mixins.selected-row;
+    }
+
+    .ui-table--top {
+      @include first-line;
     }
   }
 

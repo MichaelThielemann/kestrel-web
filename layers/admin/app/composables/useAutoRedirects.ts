@@ -12,17 +12,21 @@ export function useAutoRedirects(deps: ActionDeps) {
   const loading = ref(false)
   const error = ref<DisplayText>('')
   const removing = ref<string | null>(null)
+  let run = 0
 
   async function load(): Promise<void> {
     if (!deps.capabilities.has('listAutoRedirects')) return
+    const current = ++run
     loading.value = true
     try {
-      items.value = await deps.api<AutoRedirect[]>(deps.capabilities.route('listAutoRedirects'))
+      const listed = await deps.api<AutoRedirect[]>(deps.capabilities.route('listAutoRedirects'))
+      if (current !== run) return
+      items.value = listed
       error.value = ''
     } catch (e) {
-      error.value = apiErrorDisplay(deps.t, e, deps.t('redirects.auto.loadError'))
+      if (current === run) error.value = apiErrorDisplay(deps.t, e, deps.t('redirects.auto.loadError'))
     } finally {
-      loading.value = false
+      if (current === run) loading.value = false
     }
   }
 

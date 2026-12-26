@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, onUpdated, ref } from 'vue'
+import { computed, onMounted, onUnmounted, onUpdated, ref } from 'vue'
+import { useMoreBelow } from '#kestrel-admin/composables/useMoreBelow'
 import { useT } from '#kestrel-admin/composables/useT'
 
-defineProps<{ label: string }>()
+const props = withDefaults(defineProps<{ label: string; fade?: boolean }>(), { fade: false })
 
 const { t } = useT()
 const region = ref<HTMLElement | null>(null)
@@ -10,6 +11,7 @@ const overflowing = ref(false)
 const scrolls = ref(false)
 const fadeStart = ref(false)
 const fadeEnd = ref(false)
+const more = useMoreBelow(computed(() => (props.fade ? region.value : null)))
 let resizeObserver: ResizeObserver | null = null
 
 function update() {
@@ -59,6 +61,8 @@ onUnmounted(() => {
     <div
       ref="region"
       class="ui-table-scroll__region"
+      :class="{ 'ui-table-scroll__region--fade': fade }"
+      :data-more="more || undefined"
       :role="scrolls ? 'region' : undefined"
       :tabindex="scrolls ? 0 : undefined"
       :aria-label="scrolls ? label : undefined"
@@ -73,6 +77,7 @@ onUnmounted(() => {
 
 <style lang="scss">
 @use '../../assets/scss/scope' as *;
+@use '../../assets/scss/scroll-fade' as fade;
 
 #{$root} .ui-table-scroll {
   container: table-scroll / inline-size;
@@ -100,6 +105,14 @@ onUnmounted(() => {
     &[data-scrolls] {
       overflow: auto;
       --ui-table-sticky-top: 0;
+    }
+
+    &--fade {
+      @include fade.scroll-fade;
+
+      &::after {
+        z-index: 1;
+      }
     }
 
     &:focus-visible {

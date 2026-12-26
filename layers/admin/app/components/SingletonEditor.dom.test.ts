@@ -10,6 +10,7 @@ const stubs = { KestrelCollectionEditor: true, KestrelRedirectsAuto: true, Kestr
 
 const calls: string[] = []
 const WritableEditor = defineComponent({
+  emits: ['saved'],
   setup(_props, { expose }) {
     expose({ values: {}, canWrite: true, canUndo: true, canRedo: false, saving: false, canSave: false, dirty: false, undo: () => calls.push('undo'), redo: () => calls.push('redo') })
     return () => h('div')
@@ -46,6 +47,16 @@ describe('SingletonEditor', () => {
     const wrapper = await mountFor('redirects')
     expect(wrapper.get('.singleton').classes()).toContain('singleton--stacked')
     wrapper.unmount()
+  })
+
+  it('tells the automatic redirects of every save of the rules, which decide what of them is published', async () => {
+    const wrapper = await mountFor('redirects')
+    onTestFinished(() => wrapper.unmount())
+    const list = () => wrapper.getComponent({ name: 'KestrelRedirectsAuto' })
+    const before = Number(list().attributes('rule-saves') ?? list().attributes('rulesaves'))
+    wrapper.getComponent(WritableEditor).vm.$emit('saved', {})
+    await nextTick()
+    expect(Number(list().attributes('rule-saves') ?? list().attributes('rulesaves'))).toBe(before + 1)
   })
 
   it('lets the editor of any other singleton shrink to the available height', async () => {

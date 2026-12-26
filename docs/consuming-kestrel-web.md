@@ -5061,6 +5061,10 @@ of them lacks it, naming the pipeline. The rules an editor writes do not wait, a
 the page has moved, since it renders the new address from the content. The admin says at which address the previous
 version stays only while the redirects wait and no rule of an editor covers that address.
 
+The redirects screen of the admin lists every automatic redirect and says at the ones the file does not lead to their
+target why: a redirect that waits for its page, one that still leads to an earlier address of it, and one that a rule of
+an editor or its own old address keeps out of the file.
+
 The file is an array of
 `{ from, pattern, target, status, maxAge? }`: `from` the rule's wildcard path (`*` one segment, `**` one or
 more), `pattern` the same rule as an anchored regex, and `target` its replacement with `$1`, `$2`, … for

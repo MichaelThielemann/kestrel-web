@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { idOf } from "../../support/api.ts";
 import { submitSave } from "../../support/editor.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
@@ -138,4 +139,32 @@ test("the bin of a rule row is grey and the bin of a table row is red", async ({
   }, name);
   expect(await colour(page.locator(".ui-sort-row__btn--remove:not(:disabled)"))).toBe(await token("--k-text-secondary"));
   expect(await colour(page.locator(".redirects-auto td button"))).toBe(await token("--k-danger-text"));
+});
+
+test("the redirect of a moved page says that a rule keeps it out of the published list, once that rule is saved", async ({ page, adminApi }) => {
+  const id = idOf(await adminApi.call("POST", "/pages", { locale: "de", slug: "anfahrt-alt", title: "Anfahrt", status: "published" }));
+  await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", slug: "anfahrt-neu" });
+  await page.goto("/admin/system?tab=redirects");
+  const row = page.locator(".redirects-auto tbody tr").filter({ hasText: "/anfahrt-alt" });
+  await expect(row).toContainText("/anfahrt-neu");
+  await expect(async () => {
+    await page.getByRole("button", { name: "Automatische Weiterleitungen neu laden" }).click();
+    await expect(row.locator(".ui-note-line")).toHaveCount(0, { timeout: 1000 });
+  }).toPass();
+
+  await page.getByRole("button", { name: "Zeile hinzufügen" }).click();
+  await page.getByRole("textbox", { name: "Von" }).last().fill("/anfahrt-neu");
+  await page.getByRole("textbox", { name: "Nach" }).last().fill("/team");
+  expect((await submitSave(page)).status()).toBe(200);
+  await expect(row.locator(".ui-message-lines__message")).toHaveText("Wird nicht veröffentlicht: Die Regel „/anfahrt-neu“ leitet die neue Adresse um. Die alte Adresse antwortet mit „nicht gefunden“.");
+  await expect(row.locator(".fix-line")).toHaveText("Lösung: Die Regel so ändern, dass sie /anfahrt-neu nicht umleitet.");
+
+  const target = row.locator("td").nth(1).locator(".path-text");
+  const [old, moved] = [await row.locator("td").first().locator(".path-text").boundingBox(), await target.boundingBox()];
+  expect(old?.y).toBe(moved?.y);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => {
+    const [path, note] = [await target.boundingBox(), await row.locator(".ui-note-line").boundingBox()];
+    return path !== null && note !== null && note.x === path.x && note.y >= path.y + path.height;
+  }).toBe(true);
 });

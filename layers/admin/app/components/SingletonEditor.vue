@@ -27,6 +27,7 @@ const { t, lang } = useT()
 
 const EDITOR_FORM_ID = 'singleton-editor'
 const editorRef = ref<EditorExpose | null>(null)
+const saves = ref(0)
 const root = ref<HTMLElement | null>(null)
 const { present } = usePresence({ collection: props.collection, root })
 
@@ -62,8 +63,9 @@ useUnsavedGuard(() => editorRef.value?.hasUnsavedInput() ?? false, () => changes
       :actions="false"
       :present="present"
       status-shown
+      @saved="saves++"
     />
-    <KestrelRedirectsAuto v-if="collection === 'redirects'" />
+    <KestrelRedirectsAuto v-if="collection === 'redirects'" :rule-saves="saves" />
   </section>
 </template>
 

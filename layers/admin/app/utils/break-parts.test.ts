@@ -5,6 +5,10 @@ describe('breakParts', () => {
   it('splits after every slash and hyphen, but leaves the first slash with what follows', () => {
     expect(breakParts('/data/db-snap.bin')).toEqual(['/data/', 'db-', 'snap.bin'])
   })
+
+  it.each([['„/data/**“', ['„/data/', '**“']], ['“/data/*”', ['“/data/', '*”']], ['ruft /data/x auf', ['ruft /data/', 'x auf']]])('leaves the first slash of %s with what stands before it and what follows', (text, parts) => {
+    expect(breakParts(text)).toEqual(parts)
+  })
 })
 
 describe('breakIdParts', () => {

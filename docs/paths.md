@@ -132,9 +132,9 @@ pipelines handle it:
   them; each re-render removes the old export files.
 
 With the `eventsQueue` feature both run in the worker, so an old URL answers `404` for the moment until the
-worker has delivered the event. The admin lists the automatic redirects on the redirects screen, where
-each one can be removed; a removed redirect stays removed even when the move that created it is delivered
-again.
+worker has delivered the event. The admin lists the automatic redirects on the redirects screen, says at
+the ones that are not published why, and can remove each one; a removed redirect stays removed even when the
+move that created it is delivered again.
 
 ## Reading paths
 

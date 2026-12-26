@@ -27,6 +27,13 @@ describe('inline code text', () => {
     expect(wrapper.findAll('.inline-code-text__whole').map((word) => word.text())).toEqual(['shared/collections-ui.ts'])
   })
 
+  it('lets an address outside of code break after its slashes, but not after the first one', async () => {
+    const text = 'Change the rule so that it does not redirect /events/archive/fair.'
+    const wrapper = await mountSuspended(InlineCodeText, { props: { text } })
+    expect(wrapper.get('.inline-code-text').element.innerHTML.replaceAll(/<!--.*?-->/g, '')).toBe('Change the rule so that it does not redirect /events/<wbr>archive/<wbr>fair.')
+    expect(wrapper.text()).toBe(text)
+  })
+
   it('marks code as no language, so a name is never hyphenated', async () => {
     const wrapper = await mountSuspended(InlineCodeText, { props: { text: 'Raise `memoryLimitMb`.' } })
     expect(wrapper.get('code').attributes('lang')).toBe('zxx')

@@ -77,6 +77,23 @@ describe('KestrelUiTableScroll', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    [true, 0, true],
+    [true, 600, false],
+    [false, 0, false],
+  ])('with fade %s and scrolled by %i says that more rows follow below: %s', async (fade, scrolled, expected) => {
+    widths(400, 400)
+    heights(900, 300)
+    const wrapper = await mountSuspended(TableScroll, { props: { label: 'Seiten', fade }, slots: { default: () => 'table' } })
+    const region = wrapper.get('.ui-table-scroll__region')
+
+    region.element.scrollTop = scrolled
+    await region.trigger('scroll')
+
+    expect(region.attributes('data-more') !== undefined).toBe(expected)
+    wrapper.unmount()
+  })
+
   it('fades the leading edge once scrolled and drops the trailing fade at the end', async () => {
     widths(900, 390)
     const wrapper = await mountSuspended(TableScroll, { props: { label: 'Seiten' }, slots: { default: () => 'table' } })

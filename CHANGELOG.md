@@ -1111,6 +1111,14 @@
   when a restore from the trash or an export is refused for one. The forms, lists, the upload and the media library offer what
   the account sees.
 - Insights lists the boot notes of kestrel 7 apart from the warnings: findings a site gives something up for and need no fix.
+- Admin: the list of automatic redirects says at a redirect that is not published why: its page waits for its new
+  address to be rendered, a rule of an editor redirects the old or the new address, or the old address cannot be a
+  redirect. One that still leads to an earlier address of its page names it. The list is read again when a rule is
+  saved, and removing a redirect that is not published says what its old address answers then. Its headings stay in
+  sight while it scrolls. `GET /admin/redirects/auto` answers `waiting`, `leadsTo`, `leftOut` and `rule`. New texts:
+  `redirects.auto.waiting.*`, `redirects.auto.leadsTo`, `redirects.auto.leftOut.*`, `redirects.auto.unpublished`,
+  `redirects.auto.unpublishedCount`, `redirects.auto.unpublishedSpoken`, `redirects.auto.confirmStillAnswered`,
+  `redirects.auto.confirmWaiting` and `redirects.auto.confirmUnpublished`; `redirects.auto.to` reads "New address".
 - Admin: words, a fix and the place for a text in HTML the server does not read (`markup-too-deep`, `frames-too-complex`,
   `formatting-too-complex`). A refused save marks the block, the row or the field, and names the language where the text stands in
   another one; the workflow says it at a blocked, a planned and a missed step, and a refused restore of a version or from the
