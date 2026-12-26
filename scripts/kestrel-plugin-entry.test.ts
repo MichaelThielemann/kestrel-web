@@ -95,6 +95,7 @@ describe("the kestrel plugin entry", () => {
     const files: unknown[] = typeof entry === "object" && entry !== null && "files" in entry && Array.isArray(entry.files) ? entry.files : [];
     const paths = files.map((file) => (typeof file === "object" && file !== null && "path" in file ? String(file.path) : ""));
     expect(paths).toContain("cli/plugin.mjs");
+    expect(paths).toContain("cli/redirects-to-nginx-map.mjs");
     expect(paths.filter((path: string) => path.startsWith("bin/"))).toEqual([]);
     expect(MANIFEST.bin).toBeUndefined();
   }, 60_000);

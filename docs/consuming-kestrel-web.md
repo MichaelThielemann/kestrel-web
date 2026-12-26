@@ -4687,30 +4687,23 @@ README has the rest of the configuration and a smoke test. It needs an nginx bui
 module (`nginx-module-njs` on Alpine/Debian) at version 0.8.1 or newer — `njs -v` inside the image
 reports it.
 
-**Without njs: a generated `map`.** `pattern` and `target` are already nginx `map`-compatible regex and
-replacement syntax, so a deploy step can turn `redirects.json` straight into three: the status, the target and the
+**Without njs: a generated `map`.** `pattern` and `target` are close to nginx's own `map` syntax, and the layer ships a
+script that turns `redirects.json` into a configuration file with three of them: the status, the target and the
 `Cache-Control` header of the first rule that matches.
 
-```js
-// redirects-to-nginx-map.mjs — node redirects-to-nginx-map.mjs <redirects.json> <out.conf>
-import { readFileSync, writeFileSync } from "node:fs";
-
-const rules = JSON.parse(readFileSync(process.argv[2], "utf8"));
-const map = (name, valueOf) => {
-  const lines = rules.map((rule) => `  "~${rule.pattern}" "${valueOf(rule)}";`);
-  return `map $uri $${name} {\n  default "";\n${lines.join("\n")}\n}\n`;
-};
-writeFileSync(
-  process.argv[3],
-  map("redirect_status", ({ status }) => status) +
-    map("redirect_target", ({ target }) => target) +
-    map("redirect_cache_control", ({ maxAge }) => (maxAge === undefined ? "" : `private, max-age=${maxAge}`)),
-);
+```sh
+node node_modules/@michaelthielemann/kestrel-web/cli/redirects-to-nginx-map.mjs redirects.json /etc/nginx/conf.d/redirects.conf
+nginx -t && nginx -s reload
 ```
 
-Run the script after every deploy (or whenever redirects change) and `include` its output in the `http` context; a
-file in `/etc/nginx/conf.d/` is included there. The `server` block that serves the static host gets these lines, ahead
-of `location /`:
+It needs Node and nothing else, so the file can be copied to the machine of the static host. It escapes what an editor
+may write in a rule and nginx would read as its own syntax, such as `"`, `$` or a backslash of the pattern; do not
+write the values into a configuration file unescaped. A rule nginx could not hold, for example with a target over 4000
+bytes, is left out and named on the error output with the cause.
+
+Run it after every deploy (or whenever redirects change). The output belongs in the `http` context, where the files of
+`/etc/nginx/conf.d/` are included. The `server` block that serves the static host gets these lines, ahead of
+`location /`:
 
 ```nginx
   add_header Cache-Control $redirect_cache_control;
@@ -4721,13 +4714,13 @@ of `location /`:
 ```
 
 There is one line per status because `return` needs a literal status code, not a variable, and nginx sends no
-header whose value is empty. A regex engine can take time that grows steeply with the path length for a rule with several wildcards in
-one segment (`/p/*-*-*`) on a path that almost matches; keep nginx's request line limit
+header whose value is empty. A regex engine can take time that grows steeply with the path length for a rule
+with several wildcards in one segment (`/p/*-*-*`) on a path that almost matches; keep nginx's request line limit
 (`large_client_header_buffers`) small, or prefer the njs handler.
 
 **Last resort: HTML stubs.** Where no edge configuration is reachable at all, write one HTML file per
 *fixed* redirect at deploy time — `<from>/index.html` with `<meta http-equiv="refresh" content="0;
-url=<to>">` and a visible link. The host answers these `200`, not `30x`: a stub is a page that redirects
+url=<to>">` and a visible link, `<to>` escaped for HTML in both. The host answers these `200`, not `30x`: a stub is a page that redirects
 on load, not a redirect response, so it carries no `Location` header and most crawlers treat it as a much
 weaker signal for transferring a moved URL's ranking than a real 301. It also only covers the literal
 paths stubbed — a wildcard rule has no fixed set of paths to generate. Use it only where neither option

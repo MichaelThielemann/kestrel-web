@@ -32,6 +32,7 @@ jobs:
           persist-credentials: false
       - run: pnpm lint
       - run: pnpm typecheck
+      - run: nginx -v || (sudo apt-get update && sudo apt-get install --yes nginx)
       - run: pnpm test
         env:
           KESTREL_MINIMAL_DIR: .kestrel-reference/examples/minimal

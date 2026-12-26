@@ -2226,9 +2226,13 @@
   `Cache-Control: private, max-age=3600`, so a page moved back to its old address opens there again after an hour at the
   latest. `private` keeps the redirect out of a page cache in front of the server. The seconds are the option `autoMaxAge` of `redirects-default`, `false`
   leaves the header out; the redirects of rules are sent as before. Needs kestrel 7. A static host sends the header
-  itself, from `maxAge` in `redirects.json`: take the current `examples/nginx-njs`, or the script for a generated `map`
-  and its `server` lines from "Redirects at the edge" (`docs/consuming-kestrel-web.md` §8). The script given there before
-  wrote a file that nginx refuses inside a `server` block.
+  itself, from `maxAge` in `redirects.json`: take the current `examples/nginx-njs`, or generate the `map` again as
+  below.
+- The script that turns `redirects.json` into an nginx `map` is a file of the package,
+  `cli/redirects-to-nginx-map.mjs`, with new lines for the `server` block ("Redirects at the edge" in
+  `docs/consuming-kestrel-web.md` §8). Replace a copy of the script the guide printed before: nginx refuses its file inside
+  a `server` block and with a wildcard rule, and it writes `"`, `;` and `$` of a rule unescaped, so a rule could change
+  the nginx configuration.
 - Admin: an address derived from a title, numbered for a duplicate or copied into a translation is shortened to 255
   characters, at a hyphen in the second half where there is one. An address you type is never shortened.
 - Admin: a reserved or language-code address names its step apart (`field.slug.reserved.fix`, `field.slug.locale.fix`);

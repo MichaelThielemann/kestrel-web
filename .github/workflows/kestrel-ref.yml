@@ -47,6 +47,7 @@ jobs:
         run: pnpm lint
       - working-directory: web
         run: pnpm typecheck
+      - run: nginx -v || (sudo apt-get update && sudo apt-get install --yes nginx)
       - working-directory: web
         run: pnpm test
         env:

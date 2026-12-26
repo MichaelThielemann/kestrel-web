@@ -1,12 +1,15 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, request, type IncomingHttpHeaders, type Server } from "node:http";
 import { join } from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { redirectCacheControl } from "../layers/public/app/utils/site-redirect.ts";
+import { compileRedirects, matchRedirect } from "../node_modules/@michaelthielemann/kestrel-redirects-default/dist/rules.js";
 import { tempDir } from "../test-setup/temp-dir.ts";
 
+const SCRIPT = fileURLToPath(new URL("../cli/redirects-to-nginx-map.mjs", import.meta.url));
 const present = spawnSync("nginx", ["-v"]).status === 0;
 
 function blocks(file: string, heading: string, language: string): string[] {
@@ -29,7 +32,7 @@ describe("redirects behind the documented nginx configurations", () => {
   const origins: Server[] = [];
 
   afterEach(async () => {
-    await Promise.all(running.splice(0).map((child) => new Promise((resolve) => { child.once("exit", resolve); child.kill(); })));
+    await Promise.all(running.splice(0).filter((child) => child.exitCode === null).map((child) => new Promise((resolve) => { child.once("exit", resolve); child.kill(); })));
     for (const origin of origins.splice(0)) origin.close();
   });
 
@@ -51,10 +54,12 @@ describe("redirects behind the documented nginx configurations", () => {
     let log = "";
     child.stderr.on("data", (chunk) => { log += String(chunk); });
     running.push(child);
-    await expect.poll(async () => {
-      if (child.exitCode !== null) throw new Error(log);
-      return (await get(socket, "/").catch(() => null)) !== null;
-    }).toBe(true);
+    const refused = new Promise<never>((_resolve, reject) => { child.once("close", () => { reject(new Error(`nginx ended: ${log}`)); }); });
+    const reached = async (): Promise<void> => {
+      while (child.exitCode === null && (await get(socket, "/").catch(() => null)) === null) await setTimeout(50);
+      if (child.exitCode !== null) await refused;
+    };
+    await Promise.race([refused, reached()]);
     return (path) => get(socket, path);
   }
 
@@ -90,29 +95,105 @@ describe("redirects behind the documented nginx configurations", () => {
     expect(hits).toMatchObject({ "/rule": 1, "/moved": 2 });
   });
 
-  it.skipIf(!present)("the generated map redirects by the first rule that matches and sends the header for a rule with maxAge", async () => {
-    const dir = tempDir("kestrel-nginx-map-");
-    const script = join(dir, "redirects-to-nginx-map.mjs");
+  function generate(dir: string, rules: readonly unknown[]): { out: string; messages: string[] } {
     const list = join(dir, "redirects.json");
     const out = join(dir, "redirects.conf");
-    writeFileSync(script, blocks("consuming-kestrel-web.md", "Redirects at the edge", "js").find((block) => block.startsWith("// redirects-to-nginx-map.mjs")) ?? "");
-    writeFileSync(list, JSON.stringify([
-      { from: "/regel/*", pattern: "^/regel/([^/]+)$", target: "/ziel/$1", status: 302 },
-      { from: "/regel/a", pattern: "^/regel/a$", target: "/nie", status: 301, maxAge: 3600 },
-      { from: "/alt", pattern: "^/alt$", target: "/neu", status: 301, maxAge: 3600 },
-      { from: "/fest", pattern: "^/fest$", target: "https://example.com/x", status: 308 },
-    ]));
-    const generated = spawnSync(process.execPath, [script, list, out], { encoding: "utf8" });
-    expect(generated.stderr).toBe("");
-    const visit = await serve(dir, `include ${out};`, `${blocks("consuming-kestrel-web.md", "Redirects at the edge", "nginx").join("\n")}\nlocation / { return 200 "page"; }`);
-    const answer = async (path: string) => {
-      const { status, headers } = await visit(path);
-      return [status, headers.location?.replace(/^http:\/\/[^/]+/, ""), headers["cache-control"]];
+    writeFileSync(list, JSON.stringify(rules));
+    const run = spawnSync(process.execPath, [SCRIPT, list, out], { encoding: "utf8" });
+    expect(run.status, run.stderr).toBe(0);
+    return { out, messages: run.stderr.split("\n").filter((line) => line !== "") };
+  }
+
+  async function answers(dir: string, out: string): Promise<(path: string) => Promise<[number | undefined, string | undefined, string | undefined]>> {
+    const lines = blocks("consuming-kestrel-web.md", "Redirects at the edge", "nginx").join("\n");
+    const visit = await serve(dir, `include ${out};`, `${lines}\nlocation / { return 200 "page"; }`);
+    return async (path) => {
+      const { status, headers } = await visit(encodeURI(path));
+      const location = headers.location === undefined ? undefined : Buffer.from(headers.location, "latin1").toString("utf8").replace(/^http:\/\/[^/]+/, "");
+      return [status, location, headers["cache-control"]];
+    };
+  }
+
+  it.skipIf(!present)("the generated map redirects as the server does, whatever an editor may store in a rule", async () => {
+    const rules = compileRedirects([
+      { from: "/regel/*", to: "/ziel/$1", status: "302" },
+      { from: "/regel/a", to: "/nie" },
+      { from: "/produkte/*/teil-*", to: "/waren/$2/$1", status: "307" },
+      { from: "/archiv/**", to: "https://example.com/alt/$1", status: "308" },
+      { from: "/größe/*", to: "/maß/$01" },
+      { from: '/a"b', to: '/c"d' },
+      { from: "/preis$5", to: "/kosten$" },
+      { from: "/x$uri", to: "/y$uri/$foo$$" },
+      { from: "/a;b", to: "/c;d" },
+      { from: "/{a}", to: "/{b}/}" },
+      { from: '/bruch"; } server { listen 1; }', to: '/ziel"; } server { listen 2; }' },
+      { from: "/bruch'; }", to: "/ziel'; }" },
+    ]);
+    const paths = ["/regel/a", "/produkte/tisch/teil-7", "/archiv/2020/mai", "/größe/xl", '/a"b', "/preis$5", "/x$uri", "/a;b", "/{a}", '/bruch"; } server { listen 1; }', "/bruch'; }", "/a.b", "/seite"];
+    const dir = tempDir("kestrel-nginx-map-");
+    const { out, messages } = generate(dir, rules);
+    const visit = await answers(dir, out);
+
+    expect(messages).toEqual([]);
+    const found = [];
+    for (const path of paths) found.push([path, ...(await visit(path))]);
+    expect(found).toEqual(paths.map((path) => {
+      const hit = matchRedirect(rules, path);
+      return hit === null ? [path, 200, undefined, undefined] : [path, hit.status, hit.target, undefined];
+    }));
+    expect(found.filter(([, status]) => status === 200).map(([path]) => path)).toEqual(["/a.b", "/seite"]);
+  });
+
+  it.skipIf(!present)("the generated map sends the header for a rule with maxAge", async () => {
+    const [moved, rule] = compileRedirects([{ from: "/alt", to: "/neu" }, { from: "/fest", to: "/ziel" }]);
+    const dir = tempDir("kestrel-nginx-map-");
+    const visit = await answers(dir, generate(dir, [{ ...moved, maxAge: 3600 }, rule]).out);
+
+    expect(await visit("/alt")).toEqual([301, "/neu", "private, max-age=3600"]);
+    expect(await visit("/fest")).toEqual([301, "/ziel", undefined]);
+  });
+
+  it.each([
+    ["a line break in the source", { from: "/a\nb" }, "from", "control-characters", '"/a\\nb": its source contains a control character'],
+    ["a line break in the target", { to: "/z\nz" }, "to", "control-characters", '"/a": its target contains a control character'],
+    ["a backslash in the source", { from: "/a\\b" }, "from", "backslash", '"/a\\\\b": its source contains a backslash'],
+    ["a backslash in the target", { to: "/\\example.com" }, "to", "backslash", '"/a": its target contains a backslash'],
+  ])("leaves out a rule with %s, which the server refuses to store, and says why", (_what, part, field, reason, message) => {
+    const row = { from: "/a", to: "/z", ...part };
+    expect(() => compileRedirects([row])).toThrow(expect.objectContaining({ field, reason }));
+
+    const [kept] = compileRedirects([{ from: "/alt", to: "/neu" }]);
+    const { out, messages } = generate(tempDir("kestrel-nginx-map-"), [{ from: row.from, pattern: `^${row.from}$`, target: row.to, status: 301 }, kept]);
+
+    expect(messages).toEqual([`redirects-to-nginx-map: left out the redirect from ${message}. Fix: correct it under System → Redirects and run the script again.`]);
+    const conf = readFileSync(out, "utf8");
+    expect(conf.match(/^ {2}"~/gm)).toHaveLength(3);
+    expect(conf.match(/^ {2}"~\^\/alt/gm)).toHaveLength(3);
+  });
+
+  it.skipIf(!present)("the generated map holds a target as long as nginx reads and leaves out a longer one", async () => {
+    const rules = compileRedirects([{ from: "/lang", to: `/${"x".repeat(3997)}` }, { from: "/zu-lang", to: `/${"x".repeat(3998)}` }]);
+    const dir = tempDir("kestrel-nginx-map-");
+    const { out, messages } = generate(dir, rules);
+    const visit = await answers(dir, out);
+
+    expect(messages).toEqual([expect.stringContaining('"/zu-lang": its target is longer than nginx reads, 4000 bytes with its escapes')]);
+    expect((await visit("/lang"))[1]).toHaveLength(3998);
+    expect(await visit("/zu-lang")).toEqual([200, undefined, undefined]);
+  });
+
+  it("the script names what is missing or wrong in its call and writes nothing", () => {
+    const dir = tempDir("kestrel-nginx-map-");
+    const list = join(dir, "redirects.json");
+    const out = join(dir, "redirects.conf");
+    writeFileSync(list, "{}");
+    const call = (...args: string[]) => {
+      const { status, stderr } = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: "utf8" });
+      return [status, stderr.trim()];
     };
 
-    expect(await answer("/regel/a")).toEqual([302, "/ziel/a", undefined]);
-    expect(await answer("/alt")).toEqual([301, "/neu", "private, max-age=3600"]);
-    expect(await answer("/fest")).toEqual([308, "https://example.com/x", undefined]);
-    expect(await answer("/seite")).toEqual([200, undefined, undefined]);
+    expect(call(list)).toEqual([1, "redirects-to-nginx-map: a file name is missing. Usage: node redirects-to-nginx-map.mjs <redirects.json> <out.conf>"]);
+    expect(call(list, out)).toEqual([1, `redirects-to-nginx-map: ${list} holds no list of redirects. Fix: name the redirects.json of the export.`]);
+    expect(existsSync(out)).toBe(false);
   });
 });

@@ -255,6 +255,15 @@ describe("the reference checkout of the workflows that run the tests", () => {
   });
 });
 
+describe("nginx in the workflows that run the tests", () => {
+  it.each([["ci.yml", "verify"], ["release.yml", "build"], ["kestrel-ref.yml", undefined]] as const)("%s names its version, or installs it, before the tests", (file, name) => {
+    const source = name === undefined ? workflow(file) : job(workflow(file), name);
+    const at = source.indexOf("- run: nginx -v || (sudo apt-get update && sudo apt-get install --yes nginx)\n");
+    expect(at).toBeGreaterThan(-1);
+    expect(at).toBeLessThan(source.indexOf("run: pnpm test\n"));
+  });
+});
+
 describe("the static export job of the ci workflow", () => {
   const exportJob = job(workflow("ci.yml"), "static-export");
 
