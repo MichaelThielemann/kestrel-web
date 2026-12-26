@@ -449,9 +449,8 @@
   the prop: a `field` path outside the block, `gt`/`gte`/`lt`/`lte` against a string, or a `regexp` that is not valid
   with the `u` flag. A write through the API that makes an entry live or keeps it live is judged the same way.
 - A `regexp` field condition is evaluated with the `u` flag in the admin, and the server's block schema matches the
-  same strings, so a
-  Unicode property such as `\p{Lu}` and a character outside the Basic Multilingual Plane match alike in both. A
-  pattern that is not valid with the `u` flag, such as `\-` outside a character class, fails the build for a block
+  same strings, so a Unicode property such as `\p{Lu}` and a character outside the Basic Multilingual Plane match
+  alike in both. A pattern that is not valid with the `u` flag, such as `\-` outside a character class, fails the build for a block
   prop and the boot for a condition in `collectionsUi` `fieldOverrides`, naming the block or collection and the
   field, whether the field is required or not; before, the admin evaluated it without the flag and showed the field.
   A block prop or `fieldOverrides` condition that is not of the condition shape (such as `{ and: "x" }`) fails the
@@ -3252,11 +3251,10 @@
   blocks, also where a condition hides the field. A link above the form leads to each and marks it. The media field and the
   relation field say so too, and the mark on a file in a list names its cause. A save refused for such a field words a file
   as a file, not as an entry, and names what to do in the field and in the notice.
-- After a save that kept a working copy, the editor no longer says the copy has the same content as long as it has not
 - A refusal for an empty required field that a condition hides in a block or repeater row names the fields that hide
   it, as it does for a field of the page.
-- After a save that kept a working copy or a discard that was refused, the editor no longer says the copy has the same content as long as it has not
-  read the stored copy again, also when that read fails.
+- After a save that kept a working copy or a discard that was refused, the editor no longer says the copy has the same
+  content as long as it has not read the stored copy again, also when that read fails.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.
