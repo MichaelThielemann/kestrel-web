@@ -759,8 +759,10 @@
   that do not exist as `data/missing-reference`.
 - A declared field type whose schema marks references with `x-kestrel-ref` stops the start when a row of a collection's
   repeater uses it and the schema holds a `$ref`. The message names the field and the `$ref`; write the part it names in
-  its place in `shared/field-types.ts`. A type without `x-kestrel-ref`, and one used only by blocks or as a field of the
-  collection itself, is not affected. Upgrade rule: none, `kestrel check` reports it.
+  its place in `shared/field-types.ts`. A type without `x-kestrel-ref`, and one used only as a field of the collection
+  itself, is not affected. A block that uses a type with a `$ref` stopped the start before and still does, with the message
+  of the schema compiler (`can't resolve reference #/$defs/… from id pages.body`). Upgrade rule: none, `kestrel check`
+  reports it.
 - A field component of your own gets `null` in a collection field that is stored empty, also when its type declares
   `empty` in `defineFieldTypes()`. Before, the form put the `empty` value in its place, so a component that reads a
   property of the value (`model.value.x`) never met `null`; now it fails when such an entry opens. The way out is to
@@ -2675,8 +2677,8 @@
   closed. Errors, warnings and what a valid value needs, such as the minimum length of a password, stay printed under
   the field; `KestrelUiField` and `KestrelUiFieldset` take `hintVisible` for the latter. A figure such as "17 / 60" or
   "0 to 10" sits right-aligned in the label row: `counter` prop or `counter` slot (the `aside` slot of
-  `KestrelUiField` is the same place). Text fields with a maximum length, number fields with a range and multiple
-  choices ("2 of 3") show one. The class `.ui-field__aside` is renamed to `.ui-field__counter`. The key `common.help` is removed: delete the
+  `KestrelUiField` is the same place), in the colour of the warning with `counterWarning`. Text fields with a maximum
+  length, number fields with a range and multiple choices ("2 of 3") show one. The class `.ui-field__aside` is renamed to `.ui-field__counter`. The key `common.help` is removed: delete the
   override. A hint without a label is still printed. The date fields
   show a notice about an unusable time zone or an unreadable stored value as a warning under the field instead of
   appending it to the hint. The block visibility switch keeps its confidentiality note behind the info button; the
@@ -3240,7 +3242,8 @@
   and how to correct them. It and the refusal of a file of another type lead to the row and the file, not to the whole repeater.
 - The editor lists the files and entries an entry or a page names although they do not exist, in its fields, rows and
   blocks, also where a condition hides the field. A link above the form leads to each and marks it. The media field and the
-  relation field say so too, and the mark on a file in a list names its cause.
+  relation field say so too, and the mark on a file in a list names its cause. A save refused for such a field words a file
+  as a file, not as an entry, and names what to do in the field and in the notice.
 - Rich text stores what was typed: repeated, leading and trailing spaces stay after reopening, and a field that holds
   only empty lines, a space or a line break is no longer stored empty.
 - While an entry saves, the controls of its fields stay in place, locked; only the read-only view hides them.
@@ -4260,8 +4263,10 @@
 - Look at what `kestrel upgrade data` lists as `data/missing-reference`: fields, rows and blocks whose file or entry does not
   exist. Choose another one or remove the reference in the admin. Only a `ref` field of the entry itself stops a save, and
   only one that carries it.
-- Allow more time for the first start on a large site: it rebuilds the reference index, and `/api/ready` answers 503 until
-  then. With 80 references per entry it took 3.1 s for 2,000 entries and 19.5 s for 10,000. Later starts skip it.
+- Allow more time for the first start on a large site, in the health check of the platform as well: it rebuilds the
+  reference index, and neither `/api/ready` nor `/api/health` answers until then. A synthetic run with 80 references per
+  entry took in the order of 3 s for 2,000 entries and 20 s for 10,000 on an idle desktop machine, and 17 s for 2,000 on a
+  loaded one. Later starts skip it.
 - Set `migrateOnRestore: false` in `definePreset()` if restoring a revision must put it back exactly as recorded; by default it
   now passes through the migrations applied since (see Breaking).
 - Lower the `min` of a `repeaterField`, or add rows, where stored lists are under it; the admin refuses to save them

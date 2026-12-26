@@ -3420,15 +3420,19 @@ changed or removed, so stored rows count without being saved again.
 
 A declared type that marks references cannot hold a `$ref` where a row uses it, because its schema becomes a part of the
 schema of the rows. The start stops then and names the field; write the part in place of the `$ref`. The type may hold one
-where a collection uses it as a field of its own. An `$id` in it has no effect in a row.
+where a collection uses it as a field of its own. An `$id` in it has no effect in a row. A block that uses such a type stops
+the start as well, whether the type marks references or not, with the message of the schema compiler: `can't resolve
+reference #/$defs/… from id pages.body`.
 
 Content may name a file or an entry that does not exist, for example one deleted before a field was declared. In a row, in a
 block and in a list the id stays as it is and does not stop a save. A `ref` field of the entry itself is refused with
 `DANGLING_REF` by a write that carries it. The editor lists each such place above the form, on pages too, with a link that
-leads there and marks it. A field that a condition hides is listed as well; its link leads to the row or the block it
-stands in, or to the field the condition depends on. A file in the trash still exists here, an entry in the trash does
+leads there and marks it. A field that a condition hides is listed as well; its link leads to the field the condition
+depends on, in the same row or block. A file in the trash still exists here, an entry in the trash does
 not. The editor searches the 1,000 files trashed last; in a longer trash a file it does not find may be an older one, so it
-is not listed. `kestrel upgrade data` lists the places of all stored content as `data/missing-reference`.
+is not listed. `kestrel upgrade data` lists these places in the stored content of every document as
+`data/missing-reference`. Neither lists a link to an entry that does not exist, in a link field or in rich text, although
+the reference index holds links too.
 
 `kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field above its
 bound, `data/media-type` for a file of another type than a collection field, a field in its rows, a declared field type or a block prop accepts, and `data/block-body`
@@ -5289,10 +5293,11 @@ of them in your `shared/admin-i18n.ts` overrides is not shown any more and `nuxt
 visible label of the link address is `richtext.linkTarget`.
 
 The first start after the update rebuilds the reference index, because the rows of the collections' repeaters are in it now.
-`/api/ready` answers 503 until that is done, and `/api/health` answers 200 meanwhile. With 80 references per entry it took
-3.1 s for 2,000 entries and 19.5 s for 10,000; every later start skips it. A platform that waits for `/api/ready` before
-it keeps a new instance needs a timeout above that for this start, or it stops the instance in the middle and the next one
-begins again.
+The process answers no request until that is done, neither `/api/ready` nor `/api/health`. How long it takes grows with the
+stored references: a synthetic run with 80 references per entry took in the order of 3 s for 2,000 entries and 20 s for
+10,000 on an idle desktop machine, and 17 s for 2,000 on a loaded one. Every later start skips it. Give the health check of
+the platform a grace period and a timeout well above that for this start, or it stops the instance in the middle and the
+next one begins again.
 
 Four checks that warned in 3.x stop the start in 4.0. `pnpm exec kestrel check` reports each of them as an error
 before the first boot: `collection-layout` for a collection `fieldLayout` (or a repeater layout) that leaves out a

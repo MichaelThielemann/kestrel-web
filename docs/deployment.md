@@ -1777,6 +1777,9 @@ restartRequired }`; `persistence-sqlite` is the shipped example, reporting the s
   once `health().restartRequired` is true: the process cannot recover on its own and needs to be
   replaced, which is exactly what a restart policy should act on.
 
+A start that rebuilds the reference index, as the first one after some updates does, answers neither until the rebuild is
+done. The grace period of a liveness probe has to cover it.
+
 The instance lock of `persistence-sqlite` (§10) reports through the same hook: a check every 5 seconds finds a lock file
 that was deleted or replaced, and a holder record that is missing or names another process, and then the module reports
 `restartRequired: true` and `/api/health` answers 503. A check that cannot be made (a read-only mount, an unreadable
