@@ -76,6 +76,8 @@ async function answerDeletes(page: Page, answer: (route: Route, n: number) => Pr
   });
 }
 
+test.beforeEach(({ page }) => page.clock.setFixedTime(new Date("2026-03-02T10:00:00Z")));
+
 for (const setup of SETUPS) {
   test.describe(`delete dialogs, ${setup.name}`, () => {
     test.use({ storageState: ADMIN_STATE, colorScheme: setup.scheme, viewport: { width: setup.width, height: setup.height } });
