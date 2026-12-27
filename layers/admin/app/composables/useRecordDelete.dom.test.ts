@@ -107,7 +107,8 @@ describe('useRecordDelete of an entry others refer to', () => {
     await form.confirmDelete()
 
     expect(form.deleteOpen.value).toBe(true)
-    expect(form.deleteError.value).toEqual({ message: 'list.deleteChanged_other:{"n":"3","m":"2"}', fix: 'list.deleteChanged.fix' })
+    expect(form.deleteError.value).toBeNull()
+    expect(form.deleteChanged.value).toEqual({ message: 'list.deleteChanged_other:{"n":"3","m":"2"}', fix: 'list.deleteChanged.fix' })
     expect(form.deleteErrorTone.value).toBeNull()
     expect(form.deleteConflicts.value).toEqual([])
 

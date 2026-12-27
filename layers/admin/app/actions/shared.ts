@@ -151,8 +151,10 @@ function nameAddresses(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
     const staying = new Set(report.blocked.map((entry) => entry.id))
     const addresses = new Set<string>()
     let home = false
+    let unread = false
     for (const ids of inBlocks(ctx.input.ids.filter((id) => !staying.has(id)))) {
       const read = await api<ListPage<Record<string, unknown>>>(capabilities.verbRoute(collection, 'listAll'), { query: { 'id[in]': ids.join(','), limit: Math.min(ids.length, capabilities.verbMaxLimit(collection, 'listAll') ?? ids.length), ...(shown === undefined ? {} : { locale: shown }) } }).catch(() => null)
+      unread ||= read === null
       for (const { _paths } of read?.items ?? []) {
         for (const [locale, path] of Object.entries(typeof _paths === 'object' && _paths !== null ? _paths : {})) {
           if (typeof path !== 'string') continue
@@ -161,8 +163,9 @@ function nameAddresses(): ActionStep<PreviewDeleteInput, BatchDeleteReport> {
         }
       }
     }
-    const rules = addresses.size > 0 && capabilities.hasVerb('redirects', 'get') ? await api<Record<string, unknown>>(capabilities.verbRoute('redirects', 'get')).then((document) => rulesTo(document, addresses), () => []) : []
-    ctx.result = { ...report, ...(home ? { home } : {}), ...(rules.length > 0 ? { redirects: rules } : {}) }
+    const rules = addresses.size > 0 && capabilities.hasVerb('redirects', 'get') ? await api<Record<string, unknown>>(capabilities.verbRoute('redirects', 'get')).then((document) => rulesTo(document, addresses), () => null) : []
+    const addressesUnread = unread ? 'pages' : rules === null ? 'redirects' : undefined
+    ctx.result = { ...report, ...(addressesUnread === undefined ? {} : { addressesUnread }), ...(home ? { home } : {}), ...(rules !== null && rules.length > 0 ? { redirects: rules } : {}) }
   })
 }
 

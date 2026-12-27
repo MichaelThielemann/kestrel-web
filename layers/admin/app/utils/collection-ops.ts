@@ -2,6 +2,7 @@ import type { ServerPause } from './server-pause'
 import type { DeleteRefusal, ReferenceTo, TranslationRefusal } from '#kestrel-admin/types/api'
 import { consentTo, takesConsent, type DeleteConsent, type DeleteCounts } from './delete-consent'
 import { PARENT_FIELD } from '../composables/usePathPreview'
+import { uniquePages } from './media-removal'
 import { isMountField } from './referrer-label'
 
 /** An entry the server's answer says it would refuse to delete, with what keeps it. */
@@ -26,6 +27,9 @@ export interface LostAddresses {
   mounts: BlockedEntry['mounts']
 }
 
+/** An entry that is in use, with the entries that use it and how many more of them the account may not read. */
+export interface UsedEntry { id: string; refs: ReferenceTo[]; hidden: number }
+
 export interface BatchDeleteReport {
   count: number
   blocked: BlockedEntry[]
@@ -33,6 +37,10 @@ export interface BatchDeleteReport {
   broken: ReferenceTo[]
   /** How many more of them the account may not read. */
   brokenHidden?: number
+  /** For one entry: how many more the server counts that use it through their place, as a subpage or by a mount. */
+  brokenByPlace?: number
+  /** Which of several entries that can go are in use, each with what uses it. */
+  used?: UsedEntry[]
   /** What deleting each entry has to agree to, by its id; an entry that breaks nothing is absent. */
   consent?: ReadonlyMap<string, DeleteConsent>
   losing?: LostAddresses
@@ -40,6 +48,8 @@ export interface BatchDeleteReport {
   home?: boolean
   /** The addresses redirect rules send visitors to that lead nowhere afterwards. */
   redirects?: string[]
+  /** What about their addresses could not be read, so that neither of the two is known: the pages themselves or the redirect rules alone. */
+  addressesUnread?: 'pages' | 'redirects'
   /** The documents linking to an entry whose answer does not say whether the delete is refused. */
   unknown: ReferenceTo[]
   /** Some id has no refusal answer, so how many can go is not known. */
@@ -122,7 +132,9 @@ export function buildDeleteReport(
   const unknown: ReferenceTo[] = []
   const consent = new Map<string, DeleteConsent>()
   const losing: LostAddresses = { children: [], mounts: [] }
+  const used: UsedEntry[] = []
   let brokenHidden = 0
+  let brokenByPlace = 0
   for (const id of ids) {
     const refusals = refusalsById.get(id)
     const referrers = referrersOf(id)
@@ -137,14 +149,18 @@ export function buildDeleteReport(
       return fields.length || !r.fields.length ? [{ ...r, fields }] : []
     })
     if (going.has(id)) {
-      broken.push(...linkable.filter((r) => !goesFirst(r.type, r.id)))
-      brokenHidden += countsById.get(id)?.hidden ?? 0
+      const refs = linkable.filter((r) => !goesFirst(r.type, r.id))
+      const hidden = countsById.get(id)?.hidden ?? 0
+      broken.push(...refs)
+      brokenHidden += hidden
+      if (ids.length > 1 && refs.length + hidden > 0) used.push({ id, refs, hidden })
       const agreed = consentTo(refusals.filter((r) => !goneBefore(r, id)), countsWithout(refusals.filter((r) => goneBefore(r, id)), countsById.get(id)))
       if (Object.keys(agreed).length > 0) consent.set(id, agreed)
       for (const r of refusals) {
         if (r.reason === 'mount') losing.mounts.push({ collection: r.collection ?? '', type: r.type })
         else if (r.reason === 'child' && r.id !== undefined && !goesFirst(r.type, r.id)) losing.children.push({ type: r.type, id: r.id, fields: [] })
       }
+      if (ids.length === 1) brokenByPlace = Math.max(0, (agreed.breakReferences ?? 0) - uniquePages(refs).length - hidden)
       if (ids.length === 1 && agreed.breakAddresses !== undefined) losing.total = agreed.breakAddresses
       continue
     }
@@ -168,5 +184,5 @@ export function buildDeleteReport(
     blocked.push(entry)
   }
   const unverified = verifiable && !checked ? ids.filter((id) => !referencesById.has(id)).length : 0
-  return { count: ids.length, blocked, broken, unknown, ...(brokenHidden > 0 ? { brokenHidden } : {}), ...(consent.size > 0 ? { consent } : {}), ...(losing.children.length + losing.mounts.length > 0 ? { losing } : {}), undecided: ids.some((id) => !refusalsById.has(id)), checked, ...(unverified > 0 ? { unverified } : {}), verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
+  return { count: ids.length, blocked, broken, unknown, ...(brokenHidden > 0 ? { brokenHidden } : {}), ...(brokenByPlace > 0 ? { brokenByPlace } : {}), ...(used.length > 0 ? { used } : {}), ...(consent.size > 0 ? { consent } : {}), ...(losing.children.length + losing.mounts.length > 0 ? { losing } : {}), undecided: ids.some((id) => !refusalsById.has(id)), checked, ...(unverified > 0 ? { unverified } : {}), verifiable, order: [...going, ...ids.filter((id) => !going.has(id))] }
 }

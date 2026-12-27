@@ -150,7 +150,7 @@ describe('what the dialogs of a list say about 480 chosen entries', () => {
     expect(buttons()).toEqual(['Cancel', 'Delete 468 entries'])
     expect(text()).toContain(en['list.trashSummaryPlural'])
     expect(text()).toContain('12 of the 480 selected entries cannot be deleted and stay.')
-    expect(text()).toContain('8 entries use what you delete. After deleting, links to it become plain text')
+    expect(text()).toContain('8 entries refer to what is deleted. After deleting, links to it become plain text')
     expect(text()).toContain('29 entries are no longer publicly reachable afterwards.')
     expect(facts()).toEqual([
       '455 of the 468 are not on the page shown.',

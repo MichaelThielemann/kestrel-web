@@ -422,6 +422,25 @@ describe('previewBulkDelete and the languages an entry is public in', () => {
     expect(calls).toEqual([])
   })
 
+  describe('on the addresses of the pages', () => {
+    const route = (path: string) => ({ method: 'GET', path })
+    const own = { ...fullAccessSchema.collections.find((c) => c.name === 'pages')!, capabilities: { previewPath: { method: 'POST', path: '/admin/pages/path' }, listAll: route('/admin/pages'), delete: { method: 'DELETE', path: '/pages/:id' } } }
+    const schema = capabilityResolver({ ...fullAccessSchema, collections: [own, { ...own, name: 'redirects', capabilities: { get: route('/admin/redirects') } }] })
+    const check = (answers: unknown[]) => runAction(previewBulkDelete, { deps: fakeDeps(answers, schema).deps, collection: 'pages', ids: ['a'], capability: undefined, locales: ['de', 'en'] })
+    const page = { items: [{ id: 'a', _paths: { de: '/hafen' } }], total: 1 }
+
+    it('names the redirects that lead there', async () => {
+      expect(await check([page, { rules: [{ from: '/alt', to: '/hafen' }] }])).toMatchObject({ ok: true, result: { redirects: ['/alt'] } })
+    })
+
+    it.each([
+      { unread: 'pages', answers: [new Error('down')] },
+      { unread: 'redirects', answers: [page, new Error('down')] },
+    ])('says that the $unread could not be read', async ({ unread, answers }) => {
+      expect(await check(answers)).toMatchObject({ ok: true, result: { addressesUnread: unread } })
+    })
+  })
+
   it('says nothing for a collection without a route', async () => {
     const { deps } = fakeDeps([], capabilityResolver({ ...fullAccessSchema, collections: [{ ...fullAccessSchema.collections.find((c) => c.name === 'pages')!, capabilities: { delete: { method: 'DELETE', path: '/pages/:id' } } }] }))
 

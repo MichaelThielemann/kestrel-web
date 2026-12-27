@@ -46,6 +46,7 @@ export function useListDelete(opts: ListDeleteOptions) {
 
   const deleteOpen = ref(false)
   const deleteReport = ref<BatchDeleteReport | null>(null)
+  const deleteChanged = shallowRef<DisplayText | null>(null)
   const deleteFacts = shallowRef<SelectionFacts | null>(null)
   const deleteIds = ref<string[]>([])
   const deleteConflicts = ref<DeleteConflict[]>([])
@@ -72,6 +73,7 @@ export function useListDelete(opts: ListDeleteOptions) {
     listedIn = locale
     names.value = new Map(ids.map((id) => [id, opts.listed.nameOf?.(id)]))
     deleteConflicts.value = []
+    deleteChanged.value = null
     deleteFailures.value = []
     deleteDone.value = 0
     opts.bulk.failure.value = null
@@ -143,6 +145,7 @@ export function useListDelete(opts: ListDeleteOptions) {
 
   async function confirmDelete() {
     deleteConflicts.value = []
+    deleteChanged.value = null
     const ids = remaining()
     if (ids.length === 0 || await startJob(ids)) return
     const several = deleteIds.value.length > 1
@@ -159,7 +162,8 @@ export function useListDelete(opts: ListDeleteOptions) {
     toastUnexpected(deps, r)
     if (refused !== null) {
       await checkAgain()
-      opts.ops.setError?.(refused)
+      opts.ops.setError?.(null)
+      deleteChanged.value = refused
       return
     }
     if (!several) {
@@ -173,5 +177,5 @@ export function useListDelete(opts: ListDeleteOptions) {
     if (deleteFailures.value.length === 0) deleteOpen.value = false
   }
 
-  return { deleteOpen, deleteReport, deleteFacts, deleteName, deleteNameOf: nameOf, checking, deleteConflicts, deleteFailures, deleteDone, deleteVerb, askDelete, recheckDelete, confirmDelete }
+  return { deleteOpen, deleteReport, deleteChanged, deleteFacts, deleteName, deleteNameOf: nameOf, checking, deleteConflicts, deleteFailures, deleteDone, deleteVerb, askDelete, recheckDelete, confirmDelete }
 }

@@ -46,6 +46,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
   const deleteSessionExpired = ref(false)
   const deleteOpen = ref(false)
   const deleteReport = ref<BatchDeleteReport | null>(null)
+  const deleteChanged = shallowRef<DisplayText | null>(null)
   const deleteFacts = computed<SelectionFacts | null>(() => {
     const report = deleteReport.value
     return report === null ? null : { chosen: 1, elsewhere: 0, copies: report.copies, copiesUnknown: report.copiesUnknown, inTab: false }
@@ -69,6 +70,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
     if (deleting.value) return
     deleteError.value = null
     deleteConflicts.value = []
+    deleteChanged.value = null
     deleteSessionExpired.value = false
     deleting.value = true
     try {
@@ -93,6 +95,7 @@ export function useRecordDelete(input: RecordDeleteInput) {
   async function confirmDelete() {
     const release = await confirmBeforeWrite(ask)
     if (!release) return
+    deleteChanged.value = null
     const agreed = deleteReport.value?.consent?.get(input.id)
     let refused: DisplayText | null = null
     const r = await runAction(deleteRecord, {
@@ -127,7 +130,8 @@ export function useRecordDelete(input: RecordDeleteInput) {
       const r = await preview(deps)
       toastUnexpected(deps, r)
       deleteReport.value = r.ok ? (r.result ?? null) : null
-      ops.setError(refused)
+      ops.setError(null)
+      deleteChanged.value = refused
     } finally {
       deleting.value = false
     }
@@ -157,5 +161,5 @@ export function useRecordDelete(input: RecordDeleteInput) {
     if (r.ok) deleteOpen.value = false
   }
 
-  return { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, deleteFacts, onDelete, recheckDelete, confirmDelete, confirmDeleteTranslation }
+  return { deleting, deleteError, deleteErrorTone, deleteConflicts, deleteSessionExpired, deleteOpen, deleteReport, deleteChanged, deleteFacts, onDelete, recheckDelete, confirmDelete, confirmDeleteTranslation }
 }

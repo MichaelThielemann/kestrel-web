@@ -14,7 +14,7 @@ const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: []; retry: []; 
 
 const { t, lang } = useT()
 const recursive = ref(false)
-const until = useTrashUntil('files')
+const until = useTrashUntil('files', () => (props.state?.files ?? 0) + (props.state?.folders ?? 0) * 2 > 1)
 const view = computed(() => (props.state ? removalView(t, props.state, recursive.value, until.value, lang.value) : null))
 const facts = computed(() => (props.state && view.value?.blocked === false ? removalFacts(t, lang.value, props.state) : []))
 const progress = computed(() => props.state?.progress ?? null)

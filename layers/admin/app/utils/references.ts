@@ -19,7 +19,7 @@ export interface ReferrersRead { refs: ReferenceTo[], total: number, hidden: num
 /** What a row says about its uses beside the entries it names: how many more the account may not read, or how many there are when it names none. */
 export function usesBeside(t: Translate, lang: string, { refs, total, hidden }: { refs: readonly unknown[], total: number, hidden: number }): string | undefined {
   if (total === 0) return undefined
-  if (refs.length === 0) return t(`error.referenced_${pluralRule(lang, total)}`, { n: formatCount(total, lang) })
+  if (refs.length === 0) return `${t(`error.referenced_${pluralRule(lang, total)}`, { n: formatCount(total, lang) })}${hidden === total ? ` ${t('list.deleteUsedUnread')}` : ''}`
   return hidden === 0 ? undefined : t(`list.deleteUsedHidden_${pluralRule(lang, hidden)}`, { n: formatCount(hidden, lang) })
 }
 

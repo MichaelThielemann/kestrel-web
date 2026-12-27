@@ -590,7 +590,7 @@ describe('emptyCollectionTrash', () => {
     const result = await runAction(emptyCollectionTrash, { deps, collection: 'pages', refresh: vi.fn(() => undefined) })
 
     expect(calls[0]?.route).toEqual({ method: 'POST', path: '/admin/pages/trash/empty' })
-    expect(result.ok && result.result).toEqual({ purged: 2, skipped: 1, used: ['c'], failure: null, cancelled: false })
+    expect(result.ok && result.result).toEqual({ purged: 2, skipped: 1, used: [{ id: 'c', total: 2 }], failure: null, cancelled: false })
   })
 })
 

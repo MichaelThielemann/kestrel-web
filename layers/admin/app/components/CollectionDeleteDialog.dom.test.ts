@@ -461,7 +461,7 @@ describe('CollectionDeleteDialog', () => {
     await render({ report: reportOf({ count: 3, broken: [...references, ...references] }) })
 
     const warn = document.body.querySelector('.delete-reasons')
-    expect(warn?.querySelector('.ui-message-lines__message')?.textContent.trim()).toBe(`7 entries use what you delete. ${en['list.deleteUsedEffect']}`)
+    expect(warn?.querySelector('.ui-message-lines__message')?.textContent.trim()).toBe(`7 entries refer to what is deleted. ${en['list.deleteUsedEffect']}`)
     expect(warn?.querySelectorAll('a')).toHaveLength(0)
     warn?.querySelector('details')?.setAttribute('open', '')
     await expect.poll(() => warn?.querySelectorAll('a').length).toBe(7)
@@ -729,6 +729,48 @@ describe('CollectionDeleteDialog', () => {
     expect(text).not.toContain(en['list.deleteUsedRestore'])
     expect(text).toContain(en['list.deleteUsedHidden_other'].replace('{n}', '2'))
     expect(buttonsShown()).toContain(en['common.delete'])
+  })
+
+  it('names how many of the counted entries are not listed because they lie below it or are mounted there', async () => {
+    const text = await render({ name: 'Hafen', report: reportOf({ broken: [link('p1')], brokenHidden: 1, brokenByPlace: 2 }) })
+
+    expect(text).toContain('4 entries refer to “Hafen”, 2 of them as subpages or a mount.')
+  })
+
+  it('says above the list and as a warning that the number changed, names it there too, and takes the focus off the delete button', async () => {
+    const wrapper = await mountSuspended(CollectionDeleteDialog, { props: { open: true, name: 'Hafen', report: reportOf({ broken: [link('p1')] }) }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    const byLabel = (label: string) => [...document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__footer button')].find((button) => button.textContent?.trim() === label)
+    byLabel(en['common.delete'])?.focus()
+
+    const changed = { message: 'Not deleted, because 2 instead of 1 entries refer to it by now.', fix: en['list.deleteChanged.fix'] }
+    await wrapper.setProps({ report: reportOf({ brokenByPlace: 2 }), changed })
+
+    await vi.waitFor(() => expect(document.activeElement).toBe(byLabel(en['common.cancel'])))
+    const first = document.body.querySelector('.ui-dialog__stack')?.firstElementChild
+    expect(first?.classList.contains('ui-alert--warning')).toBe(true)
+    expect(first?.textContent).toContain(changed.message)
+    expect(document.body.querySelector('.delete-reasons')?.textContent).toContain(en['list.deleteUsedByPlaceOnly_other'].replace('{n}', '2'))
+
+    byLabel(en['common.delete'])?.focus()
+    await wrapper.setProps({ changed: { ...changed } })
+    await vi.waitFor(() => expect(document.activeElement).toBe(byLabel(en['common.cancel'])))
+  })
+
+  it('names which of several entries are in use, each with what uses it', async () => {
+    await render({ nameOf: (id: string) => (id === 'a' ? 'Hafen' : 'Laden'), report: reportOf({ count: 3, broken: [link('p1'), link('p2')], brokenHidden: 1, used: [{ id: 'a', refs: [link('p1')], hidden: 1 }, { id: 'b', refs: [link('p2')], hidden: 0 }] }) })
+
+    const rows = [...document.body.querySelectorAll('.delete-reasons .collection-trash-rows__row')]
+    expect(rows.map((row) => row.querySelector('.ui-progress-row__title')?.textContent?.trim())).toEqual(['Hafen', 'Laden'])
+    expect(rows.map((row) => row.querySelectorAll('a').length)).toEqual([1, 1])
+    expect(rows[0]?.textContent).toContain(en['list.deleteUsedHidden_one'].replace('{n}', '1'))
+  })
+
+  it.each(['pages', 'redirects'] as const)('says so where the addresses could not be checked: %s', async (addressesUnread) => {
+    const text = await render({ report: reportOf({ addressesUnread }) })
+
+    expect(text).toContain(en[`list.deleteAddressesUnread.${addressesUnread}`])
+    expect(text).toContain(en['list.deleteRefsUnverified.fix'])
   })
 
   it('says that restoring repairs the places where there is a trash', async () => {

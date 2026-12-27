@@ -2,9 +2,11 @@
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { MOUNTS_FIELD } from '#kestrel-core/mount-path'
 import type { ReferenceTo } from '#kestrel-admin/types/api'
-import type { BatchDeleteReport, BlockedEntry } from '../utils/collection-ops'
+import type { BatchDeleteReport, BlockedEntry, UsedEntry } from '../utils/collection-ops'
+import type { TrashListRow } from '../utils/collection-trash'
 import { formatCount } from '../utils/count-format'
 import { uniquePages } from '../utils/media-removal'
+import { usesBeside } from '../utils/references'
 import { collectionTypeLabel } from '../utils/referrer-label'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
 import { useHiddenBelow } from '#kestrel-admin/composables/useHiddenBelow'
@@ -14,7 +16,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { pluralRule } from '#kestrel-admin/utils/validation-text'
 import KestrelCollectionDeleteReason from './CollectionDeleteReason.vue'
 
-const props = defineProps<{ report: BatchDeleteReport; chosen?: number; collection?: string; nameOf?: (id: string) => string | undefined; translationOnly?: boolean; name?: string; trash?: boolean }>()
+const props = defineProps<{ report: BatchDeleteReport; chosen?: number; collection?: string; nameOf?: (id: string) => string | undefined; translationOnly?: boolean; name?: string; trash?: boolean; changed?: boolean }>()
 
 const MOST_IN_FULL = 5
 const STEP = 20
@@ -75,12 +77,20 @@ onMounted(async () => {
 const plural = (key: string, n: number, params: Record<string, string> = {}): string => t(`${key}_${pluralRule(lang.value, n)}`, { n: formatCount(n, lang.value), ...params })
 const sentences = (...parts: (string | false)[]): string => parts.filter((part) => part !== false).join(' ')
 
+function moreOf(refs: readonly ReferenceTo[], hidden: number): { more?: string } {
+  const more = usesBeside(t, lang.value, { refs, total: uniquePages([...refs]).length + hidden, hidden })
+  return more === undefined ? {} : { more }
+}
+const usedRow = ({ id, refs, hidden }: UsedEntry): TrashListRow => ({ id, name: props.nameOf?.(id) ?? t('common.untitled'), refs, ...moreOf(refs, hidden) })
+
 function usedSection() {
-  const { broken: refs, brokenHidden: unread = 0 } = props.report
+  const { broken: refs, brokenHidden: unread = 0, brokenByPlace: byPlace = 0, used = [] } = props.report
   const n = uniquePages(refs).length + unread
-  if (n === 0) return []
-  const lead = props.name === undefined || several.value ? plural('list.deleteUsedUnnamed', n) : plural('list.deleteUsed', n, { name: props.name })
-  return [{ key: 'broken', text: sentences(lead, t('list.deleteUsedEffect'), props.trash === true && t('list.deleteUsedRestore')), refs, ...(unread > 0 ? { more: plural('list.deleteUsedHidden', unread) } : {}) }]
+  if (n === 0) return props.changed === true && byPlace > 0 ? [{ key: 'place', text: plural('list.deleteUsedByPlaceOnly', byPlace), refs: [] }] : []
+  if (several.value) return [{ key: 'broken', text: sentences(plural('list.deleteUsedUnnamed', n), t('list.deleteUsedEffect'), props.trash === true && t('list.deleteUsedRestore')), ...(used.length > 0 ? { refs: [], used: used.map(usedRow) } : { refs }) }]
+  const all = props.name === undefined ? plural('list.deleteUsedUnnamed', n + byPlace) : plural('list.deleteUsed', n + byPlace, { name: props.name })
+  const lead = byPlace === 0 ? all : `${all.replace(/\.$/, '')}, ${plural('list.deleteUsedByPlace', byPlace)}`
+  return [{ key: 'broken', text: sentences(lead, t('list.deleteUsedEffect'), props.trash === true && t('list.deleteUsedRestore')), refs, ...moreOf(refs, unread) }]
 }
 
 function losingSection() {
@@ -98,14 +108,15 @@ function unknownSection() {
 }
 
 function addressSections() {
-  const { home, redirects = [] } = props.report
+  const { home, redirects = [], addressesUnread: unread } = props.report
   return [
     ...(home === true ? [{ key: 'home', text: t('list.deleteHome'), refs: [] }] : []),
     ...(redirects.length > 0 ? [{ key: 'redirects', text: plural('list.deleteRedirects', redirects.length, { from: redirects.join(', ') }), refs: [] }] : []),
+    ...(unread === undefined ? [] : [{ key: 'addresses', text: { message: t(`list.deleteAddressesUnread.${unread}`), fix: t('list.deleteRefsUnverified.fix') }, refs: [] }]),
   ]
 }
 
-const warnings = computed((): { key: string, text: DisplayText, refs: ReferenceTo[], more?: string }[] => [...addressSections(), ...losingSection(), ...usedSection(), ...unknownSection()])
+const warnings = computed((): { key: string, text: DisplayText, refs: ReferenceTo[], more?: string, used?: TrashListRow[] }[] => [...addressSections(), ...losingSection(), ...usedSection(), ...unknownSection()])
 </script>
 
 <template>
@@ -127,7 +138,7 @@ const warnings = computed((): { key: string, text: DisplayText, refs: ReferenceT
       </KestrelUiRowList>
     </div>
     <p v-if="hidden > 0" class="delete-reasons__more" aria-hidden="true">{{ t('list.publishMore', { n: formatCount(hidden, lang) }) }}</p>
-    <KestrelCollectionDeleteReason v-for="(section, i) in warnings" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" :more="section.more" :folded="several" :spoken="!blocked && i === 0" />
+    <KestrelCollectionDeleteReason v-for="(section, i) in warnings" :key="section.key" :data-reason="section.key" :text="section.text" :refs="section.refs" :more="section.more" :used="section.used" :folded="several" :spoken="!blocked && i === 0" />
   </KestrelUiAlert>
 </template>
 

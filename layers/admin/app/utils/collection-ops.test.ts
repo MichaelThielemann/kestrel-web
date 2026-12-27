@@ -157,6 +157,20 @@ describe('buildDeleteReport with refusals that take consent', () => {
     expect(both.consent?.get('a')).toEqual({ breakReferences: 2 })
   })
 
+  it('says how many of what the server counts for one entry use it through their place and are not listed as links', () => {
+    const settings = ref('s', ['mounts.blog'], 'settings')
+    const report = built(['a'], { a: [ref('x'), ref('b', ['parent']), settings] }, { a: [asks(link('x')), asks(child('b'), 'breakAddresses'), asks(mount, 'breakAddresses')] }, { a: { total: 4, hidden: 1, losing: 1 } })
+
+    expect(report).toMatchObject({ broken: [ref('x')], brokenHidden: 1, brokenByPlace: 2 })
+    expect(report.used).toBeUndefined()
+  })
+
+  it('names which of several entries are in use, and by what', () => {
+    const report = built(['a', 'b', 'c'], { a: [ref('x')], b: [ref('c')] }, { a: [asks(link('x'))], b: [asks(link('c'))], c: [] }, { a: { total: 2, hidden: 1 }, b: { total: 1 } })
+
+    expect(report.used).toEqual([{ id: 'a', refs: [ref('x')], hidden: 1 }])
+  })
+
   it('names what loses its address and how many that are', () => {
     const report = built(['a'], {}, { a: [asks(child('b'), 'breakAddresses')] }, { a: { losing: 4 } })
 

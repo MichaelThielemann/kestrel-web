@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useContentLocales } from '#kestrel-admin/composables/useContentLocales'
-import { computed, onMounted, onUnmounted, useId } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import type { StartFailure } from '../composables/useBulkStart'
 import type { DeleteConflict } from '../composables/useListDelete'
 import { runSummary, type BulkVerb } from '../utils/bulk-outcome'
@@ -38,6 +38,7 @@ const props = withDefaults(defineProps<{
   leftOut?: readonly { id: string, name: string, to?: string }[]
   busy?: boolean
   error?: DisplayText | null
+  changed?: DisplayText | null
   errorTone?: 'warning' | null
   translation?: TranslationScope
   canDeleteAll?: boolean
@@ -57,7 +58,7 @@ const { t, lang } = useT()
 const { locales: siteLocales } = useContentLocales()
 const capabilities = useCapabilities()
 const trash = computed(() => props.collection !== undefined && capabilities.hasVerb(props.collection, 'trash'))
-const until = useTrashUntil('entries')
+const until = useTrashUntil('entries', () => severalGo.value)
 const verb = computed((): BulkVerb => ({ kind: trash.value ? 'trash' : 'delete' }))
 const run = computed(() => runSummary(t, verb.value, props.done, props.failures))
 const outcome = computed(() => (props.failures.length ? `${run.value.text}.` : ''))
@@ -156,6 +157,11 @@ const choicesInBody = computed(() => (props.workflow === true || goingOffline.va
 
 const questionFacts = computed(() => (props.facts && choicesInBody.value ? { ...props.facts, copies: 0 } : props.facts))
 
+const stayButton = ref<{ focus: () => void } | null>(null)
+watch([() => props.changed, () => props.failures.length > 0 || closeOnly.value], ([changed, ended], [changedBefore, endedBefore]) => {
+  if (props.open && ((changed && changed !== changedBefore) || (ended && !endedBefore))) void nextTick(() => stayButton.value?.focus())
+})
+
 const RECHECK_INTERVAL_MS = 5000
 let lastRecheck = 0
 
@@ -186,6 +192,7 @@ onUnmounted(() => {
     <KestrelSessionExpiredNotice v-else-if="declined && signedOut" class="collection-delete__warn" :text="error || undefined" />
     <KestrelUiAlert v-else-if="declined" variant="warning" class="collection-delete__warn"><KestrelUiMessageLines :text="error" /></KestrelUiAlert>
     <div v-else class="ui-dialog__stack">
+      <KestrelUiAlert v-if="changed" variant="warning" class="collection-delete__warn" data-test="delete-changed"><KestrelUiMessageLines :text="changed" /></KestrelUiAlert>
       <KestrelPresenceNote v-if="collection" :names="present" :collection="collection" />
       <template v-if="translation">
         <p v-if="translationRefused && !onlyTranslation && !reasonUnnamed">{{ t('list.translationRefusedIntro', { locale: localeLabel, n: allLocales.length }) }}</p>
@@ -205,7 +212,7 @@ onUnmounted(() => {
       <KestrelPauseAlert :id="paused ? pauseId : undefined" :pause="paused" :text="signedOut ? null : caution" class="collection-delete__caution" @again="emit('retryPause')" />
       <KestrelCollectionSelectionFacts v-if="questionFacts && !closeOnly" :facts="questionFacts" :action="trash ? 'trash' : 'delete'" :label="t('common.delete')" :count="going" />
       <KestrelCollectionLeftOut :entries="leftOut" :action="t('common.delete')" />
-      <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" :name="name" :trash="trash" />
+      <KestrelCollectionDeleteReasons v-if="report" :report="report" :chosen="facts?.chosen" :collection="collection" :name-of="nameOf" :translation-only="canDeleteTranslationOnly" :name="name" :trash="trash" :changed="!!changed" />
 
       <ul v-if="choicesInBody" class="collection-delete__choices" role="list">
         <li class="collection-delete__choice">
@@ -237,7 +244,7 @@ onUnmounted(() => {
     </div>
     <KestrelUiLiveStatus :message="outcome" />
     <template #footer>
-      <KestrelUiDialogCancel :alone="failures.length ? triable === 0 : closeOnly" :disabled="busy" :label="failures.length || closeOnly ? t('list.close') : undefined" @cancel="emit('update:open', false)" />
+      <KestrelUiDialogCancel ref="stayButton" :alone="failures.length ? triable === 0 : closeOnly" :disabled="busy" :label="failures.length || closeOnly ? t('list.close') : undefined" @cancel="emit('update:open', false)" />
       <KestrelUiButton v-if="triable" variant="primary" :loading="busy" @click="emit('confirm')">{{ triable === 1 ? t('common.retry') : t('list.retryEntries', { n: triable }) }}</KestrelUiButton>
       <template v-else-if="failures.length || closeOnly" />
       <template v-else-if="canDeleteTranslationOnly">

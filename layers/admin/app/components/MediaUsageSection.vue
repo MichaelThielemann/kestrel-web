@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { ReferenceTo, ReferrersAnswer, ReferrersManyAnswer } from '#kestrel-admin/types/api'
-import { formatCount } from '../utils/count-format'
 import { countMessage } from '../utils/count-message'
 import { uniquePages } from '../utils/media-removal'
 import type { ApiClient } from '../actions/types'
 import { apiErrorDisplay } from '../utils/api-failure'
-import { pluralRule } from '../utils/validation-text'
+import { usesBeside } from '../utils/references'
 import { askingAs } from '../utils/asking-as'
 import type { DisplayText } from '../utils/display-text'
 import { pauseOf, pauseShort, type ServerPause } from '../utils/server-pause'
@@ -86,7 +85,7 @@ const heading = computed(() => {
     </KestrelPauseAlert>
     <KestrelUiLoadingText v-if="!failure && !refs && !(saidAbove && pause)">{{ t('media.usage.loading') }}</KestrelUiLoadingText>
     <KestrelReferrerList v-else-if="refs?.length && !failure" :refs="refs" variant="rows" />
-    <p v-if="use?.hidden && !failure" class="media-usage__above">{{ t(`list.deleteUsedHidden_${pluralRule(lang, use.hidden)}`, { n: formatCount(use.hidden, lang) }) }}</p>
+    <p v-if="use?.hidden && !failure" class="media-usage__above">{{ usesBeside(t, lang, use) }}</p>
   </section>
 </template>
 
