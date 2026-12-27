@@ -1,11 +1,10 @@
 import type { TrashMissing, TrashRestoreOutcome } from '../actions/collectionTrash'
 
-/** What still lies in the trash after a restore and belongs to what came back: other languages of the entries and files they use. `gone` are the references to something that a restore from here cannot bring back, `fields` the fields they are in. */
+/** What still lies in the trash after a restore and belongs to what came back: other languages of the entries and files they use. `gone` are the references to something the answer does not name as a file in the trash, each with the row `of` that holds it. */
 export interface TrashLeft {
   translations: { id: string, locale: string, expiresAt: number, of: string }[]
   files: string[]
-  gone: number
-  fields: string[]
+  gone: (TrashMissing & { of: string })[]
 }
 
 /** Reads what the restores in `outcomes` left; `null` where nothing is missing. A translation the run already reports as kept is not named twice. */
@@ -13,14 +12,14 @@ export function leftInTrash(outcomes: readonly TrashRestoreOutcome[]): TrashLeft
   const done = new Set(outcomes.flatMap((outcome) => [...(outcome.restored ? [outcome.id] : []), ...outcome.kept.map(({ id }) => id)]))
   const translations = new Map<string, TrashLeft['translations'][number]>()
   const files = new Set<string>()
-  const lost = new Map<string, TrashMissing>()
+  const lost = new Map<string, TrashLeft['gone'][number]>()
   for (const outcome of outcomes) {
     for (const entry of outcome.languagesLeft ?? []) if (!done.has(entry.id)) translations.set(entry.id, { ...entry, of: outcome.id })
     for (const ref of outcome.missing ?? []) {
       if (ref.inTrash === true) files.add(ref.id)
-      else lost.set(`${outcome.id} ${ref.field} ${ref.to} ${ref.id}`, ref)
+      else lost.set(`${outcome.id} ${ref.field} ${ref.to} ${ref.id}`, { ...ref, of: outcome.id })
     }
   }
   if (translations.size + files.size + lost.size === 0) return null
-  return { translations: [...translations.values()], files: [...files], gone: lost.size, fields: [...new Set([...lost.values()].map(({ field }) => field))] }
+  return { translations: [...translations.values()], files: [...files], gone: [...lost.values()] }
 }

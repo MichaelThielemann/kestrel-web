@@ -94,7 +94,7 @@ const describedBy = (name: string, ...own: (string | undefined)[]) => [intro.val
       <KestrelUiField
         :id="`${id ?? 'mounts'}-${collection}`"
         :label="labelOf(collection)"
-        :hint="viewOnly ? undefined : moves(collection)"
+        :hint="viewOnly || isGone(assigned(collection)) ? undefined : moves(collection)"
         hint-visible
         :warning="warningOf(collection)"
       >

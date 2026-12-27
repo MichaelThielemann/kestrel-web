@@ -17,8 +17,8 @@ const sections = computed(() => [
     <h3 class="trash-more__heading">{{ heading }}</h3>
     <KestrelCollectionTrashRows :rows="rows" />
   </section>
-  <KestrelUiAlert v-if="more.gone > 0" variant="warning" data-test="trash-more-gone">
-    <KestrelUiMessageLines :text="{ message: t(more.gone === 1 ? 'trash.more.gone' : 'trash.more.gonePlural', { n: more.gone, places: more.places }), fix: t('trash.more.gone.fix') }" />
+  <KestrelUiAlert v-for="{ key, text } in more.notes" :key="key" variant="warning" :data-test="`trash-more-${key}`">
+    <KestrelUiMessageLines :text="text" />
   </KestrelUiAlert>
 </template>
 

@@ -2617,7 +2617,8 @@ number of entries that lose their address. In detail:
   are left out. Pages, `_data` and the static export agree. A block of your own receives the stored id of the file: use
   `<KestrelImage>`, which renders nothing for a file that is gone, or `useMediaItem()`, whose value is `null` then.
 - **Where the places are listed.** Under System, "Broken references", at once and until they are changed or the target
-  comes back; the overview and Insights show their number. A restore from the trash makes them whole.
+  comes back; the overview and Insights show their number. A target that still lies in a trash the account may read is named and
+  marked as such there. A restore from the trash makes the places whole.
 - **Editing goes on.** The entry that refers to something deleted can be saved, published and translated. Only a reference that is newly
   chosen has to exist.
 - **Copies.** A copy of an entry leaves such a field empty and names it. A pasted block and a restored version keep the
@@ -2628,13 +2629,14 @@ number of entries that lose their address. In detail:
   the restore is refused.
 - **How long.** The trash of the entries (`trash.retentionDays`) and of the files (`media.trashRetentionDays`) each hold what
   is in them for 30 days by default. After that the nightly runs delete it for good, **also when it is used**. Both dates stand in the question before
-  the delete and in the trash. A person who empties the trash leaves what is used; the result offers exactly that for deletion.
+  the delete and in the trash. A person who empties the trash leaves what is used; the result names it and offers exactly that for deletion.
+  The trash marks what is in use.
   Before an update, `kestrel upgrade data` lists used files that are past their time (`data/expired-used-files`).
 - **What is not named.** An address typed as text (`/media/<id>/…`), an id in a field without a declared reference, and in the counts every entry
   that the account may not read: the question gives their number, not their names.
 
 Over HTTP a delete of something in use answers `409` with `details.reason` `referenced`, `total` and `hidden`, and one that takes addresses
-`addressesLost`. The same request with `?breakReferences=<total>` or `?breakAddresses=<total>` goes through, as long as the number is not higher by then. The purge
+`addressesLost`. The same request with `?breakReferences=<total>` or `?breakAddresses=<total>` goes through, as long as the number is not higher by then; the admin then asks again with the new number. The purge
 routes take `breakReferences` in the body, as an object from the id to the number.
 
 #### Replacing a media file

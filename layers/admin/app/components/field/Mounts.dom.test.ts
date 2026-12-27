@@ -63,6 +63,7 @@ describe('field/Mounts', () => {
     expect(wrapper.get('.ui-field__warning').text()).toContain(en['field.mounts.goneWarning.fix'])
     expect(wrapper.get('[role="combobox"]').text()).toContain(en['field.mounts.gone'])
     expect(wrapper.get('.field-mounts__path').text()).toBe(en['field.mounts.noPath'])
+    expect(wrapper.find('.ui-field__hint').exists()).toBe(false)
     await chooseOption(wrapper.get('[role="combobox"]').element, 'Journal (/journal)')
     expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ blog: 'p1' }])
     wrapper.unmount()

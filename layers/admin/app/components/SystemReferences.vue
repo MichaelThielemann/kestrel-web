@@ -4,6 +4,8 @@ import type { BrokenReference, BrokenLink } from '#kestrel-admin/types/api'
 import { linksRebuild, referencesRebuild } from '#kestrel-admin/actions/system'
 import { toastUnexpected } from '#kestrel-admin/actions/steps/notify'
 import { collectionLabel, fieldPathLabel, isTechnicalId, referrerHref } from '../utils/referrer-label'
+import { trashName } from '../utils/collection-trash'
+import { targetKey, trashedTargets } from '../utils/trashed-targets'
 import { apiErrorDisplay } from '#kestrel-admin/utils/api-failure'
 import { askingAs } from '#kestrel-admin/utils/asking-as'
 import { pauseOf, pausePercent, type ServerPause } from '#kestrel-admin/utils/server-pause'
@@ -38,6 +40,7 @@ const emptyText = computed(() => ({
 
 const refs = ref<BrokenReference[]>([])
 const links = ref<BrokenLink[]>([])
+const trashed = shallowRef<Awaited<ReturnType<typeof trashedTargets>>>(new Map())
 const refsError = ref<DisplayText | null>(null)
 const linksError = ref<DisplayText | null>(null)
 const refsPause = ref<ServerPause | null>(null)
@@ -49,6 +52,7 @@ async function loadRefs(background?: boolean) {
     refs.value = await askingAs(deps.api, background)<BrokenReference[]>(deps.capabilities.route('brokenReferences'))
     refsError.value = null
     refsPause.value = null
+    void trashedTargets(askingAs(deps.api, background), deps.capabilities, refs.value.map(({ toTarget, toId }) => ({ to: toTarget, id: toId }))).then((found) => { trashed.value = found })
   }
   catch (e) {
     refsError.value = apiErrorDisplay(t, e, t('refs.loadError'))
@@ -122,10 +126,12 @@ function fieldText(r: { fromType: string, fromId: string, field: string }): stri
 const recordText = (type: string, id: string): string => displayOf({ type, id, fields: [] })
 
 function targetText(target: string, id: string): string {
-  const unnamed = isTechnicalId(id)
   const file = target === 'media' && !collectionOf(target)
-  const collection = file ? t(unnamed ? 'media.title' : 'media.typeFile') : collectionLabel(collectionOf(target), target, lang.value)
-  return unnamed ? t('refs.targetGoneUnnamed', { collection }) : t('refs.targetGone', { collection, name: id })
+  const collection = file ? t('media.typeFile') : collectionLabel(collectionOf(target), target, lang.value)
+  const held = trashed.value.get(targetKey({ to: target, id }))
+  if (held !== undefined) return t('refs.targetInTrash', { target: t('refs.targetDeleted', { collection, name: 'filename' in held ? held.filename : trashName(held, t('common.untitled'), collectionOf(target)?.fields) }) })
+  if (!isTechnicalId(id)) return t('refs.targetGone', { collection, name: id })
+  return file ? t('refs.targetFileGone') : t('refs.targetGoneUnnamed', { collection })
 }
 
 const urlParts = (url: string): string[] => url.split(/(?<=[/.])/)

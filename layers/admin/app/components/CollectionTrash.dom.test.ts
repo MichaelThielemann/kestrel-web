@@ -1142,7 +1142,8 @@ describe('CollectionTrash after a restore that left something in the trash', () 
     expect(part('translations')).toContain('2031')
     expect(part('files')).toContain('team.jpg')
     expect(part('files')).toContain('2031')
-    expect(part('gone')).toContain(text('trash.more.gone', { places: 'Cover' }))
+    expect(part('gone')).toContain(en['trash.more.gone'])
+    expect(part('gone')).toContain('“Home”: Cover')
     dialogButton(en['trash.more.confirm'])?.click()
 
     await vi.waitFor(() => expect(posted.map(({ path, body }) => [path, body])).toEqual([
@@ -1151,6 +1152,32 @@ describe('CollectionTrash after a restore that left something in the trash', () 
       ['/admin/pages/trash/e1-de/restore-translation', undefined],
     ]))
     await vi.waitFor(() => expect(dialog()).toBeNull())
+  })
+
+  it('names the entry a reference leads to while that entry can still be restored', async () => {
+    post('/admin/pages/trash/e1/restore', () => {
+      items = [entry('e9', 'Contact')]
+      return { id: 'd-e1', updatedAt: 10, _missingReferences: { references: [{ field: 'related', to: 'pages', id: 'd-e9', inTrash: false }], total: 1 } }
+    })
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('[data-test="trash-more-waiting"]')?.textContent).toContain('“Home”: Related (“Contact”)'))
+    expect(dialog()?.querySelector('[data-test="trash-more-waiting"]')?.textContent).toContain(en['trash.more.waiting.fix'])
+    expect(dialog()?.querySelector('[data-test="trash-more-gone"]')).toBeNull()
+  })
+
+  it('says of a row this account may not restore why it is not offered', async () => {
+    trashOfFiles()
+    delete schema.capabilities.restoreMedia
+    restored({ _missingReferences: { references: [{ field: 'cover', to: 'media', id: 'm1', inTrash: true }], total: 1 } })
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('[data-test="trash-more-files"]')?.textContent).toContain(en['trash.more.noRight']))
+    expect(dialogButton(en['trash.more.confirm'])).toBeUndefined()
   })
 
   it('offers nothing where only something is gone, and leaves the rest in the trash on the way out', async () => {

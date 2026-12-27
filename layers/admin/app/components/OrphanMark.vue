@@ -14,20 +14,19 @@ const cause = computed(() => (type.value === props.collection ? 'page' : 'mount'
 </script>
 
 <template>
-  <KestrelUiTooltip v-if="type !== undefined" touch>
+  <template v-if="type !== undefined">{{ ' ' }}<KestrelUiTooltip touch>
     <KestrelUiBadge variant="warning" class="orphan-mark" :tabindex="tabindex">{{ t('list.orphan') }}</KestrelUiBadge>
     <template #content>
       {{ t(`list.orphan.${cause}`) }}
       <KestrelUiFixLine as="span" :fix="t(`list.orphan.${cause}.fix`)" />
     </template>
-  </KestrelUiTooltip>
+  </KestrelUiTooltip></template>
 </template>
 
 <style lang="scss">
 @use '../assets/scss/scope' as *;
 
 #{$root} .orphan-mark {
-  margin-inline-start: var(--k-space-6);
   vertical-align: middle;
 }
 </style>

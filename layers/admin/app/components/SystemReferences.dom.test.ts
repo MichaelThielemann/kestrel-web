@@ -239,8 +239,30 @@ describe('SystemReferences', () => {
     const wrapper = await mountSuspended(SystemReferences)
     expect(wrapper.findAll('.refs__target').map((cell) => cell.text())).toEqual([
       en['refs.targetGone'].replace('{collection}', en['media.typeFile']).replace('{name}', 'harbour.jpg'),
-      en['refs.targetGoneUnnamed'].replace('{collection}', en['media.title']),
+      en['refs.targetFileGone'],
     ])
+    wrapper.unmount()
+  })
+
+  it('names a target that still lies in the trash and says that it can be restored', async () => {
+    const uuid = '1ee97b58-eb56-457a-aef5-5f1b1a35f36a'
+    const news = { ...collection('news', 'multi', 'rail'), capabilities: { trash: { method: 'GET', path: '/admin/news/trash' } } }
+    const capabilities = { ...schema.capabilities, listMediaTrash: { method: 'GET', path: '/media/trash' } }
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: () => ({ ...schema, capabilities, collections: [news] }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/references/broken', { method: 'GET', handler: () => [
+      { fromType: 'news', fromId: 'n1', field: 'image', locale: null, toTarget: 'media', toId: uuid },
+      { fromType: 'news', fromId: 'n1', field: 'related', locale: null, toTarget: 'news', toId: uuid },
+    ] }))
+    unregisterAll.push(registerEndpoint('/api/admin/links/broken', { method: 'GET', handler: () => [] }))
+    unregisterAll.push(registerEndpoint('/api/media/trash', { method: 'GET', handler: () => ({ items: [{ id: uuid, filename: 'harbour.jpg' }], total: 1 }) }))
+    unregisterAll.push(registerEndpoint('/api/admin/news/trash', { method: 'GET', handler: () => ({ items: [{ id: 't1', kind: 'document', documentId: uuid, fields: { title: 'Summer party' } }], total: 1 }) }))
+    await useSchema().load()
+
+    const wrapper = await mountSuspended(SystemReferences)
+    await vi.waitFor(() => expect(wrapper.findAll('.refs__target').map((cell) => cell.text())).toEqual([
+      'File “harbour.jpg”, still in the trash and can be restored',
+      expect.stringMatching(/“Summer party”, still in the trash and can be restored$/),
+    ]))
     wrapper.unmount()
   })
 

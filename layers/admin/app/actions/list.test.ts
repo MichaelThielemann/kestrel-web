@@ -423,8 +423,8 @@ describe('previewBulkDelete and the languages an entry is public in', () => {
   })
 
   describe('on the addresses of the pages', () => {
-    const route = (path: string) => ({ method: 'GET', path })
-    const own = { ...fullAccessSchema.collections.find((c) => c.name === 'pages')!, capabilities: { previewPath: { method: 'POST', path: '/admin/pages/path' }, listAll: route('/admin/pages'), delete: { method: 'DELETE', path: '/pages/:id' } } }
+    const route = (path: string) => ({ method: 'GET' as const, path })
+    const own = { ...fullAccessSchema.collections.find((c) => c.name === 'pages')!, capabilities: { previewPath: { method: 'POST' as const, path: '/admin/pages/path' }, listAll: route('/admin/pages'), delete: { method: 'DELETE' as const, path: '/pages/:id' } } }
     const schema = capabilityResolver({ ...fullAccessSchema, collections: [own, { ...own, name: 'redirects', capabilities: { get: route('/admin/redirects') } }] })
     const check = (answers: unknown[]) => runAction(previewBulkDelete, { deps: fakeDeps(answers, schema).deps, collection: 'pages', ids: ['a'], capability: undefined, locales: ['de', 'en'] })
     const page = { items: [{ id: 'a', _paths: { de: '/hafen' } }], total: 1 }

@@ -1,18 +1,21 @@
 import type { Ref } from 'vue'
-import type { CollectionTrashItem, MediaTrashItem } from '#kestrel-admin/types/api'
+import type { CollectionTrashItem } from '#kestrel-admin/types/api'
 import type { SerializedField } from '#kestrel-admin/types/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import type { TrashRestoreOutcome } from '../actions/collectionTrash'
+import type { TrashMissing, TrashRestoreOutcome } from '../actions/collectionTrash'
 import { restoreItems, type BulkReport } from '../actions/mediaTrash'
 import { toastUnexpected } from '../actions/steps/notify'
-import type { TrashListRow } from '../utils/collection-trash'
+import { countMessage } from '../utils/count-message'
+import type { DisplayText } from '../utils/display-text'
+import { targetKey, trashedTargets, type ReferenceTarget } from '../utils/trashed-targets'
+import { trashName, type TrashListRow } from '../utils/collection-trash'
 import { humanizeFieldName } from '../utils/humanize'
 import { readPages } from '../utils/list-reader'
 import { resolveLocalized } from '../utils/localized'
 import { restoreMessages } from '../utils/media-removal'
 import { readReferrers, type ReferrersRead } from '../utils/references'
 import { languageName } from '../utils/stale-messages'
-import { leftInTrash } from '../utils/trash-more'
+import { leftInTrash, type TrashLeft } from '../utils/trash-more'
 import { findCollection } from '../utils/collections'
 import { routeFrom } from '../utils/capabilities'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -24,13 +27,14 @@ import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
 const SCANNED = 1000
+const LINES = 10
 
 /** What a restore left in the trash, named for the dialog that offers it: `restorable` are the rows this account may bring back. */
 export interface TrashMore {
   translations: TrashListRow[]
   files: TrashListRow[]
-  gone: number
-  places: string
+  /** What the entries refer to and a restore from here does not bring back: `gone` for good, or `waiting` in the trash of its own collection. */
+  notes: { key: 'gone' | 'waiting', text: DisplayText }[]
   restorable: { translations: string[], files: string[] }
 }
 
@@ -67,37 +71,46 @@ export function useTrashFollowUp(collection: Ref<string>, fields: Ref<Record<str
 
   const tracksUse = () => findCollection(schema.value, collection.value)?.capabilities?.referrersMany !== undefined
 
-  async function fileNames(ids: readonly string[]): Promise<Map<string, MediaTrashItem>> {
-    if (ids.length === 0 || !capabilities.has('listMediaTrash')) return new Map()
-    const wanted = new Set(ids)
-    try {
-      const read = await readPages<MediaTrashItem>(api, {
-        route: capabilities.route('listMediaTrash'), maxLimit: capabilities.maxLimit('listMediaTrash'), query: {}, most: SCANNED,
-        enough: (items) => items.filter((item) => wanted.has(item.id)).length === wanted.size,
-      })
-      return new Map((read?.rows ?? []).filter((item) => wanted.has(item.id)).map((item) => [item.id, item]))
-    } catch {
-      return new Map()
+  const labelOf = (field: string) => resolveLocalized(fields?.value?.[field]?.label, lang.value) ?? humanizeFieldName(field)
+
+  function noteOf(key: 'gone' | 'waiting', refs: TrashLeft['gone'], targetOf: (ref: TrashMissing) => string | undefined): TrashMore['notes'] {
+    if (refs.length === 0) return []
+    const places = new Map<string, Set<string>>()
+    for (const ref of refs) {
+      const target = targetOf(ref)
+      const place = target === undefined ? labelOf(ref.field) : t('trash.more.place', { field: labelOf(ref.field), name: target })
+      places.set(ref.of, (places.get(ref.of) ?? new Set()).add(place))
     }
+    const lines = [...places].slice(0, LINES).map(([of, names]) => t('trash.more.in', { name: nameOf(of), places: [...names].join(', ') }))
+    if (places.size > LINES) lines.push(t('list.publishMore', { n: places.size - LINES }))
+    return [{ key, text: { message: countMessage(t, `trash.more.${key}`, refs.length), lines, fix: t(`trash.more.${key}.fix`) } }]
   }
 
   async function moreOf(outcomes: readonly TrashRestoreOutcome[]): Promise<TrashMore | null> {
     const left = leftInTrash(outcomes)
     if (left === null) return null
-    const files = await fileNames(left.files)
+    const trashed = await trashedTargets(api, capabilities, [...left.files.map((id) => ({ to: 'media', id })), ...left.gone])
+    const waiting = left.gone.filter((ref) => trashed.has(targetKey(ref)))
+    const nameIn = (ref: ReferenceTarget) => {
+      const item = trashed.get(targetKey(ref))
+      if (item === undefined) return undefined
+      return 'filename' in item ? item.filename : trashName(item, t('common.untitled'), findCollection(schema.value, ref.to)?.fields)
+    }
+    const restorable = {
+      translations: capabilities.hasVerb(collection.value, 'restoreTranslationFromTrash') ? left.translations.map(({ id }) => id) : [],
+      files: capabilities.has('restoreMedia') ? left.files : [],
+    }
+    const refused = (allowed: readonly string[]): Partial<TrashListRow> => (allowed.length > 0 ? {} : { message: t('trash.more.noRight'), tone: 'warning' })
     const until = (at: number) => t('trash.more.until', { date: formatDate(at) })
     return {
-      translations: left.translations.map(({ id, locale, expiresAt, of }) => ({ id, name: `${nameOf(of)} (${languageName(lang.value, locale)})`, meta: until(expiresAt) })),
+      translations: left.translations.map(({ id, locale, expiresAt, of }) => ({ id, name: `${nameOf(of)} (${languageName(lang.value, locale)})`, meta: until(expiresAt), ...refused(restorable.translations) })),
       files: left.files.map((id) => {
-        const item = files.get(id)
-        return { id, name: item?.filename ?? t('media.trash.unnamedFile'), ...(item === undefined ? {} : { meta: until(item.expiresAt) }) }
+        const target = { to: 'media', id }
+        const item = trashed.get(targetKey(target))
+        return { id, name: nameIn(target) ?? t('media.trash.unnamedFile'), ...(item === undefined ? {} : { meta: until(item.expiresAt) }), ...refused(restorable.files) }
       }),
-      gone: left.gone,
-      places: left.fields.map((name) => resolveLocalized(fields?.value?.[name]?.label, lang.value) ?? humanizeFieldName(name)).join(', '),
-      restorable: {
-        translations: capabilities.hasVerb(collection.value, 'restoreTranslationFromTrash') ? left.translations.map(({ id }) => id) : [],
-        files: capabilities.has('restoreMedia') ? left.files : [],
-      },
+      notes: [...noteOf('gone', left.gone.filter((ref) => !waiting.includes(ref)), () => undefined), ...noteOf('waiting', waiting, nameIn)],
+      restorable,
     }
   }
 
