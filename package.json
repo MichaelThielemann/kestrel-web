@@ -41,7 +41,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "NODE_OPTIONS=--max-old-space-size=8192 nuxt typecheck playground && tsc -p e2e && tsc -p examples && tsc -p .storybook",
-    "lint": "nuxt prepare playground && node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js . && knip --no-config-hints",
+    "lint": "nuxt prepare playground && node --max-old-space-size=8192 node_modules/eslint/bin/eslint.js --config eslint.config.mjs . && knip --no-config-hints",
     "pretest": "tsx scripts/generate-api-types.ts --check && tsx scripts/generate-error-fixtures.ts --check && node scripts/kestrel-engine-range.mjs --check",
     "test": "vitest run",
     "zap": "node scripts/zap-scan.mjs",

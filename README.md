@@ -63,7 +63,7 @@ packages (`@michaelthielemann/kestrel*`) are installed from npm.
 | `pnpm test:e2e:inputs` | enters texts into every kind of field of the admin and compares them with the request (see `docs/testing.md`) |
 | `pnpm test:e2e:visual` | the suite's screenshot comparisons, inside the pinned Playwright container (podman) |
 | `pnpm format` / `pnpm format:check` | Prettier, write or check |
-| `pnpm lint` | `nuxt prepare playground && eslint .` |
+| `pnpm lint` | `nuxt prepare playground && eslint --config eslint.config.mjs .` |
 | `pnpm build:packages` | builds `packages/*` (the renderer's `dist/`) |
 
 To develop against an unpublished backend checkout, point the packages at its sources: add these two

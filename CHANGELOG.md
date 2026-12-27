@@ -4,6 +4,9 @@
 
 ### Breaking
 
+- The layer depends on TypeScript 6.0 instead of 5.9, and a site gets it with the layer. A project made by
+  `create-kestrel` asks for `~6.0.3`. In a site of your own, set its `typescript` to `~6.0.3`, run `nuxt typecheck` and
+  change what TypeScript 6 reports. Upgrade rule: none, by hand.
 - The nightly runs delete everything whose time in the trash is over, **also files that are in use**. Until 3.x a used file stayed in the
   trash. The time is `media.trashRetentionDays` for files and `trash.retentionDays` for entries, 30 days each by default. Before
   the update, `kestrel upgrade data` lists the used files that would go in the first night; restore those that are still needed.
@@ -2616,7 +2619,6 @@
 
 ### Changed
 
-- The layer and a project made by `create-kestrel` use TypeScript 6.0 instead of 5.9.
 - The admin calls the settings field for the addresses of collections "Mounted collections" wherever it is named.
 - The head of the record editor and the rows of a list show deleting as a red icon button; the one in the head is
   named "Delete" and has that tooltip. The kit's `Button` has the variant `icon-danger` for it. Where the head is short

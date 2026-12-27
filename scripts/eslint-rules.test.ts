@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
 import type { Linter } from 'eslint'
@@ -688,5 +690,31 @@ const status = await api('/admin/events/delivery')
       'layers/admin/app/utils/capabilities.ts',
     )
     expect(messages.filter((m) => m.ruleId === 'no-restricted-syntax')).toEqual([])
+  })
+})
+
+function lintScriptArguments(): string[] {
+  const manifest: unknown = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
+  const scripts: unknown = typeof manifest === 'object' && manifest !== null ? Reflect.get(manifest, 'scripts') : null
+  const lint: unknown = typeof scripts === 'object' && scripts !== null ? Reflect.get(scripts, 'lint') : null
+  const command = /eslint\.js (.*?)(?: &&|$)/.exec(String(lint))
+  if (command?.[1] === undefined) throw new Error('the lint script does not run eslint')
+  return command[1].split(' ').filter((argument) => argument !== '.')
+}
+
+describe('pnpm lint', () => {
+  it('holds a file of the playground to the layer boundaries', () => {
+    const printed = execFileSync(
+      process.execPath,
+      [
+        join(repoRoot, 'node_modules/eslint/bin/eslint.js'),
+        ...lintScriptArguments(),
+        '--print-config',
+        'playground/shared/data.ts',
+      ],
+      { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+    )
+    expect(printed).toContain('`as unknown as T` is banned')
+    expect(printed).toContain('Relative imports must not cross a layer')
   })
 })
