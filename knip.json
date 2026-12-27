@@ -8,7 +8,8 @@
     "**/__fixtures__/**",
     "**/__lint_fixtures__/**",
     "layers/core/lint-fixture-type-aware.ts",
-    ".storybook/nuxt-stubs.ts"
+    ".storybook/nuxt-stubs.ts",
+    ".storybook/site-stubs.ts"
   ],
   "ignoreExportsUsedInFile": true,
   "include": [
