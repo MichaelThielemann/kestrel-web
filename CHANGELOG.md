@@ -2575,6 +2575,10 @@
 
 - The head of the record editor shows deleting as an icon button, named "Delete" and with that tooltip. The kit's
   `Button` has the variant `icon-danger` for it.
+- Taking a block away is called "Delete" instead of "Remove", and so are the other places where content is gone for
+  good afterwards: the question before stored content is lost, the version comparison, translations, hidden blocks in
+  an import and orphaned image sizes. "Remove" stays where only an assignment goes, such as a file of a field, a link
+  or a redirect. A test or a text of your own that looks for the old words has to follow.
 
 - A language of an entry is there once it was saved, also with every text empty. The editor, the language bar and "delete
   translation" read this from the translation state: a language with an emptied title is no longer offered to be added or

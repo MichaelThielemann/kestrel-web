@@ -12,7 +12,7 @@ const OLD = textsOf("t1", '<p style="text-align: center">Abfahrt</p><script>trac
 const OTHER = textsOf("t2", "<p>Ankunft</p>", "<p>Kai</p>");
 
 const field = (page: Page, name: string): Locator => page.locator(`[data-field-key="${name}"]`);
-const question = (page: Page): Locator => page.getByRole("dialog", { name: "Gespeicherte Inhalte entfernen?" });
+const question = (page: Page): Locator => page.getByRole("dialog", { name: "Gespeicherte Inhalte löschen?" });
 const treeRow = (page: Page, position: number): Locator => page.locator(".block-tree__row").getByRole("button", { name: /^Mehrere Texte/ }).nth(position - 1);
 
 async function createPage(api: Api, slug: string): Promise<string> {
@@ -49,7 +49,7 @@ test("content that is not allowed in texts is named, stays stored while other fi
   expect(await bodyOf(adminApi, id)).toEqual([OLD, OTHER]);
 
   await saveButton(page).click();
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   await expect(notice).toHaveCount(0);
   await expect(page.locator('[data-test="editor-corrected"]')).toContainText("Ausrichtung, 1\u00a0Skript entfernt.");

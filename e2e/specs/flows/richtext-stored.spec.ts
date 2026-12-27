@@ -10,7 +10,7 @@ test.use({ storageState: ADMIN_STATE });
 const HOURS = "<p>Vorab</p><table><tbody><tr><th>Tag</th><th>Halle 1</th></tr><tr><td>Montag</td><td>9 Uhr</td></tr></tbody></table>";
 const HARBOUR = "<p><img src=\"https://example.test/hafen.png\" alt=\"Hafen\" /></p><p>Danach</p>";
 const HOURS_AS_TEXT = "<p>Vorab</p><p>Tag | Halle 1</p><p>Montag | 9 Uhr</p>";
-const QUESTION = "Gespeicherte Inhalte entfernen?";
+const QUESTION = "Gespeicherte Inhalte löschen?";
 
 const field = (page: Page, name: string): Locator => page.locator(`[data-field-key="${name}"]`);
 const editorIn = (scope: Locator): Locator => scope.locator(".ProseMirror");
@@ -70,7 +70,7 @@ test("a stored table opens as rows of text and stays stored until its own text i
 
   await addWord(page, editorIn(first));
   await saveButton(page).click();
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   await expect(noticeIn(first)).toHaveCount(0);
   expect((await storedProps(adminApi, id)).first).toBe(HOURS_AS_TEXT.replace("9 Uhr", "9 Uhr neu"));
@@ -109,7 +109,7 @@ test("a repeater row and an entry of a collection keep what is stored until thei
   await addWord(page, rows.first());
   await saveButton(page).click();
   await expect(question(page)).toContainText("Mehrere Texte (Position 1) › Zeilen › Zeile 1 › Zeilentext: 1 Bild („Hafen“).");
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   expect((await storedProps(adminApi, id)).rows).toEqual([{ text: "<p>Danach neu</p>" }]);
 
@@ -123,7 +123,7 @@ test("a repeater row and an entry of a collection keep what is stored until thei
   expect(await bio()).toBe(HOURS + HARBOUR);
   await addWord(page, editorIn(field(page, "bio")));
   await saveButton(page).click();
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   expect(await bio()).toBe(`${HOURS_AS_TEXT}<p>Danach neu</p>`);
 });
@@ -147,7 +147,7 @@ test("a save that asks before it removes content says afterwards, once, what the
   expect(await stored()).toMatchObject({ name: "Ida Beispiel", bio: HOURS });
 
   await saveButton(page).click();
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(said).toContainText("Nullzeichen entfernt, es lässt sich nicht speichern.");
   await expect(page.getByText("Nullzeichen entfernt, es lässt sich nicht speichern.")).toHaveCount(1);
   await expect(name).toHaveValue("Ida Muster");
@@ -190,7 +190,7 @@ test("publishing asks as well, and a change of another block does not", async ({
   await addWord(page, editorIn(field(page, "first")));
   await headerAction(page, "Veröffentlichen");
   await expect(question(page)).toContainText("Beim Veröffentlichen entfällt:");
-  await expect(question(page).getByRole("button", { name: "Entfernen und veröffentlichen" })).toBeVisible();
+  await expect(question(page).getByRole("button", { name: "Löschen und veröffentlichen" })).toBeVisible();
   await question(page).getByRole("button", { name: "Weiter bearbeiten" }).click();
   await expect(question(page)).toBeHidden();
   expect((await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).status).toBe("draft");
@@ -277,6 +277,6 @@ test("the question names every place, also many of them, and what follows from a
   await expect(question(page).getByRole("listitem")).toHaveCount(8);
   await expect(question(page).getByRole("listitem").last()).toHaveText("Mehrere Texte (Position 1) › Zeilen › Zeile 8 › Zeilentext: 1 Anker.");
   await expect(question(page).getByText("Links zu entfallenen Ankern springen nicht mehr.")).toHaveCount(1);
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
 });

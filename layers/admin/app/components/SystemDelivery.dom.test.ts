@@ -60,7 +60,7 @@ describe('SystemDelivery repair action', () => {
     if (!button) throw new Error('expected a repair button')
     await button.trigger('click')
     await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1))
-    await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain('2 copies written, 1 removed, 3 originals missing.'))
+    await vi.waitFor(() => expect(useToast().items.map((toast) => toast.message)).toContain('2 copies written, 1 deleted, 3 originals missing.'))
     wrapper.unmount()
   })
 })

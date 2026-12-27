@@ -203,7 +203,7 @@ test("a file for a block that was removed meanwhile is said to be not inserted",
 
     await held[0]!.continue();
 
-    await expect(page.locator(".ui-toast").filter({ hasText: "ohne-block.png" })).toContainText("Der Block „Hero“ wurde inzwischen entfernt.");
+    await expect(page.locator(".ui-toast").filter({ hasText: "ohne-block.png" })).toContainText("Der Block „Hero“ wurde inzwischen gelöscht.");
   } finally {
     await adminApi.raw("DELETE", `/pages/${id}`);
   }

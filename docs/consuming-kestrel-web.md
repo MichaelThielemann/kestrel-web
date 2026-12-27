@@ -3508,7 +3508,7 @@ A deployment that repairs it renders every page again, also the ones that had us
 To get a page out again:
 
 - fix the block;
-- hide the block on the page, or remove it there;
+- hide the block on the page, or delete it there;
 - let the block handle the error itself and show a fallback, above all where it asks another service during the render;
 - for a block type you want to give up, keep the component in `app/blocks/` with `offered: false` (section 5), or remove
   the stored blocks by a migration (`docs/migrations.md`).

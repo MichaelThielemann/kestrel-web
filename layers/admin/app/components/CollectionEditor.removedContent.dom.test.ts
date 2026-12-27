@@ -183,7 +183,7 @@ describe('CollectionEditor and stored content its texts cannot keep', () => {
     const published = exposed.setStatus('published')
     const question = await asked()
     expect(question).toContain('Removed when you publish:')
-    expect(question).toContain('Remove and publish')
+    expect(question).toContain('Delete and publish')
     answerQuestion(false)
     await published
     expect(exposed.status).toBe('draft')

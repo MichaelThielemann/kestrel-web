@@ -166,7 +166,7 @@ describe('removalQuestion', () => {
 
   it('names the cause and what becomes of the previous version above the list of places', () => {
     const { title, text, warning, confirm, keep, harmless } = removalQuestion(t, Array.from({ length: 7 }, (_, i) => table(i + 1)), 'versions')
-    expect([title, confirm, keep, harmless]).toEqual(['Gespeicherte Inhalte entfernen?', 'Entfernen und speichern', 'Weiter bearbeiten', undefined])
+    expect([title, confirm, keep, harmless]).toEqual(['Gespeicherte Inhalte löschen?', 'Löschen und speichern', 'Weiter bearbeiten', undefined])
     expect(text).toBe('Der Editor kann diese Inhalte nicht behalten. Die bisherige Fassung steht unter „Versionen“ und lässt sich von dort wiederherstellen.')
     expect(warning).toEqual(['Beim Speichern entfällt:', [1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `Text ${n}`, text: ': 1 Tabelle.' })), 'Dabei entfallen keine Wörter.'])
   })
@@ -199,7 +199,7 @@ describe('removalQuestion', () => {
     const { text, warning, confirm } = removalQuestion(t, [{ place: 'Text 1', items: '1 Anker', effect: 'Links entfallen.' }, { place: 'Text 2', items: '1 Bild' }, { place: 'Text 3', items: '1 Anker', effect: 'Links entfallen.' }], null, { publishing: true })
     expect(warning).toEqual(['Beim Veröffentlichen entfällt:', [{ name: 'Text 1', text: ': 1 Anker.' }, { name: 'Text 2', text: ': 1 Bild.' }, { name: 'Text 3', text: ': 1 Anker.' }], 'Links entfallen.'])
     expect(text).toBe('Der Editor kann diese Inhalte nicht behalten.')
-    expect(confirm).toBe('Entfernen und veröffentlichen')
+    expect(confirm).toBe('Löschen und veröffentlichen')
   })
 
   it.each<[RemovalCause[], string]>([

@@ -564,9 +564,9 @@ describe('CollectionEditor and stored values without a field', () => {
   it('asks for one block of a type that is gone to be removed, and for several as named', async () => {
     const gone = (id: string) => ({ id, type: 'banner', props: { text: 'Closed' } })
     const one = await open({ body: [gone('g')] })
-    expect(one.above()).toContain('Copy the content into other blocks, then remove this block.')
+    expect(one.above()).toContain('Copy the content into other blocks, then delete this block.')
     mounted.splice(0).forEach((wrapper) => wrapper.unmount())
     const two = await open({ body: [gone('g'), gone('h')] })
-    expect(two.above()).toContain('Copy the content into other blocks, then remove the ones named here.')
+    expect(two.above()).toContain('Copy the content into other blocks, then delete the ones named here.')
   })
 })

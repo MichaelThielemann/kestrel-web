@@ -133,7 +133,7 @@ describe('PageHistoryDetails', () => {
       )
       const items = wrapper.findAll('.history-details__blocks li').map((li) => li.text())
 
-      expect(items).toEqual(['Columns 1: moved', 'Hero 4: added in the editor', 'Hero 4: removed in the editor'])
+      expect(items).toEqual(['Columns 1: moved', 'Hero 4: added in the editor', 'Hero 4: deleted in the editor'])
     })
 
     it('shows only the content line when a block has no id', async () => {

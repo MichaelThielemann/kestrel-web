@@ -13,7 +13,7 @@ const OLD = { ...TEXTS, props: { ...TEXTS.props, kicker: "Neu im Hafen", rows: [
 const GONE = { id: "g1", type: "banner", props: { text: "Heute geschlossen" } };
 
 const field = (page: Page, name: string): Locator => page.locator(`[data-field-key="${name}"]`);
-const question = (page: Page): Locator => page.getByRole("dialog", { name: "Gespeicherte Inhalte entfernen?" });
+const question = (page: Page): Locator => page.getByRole("dialog", { name: "Gespeicherte Inhalte löschen?" });
 const treeRow = (page: Page, label: string): Locator => page.locator(".block-tree__row").getByRole("button", { name: new RegExp(`^${label}`) });
 const above = (page: Page, lead: string): Locator => page.locator(".editor__limits", { hasText: lead });
 
@@ -55,7 +55,7 @@ test("values whose field is gone are named, stay stored while other fields are s
   expect(await bodyOf(adminApi, id)).toEqual([OLD]);
 
   await saveButton(page).click();
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   await expect(page.locator(".stray-values")).toHaveCount(0);
   expect(await bodyOf(adminApi, id)).toEqual([{ ...TEXTS, props: { ...TEXTS.props, first: "<p>Erster neu</p>" } }]);
@@ -79,16 +79,16 @@ test("what is stored between the question and the save is asked about before it 
   await saveButton(page).click();
   await expect(question(page)).toContainText("Für 2 Angaben gibt es kein Feld mehr.");
   storeBlocks(id, [STORED_SINCE]);
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await askedAgain();
   await question(page).getByRole("button", { name: "Weiter bearbeiten" }).click();
   await expect(question(page)).toBeHidden();
   expect(await bodyOf(adminApi, id)).toEqual([STORED_SINCE]);
 
   await saveButton(page).click();
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await askedAgain();
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   expect(await bodyOf(adminApi, id)).toEqual(SAVED);
 });
@@ -102,7 +102,7 @@ test("what another person saves between the question and the save is shown in th
   await expect(question(page)).toContainText("Für 2 Angaben gibt es kein Feld mehr.");
   storeBlocks(id, [STORED_SINCE]);
   await adminApi.write("PATCH", `/pages/${id}`, { locale: "de", title: "Hafen am Abend" });
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
 
   const conflict = page.getByRole("dialog", { name: "Inzwischen geändert" });
   await expect(conflict).toContainText("Nur gespeichert, ohne Feld");
@@ -112,7 +112,7 @@ test("what another person saves between the question and the save is shown in th
   await expect(question(page)).toContainText("Für 3 Angaben gibt es kein Feld mehr.");
   await expect(question(page)).toContainText("Badge „Spät“");
   expect(await bodyOf(adminApi, id)).toEqual([STORED_SINCE]);
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   expect(await bodyOf(adminApi, id)).toEqual(SAVED);
 });
@@ -145,10 +145,10 @@ test("a block whose type is gone keeps the blocks from being saved until it is r
 
   await treeRow(page, "Banner").click();
   await expect(page.locator(".block-fields .stray-values")).toContainText("Heute geschlossen");
-  await page.locator(".block-fields").getByRole("button", { name: "Entfernen", exact: true }).click();
+  await page.locator(".block-fields").getByRole("button", { name: "Löschen", exact: true }).click();
   await saveButton(page).click();
   await expect(question(page)).toContainText("Für 1 Angabe gibt es kein Feld mehr.");
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   expect(await bodyOf(adminApi, id)).toEqual([{ ...TEXTS, props: { ...TEXTS.props, first: "<p>Erster neu</p>" } }]);
 });
@@ -167,7 +167,7 @@ test("what a link and the block itself hold beside what they know is named, surv
   await saveButton(page).click();
   await expect(question(page)).toContainText("Hero (Position 1): Width „Breit“.");
   await expect(question(page)).toContainText("Hero (Position 1) › Call to action: Icon „Pfeil“.");
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
   expect(await bodyOf(adminApi, id)).toEqual([{ ...hero, props: { ...hero.props, cta: { ...hero.props.cta, url: "https://example.test/anreise" } } }]);
 });
@@ -179,7 +179,7 @@ test("a version brings the values back that a save removed, and one without them
   await treeRow(page, "Mehrere Texte").click();
   await typeInto(page, "first");
   await saveButton(page).click();
-  await question(page).getByRole("button", { name: "Entfernen und speichern" }).click();
+  await question(page).getByRole("button", { name: "Löschen und speichern" }).click();
   await expect(saveButton(page)).toHaveText("Gespeichert");
 
   await headerAction(page, "Versionen");
@@ -204,7 +204,7 @@ test("a version brings the values back that a save removed, and one without them
   expect(await bodyOf(adminApi, id)).toEqual([OLD]);
 
   await confirm.getByRole("button", { name: "Wiederherstellen", exact: true }).click();
-  await question(page).getByRole("button", { name: "Entfernen und wiederherstellen" }).click();
+  await question(page).getByRole("button", { name: "Löschen und wiederherstellen" }).click();
   await expect(versions).toHaveCount(5);
   expect(await bodyOf(adminApi, id)).toEqual([TEXTS]);
 });

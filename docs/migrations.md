@@ -3,7 +3,7 @@
 When a consumer changes the shape of its content — renames a block, moves a prop into a repeater,
 adds a required field to a collection — the documents already stored still carry the old shape. A value
 whose field is gone stays stored until the blocks or the rows that hold it are saved. The admin names it with its
-place and asks before a save removes it; a block whose type is gone has to be removed by hand before the blocks can
+place and asks before a save removes it; a block whose type is gone has to be deleted by hand before the blocks can
 be saved. A migration rewrites the stored documents once, in a traceable way, before anyone edits them, so
 nobody has to copy a value over.
 
