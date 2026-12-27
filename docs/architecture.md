@@ -1771,11 +1771,11 @@ cursor, with a spinner in place of its icon. A loading button that is not `disab
 the implicit submission of its form), so no click listener of the caller (`onClick` and its `.once`, `.passive` and
 `.capture` forms) runs and no form is submitted. An action declared `exclusive` is discarded by `runAction` while `input.ops.busy()` is true.
 
-An open `KestrelUiMenu` or `KestrelUiActionMenu` keeps reka's default modal mode: a focus trap, outside pointer events blocked, and the rest of the page `aria-hidden`. The axe rule `aria-hidden-focus` reports
+An open `KestrelUiMenu`, `KestrelUiActionMenu` or `KestrelUiSelect` keeps reka's default modal mode: a focus trap, outside pointer events blocked, and the rest of the page `aria-hidden`. The axe rule `aria-hidden-focus` reports
 the focusable content under that `aria-hidden` in the open-menu stories of Storybook. That result is accepted, because the
-trap makes the hidden content unreachable while the menu is open, and neither the rule nor the stories are excluded
-from `pnpm storybook:axe`. The rule `color-contrast` for the chosen entries of a locked `KestrelUiCombobox` is accepted too,
-because WCAG exempts the text of an inactive control.
+trap makes the hidden content unreachable while the menu is open. The rule `color-contrast` for the chosen entries of a
+locked `KestrelUiCombobox` is accepted too, because WCAG exempts the text of an inactive control. `pnpm storybook:axe` runs
+every rule on every story and compares its findings with the list of these in `scripts/accepted-axe-findings.ts`.
 
 ### Admin search
 The rail starts with a Search button (`AdminSearchTrigger.vue`; on a phone the header carries an icon button instead, because the rail is a closed drawer there), and Ctrl+K or Cmd+K opens the same search from any

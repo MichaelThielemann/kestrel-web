@@ -61,7 +61,7 @@ export const LongLabel: Story = {
   },
 };
 export const Closed: Story = {
-  play: undefined,
+  play: () => Promise.resolve(),
 };
 const VIEWS: MenuItem[] = [
   { label: "A4", value: "list" },

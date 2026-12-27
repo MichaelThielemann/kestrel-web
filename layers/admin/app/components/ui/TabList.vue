@@ -235,7 +235,7 @@ export type { TabListItem } from '../../utils/tab-list'
                 <KestrelUiBadge v-if="selectedInMenu?.mark" :variant="selectedInMenu.markTone ?? 'warning'" wordless class="ui-tabs__mark ui-tabs__more-own" aria-hidden="true">{{ selectedInMenu.mark }}</KestrelUiBadge>
                 <KestrelUiIcon name="chevron-down" :size="16" />
               </span>
-              <KestrelUiBadge v-if="markedInMenu.length > 0" :variant="markedTone" class="ui-tabs__more-count" aria-hidden="true">{{ markedInMenu.length }}</KestrelUiBadge>
+              {{ ' ' }}<KestrelUiBadge v-if="markedInMenu.length > 0" :variant="markedTone" class="ui-tabs__more-count" aria-hidden="true">{{ markedInMenu.length }}</KestrelUiBadge>
             </span>
           </span>
           <span class="ui-tabs__more-reserve" aria-hidden="true">{{ t('tabs.more') }}</span>
