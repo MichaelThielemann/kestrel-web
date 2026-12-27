@@ -695,6 +695,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     blockOrigins.set(id, copiedFrom)
     if (copiedFrom !== null) copyRowMemory(rowMemory, `${BLOCK_SCOPE_PREFIX}${copiedFrom}`, `${BLOCK_SCOPE_PREFIX}${id}`)
   }
+  const replaced = () => (workingCopy.pageVersion.value === null ? baseline.value : formValuesOf(workingCopy.page()))
   const removedContent = useRemovedContent({
     t: deps.t,
     lang: () => deps.lang?.() ?? 'en',
@@ -707,7 +708,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     blocksField,
     canUndo: () => canUndo.value,
     published: () => (workingCopy.writesCopy(dirtyKeys.value) ? formValuesOf(workingCopy.page()) : null),
-    replaced: () => (workingCopy.pageVersion.value === null ? baseline.value : formValuesOf(workingCopy.page())),
+    replaced,
     online: (publishing) => publishing || (!workingCopy.writesCopy(dirtyKeys.value) && liveStatusOf(readStatus())),
     keepsVersions: () => canRestoreVersions(deps, collection),
     rowMemory,
@@ -1270,6 +1271,7 @@ export function useEditForm(opts: UseEditFormOptions) {
     limitPlaces,
     placeSchema,
     writtenKeys,
+    replaced,
     addressUntouched,
     leaveField,
     limitBlocked,

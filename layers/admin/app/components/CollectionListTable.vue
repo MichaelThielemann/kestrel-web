@@ -160,6 +160,7 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
           <template v-if="c.key === 'title'">
             <KestrelRecordName :name="rowTitle(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitledRow(row)" />
             <KestrelTitleLocale v-if="!ownName(row)" :locale="borrowsTitle(row) ? primaryLocale : undefined" :translated="!untranslated(row)" />
+            <KestrelOrphanMark :above="row._missingAbove" :collection="collection" />
             <KestrelUiTooltip v-if="staleIds?.has(String(row.id))" touch>
               <KestrelUiBadge variant="warning" class="list-table__stale" tabindex="0">{{ t('list.translationStale') }}</KestrelUiBadge>
               <template #content>{{ t('list.translationStaleHint') }}</template>

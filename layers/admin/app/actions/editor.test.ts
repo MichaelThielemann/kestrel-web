@@ -1359,6 +1359,20 @@ describe('duplicateRecord', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
+  it('leaves a reference to a deleted entry out of the copy, keeps the number of its slug and says which field is empty', async () => {
+    const details = { refs: [{ field: 'office', to: 'offices', id: 'o1' }] }
+    const missing = Object.assign(apiError(400, 'refused', details), { data: { error: 'refused', code: 'DANGLING_REF', retryable: false, details } })
+    const { deps, calls, toast } = fakeDeps([source({ office: 'o1' }), conflict('/about-2'), missing, { id: 'p2' }])
+    const { input } = duplicateInput(deps, { fields: { ...pages.fields, office: { type: 'relation', label: 'Office', required: false, unique: false, single: true, relation: { collection: 'offices', many: false } } } })
+
+    const result = await runAction(duplicateRecord, input)
+
+    expect(result.ok).toBe(true)
+    expect(calls.slice(1).map((call) => boundaryCast<Record<string, unknown>>(call.body, 'json')).map(({ slug, office }) => [slug, office])).toEqual([['about-2', 'o1'], ['about-3', 'o1'], ['about-3', null]])
+    expect(JSON.stringify([toast.info.mock.calls, toast.success.mock.calls])).toContain('duplicate.leftOut')
+    expect(JSON.stringify([toast.info.mock.calls, toast.success.mock.calls])).toContain('field.relation.missing')
+  })
+
   it('names the field and the file type the server refused for a copy', async () => {
     const details = { refs: [{ field: 'title', to: 'media', id: 'm1', contentType: 'application/pdf', accept: ['image/*'] }] }
     const refused = Object.assign(apiError(400, 'refused', details), { data: { error: 'refused', code: 'MEDIA_TYPE_NOT_ACCEPTED', retryable: false, details } })

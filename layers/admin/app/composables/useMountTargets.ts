@@ -22,10 +22,11 @@ function isRootPath(path: string | null, locale: string): boolean {
   return path === '/' || path === `/${locale}`
 }
 
-/** The pages a mounted collection can be assigned to, without the home page, and how many documents each mounted collection holds. */
+/** The pages a mounted collection can be assigned to, without the home page, how many documents each mounted collection holds, and whether a page is gone: `false` while the pages are not read. */
 export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, collections: () => readonly string[], primary: () => string) {
   const pages = ref<MountTarget[]>([])
   const counts = ref<Record<string, number>>({})
+  const stored = ref<ReadonlySet<string> | null>(null)
 
   async function load(): Promise<void> {
     if (!deps.capabilities.hasVerb('pages', 'listAll')) return
@@ -35,12 +36,14 @@ export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, 
         route: deps.capabilities.verbRoute('pages', 'listAll'), maxLimit: deps.capabilities.verbMaxLimit('pages', 'listAll'), query: { locale },
       })
       if (read === null) return
+      stored.value = new Set(read.rows.map((doc) => doc.id))
       pages.value = read.rows
         .map((doc) => ({ id: doc.id, label: titleText(doc.title) || doc.id, path: pathIn(doc, locale) }))
         .filter((page) => !isRootPath(page.path, locale))
         .sort((a, b) => a.label.localeCompare(b.label))
     } catch {
       pages.value = []
+      stored.value = null
     }
     const next: Record<string, number> = {}
     for (const name of collections()) {
@@ -54,6 +57,8 @@ export function useMountTargets(deps: Pick<ActionDeps, 'api' | 'capabilities'>, 
     counts.value = next
   }
 
+  const isGone = (id: string): boolean => id !== '' && stored.value !== null && !stored.value.has(id)
+
   onMounted(() => { void load() })
-  return { pages, counts, load }
+  return { pages, counts, isGone, load }
 }

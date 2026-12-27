@@ -57,6 +57,17 @@ describe('field/Mounts', () => {
     wrapper.unmount()
   })
 
+  it('says that the assigned page is deleted, what follows and what to do, and still offers the other pages', async () => {
+    const wrapper = await mounted({ blog: 'trashed' })
+    await vi.waitFor(() => expect(wrapper.get('.ui-field__warning').text()).toContain(en['field.mounts.goneWarning']))
+    expect(wrapper.get('.ui-field__warning').text()).toContain(en['field.mounts.goneWarning.fix'])
+    expect(wrapper.get('[role="combobox"]').text()).toContain(en['field.mounts.gone'])
+    expect(wrapper.get('.field-mounts__path').text()).toBe(en['field.mounts.noPath'])
+    await chooseOption(wrapper.get('[role="combobox"]').element, 'Journal (/journal)')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([{ blog: 'p1' }])
+    wrapper.unmount()
+  })
+
   it('marks each select with the error of the field and names it there', async () => {
     const wrapper = await mounted({ blog: 'p1' })
     expect(wrapper.get('[role="combobox"]').attributes('aria-invalid')).toBeUndefined()

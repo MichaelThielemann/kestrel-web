@@ -54,10 +54,10 @@ mockNuxtImport('useAdminApi', () => () => (route: { path: string }, options?: { 
   return stored.offices.has(id) ? Promise.resolve({ id }) : Promise.reject(new ApiError(404, 'NOT_FOUND', 'not found', false))
 })
 
-interface Opened { fields?: Record<string, SerializedField>, order?: string[], unshown?: string[], written?: string[], blocksField?: string, namedInRefusal?: string[] }
+interface Opened { fields?: Record<string, SerializedField>, order?: string[], unshown?: string[], written?: string[], blocksField?: string, replaced?: Record<string, unknown>, namedInRefusal?: string[] }
 
-async function opened(values: Record<string, unknown>, { fields = { panels }, order, unshown = [], written = [], blocksField = '', namedInRefusal = [] }: Opened = {}) {
-  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => blocksField), writtenKeys: computed(() => written), placeSchema: () => ({ fields, blocks: [hero], ...(order ? { order } : {}) }) }, 'host')
+async function opened(values: Record<string, unknown>, { fields = { panels }, order, unshown = [], written = [], blocksField = '', replaced = {}, namedInRefusal = [] }: Opened = {}) {
+  const context = boundaryCast<EditorFormContext>({ fields: ref(fields), values, errors: reactive({}), baselineGeneration: ref(0), blocksField: computed(() => blocksField), writtenKeys: computed(() => written), replaced: () => replaced, placeSchema: () => ({ fields, blocks: [hero], ...(order ? { order } : {}) }) }, 'host')
   const wrapper = await mountSuspended(EditorMissingNotice, { props: { namedInRefusal, unshown, limits: [] }, global: { provide: { [editorFormContextKey]: context } } })
   await flushPromises()
   return wrapper
@@ -167,6 +167,13 @@ describe('EditorMissingNotice', () => {
     expect(linksOf(wrapper)).toEqual(['Office'])
     expect(leadOf(wrapper)).toBe(interpolate(en['editor.missing.refused_one'], { count: 1, target: en['editor.missing.target.entry'] }))
     expect(wrapper.get('.fix-line').text()).toContain(en['editor.missing.fix.entry'])
+    wrapper.unmount()
+  })
+
+  it('says that the reference stays where the entry on the server holds it already, whatever else the save carries', async () => {
+    const office = field('relation', { label: 'Office', single: true, relation: { collection: 'offices', many: false } })
+    const wrapper = await opened({ office: 'closed' }, { fields: { office }, written: ['office'], replaced: { office: 'closed' } })
+    expect(leadOf(wrapper)).toBe(interpolate(en['editor.missing.lead_one'], { count: 1, target: en['editor.missing.target.entry'] }))
     wrapper.unmount()
   })
 

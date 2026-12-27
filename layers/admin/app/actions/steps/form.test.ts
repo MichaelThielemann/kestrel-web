@@ -362,6 +362,14 @@ describe('formMapErrors', () => {
       expect(fixOf(state.formError)).toBe(`editor.missing.fix.${kind}`)
     })
 
+    it('names the field and the way out also when the changes cannot go live because of it', () => {
+      const { form, state } = fakeForm({ fields: shape })
+      const deps: ActionDeps = { api: fakeApiClient(), t: (key) => key, toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() }, capabilities: fullAccessCapabilities }
+      showApplyFailure(deps, form, refused('department'))
+      expect(linesOf(state.formError)).toEqual(['Abteilung: field.relation.missing'])
+      expect(fixOf(state.formError)).toBe('editor.missing.fix.entry')
+    })
+
     it('leads to the field that hides the place and says how to bring it on screen', () => {
       const label = 'Foto (ausgeblendet, abhängig von Layout)'
       const state = runMapErrors(refused('photo'), fullAccessCapabilities, { fields: shape, marks: { photo: { label, pointer: '/layout', hiddenBy: ['Layout'] } } })

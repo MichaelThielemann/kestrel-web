@@ -127,6 +127,21 @@ describe('CollectionListTable', () => {
     wrapper.unmount()
   })
 
+  it.each([
+    ['page', { type: 'products', id: 'gone' }, 'products'],
+    ['mount', { type: 'pages', id: 'gone' }, 'products'],
+  ] as const)('marks an entry whose %s above is deleted and says why and what to do', async (cause, above, collection) => {
+    const rows = [{ id: 'a', title: 'Hello', _missingAbove: above }, { id: 'b', title: 'World', _missingAbove: null }]
+    const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, collection, rows }, attachTo: document.body })
+    const cells = wrapper.findAll('td.list-table__col--title')
+    expect(cells[0]!.get('.orphan-mark').text()).toBe(en['list.orphan'])
+    expect(cells[1]!.find('.orphan-mark').exists()).toBe(false)
+    await keyboardFocus(cells[0]!.get('.orphan-mark'))
+    await vi.waitFor(() => expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en[`list.orphan.${cause}`]))
+    expect(document.body.querySelector('.ui-tooltip')?.textContent).toContain(en[`list.orphan.${cause}.fix`])
+    wrapper.unmount()
+  })
+
   it('marks a translation that is older than its source with a badge beside the title', async () => {
     const rows = [
       { id: 'a', title: 'Hello', _translations: { en: true } },

@@ -12,6 +12,7 @@ import { fieldErrorsFromDetails } from '../../utils/edit-form'
 import { humanizeFieldName } from '../../utils/humanize'
 import { mediaTypeText } from '../../utils/media-type-text'
 import { BLOCKS_FIELD } from '../../utils/block-fields'
+import { missingText } from '../../utils/refusal-lines'
 import { strayLine, strayPlaces } from '../../utils/stray-note'
 import { withoutStrays } from '../../utils/stray-values'
 import { defineUiStep } from '../define'
@@ -80,7 +81,8 @@ const isPathConflict = (failure: Failure): boolean => failure.code === 'CONFLICT
 
 /**
  * Creates the copy of the record read before. Its slugs are numbered from `-2` on until the server accepts them;
- * only a path conflict moves on to the next number, any other refusal stops the action with a toast and creates
+ * only a path conflict moves on to the next number. A field that points at a deleted file or entry is empty in the copy and
+ * named in `leftOut`. Any other refusal stops the action with a toast and creates
  * nothing.
  */
 export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, DuplicateOutcome> {
@@ -105,16 +107,24 @@ export function duplicateCreate<I extends DuplicateTarget>(): ActionStep<I, Dupl
     const bases = new Map(slugFields.map((name) => [name, String(body[name])]))
     const route = deps.capabilities.verbRoute(collection, 'create')
     const attempts = slugFields.length > 0 ? MAX_SLUG_ATTEMPTS : 1
+    let gone: readonly { field: string, to: string }[] = []
 
     for (let attempt = 1; attempt <= attempts; attempt++) {
-      const attemptBody = { ...body, ...Object.fromEntries([...bases].map(([name, base]) => [name, numberedAddress(base, attempt + 1)])) }
+      const attemptBody = { ...body, ...Object.fromEntries(gone.map(({ field }) => [field, null])), ...Object.fromEntries([...bases].map(([name, base]) => [name, numberedAddress(base, attempt + 1)])) }
       try {
         const copy = await deps.api<Document>(route, { body: attemptBody })
-        ctx.result = { ...ctx.result, skipped, leftOut, copy }
+        const emptied = gone.map(({ field, to }) => deps.t('duplicate.missing', { field: fieldLabel(fields, field, deps.lang?.()), cause: missingText(deps.t, to) }))
+        ctx.result = { ...ctx.result, skipped, leftOut: [...leftOut, ...emptied], copy }
         return
       } catch (e) {
         const failure = toApiError(e)
         if (isPathConflict(failure) && attempt < attempts) continue
+        const refs = failure.code === 'DANGLING_REF' ? (failure.details?.refs ?? []) : []
+        if (gone.length === 0 && refs.length > 0) {
+          gone = refs
+          attempt -= 1
+          continue
+        }
         if (isPathConflict(failure)) {
           const text = deps.t('duplicate.slugTaken')
           deps.toast.info({ message: text, fix: deps.t('duplicate.slugTaken.fix') })

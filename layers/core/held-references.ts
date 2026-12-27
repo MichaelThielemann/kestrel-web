@@ -67,7 +67,7 @@ export interface HeldReference {
 /** The id of a file or an entry that a field of a block holds. */
 export type BlockReference = HeldReference & BlockPlace;
 
-/** Whether the server refuses a write that carries `reference` while its target does not exist: it does for the one id of a field of the document itself, and keeps every other id as it is. */
+/** Whether the server refuses a write that puts `reference` where another id stood while its target does not exist: it does for the one id of a field of the document itself, and keeps every other id as it is. */
 export const refusedWhenMissing = ({ path, field }: Pick<HeldReference, "path" | "field">): boolean => path.length === 1 && field.single === true;
 
 type Held = Pick<HeldReference, "item" | "within" | "target" | "id" | "accept">;

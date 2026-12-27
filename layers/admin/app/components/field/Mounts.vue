@@ -3,7 +3,7 @@ import { computed, useId } from 'vue'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import type { FieldComponentProps } from '../../utils/field-component'
 import { joinHints } from '../../utils/field-hint'
-import { pluralRule } from '../../utils/validation-text'
+import { causeAndFix, pluralRule } from '../../utils/validation-text'
 import { useMountTargets } from '../../composables/useMountTargets'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
 import { useCollections } from '#kestrel-admin/composables/useCollections'
@@ -27,12 +27,13 @@ const mounted = computed<string[]>(() => {
   const listed: unknown = typeof options === 'object' && options !== null ? Reflect.get(options, 'collections') : undefined
   return Array.isArray(listed) ? listed.filter((name): name is string => typeof name === 'string') : []
 })
-const { pages, counts } = useMountTargets(deps, () => mounted.value, () => primary.value)
+const { pages, counts, isGone } = useMountTargets(deps, () => mounted.value, () => primary.value)
 
-const options = computed(() => [
+const optionsOf = (name: string) => [
   { value: '', label: t('field.mounts.topLevel') },
   ...pages.value.map((page) => ({ value: page.id, label: page.path ? `${page.label} (${page.path})` : page.label })),
-])
+  ...(isGone(assigned(name)) ? [{ value: assigned(name), label: t('field.mounts.gone') }] : []),
+]
 
 function labelOf(name: string): string {
   const def = schemaCollections.value.find((entry) => entry.name === name)
@@ -52,7 +53,7 @@ function resultingPath(name: string): string {
 }
 
 function assignedLabel(name: string): string {
-  return options.value.find((option) => option.value === assigned(name))?.label ?? ''
+  return optionsOf(name).find((option) => option.value === assigned(name))?.label ?? ''
 }
 
 function assign(name: string, value: string | null) {
@@ -70,7 +71,9 @@ function moves(name: string): string {
   return t(`field.mounts.moves_${pluralRule(lang.value, n)}`, { n })
 }
 
-function limitWarning(name: string): string | null {
+function warningOf(name: string): string | null {
+  if (isGone(assigned(name))) return causeAndFix(t, t('field.mounts.goneWarning'), t('field.mounts.goneWarning.fix'))
+  if (viewOnly.value) return null
   const n = moved(name)
   const limit = schema.value?.maxCascade
   if (n === undefined || limit === undefined || n < limit * LIMIT_NEAR) return null
@@ -93,21 +96,21 @@ const describedBy = (name: string, ...own: (string | undefined)[]) => [intro.val
         :label="labelOf(collection)"
         :hint="viewOnly ? undefined : moves(collection)"
         hint-visible
-        :warning="viewOnly ? null : limitWarning(collection)"
+        :warning="warningOf(collection)"
       >
         <template #default="f">
           <KestrelUiTextInput v-if="viewOnly" :model-value="assignedLabel(collection)" readonly v-bind="f" :aria-describedby="describedBy(collection, f['aria-describedby'])" />
           <KestrelUiSelect
             v-else
             :model-value="assigned(collection)"
-            :options="options"
+            :options="optionsOf(collection)"
             :disabled="disabled"
             v-bind="f"
             :aria-invalid="whole['aria-invalid']"
             :aria-describedby="describedBy(collection, f['aria-describedby'], whole['aria-describedby'])"
             @update:model-value="(v) => assign(collection, v ?? null)"
           />
-          <p :id="pathId(collection)" class="field-mounts__path">{{ t('field.mounts.path', { path: resultingPath(collection) }) }}</p>
+          <p :id="pathId(collection)" class="field-mounts__path">{{ isGone(assigned(collection)) ? t('field.mounts.noPath') : t('field.mounts.path', { path: resultingPath(collection) }) }}</p>
         </template>
       </KestrelUiField>
     </div>

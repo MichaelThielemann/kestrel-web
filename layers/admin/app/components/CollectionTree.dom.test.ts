@@ -130,6 +130,16 @@ describe('CollectionTree', () => {
     wrapper.unmount()
   })
 
+  it('marks a page whose parent page is deleted', async () => {
+    const team: PageTreeNode[] = [{ id: 'team', parent: null, missingAbove: { type: 'pages', id: 'gone' }, label: 'Team', paths: { de: null, en: null }, live: { de: false, en: false } }]
+    unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/tree', { method: 'GET', handler: () => team }))
+    await useSchema().load()
+    const wrapper = await mountSuspended(CollectionTree, { props: { collection: 'pages', locale: 'en', localeQuery: '', label: 'Pages', liveLabel: 'Published', busy: false } })
+    await vi.waitFor(() => expect(wrapper.get('.orphan-mark').text()).toBe(en['list.orphan']))
+    wrapper.unmount()
+  })
+
   it('tells an emptied title from a missing translation, also where the translated page has no path', async () => {
     const team: PageTreeNode[] = [{ id: 'team', parent: null, missingAbove: null, label: 'Team', paths: { de: '/team', en: null }, live: { de: true, en: false } }]
     unregisterAll.push(registerEndpoint('/api/admin/schema', { method: 'GET', handler: withListAll }))

@@ -97,6 +97,8 @@ export interface EditorFormContext {
   blocksField: ComputedRef<string>
   /** The keys of the fields the next write carries. */
   writtenKeys?: ComputedRef<readonly string[]>
+  /** The values the next write replaces. */
+  replaced?: () => Record<string, unknown>
   /** The stored values the form has no field for any more. */
   strays?: ComputedRef<readonly StrayValue[]>
   /** The stored values without a field the form does not hold any more, `stored` the entry they are in, and whether an undo brings some back. */

@@ -208,6 +208,7 @@ defineExpose({
             <span class="collection-tree__text">
               <KestrelRecordName class="collection-tree__label" :name="labelOf(row)" :to="canEdit ? editTo(row) : undefined" :untitled="isUntitled(row)" />
               <KestrelTitleLocale v-if="lacksTitle(row) || (isUntitled(row) && !translatedIn(row))" :locale="isUntitled(row) ? undefined : primary" :translated="translatedIn(row)" />
+              <KestrelOrphanMark :above="row.node.missingAbove" :collection="collection" :tabindex="row.node.id === activeId ? 0 : -1" />
               <KestrelUiTooltip v-if="staleOf(row)" touch>
                 <KestrelUiBadge variant="warning" class="collection-tree__stale" :tabindex="row.node.id === activeId ? 0 : -1">{{ t('list.translationStale') }}</KestrelUiBadge>
                 <template #content>{{ t('list.translationStaleHint') }}</template>
