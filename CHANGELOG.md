@@ -2573,6 +2573,9 @@
 
 ### Changed
 
+- The head of the record editor shows deleting as an icon button, named "Delete" and with that tooltip. The kit's
+  `Button` has the variant `icon-danger` for it.
+
 - A language of an entry is there once it was saved, also with every text empty. The editor, the language bar and "delete
   translation" read this from the translation state: a language with an emptied title is no longer offered to be added or
   taken over, and one that was only begun, for example without its address, can be edited and deleted. Deleting the only

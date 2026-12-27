@@ -4,7 +4,7 @@ import type { IconName } from '../../utils/icons'
 
 const props = withDefaults(
   defineProps<{
-    variant?: 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger' | 'danger-primary' | 'danger-ghost' | 'icon' | 'bare'
+    variant?: 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger' | 'danger-primary' | 'danger-ghost' | 'icon' | 'icon-danger' | 'bare'
     size?: 'xs' | 'sm' | 'md' | 'lg'
     type?: 'button' | 'submit' | 'reset'
     disabled?: boolean
@@ -24,11 +24,12 @@ function inertLinkAttrs(): Record<string, unknown> {
   return Object.fromEntries(Object.entries(attrs).filter(([name]) => !name.startsWith('onClick')))
 }
 
-const unstyled = computed(() => props.variant === 'icon' || props.variant === 'bare')
+const iconOnly = computed(() => props.variant === 'icon' || props.variant === 'icon-danger')
+const unstyled = computed(() => iconOnly.value || props.variant === 'bare')
 
 const classes = computed(() => {
   const loading = props.loading ? 'ui-button--loading' : null
-  if (props.variant === 'icon') return ['ui-button--icon', props.size ? `ui-button--icon-${props.size}` : null, loading]
+  if (iconOnly.value) return ['ui-button--icon', props.variant === 'icon-danger' ? 'ui-button--icon-danger' : null, props.size ? `ui-button--icon-${props.size}` : null, loading]
   if (props.variant === 'bare') return ['ui-button--bare', loading]
   return [loading, 'ui-button', `ui-button--${props.variant}`, `ui-button--${props.size === 'xs' ? 'sm' : (props.size ?? 'md')}`, props.wrap ? 'ui-button--wrap' : null]
 })
@@ -428,6 +429,20 @@ $pressed: ".ui-button:is([aria-pressed='true'], .rt-on)";
   box-shadow: none;
   color: var(--k-disabled-text);
   cursor: not-allowed;
+}
+
+#{$root} .ui-button--icon.ui-button--icon-danger {
+  &:not(:disabled, .ui-button--disabled, [aria-busy='true']) {
+    color: var(--k-danger-text);
+
+    @include mixins.hover {
+      background: var(--k-danger-tint);
+      color: var(--k-danger-text);
+    }
+    &:active {
+      background: var(--k-danger-tint-active);
+    }
+  }
 }
 
 #{$root} :where(.ui-button--bare) {

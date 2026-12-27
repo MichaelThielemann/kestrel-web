@@ -7,7 +7,7 @@ const meta = {
   component: Button,
   args: { variant: "primary", size: "md", disabled: false, loading: false },
   argTypes: {
-    variant: { control: "select", options: ["primary", "secondary", "ghost", "quiet", "danger", "danger-primary", "danger-ghost", "icon", "bare"] },
+    variant: { control: "select", options: ["primary", "secondary", "ghost", "quiet", "danger", "danger-primary", "danger-ghost", "icon", "icon-danger", "bare"] },
     size: { control: "inline-radio", options: ["xs", "sm", "md", "lg"] },
   },
   render: (args) => ({
@@ -44,6 +44,7 @@ export const IconOnly: Story = {
   args: { variant: "icon", icon: "trash" },
   render: (args) => ({ components: { Button }, setup: () => ({ args }), template: '<Button v-bind="args" aria-label="Löschen" />' }),
 };
+export const IconDanger: Story = { ...IconOnly, args: { variant: "icon-danger", icon: "trash" } };
 
 const VARIANTS = ["primary", "secondary", "ghost", "danger", "danger-primary", "danger-ghost"] as const;
 const STATES = ["normal", "hover", "pressed", "focus", "loading", "disabled"] as const;

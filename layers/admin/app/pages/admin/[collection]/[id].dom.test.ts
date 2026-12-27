@@ -186,7 +186,7 @@ describe('the record page delete gate', () => {
     const wrapper = await mountSuspended(RecordPage)
     await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
 
-    expect(wrapper.text()).not.toContain(en['common.delete'])
+    expect(wrapper.find(`button[aria-label="${en['common.delete']}"]`).exists()).toBe(false)
     wrapper.unmount()
   })
 
@@ -197,7 +197,7 @@ describe('the record page delete gate', () => {
     const wrapper = await mountSuspended(RecordPage)
     await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
 
-    expect(wrapper.text()).toContain(en['common.delete'])
+    expect(wrapper.find(`button[aria-label="${en['common.delete']}"]`).exists()).toBe(true)
     wrapper.unmount()
   })
 
@@ -221,8 +221,8 @@ describe('the record page delete gate', () => {
   }
 
   async function openDelete(wrapper: VueWrapper): Promise<void> {
-    await vi.waitFor(() => expect(wrapper.text()).toContain(en['common.delete']))
-    await wrapper.findAll('button').find((b) => b.text() === en['common.delete'])?.trigger('click')
+    await vi.waitFor(() => expect(wrapper.find(`button[aria-label="${en['common.delete']}"]`).exists()).toBe(true))
+    await wrapper.findAll('button').find((b) => b.attributes('aria-label') === en['common.delete'])?.trigger('click')
   }
 
   it('keeps offering delete with deleteTranslation alone, without the delete capability', async () => {
@@ -253,7 +253,7 @@ describe('the record page delete gate', () => {
     await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
     await flushPromises()
 
-    expect(wrapper.findAll('button').some((b) => b.text() === en['common.delete'])).toBe(false)
+    expect(wrapper.findAll('button').some((b) => b.attributes('aria-label') === en['common.delete'])).toBe(false)
     wrapper.unmount()
   })
 
@@ -268,7 +268,7 @@ describe('the record page delete gate', () => {
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
 
-    expect(wrapper.findAll('button').some((b) => b.text() === en['common.delete'])).toBe(false)
+    expect(wrapper.findAll('button').some((b) => b.attributes('aria-label') === en['common.delete'])).toBe(false)
     expect(document.body.textContent).not.toContain(en['list.deleteTranslationOnly'].replace('{locale}', 'EN'))
     wrapper.unmount()
   })
@@ -465,7 +465,7 @@ describe('who else has the record open', () => {
     expect(wrapper.get('.admin-bar').text()).not.toContain('Ada')
     expect(seen.background).toEqual([true])
 
-    const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
+    const deleteButton = wrapper.findAll('button').find((b) => b.attributes('aria-label') === en['common.delete'])
     await deleteButton?.trigger('click')
     await vi.waitFor(() => expect(document.querySelector('.presence-note')?.textContent).toBe('Also being edited by Ada.'))
 
@@ -545,7 +545,7 @@ describe('who else has the record open', () => {
 
     const wrapper = await mountSuspended(RecordPage, { attachTo: document.body })
     await vi.waitFor(() => expect(wrapper.find('input').exists()).toBe(true))
-    const deleteButton = wrapper.findAll('button').find((b) => b.text() === en['common.delete'])
+    const deleteButton = wrapper.findAll('button').find((b) => b.attributes('aria-label') === en['common.delete'])
     await deleteButton?.trigger('click')
     await vi.waitFor(() => expect(document.body.textContent).toContain(en['list.deleteSummaryIrreversible']))
 

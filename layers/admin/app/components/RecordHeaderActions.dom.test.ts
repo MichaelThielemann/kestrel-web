@@ -75,9 +75,9 @@ describe('RecordHeaderActions', () => {
     const wrapper = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, deleteBlocked }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     await nextTick()
-    const button = wrapper.findAll('button').find((candidate) => candidate.text() === en['common.delete'])
-    expect(button?.attributes('disabled')).toBeDefined()
-    await keyboardFocus(wrapper.get('.ui-disabled-hint[tabindex="0"]:has(.ui-button--danger-ghost)'))
+    const button = wrapper.find(`button[aria-label="${en['common.delete']}"]`)
+    expect(button.attributes('disabled')).toBeDefined()
+    await keyboardFocus(wrapper.get('.ui-disabled-hint[tabindex="0"]:has(.ui-button--icon-danger)'))
     await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')?.textContent).toContain(deleteBlocked))
 
     stubMatchMedia(true)
@@ -114,8 +114,9 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.find(`[aria-label="${en['editor.moreActions']}"]`).exists()).toBe(false)
 
     expect(wrapper.text()).toContain(en['common.cancel'])
-    expect(wrapper.text()).toContain(en['common.delete'])
-    expect(wrapper.findAll('button').find((el) => el.text() === en['common.delete'])?.classes()).toContain('ui-button--danger-ghost')
+    const remove = wrapper.get(`button[aria-label="${en['common.delete']}"]`)
+    expect(remove.text()).toBe('')
+    expect(remove.classes()).toEqual(expect.arrayContaining(['ui-button--icon', 'ui-button--icon-md', 'ui-button--icon-danger']))
     expect(wrapper.text()).toContain(en['common.save'])
     expect(wrapper.text()).toContain(en['common.publish'])
 
@@ -135,7 +136,7 @@ describe('RecordHeaderActions', () => {
     expect(wrapper.findAll('button').some((el) => el.text() === en['common.publish'])).toBe(false)
 
     expect(wrapper.text()).toContain(en['common.cancel'])
-    expect(wrapper.findAll('button').some((el) => el.text() === en['common.delete'])).toBe(false)
+    expect(wrapper.find(`button[aria-label="${en['common.delete']}"]`).exists()).toBe(false)
     expect(wrapper.text()).toContain(en['common.save'])
 
     const badges = wrapper.findAll('.editor-status-group .ui-badge')
@@ -165,7 +166,7 @@ describe('RecordHeaderActions', () => {
   it('disables delete while the record saves', async () => {
     stubMatchMedia('desktop')
     const wide = await mountSuspended(RecordHeaderActions, { props: { ...baseProps, saving: true }, attachTo: document.body })
-    expect(wide.findAll('button').find((el) => el.text() === en['common.delete'])?.attributes('disabled')).toBeDefined()
+    expect(wide.get(`button[aria-label="${en['common.delete']}"]`).attributes('disabled')).toBeDefined()
     wide.unmount()
 
     stubMatchMedia('phone')
@@ -315,7 +316,7 @@ describe('RecordHeaderActions', () => {
     const button = (name: string) => wrapper.findAll('button').find((el) => el.text() === name)
     expect(button(en['common.save'])).toBeUndefined()
     expect(button(en['editor.conflictRecreate'])?.attributes('type')).toBe('submit')
-    expect(button(en['common.delete'])?.attributes('disabled')).toBeDefined()
+    expect(wrapper.get(`button[aria-label="${en['common.delete']}"]`).attributes('disabled')).toBeDefined()
     expect(button(en['common.publish'])?.attributes('disabled')).toBeDefined()
   })
 

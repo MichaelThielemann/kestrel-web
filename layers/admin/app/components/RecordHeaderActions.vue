@@ -156,7 +156,10 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
         </span>
         <span v-if="inRow(canDelete, folded.delete)" v-show="!folded.delete" class="record-actions__fold">
           <KestrelUiDisabledHint :reason="deleteBlocked">
-            <KestrelUiButton variant="danger-ghost" size="md" icon="trash" :loading="deleting" :disabled="saving || gone || !!deleteBlocked" @click="emit('delete')">{{ t('common.delete') }}</KestrelUiButton>
+            <KestrelUiTooltip side="bottom" :disabled="!!deleteBlocked">
+              <KestrelUiButton type="button" variant="icon-danger" size="md" icon="trash" :loading="deleting" :disabled="saving || gone || !!deleteBlocked" :aria-label="t('common.delete')" @click="emit('delete')" />
+              <template #content>{{ t('common.delete') }}</template>
+            </KestrelUiTooltip>
           </KestrelUiDisabledHint>
         </span>
         <KestrelUiActionMenu
@@ -168,7 +171,7 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           @select="onOverflowSelect"
         >
           <template #trigger>
-            <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more" :class="{ 'record-actions__more--after-text': inRow(canDelete, folded.delete) && !folded.delete }"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+            <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
           </template>
         </KestrelUiActionMenu>
         <span v-else-if="reservesApply" class="record-actions__room" aria-hidden="true" inert>
@@ -296,8 +299,6 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
 
     &__more {
       flex-shrink: 0;
-
-      &--after-text { margin-inline-start: calc(var(--k-space-8) - var(--ui-bar-gap)); }
     }
 
     &__menu-phone {
