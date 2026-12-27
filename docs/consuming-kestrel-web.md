@@ -420,7 +420,7 @@ calls them before it has read a schema at all.
 | `bootstrap` | yes | — `{ username, passwordHash, roles? }`, `roles` defaulting to `["admin"]` |
 | `collectionsUi` | no | — your `shared/collections-ui.ts` map; the `revisions` module's `statusField`/`liveStatuses` are derived from the workflows in it |
 | `fieldTypes` | no | — your `shared/field-types.ts` map of custom field types; it resolves each custom field of `model` to its storage type and adds the value schema of the field to the validated schemas. Pass the same map to `definePreset()` |
-| `media` | no | `{ maxBytes: 5242880, allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], trashRetentionDays: 30 }` — `trashRetentionDays` is how long a trashed item waits before the nightly `purgeExpiredMedia` deletes it; `0` composes no trash pipelines, so restore or empty the trash before setting it (§4, "The media trash"); `replaceOriginals: true` lets an editor replace a file by a new version of the same type under the same URL (§4, "Replacing a media file"), default `false` |
+| `media` | no | `{ maxBytes: 5242880, allowedTypes: ["image/*", "application/pdf"], deniedTypes: ["text/html", "application/xhtml+xml"], trashRetentionDays: 30 }` — `trashRetentionDays` is how many days a trashed item waits, used or not, before the nightly `purgeExpiredMedia` deletes it for good, default 30; `0` composes no trash pipelines, so restore or empty the trash before setting it (§4, "The media trash"); `replaceOriginals: true` lets an editor replace a file by a new version of the same type under the same URL (§4, "Replacing a media file"), default `false` |
 | `ratelimit` | no | `{ login: { limit: 20, windowSeconds: 60 }, loginAccount: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 }, passwordCheck: { limit: 5, windowSeconds: 300, maxBlockSeconds: 900 }, knownDevice: { limit: 10, windowSeconds: 300, maxBlockSeconds: 900 } }` — `login` counts every request to `POST /api/login` (and, with the `mfa` feature, `POST /api/login/second-factor`) per client address (an IPv6 address by its /64), successful ones included: a sign-in with a second factor takes two, setting one up three; `loginAccount` counts failed sign-ins per account from any address, keyed on the field `session.identifier` names, and a successful sign-in clears it; `knownDevice` counts failed sign-ins of a browser that carries the device cookie of an earlier sign-in to that account, in place of `loginAccount`, so a blocked account stays open to its owner's browsers; `deviceCookies: { secretKey?, previousSecretKeys?, maxAgeSeconds? }` signs those cookies, the keys defaulting to `deviceKeys()` from `#kestrel/config`: `KESTREL_DEVICE_KEY`, else the `mfa` feature's keys, else a random key per process, `maxAgeSeconds` to 30 days; `passwordCheck` counts failed password checks per signed-in user on `changePassword` and `confirmPassword`; a key that keeps exceeding its budget is blocked for twice as long each time, never longer than `maxBlockSeconds` |
 | `llms` | no | `{ full: true, headings: { pages: "Pages" } }` — `full` also writes `llms-full.txt`, `headings` names each type's section (§8, "Index files"); `llms.siteUrl` is refused: the site URL is `NUXT_PUBLIC_SITE_URL` (§8, "Site URL") |
 | `search` | no | off — `true`, or `{ labels?, maxTextChars?, warnBytes? }`, writes the index files `useSiteSearch()` reads and serves them at `/_search/<locale>.json` (§8.5, "Site search"); `labels` names the hits of a collection with pages where the plural in `collectionsUi` does not fit; needs the `delivery` feature |
@@ -440,7 +440,7 @@ calls them before it has read a schema at all.
 | `workflow` | no | — `{ <collection>: "default" \| "review" \| definition \| false }`, used only with the `workflow` feature: the workflow of each collection, as a template of `workflow-default`, as a definition of your own, or `false` to leave the collection out. Every other multi collection with a status workflow (§3.5) gets `"default"`. The option without the feature throws |
 | `revisions` | no | — `{ keep?, maxSnapshotBytes?, pruneOnWrite?, maxLimit? }`, passed through to `revisions-default`; used only with the `revisions` feature (§4) |
 | `audit` | no | — `{ retentionDays?, recordAttemptedUsername? }`, passed through to `audit-persistence`; used only with the `audit` feature. Recording deletions and changes is not a module setting: it is `definePreset({ audit: { recordChanges } })` (§4), and `presetModuleConfig()` refuses it, as it does `recordTransferFailures`. `recordAttemptedUsername: false` keeps the username a failed sign-in tried out of the audit entry (default `true`; a password typed into the username field is otherwise stored, `deployment.md` §11). It is what turns the `pruneAudit` cron on (§4); the module's own default of 90 days applies to a pipeline of your own that runs `audit.prune`, not to the preset |
-| `trash` | no | `{}` — `{ retentionDays?, recordActor? }`: whole days a deleted document stays in the trash, default 30, and whether an entry records who deleted it, default `false`; written as `trashRetentionDays` and `trashRecordsActor` into the `content-default` entry only with the `trash` feature |
+| `trash` | no | `{}` — `{ retentionDays?, recordActor? }`: whole days a deleted document stays in the trash, used or not, before the nightly run deletes it for good, default 30, and whether an entry records who deleted it, default `false`; written as `trashRetentionDays` and `trashRecordsActor` into the `content-default` entry only with the `trash` feature |
 | `replication` | with the `replication` feature | — `{ siteId }`, used only with the `replication` feature: the name of the site the replica belongs to, given to `replication-sqlite` as `siteId`. The first start writes it into the replica as `replica.json`; a start whose replica names another site refuses to boot (`deployment.md` §9). Give each environment its own value; `envReplication()` from `#kestrel/config` reads it from `KESTREL_REPLICA_SITE_ID`. It is never derived from the site URL. Without it `definePreset()` stops the start with `preset/replica-site-id-unset`; with it and without the feature the composition throws |
 | `homeSlug` | no | `"home"` — the slug `site-default` serves at a locale's root; `definePreset()` takes it from there (§4) |
 | `prefixPrimary` | no | `false` — `shared/model`'s `prefixPrimary`, passed to `site-default` and `delivery-static`, so the `_paths` of every answer, internal links, the exported paths and the sitemap match the site's URLs |
@@ -1588,7 +1588,7 @@ or a retry actually runs.
 |---|---|---|
 | `ratelimit` | kestrel-ratelimit-memory | part of every preset, listed in `features` or not, and the module is required: `sweepRateLimits` (cron); `ratelimit.check:login` and `ratelimit.check:loginAccount` at the start of `login` and `ratelimit.rememberDevice:loginAccount` before its `events.emit:auth.loggedIn` (all three left out with `unlimitedLogin: true`), `ratelimit.check:passwordCheck` after `authn.requireUser` in `changePassword` and `confirmPassword` |
 | `sanitizeSvg` | kestrel-sanitize-svg | SVG sanitize step before the upload step in `uploadMedia`; only with this module configured does `layers/core` serve SVG inline (`inlineTypes`), otherwise SVGs are delivered as attachments. Required with `delivery` unless `image/svg+xml` is denied — see the note below the table |
-| `references` | kestrel-references-default | `brokenReferences`, `pageReferrers(Many)`, `mediaReferrers(Many)`, `<name>Referrers(Many)` per generic multi collection, `rebuildReferences`, `scanReferences` (cron); check/index/guard/unindex steps in the create/update/delete pipelines of `pages` and every generic multi collection, `deleteMedia`, `deleteMediaFolder`, `references.dropReferenced:media` before `media.purge` in the trash's purge pipelines, a re-index step in each `delete…Translation`, a check step before the write of `setSettings` and each generic single, and a re-index step after the write of these and of `setRedirects` |
+| `references` | kestrel-references-default | `brokenReferences`, `pageReferrers(Many)`, `mediaReferrers(Many)`, `<name>Referrers(Many)` per generic multi collection, `rebuildReferences`, `scanReferences` (cron); check/index/guard/unindex steps in the create/update/delete pipelines of `pages` and every generic multi collection, `deleteMedia`, `deleteMediaFolder`, `references.dropReferenced` before the purge steps that a person starts, `references.recheck:media` after every change that takes a file away or brings it back, a re-index step in each `delete…Translation`, a check step before the write of `setSettings` and each generic single, and a re-index step after the write of these and of `setRedirects` |
 | `links` | kestrel-links-default | `brokenLinks`, `rebuildLinks`, `checkLinks` (cron); extract/unextract steps in `createPage`, `updatePage`, `deletePage`, and a re-extract step in `deletePageTranslation` when it exists |
 | `delivery` | kestrel-delivery-static + kestrel-renderer-nuxt | `pagePublishStatus`, `publishAllPages`, `pagesStaleStatus`, `retryStalePages`, `rerenderPage` and `rerender<Name>` per mounted collection, `resumeStalePages` (cron), `deliveryBuildCheck` (run at start), two event pipelines that publish the saved page: `publishPage` (triggered by `page.created`, `page.updated`, `page.restored` with `revisions`, `page.restoredFromTrash` with `trash`, and `page.translationRemoved` when the model is translatable) and `unpublishPage` (triggered by `page.deleted`), the same per mounted collection on `publish<Name>` and `unpublish<Name>`, and the dependents pipelines that re-render the pages showing a change: `pageDependents`, one `<name>Dependents` per collection, `settingsDependents`, `mediaDependents`, with `eventsQueue` also `republishOutput`, `refreshIndexes` and `refreshLlms`, and `serveSitemapXml`, `serveRobotsTxt`, `serveLlmsTxt`, `serveLlmsFullTxt` at `GET /sitemap.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt` (§8, "Index files"), with the `search` option `serveSearchIndex` at `GET /_search/:file` and, with `eventsQueue`, `refreshSearch`, with the `data` option `serveData` at `GET /_data/:collection/:file` and, with `eventsQueue`, `refreshData`, and with `redirects` `requeueRedirectCoverage` — see the notes below the table |
 | `redirects` | kestrel-redirects-default | `getRedirects`, `setRedirects`, `renderRedirects`; redirect-lookup step in `resolvePage`; export step at the end of `publishAllPages` (only when `delivery` is also on); `pathsMovedRedirects` records automatic redirects and `refreshRedirects` (on `redirects.stale`, with `delivery` also on `delivery.pathsChanged`, and every five minutes) writes `redirects.json` after them; with `delivery`, `delivery.deliveredPaths` stands in front of every step that lists the redirects, so the redirect of a moved page is published once the page is delivered at its new address (`waitForDelivery` of `redirects-default`, §8, "Redirects at the edge"), and `setRedirects`, `removeAutoRedirect` and `refreshRedirects` emit `redirects.updated`, `redirects.autoRemoved` and `redirects.autoRecorded`, on which `requeueRedirectCoverage` re-renders the pages a rule covers and those withheld as redirected; the editor refuses a source under `/api`, `/admin`, `/media`, the build assets path (`/_nuxt` unless the site moves it, see `buildAssetsPath`), `/__nuxt_island`, `/__nuxt_error`, `/_ipx` or `/_preview` (the list the preset hands to redirects-default as `reservedPaths`) |
@@ -2577,16 +2577,16 @@ unless `media.trashRetentionDays` is `0`), the preset composes eight more media 
 | `trashMediaFolder` | `POST /media/trash/folders/*path` | `media.delete` | moves every item of the folder's subtree to the trash and drops its folders, emits `media.trashed` |
 | `restoreMedia` | `POST /media/trash/restore` (`{ ids }`) | `media.write` | brings the items back to their folders, emits `media.restored`; a name taken meanwhile comes back as `<stem>-<n>.<ext>`, listed in `renamed` |
 | `listMediaTrash` | `GET /media/trash` (`q`, `limit`, `offset`, `locale`) | `media.write` | the trashed items, most recently trashed first, with `trashedAt`, `expiresAt` and `path: null` |
-| `purgeMedia` | `POST /media/trash/purge` (`{ ids }`) | `media.delete` | deletes the given trashed items for good, emits `media.deleted` |
-| `purgeMediaItem` | `DELETE /media/trash/:id` | `media.delete` | deletes one trashed item for good, emits `media.deleted`; answers 409 for an item that is not in the trash (`details.reason` `not-trashed`) or still referenced |
-| `emptyMediaTrash` | `POST /media/trash/empty` | `media.delete` | deletes every trashed item for good, emits `media.deleted` |
-| `purgeExpiredMedia` | cron `50 4 * * *` | — | deletes the items trashed at least `trashRetentionDays` ago, emits `media.deleted` |
+| `purgeMedia` | `POST /media/trash/purge` (`{ ids, breakReferences? }`) | `media.delete` | deletes the given trashed items for good, emits `media.deleted` |
+| `purgeMediaItem` | `DELETE /media/trash/:id` | `media.delete` | deletes one trashed item for good, emits `media.deleted`; answers 409 for an item that is not in the trash (`details.reason` `not-trashed`), and for one in use without `?breakReferences=<n>` |
+| `emptyMediaTrash` | `POST /media/trash/empty` | `media.delete` | deletes every trashed item that nothing uses for good, emits `media.deleted` |
+| `purgeExpiredMedia` | cron `50 4 * * *` | — | deletes the items trashed at least `trashRetentionDays` ago, used or not, emits `media.deleted` |
 
 A trashed item leaves the library, the picker, the search and the public copy at once, and with `images` its
 variants are no longer served or exported; its URL, folder, texts and variants come back unchanged on a
 restore. Moving a media item in use to the trash is allowed: the pages that show it render without it until
-it is restored. A purge never deletes an item that is still referenced, with `references`: it stays in the
-trash and is named in the answer's `skipped` with `reason: "referenced"`. `trashMedia`, `restoreMedia` and
+it is restored, and with `references` those places are listed under "Broken references" until then. Emptying the trash by hand leaves an
+item in use there and names it in the answer's `skipped` with `reason: "referenced"` and the number of entries (`total`); see "Deleting what is used". `trashMedia`, `restoreMedia` and
 `purgeMedia` answer per id (`ids`, `skipped`); with `delivery`, `mediaDependents` re-renders the pages that
 read a trashed or restored item. `schedules: { purgeExpiredMedia }` moves the nightly run; a schedule for it
 while the trash is off throws.
@@ -2595,17 +2595,47 @@ In the admin, "Delete" in the media library and the media picker moves the selec
 without asking and offers "Undo" in a toast for 8 seconds (longer while the pointer or focus rests on it) to
 roles with `media.write`; the notice says that the files went to the trash. When the move ends in a dialog
 that reports items left behind, the undo sits in that dialog. It asks first only when a file, or a file inside
-a selected folder, is used by a page, or when the site tracks references and the role may not look them up.
+a selected folder, is in use, or when the site tracks references and the role may not look them up.
 The admin offers the delete to roles that may reach `trashMedia` (and `trashMediaFolder` for folders); a role
 that may only reach `deleteMedia` gets no delete while the trash is on, and `GET /api/admin/schema` says
 whether it is through `mediaTrash: true`.
 "Trash (n)" next to the folder path opens the trash: restore, delete permanently and empty, each item with
-the date it is deleted for good, or, with `references`, "In use, stays" for an item a page still uses. A
+the date it is deleted for good, with `references` also whether it is in use. A
 media field that holds a trashed item names it and says it is in the trash. Trashed files keep using storage
 until they are purged; with `media.trashRetentionDays: 0` the admin deletes for good after a dialog, as
 without the trash. Restore or empty the trash before setting `0`: items left in it cannot be listed,
 restored or purged while the trash is off, keep using storage, and still count as existing media, so the
 pages that reference them render without them.
+
+#### Deleting what is used
+
+With the `references` feature the admin names, before it deletes a file or an entry, which entries use it and what happens
+there, and deletes after the confirmation. A page with subpages, or one a collection is mounted under, is named with the
+number of entries that lose their address. In detail:
+
+- **What visitors get.** A link becomes its text, a button and a menu entry lose their link, a picture and a chosen entry
+  are left out. Pages, `_data` and the static export agree. A block of your own receives the stored id of the file: use
+  `<KestrelImage>`, which renders nothing for a file that is gone, or `useMediaItem()`, whose value is `null` then.
+- **Where the places are listed.** Under System, "Broken references", at once and until they are changed or the target
+  comes back; the overview and Insights show their number. A restore from the trash makes them whole.
+- **Editing goes on.** The entry that refers to something deleted can be saved, published and translated. Only a reference that is newly
+  chosen has to exist.
+- **Copies.** A copy of an entry leaves such a field empty and names it. A pasted block and a restored version keep the
+  reference. A translation or a working copy that puts the reference into another language or into the public page anew is refused at the
+  field, and another choice there settles it.
+- **Addresses.** A subpage whose parent is deleted has no address and is not delivered. The page tree and the lists mark it, the form of the
+  settings marks a mounted collection the same way. Restoring the page or choosing another gives the addresses back; an address that is taken by then is named and
+  the restore is refused.
+- **How long.** The trash of the entries (`trash.retentionDays`) and of the files (`media.trashRetentionDays`) each hold what
+  is in them for 30 days by default. After that the nightly runs delete it for good, **also when it is used**. Both dates stand in the question before
+  the delete and in the trash. A person who empties the trash leaves what is used; the result offers exactly that for deletion.
+  Before an update, `kestrel upgrade data` lists used files that are past their time (`data/expired-used-files`).
+- **What is not named.** An address typed as text (`/media/<id>/…`), an id in a field without a declared reference, and in the counts every entry
+  that the account may not read: the question gives their number, not their names.
+
+Over HTTP a delete of something in use answers `409` with `details.reason` `referenced`, `total` and `hidden`, and one that takes addresses
+`addressesLost`. The same request with `?breakReferences=<total>` or `?breakAddresses=<total>` goes through, as long as the number is not higher by then. The purge
+routes take `breakReferences` in the body, as an object from the id to the number.
 
 #### Replacing a media file
 
@@ -2999,9 +3029,9 @@ versions and in exports, and media it uses stay reachable at their address.
 **Block name** = the kebab-cased file name: `Hero.vue` → `hero`, `BoxedContainer.vue` → `boxed-container`.
 
 **Rendering helpers** (auto-imported as well): `resolveRichtextLinks(html, (collection, id) => href)` turns the
-editor's internal link scheme into real hrefs, `stripBrokenPageLinks` drops links to unpublished pages, and
-`<KestrelRichtext :html="…" />` sanitizes the result SSR-safe through `useSanitizedHtml` and renders it inside one
-`<div>`, which takes the `class` you give the component. Blocks do not import from `#kestrel-admin/*`; that alias is the
+editor's internal link scheme into real hrefs, and
+`<KestrelRichtext :html="…" />` replaces a link to something deleted or unpublished by its text, sanitizes the result SSR-safe through
+`useSanitizedHtml` and renders it inside one `<div>`, which takes the `class` you give the component. Blocks do not import from `#kestrel-admin/*`; that alias is the
 admin layer's own entry, but what it exports is part of the versioned surface: removing or changing what it exports
 needs a new major and is listed under Breaking.
 
@@ -3369,7 +3399,7 @@ path.
   or `outerHTML`, a call of `insertAdjacentHTML`, an `innerHTML` key in the props of `h()` or `createVNode()` or an
   `innerHTML` JSX attribute. An `innerHTML` key passed to `useHead()` is no such place. `nuxt prepare` and the dev server print the same message as a
   warning and go on. A rich text field's value arrives with its
-  internal links still in the editor's scheme: pass `stripBrokenPageLinks(resolveRichtextLinks(...))` to the
+  internal links still in the editor's scheme: pass `resolveRichtextLinks(...)` to the
   component, as `playground/app/blocks/Prose.vue` does. The internal link of a link field arrives resolved
   (`href`, `path`, `broken`) — use `useLinkHref()` for it. In rich text, an element keeps its `id`
   only when the id starts with an ASCII letter and holds at most 64 ASCII letters, digits, `-` and `_` (the
@@ -3836,13 +3866,12 @@ the bounds when the server runs. It reports a references entry with other media 
 A `json` field that `collectionsUi` shows as `media`, with one file or with `multiple`, holds its files like a `ref` to the
 media target. The rows of a repeater hold files and entries as the rows in a block do: `media` and `relation` fields in them.
 The positions the schema of a declared field type marks with `x-kestrel-ref` count in a field of that type, in a `json` field
-shown as the type and in a row; a field shown as such a type takes only what its schema allows, or `null`. All of them are in the reference index, so the server refuses to delete what such a field or
-row uses, and "Used in" names the entry. The index rebuilds at the start after such a field is added, changed or removed, so
+shown as the type and in a row; a field shown as such a type takes only what its schema allows, or `null`. All of them are in the reference index, so the question before a delete names the entry that uses it, and "Used in" does too. The index rebuilds at the start after such a field is added, changed or removed, so
 stored content counts without being saved again.
 
 The index reads `ref` and `json` columns only. A field of another storage type, such as `text`, that is shown as `media` or
-as a type that marks references, or that has such a type itself, is not in it: its file or entry can be deleted while the
-field uses it, and the server does not check the type of its file. The start warns with `preset/reference-not-indexed`,
+as a type that marks references, or that has such a type itself, is not in it: its file or entry counts as
+unused and is deleted without a warning, and the server does not check the type of its file. The start warns with `preset/reference-not-indexed`,
 naming the field. Declare a `text` field as a `ref` to the media target, which keeps the stored ids. For a type that marks
 references, declare a new `json` field and move the values in a content migration (`docs/migrations.md`).
 
@@ -3860,21 +3889,19 @@ the start as well, with the message of the schema compiler: `can't resolve
 reference #/$defs/… from id pages.body`.
 
 Content may name a file or an entry that does not exist, for example one deleted before a field was declared. In a row, in a
-block and in a `json` field the id stays as it is and does not stop a save. A `ref` field of the entry itself is refused with
-`DANGLING_REF` by a write that carries it; in a single collection and in the settings every write does, since it replaces the
-whole document. The editor lists each such place above the form, on pages too, with a link that
+block and in a `json` field the id stays as it is and does not stop a save. A `ref` field of the entry itself keeps the id it
+holds in the same language as well; a write that puts such an id there anew is refused with `DANGLING_REF`. The editor lists each such place above the form, on pages too, with a link that
 leads there and marks it. A field that a condition hides is listed as well; its link leads to the field the condition
 depends on, in the same row or block. A field that `editorOwned` keeps out of the form has no place to lead to: the notice
 names it and offers to empty a field that holds one file or entry, and to take out of a list or of the rows of a repeater
 those that do not exist, or whose type the field does not take; the others stay. It names each field and cause once, with
 the number of files, entries and rows, and at most four of them; the others follow when these are settled. The content can be given back until the next
 save. Nothing is offered where a required value would go with them, for a list that is too long, and for a member of an
-object of a declared type: take the field out of `editorOwned`, so that the form shows it. A file in the trash still exists here, an entry in the trash does
-not. The editor searches the 1,000 files trashed last; in a longer trash a file it does not find may be an older one, so it
+object of a declared type: take the field out of `editorOwned`, so that the form shows it. The list leaves out a file in the trash, which the field itself names as such; an entry in the trash is on it. The editor searches the 1,000 files trashed last; in a longer trash a file it does not find may be an older one, so it
 is not listed. `kestrel upgrade data` lists these places in the stored content of every document as
 `data/missing-reference`. Neither lists a link to an entry that does not exist, in a link field or in rich text, although
 the reference index holds links too. In a declared type neither can read a name under `patternProperties` whose pattern only RE2
-knows, such as `(?i)^file_`: a missing file there is not listed, while the server still keeps the file from being deleted and
+knows, such as `(?i)^file_`: a missing file there is not listed, while the server still counts the file as used and
 checks its media type.
 
 `kestrel upgrade data` lists stored content that breaks a bound: `data/field-bounds` for a collection field, and a field in its

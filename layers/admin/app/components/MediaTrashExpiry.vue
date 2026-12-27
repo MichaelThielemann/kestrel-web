@@ -8,7 +8,6 @@ const { t } = useT()
 
 <template>
   <span v-if="inUse && item.deleteStarted">{{ t('media.trash.deleteBegun') }}</span>
-  <span v-else-if="inUse">{{ t('media.trash.keptInUse') }}</span>
   <span v-else-if="item.deleteStarted || item.expiresAt <= now">{{ t('media.trash.expiresNext') }}</span>
   <template v-else-if="inline">
     <time :datetime="new Date(item.expiresAt).toISOString()">{{ label }}</time>
@@ -18,12 +17,16 @@ const { t } = useT()
     <time :datetime="new Date(item.expiresAt).toISOString()" class="media-trash-expiry--tip" tabindex="0">{{ label }}</time>
     <template #content>{{ date }}</template>
   </KestrelUiTooltip>
+  <span v-if="inUse && !item.deleteStarted" class="media-trash-expiry--used">{{ t('media.trash.inUse') }}</span>
 </template>
 
 <style lang="scss" scoped>
 time,
 .media-trash-expiry--date {
   white-space: nowrap;
+}
+.media-trash-expiry--used {
+  display: block;
 }
 .media-trash-expiry--tip {
   text-decoration: underline dotted;

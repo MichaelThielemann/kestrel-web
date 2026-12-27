@@ -2399,7 +2399,7 @@ export const de: Record<CatalogKey, string> = {
   'media.trash.colOrigin': 'Ordner',
   'media.trash.colTrashed': 'Gelöscht am',
   'media.trash.colExpires': 'Löschfrist',
-  'media.trash.keptInUse': 'Verwendet, bleibt',
+  'media.trash.inUse': 'Wird verwendet',
   'media.trash.deleteBegun': 'Löschen begonnen',
   'media.trash.expiresNext': 'Beim nächsten Aufräumen',
   'media.topLevel': 'Alle Medien',

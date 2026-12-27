@@ -543,14 +543,14 @@ describe('MediaTrash', () => {
     await vi.waitFor(() => expect(dialog()?.querySelector('.media-remove__problems')?.textContent).toContain('t29.png'))
   })
 
-  it('says an item in use stays instead of promising a date, and an expired one goes with the next cleanup', async () => {
+  it('says that an item is in use and still names its date, and that an expired one goes with the next cleanup', async () => {
     schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: { f2: [{ type: 'pages', fields: ['hero'], id: 'p1' }] } }) }))
     items = [{ ...trashedItem('f1', 'a.png'), expiresAt: Date.now() - DAY }, trashedItem('f2', 'b.png')]
     const wrapper = await mountTrash()
 
-    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')[1]?.text()).toContain(en['media.trash.keptInUse']))
-    expect(wrapper.findAll('tbody tr')[1]?.find('time').exists()).toBe(false)
+    await vi.waitFor(() => expect(wrapper.findAll('tbody tr')[1]?.text()).toContain(en['media.trash.inUse']))
+    expect(wrapper.findAll('tbody tr')[1]?.find('time').exists()).toBe(true)
     expect(wrapper.findAll('tbody tr')[0]?.text()).toContain(en['media.trash.expiresNext'])
     expect(wrapper.findAll('tbody tr')[0]?.text()).not.toContain(new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(0, 'day'))
   })
@@ -669,7 +669,7 @@ describe('MediaTrash with a file in use whose delete has begun', () => {
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.trash.deleteStarted.fixInUse']))
     expect(wrapper.text()).toContain(en['media.trash.deleteBegun'])
-    expect(wrapper.text()).not.toContain(en['media.trash.keptInUse'])
+    expect(wrapper.find('.media-trash-expiry--used').exists()).toBe(false)
   })
 })
 

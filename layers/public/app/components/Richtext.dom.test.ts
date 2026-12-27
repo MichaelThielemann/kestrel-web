@@ -31,6 +31,12 @@ describe('KestrelRichtext', () => {
     expect(wrapper.get('div').element.innerHTML).toBe(shown)
   })
 
+  it('shows the text of a link that leads nowhere, without a link and without the id behind it', async () => {
+    const wrapper = await mountSuspended(KestrelRichtext, { props: { html: '<p>See <a href="#" data-kestrel-broken="pages:p1">the <b>plan</b></a>.</p>' } })
+
+    expect(wrapper.get('div').element.innerHTML).toBe('<p>See the <b>plan</b>.</p>')
+  })
+
   it('renders nothing for a value that is no text', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     for (const value of [['<p>Tide</p>'], { html: '<p>Tide</p>' }, 3]) {

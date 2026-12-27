@@ -14,7 +14,9 @@ preset wires when the `insights` feature is on:
 The manifest is static for the lifetime of the process (modules, versions, config *schemas* without
 values, step descriptions, pipelines with step order, triggers). The stats are counters and
 percentiles aggregated in this process only; they reset on restart and differ per instance behind a
-load balancer. The page says so above the live tab. The load holds samples of about a minute of the same
+load balancer. The page says so above the live tab. With `references` or `links`, the live tab shows how many places of the
+content lead to nothing, with a link to System, "Broken references". This number is read from the content, not from the process, when the tab opens and with
+"Refresh"; it names no person and keeps no history. The load holds samples of about a minute of the same
 process, the last 60 minutes and the whole time since the start; it is a larger answer, so the page reads it
 once a minute, not in a hidden tab, and the stats every five seconds.
 
@@ -157,6 +159,7 @@ permission the insights module's pipelines are gated on sees them.
   `InsightsGroups` (atomic groups) — the parts of the live tab about the load; `utils/insights-load.ts`
   holds the warning levels and finds the gaps, `useLoadCurves()` puts the samples into words, and `useLiveRows()`
   leads from a finding to its row.
+- `InsightsContent` — the number of broken references, from `useBrokenCount()`, which the overview uses as well.
 - `pages/admin/insights/index.vue` — the tab shell (`?tab=config|modules|pipelines|triggers|live|graph`).
 - `utils/insights-tabs.ts` — `INSIGHTS_TABS` (strip order), `DEFAULT_INSIGHTS_TAB` (its first entry)
   and `insightsTabFromQuery`, so strip order and landing tab cannot drift apart.

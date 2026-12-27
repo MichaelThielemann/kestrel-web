@@ -1265,15 +1265,13 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     final delete, with the cause and the fix `resultReason()` gives for any failed item. While a final delete still
     runs, `deleteFailure()` puts the name of the file or folder in front; a reference check that failed says so in the dialog's warning with its
     id. In the final delete without a trash, each file is one row of `MediaRemovalList.vue` (a
-    `ProgressRow` with thumbnail, one-line name and "Used on" chips of the pages that use it, used files
-    first); the dialog's text comes from `removalView()` (`utils/media-removal-view.ts`). Which files can go
-    follows the `refusals` of the referrers answer. When the server would refuse every selected file, "Delete"
-    is disabled and a notice says so; when it would refuse only some, the button names the others and only
-    those are sent. A file in use that it would not refuse is sent, and a notice says it will be missing on
-    those pages; a file the answer leaves open makes the button say "Delete up to" with a note that the
-    server decides on delete. "Delete" stays disabled while the check runs. The site's own refusal after a passed check (a `409`
-    naming pages) is reported as kept with its pages, in a warning tone and without status code or error id.
-    A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use, and is not sent, when any file below it is, and a stopped run lists what it did not reach.
+    `ProgressRow` with thumbnail, one-line name, the entries that use it and the number of those the account may not read, used files
+    first); the dialog's text comes from `removalView()` (`utils/media-removal-view.ts`). A file in use is sent with
+    `breakReferences`, the number the dialog named, and a notice says it will be missing there. A refusal without `consent` cannot be agreed to:
+    where it holds for every file, "Delete" is disabled, else the button names the others and only those are sent; a file the answer leaves open makes the button say "Delete up to" with a note that the
+    server decides on delete. "Delete" stays disabled while the check runs. A refusal after a passed check (a `409`, because more
+    entries use the file by then) is reported as kept with those entries, in a warning tone and without status code or error id.
+    A selected folder is one row (icon, file count, the pages that use files inside); it counts as in use when any file below it is, and a stopped run lists what it did not reach.
     The contents of the chosen folders are read before a final delete can be confirmed, whether or not the site tracks references; until then
     the dialog says that the files are counted. Should that fail, it says so and calls their number unknown. Once
     confirmed, the contents are read a second time, before a job starts or a request is sent: when a folder holds a file or a
@@ -1317,14 +1315,14 @@ reports under `status-filter` with `severity: "warning"`. `projectStatusFilter` 
     list selection (`useListSelection`) and the kit `BulkBar`: "Restore" runs at once and reports renamed
     and skipped items in a toast, and failed ones by file name with the error id of
     their request in an error toast that stays until it is dismissed, "Delete permanently" and "Empty trash" go through `MediaDeleteDialog.vue`,
-    which keeps items still in use listed as kept, named by file name also when they are not on the page
-    shown (looked up with `findTrashed()`); a failed "Empty trash" is reported under "Trash". "Delete permanently" first looks up
-    the use of the chosen files (`useMediaPrecheck()`), as the final delete of the library does: the dialog names the unused
-    ones, sends only those, and offers nothing but closing where all are in use. A failed
+    which names items that stayed because they are in use by file name, also when they are not on the page
+    shown (looked up with `findTrashed()`), and offers to delete exactly those; a failed "Empty trash" is reported under "Trash". "Delete permanently" first looks up
+    the use of the chosen files (`useMediaPrecheck()`), as the final delete of the library does: the dialog names the entries that use
+    them and sends their number. A failed
     delete for good or empty names what failed and the error id like the library's
     dialog, and so does the view when its page of trashed items cannot be loaded. With
-    `mediaReferrersMany`, the rows of items that pages still use say "In use, stays" in place of a date,
-    since the purge keeps them, and a row past its date says it goes with the next cleanup. A trashed item
+    `mediaReferrersMany`, the rows of items in use say so beside
+    the date, and a row past its date says it goes with the next cleanup. A trashed item
     has no public copy, so the dialog shows type icons. Only the answer to the latest page request is shown. After a restore or a delete for good,
     focus goes to the checkbox of the row that took its place, or to the heading once the page is empty.
     The entry and the way back carry the library's folder (`?trash=1&folder=…`), and a page emptied by a

@@ -2397,7 +2397,7 @@ export const en = {
   'media.trash.colOrigin': 'Folder',
   'media.trash.colTrashed': 'Deleted on',
   'media.trash.colExpires': 'Final deletion',
-  'media.trash.keptInUse': 'In use, stays',
+  'media.trash.inUse': 'In use',
   'media.trash.deleteBegun': 'Deletion has begun',
   'media.trash.expiresNext': 'With the next cleanup',
   'media.topLevel': 'All media',

@@ -4,6 +4,20 @@
 
 ### Breaking
 
+- The nightly runs delete everything whose time in the trash is over, **also files that are in use**. Until 3.x a used file stayed in the
+  trash. The time is `media.trashRetentionDays` for files and `trash.retentionDays` for entries, 30 days each by default. Before
+  the update, `kestrel upgrade data` lists the used files that would go in the first night; restore those that are still needed.
+  Upgrade rule: `data/expired-used-files`.
+- What is in use can be deleted after a question that names where it is used. The referrer routes answer `total` and `hidden` beside
+  `referrers`, which holds only the entries the account may read, and a refusal has `consent` where the request can agree to it with
+  `?breakReferences=<n>` or `?breakAddresses=<n>`. A client that decides from `referrers` or `refusals` alone whether something is used reads
+  `total` instead. A file in the trash counts as missing in the report of broken references. An override of a pipeline that trashes, restores or
+  purges files needs `references.recheck:media` after that step, and one that restores a version of a page `site.indexPath:pages?origin=revision`.
+  See `docs/consuming-kestrel-web.md` § Deleting what is used. Upgrade rule: none, by hand.
+- Data files (`/_data`) hold the text of a link in rich text whose target is not published, instead of
+  `<a href="#" data-kestrel-broken="…">`. `<KestrelRichtext>` does the same with every text, so a block no longer calls `stripBrokenPageLinks()`,
+  which stays. Upgrade rule: none, by hand.
+
 - **A page shows only the values of its own language.** A field without a value in a published translation stays empty on
   its page, in the static export, the search files, the sitemap and `llms.txt`, where 3.x showed the value of the default
   language; the entries of mounted collections alike. **A translation without SEO details of its own, whose default
@@ -179,12 +193,10 @@
 - With the `references` feature a save of the settings or of a single collection of your own, and the import of a transfer
   file, check the `ref` fields as a save of an entry does: a value that is the id of no document is refused with
   `DANGLING_REF`, and a media file of a type the field does not accept with `MEDIA_TYPE_NOT_ACCEPTED`, also in a list, a
-  row or a `json` field shown as media, each naming the field. Before, any text was stored there. Such a save writes every
-  field, so it is refused until each field whose target was deleted meanwhile names another one or is empty; a page is
-  refused only when the save sends the field. The document stays readable, and the editor lists the place above the form
+  row or a `json` field shown as media, each naming the field. Before, any text was stored there. A value the field
+  holds already is kept, also when its target was deleted meanwhile. The editor lists the place above the form
   with a link that leads there; for a field that `editorOwned` keeps out of the form it says so and offers to take the
-  file or entry out. Fix: before the update, open System, "Broken references" (the pipeline `brokenReferences`), which
-  lists these fields, and correct them. An override of `setSettings` or `set<Name>` needs the new step
+  file or entry out. An override of `setSettings` or `set<Name>` needs the new step
   `references.check:settings` or `references.check:<name>` where the content is written, or the start stops with
   `preset/override-drops-guard`. Fix: add the step the message names. Upgrade rule: `kestrel upgrade data` lists stored
   values that are no id as `data/not-a-reference`, files and entries that do not exist as `data/missing-reference` and
@@ -981,7 +993,7 @@
   checked like the body of a page (see "Security"): against the generated block schema, or against `schemas/<name>.body.json`
   when the project has that file, which had no effect for them before. A write or an import with a block, a prop, a link address or
   a value outside the bounds the schema does not allow is refused with 400, and so is one that leaves a required field empty while the
-  document is live, always without a state. Files and entries in it count as used, so deleting one answers 409; the reference
+  document is live, always without a state. Files and entries in it count as used; the reference
   index rebuilds at the first start. A stored body stays readable and is delivered as it is; the next save has to meet the schema.
   The content migration `kestrel-web.block-time-of-day-<name>` covers these bodies too. An override of the write pipeline needs
   the steps `validate.check:<name>.body` and `validate.sanitize:<name>.body`, which `preset/override-drops-guard` names, and a
@@ -1118,6 +1130,23 @@
   until the form is left.
 
 ### Added
+
+- Admin: a file, an entry and a page with subpages can be deleted although they are in use. The question names the entries that use it, how many
+  more there are that the account may not read, what visitors see there afterwards, which entries lose their address, and until when
+  the trash holds it. The places are listed under "Broken references" at once, and a restore makes them whole. This holds for one entry, a selection,
+  a folder, a job on the server and the trash.
+- Admin: emptying the trash leaves what is in use, says how many that are and offers exactly those for deletion.
+- Admin: a restore names the other languages of the entry and the files it uses that are still in the trash, with their date, and
+  brings them back in the same step; what is gone for good is named with its field. A restore that ran as a job on the server does not offer this;
+  the places are listed under "Broken references".
+- Admin: a page whose parent page is deleted, and an entry of a collection whose page is deleted, are marked in the tree and the list, with the cause and what to do, and so is
+  the choice in the settings.
+- Admin: an entry that refers to something deleted can be saved. A duplicate leaves such a field empty and names it. A restored version keeps the reference,
+  and may lie under a page that is gone.
+- Insights: the live tab shows the number of broken references, with a link to the list.
+- Admin: the check of an import names the fields of each entry that refer to nothing, relations included, and so does the report after it. The
+  option to import such entries covers relations as well.
+- Admin: a delete that would touch more addresses than `maxCascade` allows is named before it is sent, with both numbers and what to do.
 
 - `definePreset({ singlesWithFallback: ['settings'] })` lets the public read of the named single collections show the
   default language's content where a further language holds `null`. Off by default; editor reads and exports are
@@ -1304,7 +1333,7 @@
   `preset/bulk-source-missing`, `preset/bulk-source-unrouted` and `preset/bulk-not-derivable`. `create-kestrel` lists the feature; see "Actions on many entries" in
   `docs/consuming-kestrel-web.md`.
 - `DELETE /media/trash/:id` (`purgeMediaItem`, `media.delete`) deletes one file from the media trash for good. It answers `409
-  CONFLICT` for a file that is not in the trash (`details.reason` `not-trashed`) and for one a page still uses. Upgrade rule:
+  CONFLICT` for a file that is not in the trash (`details.reason` `not-trashed`) and for one in use without `?breakReferences=<n>`. Upgrade rule:
   none, by hand; a project that restricts `purgeMedia` with an override of its own does the same for `purgeMediaItem`.
 - Admin: German and English texts for a file name the folder already holds (`reason.media.name-taken`) and a file that is no
   longer in the trash (`reason.media.not-trashed`).
@@ -1465,7 +1494,7 @@
   System, Images to who may open it.
 - `docs/deployment.md` covers `isolation.process`, `isolation.memoryLimitMb` and the systemd `OOMPolicy`.
 - The delete dialog of the media library no longer says that used files cannot be deleted, which is not true without
-  `references.guard:media` in the delete pipeline; it says that the delete is final, and the check names the files in use.
+  `references.guard:media` in the delete pipeline; it says that the delete is final, and the check names what uses the files.
 - The editor waits for the render of its own save by the version the publish status names (`sourceUpdatedAt`), so
   an earlier render no longer ends the wait, and a correction saved after a failed render is not reported as failed
   while it is still queued.
@@ -3023,7 +3052,7 @@
 - A published page at a redirected address is recorded as redirected instead of failed: it is not retried, the index
   files leave it out, and System → Delivery and the page editor say so in words. By default its static file stays as
   last rendered. `docs/deployment.md` says which host answers a rule and when.
-- The delete dialog of a collection refuses up front when the server says it would refuse every chosen entry, and
+- The delete dialog of a collection refuses up front when the server would refuse every chosen entry for a reason nobody can agree to, and
   offers only Close. When only some entries are refused, it sends the delete for the others and leaves those. Admin
   strings `list.deleteBlockedTitle` and
   `list.deleteBlockedAll` are new,
@@ -3454,9 +3483,7 @@
   `X-Content-Type-Options: nosniff`. The server plugin `layers/core/server/plugins/response-headers.ts` sets both. A server route of your own that returns script or CSS
   without a correct `Content-Type` is now blocked by the browser.
 - `settings.mounts` is indexed as a reference to the mounted pages: `presetSchemas()` marks every mounted collection's
-  entry with `x-kestrel-ref: "pages"`. Deleting a page a collection is mounted under was already refused; the
-  refusal now names the settings as referrer instead of the server's English text with the page id, and the
-  confirmation before the delete lists the mount and says the delete will be refused. With the `references`
+  entry with `x-kestrel-ref: "pages"`. The question before deleting a page a collection is mounted under names the mount. With the `references`
   feature, `definePreset()` warns with `preset/mounts-unmarked` when a hand-written `settings.mounts` schema in the
   validate-jsonschema or references-default entry lacks the mark; the server logs it and still starts, `kestrel check`
   reports it as a warning and `checkPreset()` returns it in `warnings`. The next major version turns the warning
@@ -3576,12 +3603,10 @@
   is lost, the log line to alert on, and which restore routes exist on an ephemeral and on a persistent disk.
 - The media delete dialog shows the pages that use a file as link chips on the file's own row, with a thumbnail and the
   file name on one line, and the collection delete dialog shows them as the same chips, in place of a bare bulleted
-  list of links. When every selected file is in use, "Delete" is disabled and a notice says why; when only some are,
-  the button reads "Delete n unused files" and sends only those. A refusal because a page uses the file shows as kept
+  list of links. A refusal because more entries use the file by then shows as kept
   with its pages, in a warning tone and without the HTTP status and error id, which stay with real errors. The result
   title counts what was deleted ("2 of 3 deleted", "Nothing deleted") in place of "Not everything was removed", and
-  its "Close" button is the default one. A folder is one row with its icon and file count, and it blocks the delete,
-  with a notice, when any file inside is in use. A run that is stopped names the files it left undeleted, and a run
+  its "Close" button is the default one. A folder is one row with its icon and file count. A run that is stopped names the files it left undeleted, and a run
   under way shows "1 of 3". The pages are listed in the same order everywhere, sorted by title. A record the server
   refuses to delete because of pages that refer to it turns the collection delete dialog into a result that names each
   refused record with its pages, in place of an error toast with internal keys. A file kept in the trash dialogs
@@ -4006,7 +4031,7 @@
   with such an address again (`trash.refusal.link.fix`), since nobody can loosen that rule.
 - A file that only a `json` field shown as `media` without `multiple` holds, and a file or an entry that only a `json` field
   shown as a declared field type holds where the type marks it with `x-kestrel-ref`, can no longer be deleted unnoticed: the
-  delete is refused with 409, for one item and in the bulk action, and "Used in" names the entry. Stored content counts
+  question before the delete and "Used in" name the entry, for one item and in the bulk action. Stored content counts
   without being saved again: the reference index rebuilds at the first start.
 - A field written by its type name alone, `cover: "json"` or `card: "card"` instead of `{ type: "json" }`, counts like
   the object. Before, its schema was missing from the reference index without a warning, so a file only it used could be
@@ -4014,8 +4039,8 @@
   `kestrel upgrade data` passed over such fields. The index is rebuilt by itself at the first start. It does not restore
   what was deleted meanwhile: `kestrel upgrade data` lists what still points to it as `data/missing-reference` at once,
   the admin's report after the nightly `scanReferences`.
-- A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the delete is
-  refused as for a field of the entry itself, for one item and in the bulk action, and "Used in" names the entry.
+- A file or an entry that only a row of a collection's repeater holds can no longer be deleted unnoticed: the question before the
+  delete names the entry as for a field of the entry itself, for one item and in the bulk action, and "Used in" does too.
 - The notice about stored content outside the rules of its field counts every place, names the fields whose changes wait
   and how to correct them. It and the refusal of a file of another type lead to the row and the file, not to the whole repeater.
 - The editor lists the files and entries an entry or a page names although they do not exist, in its fields, rows and
@@ -5081,6 +5106,8 @@
 
 ### Upgrading
 
+- Run `kestrel upgrade data` before the update and look at `data/expired-used-files`: the first nightly run deletes these files for good, although
+  they are in use. Restore the ones that are still needed, or set `media.trashRetentionDays` higher.
 - With an S3 blobstore behind nginx: take the three `map` blocks of `docs/deployment.md` §7.5 over before the update. kestrel
   7 keeps the letters of every script in a file name, and the former
   `~^/(?:_nuxt|media)/[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*$  /site$uri;` answers 404 for such a file.

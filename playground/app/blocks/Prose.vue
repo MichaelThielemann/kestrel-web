@@ -5,7 +5,7 @@ const props = defineProps({
 })
 defineBlock({ label: { en: 'Prose', de: 'Fließtext' }, icon: 'file-text' })
 
-const html = computed(() => stripBrokenPageLinks(resolveRichtextLinks(props.body ?? '', (collection, id) => linkHref({ type: 'internal', collection, id }))))
+const html = computed(() => resolveRichtextLinks(props.body ?? '', (collection, id) => linkHref({ type: 'internal', collection, id })))
 </script>
 
 <template>
