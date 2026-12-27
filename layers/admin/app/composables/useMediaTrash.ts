@@ -13,7 +13,7 @@ import type { ApiClient } from '../actions/types'
 import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage } from '../utils/count-message'
 import { readUse } from '../utils/media-use'
-import { countIsKnown, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState, type RemovalEntry } from '../utils/media-removal'
+import { countIsKnown, hasProblems, removalState, reportProblems, restoreMessages, toldUses, withTold, type RemovalDialogState, type RemovalEntry } from '../utils/media-removal'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { askingAs } from '../utils/asking-as'
 import { onMediaChanged } from './useMediaChanges'
@@ -204,17 +204,17 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     opts.onSettled?.()
   }
 
-  async function askPurge(ids: string[]) {
+  async function askPurge(ids: string[], told: ReadonlyMap<string, number> = new Map()) {
     if (!ids.length || !canPurge.value || usagePause.value) return
     const my = ++asked
     pending = ids
-    agreed = new Map()
     jobs.failure.value = null
     names = new Map([...names, ...items.value.map((item) => [item.id, item.filename] as const)])
     const entries = ids.map((id): RemovalEntry => {
       const item = items.value.find((i) => i.id === id)
-      return { id, name: nameOf(id), path: null, contentType: item?.contentType, refs: [] }
+      return withTold<RemovalEntry>({ id, name: nameOf(id), path: null, contentType: item?.contentType, refs: [] }, told.get(id))
     })
+    agreed = agreeing(entries)
     dialog.value = removalState('purge', { files: ids.length, entries, checking: tracksUse() })
     if (!tracksUse()) return
     await checkPurge(ids, entries, my)
@@ -226,25 +226,27 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
     await checkPurge(current.entries.map((entry) => entry.id), current.entries, asked, background)
   }
 
+  const agreeing = (entries: readonly RemovalEntry[]) => new Map(entries.flatMap(({ id, uses }) => (uses === undefined ? [] : [[id, uses] as const])))
+
   async function checkPurge(ids: string[], entries: readonly RemovalEntry[], my: number, background?: boolean) {
     const report = await precheck({ fileIds: ids }, background)
     if (my !== asked || dialog.value?.mode !== 'purge') return
-    const checked = entries.map((entry) => ({ ...entry, refs: report.references.get(entry.id) ?? [], ...withUse(report, entry.id) }))
+    const checked = entries.map((entry) => withTold({ ...entry, refs: report.references.get(entry.id) ?? [], ...withUse(report, entry.id) }, entry.uses))
     const taken = checked.filter((entry) => !entry.refused)
     pending = taken.map((entry) => entry.id)
-    agreed = new Map(taken.flatMap(({ id, uses }) => (uses === undefined ? [] : [[id, uses] as const])))
+    agreed = agreeing(taken)
     const known = report.checked || report.unchecked > 0
     dialog.value = {
       ...dialog.value, entries: checked, checking: false, ...(known ? { deletable: taken.length, deletableFolders: 0 } : {}),
-      unverified: needsWarning(report) && !report.checked, unchecked: report.unchecked, checkFailure: report.failure, pause: report.pause,
+      unverified: needsWarning(report) && !report.checked && checked.some((entry) => entry.uses === undefined), unchecked: report.unchecked, checkFailure: report.failure, pause: report.pause,
     }
   }
 
   function again(ids: string[]) {
+    const told = toldUses(dialog.value?.skipped ?? [])
     refusedPause.value = null
     lookupPause.value = null
-    dialog.value = null
-    void askPurge(ids)
+    void askPurge(ids, told)
   }
 
   function askEmpty() {

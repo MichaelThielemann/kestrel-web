@@ -989,13 +989,123 @@ describe('CollectionTrash with entries that are in use', () => {
     dialogButton(en['trash.emptyAll'])?.click()
 
     await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.outcome.used']))
-    expect(dialog()?.textContent).toContain(text('trash.outcome.counts', { purged: 1, total: 2, remaining: 1 }))
+    expect(dialog()?.textContent).toContain('About')
+    expect(dialog()?.textContent).toContain(text('error.referenced_other', { n: 2 }))
+    expect(useToast().items.map((toast) => messageOf(toast.message))).toContain(en['trash.purged'])
+    expect(dialogButton(en['trash.omit.leave'])).toBeDefined()
     dialogButton(en['trash.purgeUsed'])?.click()
     await vi.waitFor(() => expect(dialog()?.querySelector('[data-test="trash-purge-used"]')).not.toBeNull())
     expect(dialog()?.textContent).toContain('About')
     dialogButton(en['trash.purge'])?.click()
 
     await vi.waitFor(() => expect(posted.at(-1)).toMatchObject({ path: '/admin/pages/trash/purge', body: { ids: ['e2'], breakReferences: { e2: 2 } } }))
+  })
+
+  it('puts the focus on the button that deletes nothing with every question that takes the place of the one before', async () => {
+    tracked(() => consent([], 2))
+    post('/admin/pages/trash/empty', () => {
+      items = items.filter((row) => row.id === 'e2')
+      return { ids: ['e1'], skipped: [{ id: 'e2', reason: 'referenced', total: 2 }] }
+    })
+    const wrapper = await mountTrash()
+    await button(wrapper, en['trash.emptyAll'])?.trigger('click')
+    await vi.waitFor(() => expect(document.activeElement).toBe(dialogButton(en['common.cancel'])))
+    dialogButton(en['trash.emptyAll'])?.focus()
+    dialogButton(en['trash.emptyAll'])?.click()
+
+    await vi.waitFor(() => expect(dialogButton(en['trash.purgeUsed'])).toBeDefined())
+    await vi.waitFor(() => expect(document.activeElement).toBe(dialogButton(en['trash.omit.leave'])))
+    dialogButton(en['trash.purgeUsed'])?.focus()
+    dialogButton(en['trash.purgeUsed'])?.click()
+    await vi.waitFor(() => expect(dialogButton(en['trash.purge'])).toBeDefined())
+    await vi.waitFor(() => expect(document.activeElement).toBe(dialogButton(en['common.cancel'])))
+    expect(posted.some(({ path }) => path === '/admin/pages/trash/purge')).toBe(false)
+  })
+
+  it.each([
+    { name: 'a translation, whose use the check does not answer', kind: 'translation' as const, check: () => consent([], 0) },
+    { name: 'an entry an account without the check deletes', kind: 'document' as const, check: null },
+    { name: 'an entry whose check fails', kind: 'document' as const, check: () => { throw new Error('down') } },
+  ])('shows the number the server names for $name, and sends it once that was seen', async ({ kind, check }) => {
+    if (check !== null) tracked(check)
+    items = [entry('e2', 'About', { kind, translations: [] })]
+    post('/admin/pages/trash/purge', (body) => {
+      const { ids, breakReferences } = boundaryCast<{ ids: string[], breakReferences?: Record<string, number> }>(body, 'json')
+      if ((breakReferences?.e2 ?? 0) < 3) return { ids: [], skipped: [{ id: 'e2', reason: 'referenced', total: 3 }] }
+      items = []
+      return { ids, skipped: [] }
+    })
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.purge'])?.trigger('click')
+    await vi.waitFor(() => expect(dialogButton(en['trash.purge'])?.disabled).toBe(false))
+    dialogButton(en['trash.purge'])?.click()
+    await vi.waitFor(() => expect(posted.at(-1)?.body).toEqual({ ids: ['e2'] }))
+
+    await vi.waitFor(() => expect(dialogButton(en['trash.purgeUsed'])).toBeDefined())
+    expect(dialog()?.textContent).toContain(text('error.referenced_other', { n: 3 }))
+    dialogButton(en['trash.purgeUsed'])?.click()
+    await vi.waitFor(() => expect(dialogButton(en['trash.purge'])?.disabled).toBe(false))
+    expect(dialog()?.textContent).toContain(text('error.referenced_other', { n: 3 }))
+    dialogButton(en['trash.purge'])?.click()
+    await vi.waitFor(() => expect(posted.at(-1)?.body).toEqual({ ids: ['e2'], breakReferences: { e2: 3 } }))
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+  })
+
+  it('counts entries, not their languages', async () => {
+    tracked(() => ({ referrers: {}, total: {}, hidden: {} }))
+    items = [entry('e1', 'Home'), entry('e3', 'Third'), entry('e2', 'About')]
+    post('/admin/pages/trash/purge', () => {
+      items = items.filter((row) => row.id === 'e2')
+      return { ids: ['e1', 'e1-de', 'e3', 'e3-de'], skipped: [{ id: 'e2', reason: 'referenced', total: 1 }] }
+    })
+    const wrapper = await mountTrash()
+    for (const name of ['Home', 'Third', 'About']) await select(wrapper, name)
+    await button(wrapper, en['trash.purge'])?.trigger('click')
+    await vi.waitFor(() => expect(dialogButton(text('trash.purgeEntries', { n: 3 }))?.disabled).toBe(false))
+    dialogButton(text('trash.purgeEntries', { n: 3 }))?.click()
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.outcome.used']))
+    expect(useToast().items.map((toast) => messageOf(toast.message))).toContain(text('trash.purgedPlural', { n: 2 }))
+  })
+
+  it('ends the question with the reason when the rows it is about cannot be read', async () => {
+    tracked(() => consent([], 2))
+    post('/admin/pages/trash/empty', () => {
+      items = [entry('e1', 'Home')]
+      unregisterAll.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: (event) => {
+        if (getQuery(event).offset === '0') return { items, total: 2, recordsActor }
+        setResponseStatus(event, 500)
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      } }))
+      return { ids: [], skipped: [{ id: 'e9', reason: 'referenced', total: 2 }] }
+    })
+    const wrapper = await mountTrash()
+    await button(wrapper, en['trash.emptyAll'])?.trigger('click')
+    await vi.waitFor(() => expect(dialogButton(en['trash.emptyAll'])).toBeDefined())
+    dialogButton(en['trash.emptyAll'])?.click()
+    await vi.waitFor(() => expect(dialogButton(en['trash.purgeUsed'])).toBeDefined())
+    dialogButton(en['trash.purgeUsed'])?.click()
+
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(wrapper.get('.ui-alert--error').text()).toContain(en['trash.loadError'])
+  })
+
+  it('marks the entries of the trash that are in use', async () => {
+    tracked(() => consent([], 2))
+    const wrapper = await mountTrash()
+    const row = (name: string) => wrapper.findAll('tbody tr').find((tr) => tr.text().includes(name))
+
+    await vi.waitFor(() => expect(row('About')?.text()).toContain(en['media.trash.inUse']))
+    expect(row('Home')?.text()).not.toContain(en['media.trash.inUse'])
+  })
+
+  it('says of an entry pages lie under that they stay without an address', async () => {
+    tracked(() => consent([{ type: 'pages', id: 'd-e1', fields: ['parent'] }], 1))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.purge'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.dialog.addresses']))
   })
 })
 

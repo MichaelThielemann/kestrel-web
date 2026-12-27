@@ -116,11 +116,15 @@ export interface TrashRestoreInput extends WithDeps {
   report?: (report: TrashRestoreReport) => void
 }
 
+/** A row of the trash that is in use, with the number of entries the server counted. */
+export interface UsedRow { id: string, total: number }
+
 export interface TrashPurgeReport {
+  /** The chosen rows that are gone; for the whole trash the entries, each language on its own. */
   purged: number
   skipped: number
   /** The rows that stayed because more entries use them than the request agreed to. */
-  used: string[]
+  used: UsedRow[]
   /** The message of the first request that failed; null when none did. */
   failure: DisplayText | null
   cancelled: boolean
@@ -410,10 +414,11 @@ function emptyPurge(): TrashPurgeReport {
   return { purged: 0, skipped: 0, used: [], failure: null, cancelled: false }
 }
 
-function take(report: TrashPurgeReport, answer: PurgeAnswer): void {
-  report.purged += answer.ids.length
+function take(report: TrashPurgeReport, answer: PurgeAnswer, chosen?: readonly string[]): void {
+  const gone = new Set(answer.ids)
+  report.purged += chosen === undefined ? gone.size : chosen.filter((id) => gone.has(id)).length
   report.skipped += answer.skipped?.length ?? 0
-  report.used.push(...(answer.skipped ?? []).filter(({ reason }) => reason === 'referenced').map(({ id }) => id))
+  report.used.push(...(answer.skipped ?? []).filter(({ reason }) => reason === 'referenced').map(({ id, total }) => ({ id, total: total ?? 0 })))
 }
 
 /** Deletes the chosen rows for good, in blocks of 200, except what more entries use than `agreed` says, with the translation entries and the version history that belong to them. */
@@ -431,7 +436,7 @@ export const purgeTrash = defineAction<TrashPurgeInput, TrashPurgeReport>({
           break
         }
         try {
-          take(report, await deps.api<PurgeAnswer>(deps.capabilities.verbRoute(collection, 'purgeTrash'), { body: purgeBody(block, agreed) }))
+          take(report, await deps.api<PurgeAnswer>(deps.capabilities.verbRoute(collection, 'purgeTrash'), { body: purgeBody(block, agreed) }), block)
         } catch (e) {
           report.failure = apiErrorDisplay(deps.t, e, deps.t('trash.purgeFailed'), outcomeWords(deps.t, 'trashPurge'))
           break

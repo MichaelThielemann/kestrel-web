@@ -183,7 +183,7 @@ function fit(page: Page, table: string): Promise<Fit> {
     };
     return {
       outside: shown.filter((element) => element.matches("a, button, .ui-badge") && element.getBoundingClientRect().right > frame.right + 0.5).map((element) => element.getAttribute("aria-label") ?? element.textContent?.trim() ?? ""),
-      split: shown.filter((element) => element.matches("time, .collection-trash-table__date, .media-trash-table__col-date, .media-trash-expiry--date, .media-table__col-dimensions") && lines(element).length > 1).map((element) => element.textContent?.trim() ?? ""),
+      split: shown.filter((element) => element.matches("time, .collection-trash-table__date, .media-trash-table__col-date, .trash-expiry--date, .media-table__col-dimensions") && lines(element).length > 1).map((element) => element.textContent?.trim() ?? ""),
       torn: shown.filter((element) => element.matches(".record-name") && /\.png$/.test(element.textContent?.trim() ?? "")).flatMap((element) => lines(element).slice(0, -1)).filter((line) => /[-_][^-_]*[^-_.]$/.test(line)),
       apart: grid.matches(TABLES_THAT_FOLD) && frame.width <= FOLD_WIDTH ? shown.filter((element) => element.matches(".ui-checkbox, .ui-table__actions, td > .ui-badge, td > .list-table__status")).flatMap((control) => {
         const off = Math.round((middle(control.getBoundingClientRect()) - firstLine(control.closest("tr")?.querySelector(".record-name"))) * 100) / 100;

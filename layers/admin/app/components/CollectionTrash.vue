@@ -44,7 +44,7 @@ const focus = useListFocusReturn({
   heading: () => heading.value,
 })
 function onRestore(ids: string[]) { focus.acted(ids); void trash.restore(ids) }
-function onPurge(ids: string[]) { focus.acted(ids); trash.askPurge(ids) }
+function onPurge(ids: string[]) { focus.acted(ids); void trash.askPurge(ids) }
 function onClear() {
   selection.clear()
   focus.cleared()
@@ -79,7 +79,7 @@ useSelectionEscape(root, () => selection.selected.size > 0 && !dialog.value, onC
       <KestrelCollectionTrashTable
         :items="items" :selected="selection.selected" :all-selected="selection.allSelected.value" :header-indeterminate="selection.headerIndeterminate.value"
         :busy="busy" :can-restore="trash.canRestore.value" :can-purge="trash.canPurge.value" :now="now" :fields="schema?.fields"
-        :workflow="workflow" :status-choices="choices" :records-actor="recordsActor"
+        :workflow="workflow" :status-choices="choices" :records-actor="recordsActor" :in-use="trash.inUse.value"
         @toggle-row="selection.toggleRow" @toggle-all="selection.toggleAll" @restore="onRestore" @purge="onPurge"
       />
     </KestrelUiTableScroll>

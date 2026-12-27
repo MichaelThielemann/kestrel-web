@@ -79,6 +79,7 @@ const READS_OR_CHANGES_NOTHING = [
   'composables/useBulkJobResult.ts: bulkJob.resultFailed',
   'composables/useBulkUndo.ts: bulkJob.startFailed',
   'composables/useCollectionTrash.ts: trash.loadError',
+  'composables/useCollectionTrash.ts: trash.loadError',
   'composables/useEditForm.ts: editor.storedChangeFailed',
   'composables/useEditForm.ts: workingCopy.loadFailed',
   'composables/useEditFormLocale.ts: editor.translationSourceFailed',

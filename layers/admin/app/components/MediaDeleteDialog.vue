@@ -15,12 +15,13 @@ const emit = defineEmits<{ confirm: [boolean]; cancel: []; undo: []; retry: []; 
 const { t, lang } = useT()
 const recursive = ref(false)
 const until = useTrashUntil('files')
-const view = computed(() => (props.state ? removalView(t, props.state, recursive.value, until.value) : null))
+const view = computed(() => (props.state ? removalView(t, props.state, recursive.value, until.value, lang.value) : null))
 const facts = computed(() => (props.state && view.value?.blocked === false ? removalFacts(t, lang.value, props.state) : []))
 const progress = computed(() => props.state?.progress ?? null)
 const stoppable = computed(() => props.busy === true && props.state?.stoppable === true)
 const closing = computed(() => props.state?.finished === true || view.value?.blocked === true)
-const cancelLabel = computed(() => (stoppable.value ? t('media.remove.stop') : closing.value ? t('media.remove.close') : t('common.cancel')))
+const leaves = computed(() => view.value?.retry?.danger === true && (props.state?.mode === 'purge' || props.state?.mode === 'empty'))
+const cancelLabel = computed(() => (stoppable.value ? t('media.remove.stop') : leaves.value ? t('trash.omit.leave') : closing.value ? t('media.remove.close') : t('common.cancel')))
 const held = computed(() => (props.state?.finished ? (props.undo ?? null) : null))
 const spoken = computed(() => {
   if (props.state?.finished) return [view.value?.title, held.value?.message, ...new Set((view.value?.notRun ?? []).map((row) => messageOf(row.reason)))].filter(Boolean).join('. ')
@@ -52,7 +53,9 @@ watch(() => props.state?.changed, (times) => {
   void nextTick(() => cancelButton.value?.focus())
 })
 watch(() => props.state, (next, prev) => {
-  if (next?.finished && prev && !prev.finished) void nextTick(() => (undoButton.value ?? cancelButton.value)?.focus())
+  if (!next || !prev || next.finished === prev.finished) return
+  if (!next.finished) recursive.value = false
+  void nextTick(() => (undoButton.value ?? cancelButton.value)?.focus())
 })
 </script>
 

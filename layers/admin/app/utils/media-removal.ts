@@ -38,8 +38,8 @@ export function holdsMore(before: readonly RemovalFolder[], now: readonly Remova
   })
 }
 
-/** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, `inUse` marks a file kept because a page uses it, `asks` one that goes once the delete agrees to the entries that use it now, and `refs` are those pages when they are known. */
-export interface RemovalProblem { id: string; name: string; reason: DisplayText; gone?: boolean; notRun?: boolean; triable?: false; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean; asks?: true }
+/** An item that was not removed, with the reason in words; `gone` marks one that no longer existed, which needs no action, `requestId` is the error id of a failed request, offered to copy, `inUse` marks a file kept because a page uses it, `asks` one that goes once the delete agrees to the entries that use it now, and `refs` are those pages when they are known and `total` how many entries the server counted. */
+export interface RemovalProblem { id: string; total?: number; name: string; reason: DisplayText; gone?: boolean; notRun?: boolean; triable?: false; requestId?: string; refs?: ReferenceTo[]; inUse?: boolean; asks?: true }
 
 export interface RemovalDialogState {
   mode: RemovalMode
@@ -126,6 +126,14 @@ function mergeLocales(a: readonly string[] | undefined, b: readonly string[] | u
   return [...new Set([...a, ...b])].sort()
 }
 
+/** How many entries the server counted for each row it would delete once the delete agrees to them, by id or path. */
+export const toldUses = (rows: readonly RemovalProblem[]): ReadonlyMap<string, number> => new Map(rows.flatMap(({ id, asks, total }) => (asks === true && total !== undefined ? [[id, total] as const] : [])))
+
+/** `row` with at least the number of uses the server named for it, where the check found fewer or could not be made. */
+export function withTold<T extends { uses?: number }>(row: T, told: number | undefined): T {
+  return told === undefined || told <= (row.uses ?? 0) ? row : { ...row, uses: told }
+}
+
 /** Splits files into those the server would delete and those it says it would refuse. */
 export function splitByRefusal<T extends { id: string }>(files: readonly T[], isRefused: (id: string) => boolean): { free: T[]; refused: T[] } {
   const free: T[] = []
@@ -154,7 +162,7 @@ function skippedProblems(t: Translate, report: BulkReport, nameOf: (id: string) 
     const refs = inUse ? uniquePages(refsOf(s.id)) : []
     return {
       id: s.id, name: nameOf(s.id), reason: key === undefined ? unknownCause(t) : inUse && s.total !== undefined ? t(`error.referenced_${s.total === 1 ? 'one' : 'other'}`, { n: s.total }) : t(key),
-      ...(s.reason === NOT_FOUND ? { gone: true } : {}), ...(inUse ? { inUse, asks: true as const } : {}), ...(refs.length ? { refs } : {}),
+      ...(s.reason === NOT_FOUND ? { gone: true } : {}), ...(inUse ? { inUse, asks: true as const, ...(s.total === undefined ? {} : { total: s.total }) } : {}), ...(refs.length ? { refs } : {}),
     }
   })
 }
@@ -237,7 +245,7 @@ export function deleteProblems(t: Translate, result: DeleteItemsResult, nameOf: 
     const refs = item.code === 'CONFLICT' ? referrersOf(item.details) : []
     const changed = consentRefused(t, lang, item.details, { breakReferences: agreed?.get(item.id) ?? 0 })
     if (changed !== null) {
-      skipped.push({ id: item.id, name: nameOf(item.id), reason: changed, inUse: true, asks: true, ...(refs.length ? { refs: uniquePages(refs) } : {}) })
+      skipped.push({ id: item.id, name: nameOf(item.id), reason: changed, inUse: true, asks: true, ...(item.details?.total === undefined ? {} : { total: item.details.total }), ...(refs.length ? { refs: uniquePages(refs) } : {}) })
       continue
     }
     if (refs.length) {

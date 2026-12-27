@@ -30,7 +30,7 @@ describe('removalView before a final delete', () => {
     const view = removalView(t, deleteState([{ ...entry('a', [page('p1')]), refused: false }], { deletable: 1 }))
 
     expect(view.blocked).toBe(false)
-    expect(view.alerts).toEqual([{ variant: 'warning', text: `${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']}` }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: `${en['media.remove.allInUse']} ${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']}` }])
   })
 
   it('blocks the delete and says so when every selected file is in use', () => {
@@ -91,10 +91,9 @@ describe('removalView before a final delete', () => {
     expect(label({ files: 2, folders: 1 })).toBe('Delete 2 files and 1 folder')
   })
 
-  it('states how many files the page does not show and how many are in use', () => {
+  it('states how many files the page does not show', () => {
     const facts = (init: Partial<RemovalDialogState>) => removalFacts(t, 'en', removalState('trash', init))
-    expect(facts({ files: 480, elsewhere: 455, entries: [entry('a', [page('p1')]), entry('b')] })).toEqual(['455 of the 480 files are not on the page shown.', '1 of the 480 files is still in use.'])
-    expect(facts({ files: 2, entries: [entry('a', [page('p1')]), entry('b', [page('p1')])] })).toEqual(['All 2 files are still in use.'])
+    expect(facts({ files: 480, elsewhere: 455, entries: [entry('a', [page('p1')]), entry('b')] })).toEqual(['455 of the 480 files are not on the page shown.'])
     expect(facts({ files: 1, elsewhere: 1 })).toEqual(['The file is not on the page shown.'])
     expect(facts({ files: 480, elsewhere: 455, finished: true })).toEqual([])
     expect(removalFacts(t, 'en', deleteState([entry('a', [page('p1')]), entry('b')], { inTab: true }))).toEqual([en['list.runsInTab']])
@@ -212,8 +211,17 @@ describe('removalView on files that are in use and go all the same', () => {
     const view = removalView(t, removalState('trash', { files: 1, entries: [used] }), false, 'Gone on 1 May.')
 
     expect(view.hint).toBe(`${en['media.remove.trashHint']} Gone on 1 May.`)
-    expect(view.alerts).toEqual([{ variant: 'warning', text: `${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']} ${en['list.deleteUsedRestore']}` }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: `${en['media.remove.allInUse']} ${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']} ${en['list.deleteUsedRestore']}` }])
     expect(view.rows).toMatchObject([{ id: 'a', hidden: 2, status: { text: en['media.remove.inUseStatus'] } }])
+  })
+
+  it('says first how many of what goes is in use', () => {
+    const first = (init: Partial<RemovalDialogState>) => messageOf(removalView(t, removalState('trash', init)).alerts[0]?.text ?? '')
+
+    expect(first({ files: 480, elsewhere: 455, entries: [used, entry('b')] })).toMatch(/^1 of the 480 files is still in use\. /)
+    expect(first({ files: 2, entries: [used, { ...used, id: 'b' }] })).toMatch(/^All 2 files are still in use\. /)
+    expect(first({ files: 0, folders: 1, folderRows: [{ path: 'docs', files: 2, refs: [], uses: 1, blocked: false }] })).toMatch(/^This folder holds files that are still in use\. /)
+    expect(first({ files: 2, folders: 1, entries: [used, entry('b')] })).toMatch(/^1 of 3 selected items is still in use or holds files that are\. /)
   })
 
   it('counts a file only entries use that the account may not read as in use', () => {
@@ -226,7 +234,7 @@ describe('removalView on files that are in use and go all the same', () => {
   it('says for a final delete from the trash that restoring ends with it, and says nothing of files nothing uses', () => {
     const purge = (entries: RemovalEntry[]) => removalView(t, removalState('purge', { files: entries.length, entries, deletable: entries.length, deletableFolders: 0 })).alerts
 
-    expect(purge([used])).toEqual([{ variant: 'warning', text: en['media.remove.usedPurge'] }])
+    expect(purge([used])).toEqual([{ variant: 'warning', text: `${en['media.remove.allInUse']} ${en['media.remove.usedPurge']}` }])
     expect(purge([entry('a')])).toEqual([])
   })
 
@@ -260,7 +268,7 @@ describe('removalView while the use is checked or left open', () => {
   it('says what happens to a file in use whose delete is left open', () => {
     const view = removalView(t, deleteState([{ ...entry('a', [page('p1')]), refused: false }], { deletable: 1, undecided: true }))
 
-    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.undecided'] }, { variant: 'warning', text: `${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']}` }])
+    expect(view.alerts).toEqual([{ variant: 'warning', text: en['media.remove.undecided'] }, { variant: 'warning', text: `${en['media.remove.allInUse']} ${en['media.remove.leavesSite']} ${en['list.deleteUsedEffect']}` }])
   })
 
   it('does not call files unused while files in use are among those sent', () => {

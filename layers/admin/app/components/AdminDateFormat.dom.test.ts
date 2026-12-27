@@ -35,7 +35,7 @@ describe('dates in the admin', () => {
     })
     const wide = wrapper.findAll('td.media-trash-table__col-wide')
     expect(wide[1]!.text()).toBe(dateTime(AT))
-    expect(wrapper.get('.media-trash-expiry--date').text()).toBe(`(${date(LATER)})`)
+    expect(wrapper.get('.trash-expiry--date').text()).toBe(`(${date(LATER)})`)
     expect(wrapper.find('[title]').exists()).toBe(false)
   })
 

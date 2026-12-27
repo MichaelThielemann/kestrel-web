@@ -231,7 +231,7 @@ describe('reportProblems', () => {
     const problems = reportProblems((key) => key, report({ skipped: [{ id: 'a', reason: 'referenced', total: 1 }, { id: 'b', reason: 'referenced' }, { id: 'c', reason: 'not_found' }] }), (id) => `${id}.png`, (id) => (id === 'a' ? refs : []))
 
     expect(problems.skipped).toEqual([
-      { id: 'a', name: 'a.png', reason: 'error.referenced_one', inUse: true, asks: true, refs: [refs[0]] },
+      { id: 'a', name: 'a.png', reason: 'error.referenced_one', inUse: true, asks: true, total: 1, refs: [refs[0]] },
       { id: 'b', name: 'b.png', reason: 'media.trash.reason.referenced', inUse: true, asks: true },
       { id: 'c', name: 'c.png', reason: 'media.trash.reason.notFound', gone: true },
     ])

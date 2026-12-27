@@ -4,6 +4,7 @@ import type { TrashProblem } from './collection-trash'
 import type { DisplayText, FailureParts } from './display-text'
 import type { ReferrersRead } from './references'
 import type { RestoredNotice } from './restore-notes'
+import type { UsedRow } from '../actions/collectionTrash'
 import type { TrashReturn } from './trash-draft'
 
 /** What the trash dialog asks for or reports: a final delete of chosen rows, emptying the trash, the rows a restore left to confirm, the rows a restore could not bring back, what else in the trash belongs to a restored entry, or how far a delete for good got before it stopped, failed or left what is in use. */
@@ -24,7 +25,7 @@ export interface TrashDialogState {
   progress: { done: number, total: number } | null
   stoppable: boolean
   /** For `outcome`: how many entries were deleted and how many stayed, whether the run was stopped, and the text of the failure that ended it. */
-  outcome: { purged: number, remaining: number, failure: DisplayText | null } | null
+  outcome: { purged: number, remaining: number, failure: DisplayText | null, cancelled: boolean } | null
   problems: TrashProblem[]
   /** For `problems`: what to say about the required fields the restored entries leave empty. */
   gaps: RestoredNotice | null
@@ -41,8 +42,9 @@ export interface TrashDialogState {
   /** For `purge`: whether it is still being looked up what uses the rows, and whether that failed. */
   checking: boolean
   unverified: boolean
-  /** For `outcome`: the rows that stayed because entries use them. */
-  used: string[]
+  /** For `outcome`: the rows that stayed because entries use them, with how many the server counted, and whether this account may delete them all the same. */
+  used: UsedRow[]
+  offered: boolean
   /** For `more`: what the restore left. */
   more: TrashMore | null
   /** For `restore`: why the job was not created. */
@@ -52,5 +54,5 @@ export interface TrashDialogState {
 
 /** A dialog of `mode` with nothing to say yet but `init`. */
 export function dialogState(mode: TrashDialogState['mode'], init: Partial<TrashDialogState> = {}): TrashDialogState {
-  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, unoffered: null, undeclared: null, replaced: null, emptyNote: false, checking: false, unverified: false, used: [], more: null, startFailure: null, finished: false, ...init }
+  return { mode, rows: [], total: 0, attempted: 0, restored: 0, offline: null, progress: null, stoppable: false, outcome: null, problems: [], gaps: null, unoffered: null, undeclared: null, replaced: null, emptyNote: false, checking: false, unverified: false, used: [], offered: false, more: null, startFailure: null, finished: false, ...init }
 }

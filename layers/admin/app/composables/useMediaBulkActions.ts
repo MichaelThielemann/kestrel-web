@@ -12,7 +12,7 @@ import { withMessage } from '../utils/display-text'
 import { folderSubtreeTotals } from '../utils/library'
 import { bySort, countMessage } from '../utils/count-message'
 import { pauseText } from '../utils/server-pause'
-import { copyFailedMessages, countIsKnown, deleteProblems, goneIds, hasProblems, holdsMore, itemCountLabel, removalState, reportProblems, splitByRefusal, staysFull, trashOutcome, uniquePages, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
+import { copyFailedMessages, countIsKnown, deleteProblems, goneIds, hasProblems, holdsMore, itemCountLabel, removalState, reportProblems, splitByRefusal, staysFull, toldUses, trashOutcome, uniquePages, withTold, type RemovalDialogState, type RemovalEntry, type RemovalFolder, type TrashOutcome } from '../utils/media-removal'
 import { originalSrc } from '../utils/media-src'
 import { resolveFileTargets, type OpItem } from '../utils/ops'
 import { notifyMediaRemoved } from './useMediaChanges'
@@ -69,6 +69,7 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
   let fromViewer = false
   let controller: AbortController | null = null
   let request = 0
+  let told: ReadonlyMap<string, number> = new Map()
 
   const known = () => [...opts.files.value, ...(opts.elsewhere?.() ?? [])]
   const nameOf = (id: string) => entries.find((e) => e.id === id)?.name ?? known().find((f) => f.id === id)?.filename ?? id
@@ -82,8 +83,8 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
       const inside = below.filter((f) => isBelow(f, [path]))
       const folders = paths.filter((key) => key.startsWith(`${path}/`))
       const refs = uniquePages(inside.flatMap((f) => refsOf(f.id)))
-      const hidden = inside.reduce((sum, f) => sum + (known.get(f.id)?.hidden ?? 0), 0)
-      const row = { path, files: totals.get(path) ?? 0, holdsFolders: folders.length > 0, refs, uses: refs.length + hidden, hidden, blocked: inside.some((f) => isRefused(f.id)) }
+      const hidden = Math.max(0, ...inside.map((f) => known.get(f.id)?.hidden ?? 0))
+      const row = withTold({ path, files: totals.get(path) ?? 0, holdsFolders: folders.length > 0, refs, uses: refs.length + hidden, hidden, blocked: inside.some((f) => isRefused(f.id)) }, told.get(path))
       return report?.read ? { ...row, files: inside.length, contents: [...inside.map((f) => f.id), ...folders] } : row
     })
   }
@@ -98,12 +99,13 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
   function withReferences(report: DeletePrecheck): RemovalEntry[] {
     const seen = new Set(listed.map((f) => f.id))
     below = report.folderFiles.filter((f) => !seen.has(f.id))
-    const used = (f: MediaItem): RemovalEntry => ({ ...entryOf(f, report.references.get(f.id) ?? []), ...withUse(report, f.id) })
+    const used = (f: MediaItem): RemovalEntry => withTold({ ...entryOf(f, report.references.get(f.id) ?? []), ...withUse(report, f.id) }, told.get(f.id))
     return [...listed.map(used), ...below.map((f) => ({ ...used(f), inFolder: true }))]
   }
 
-  async function askRemove(items: OpItem[], origin: 'menu' | 'viewer' = 'menu') {
+  async function askRemove(items: OpItem[], origin: 'menu' | 'viewer' = 'menu', named: ReadonlyMap<string, number> = new Map()) {
     if (!items.length || !opts.canDeleteTargets(items) || opts.ops.busy()) return
+    told = named
     const my = ++request
     opts.ops.setError?.(null)
     jobs.failure.value = null
@@ -138,13 +140,14 @@ export function useMediaBulkActions(opts: UseMediaBulkActionsOptions) {
   async function again(ids: string[]) {
     const left = targets.filter((item) => ids.includes(item.type === 'file' ? item.id : item.path))
     const origin = fromViewer ? 'viewer' : 'menu'
+    const named = toldUses(state.value?.skipped ?? [])
     close()
-    await askRemove(left, origin)
+    await askRemove(left, origin, named)
   }
 
   function checkOf({ failure, read, tracked, checked, unchecked, pause }: DeletePrecheck) {
     const checkFailure = failure !== null && !read && tracked ? withMessage(failure, (message) => `${message} ${t('media.remove.unverifiedPlural')}`) : failure
-    return { unverified: failure !== null || (tracked && !checked), unchecked, checkFailure, pause }
+    return { unverified: failure !== null || (tracked && !checked && entries.some((entry) => entry.uses === undefined)), unchecked, checkFailure, pause }
   }
 
   function movingFacts(report: DeletePrecheck): Partial<RemovalDialogState> {

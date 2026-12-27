@@ -19,6 +19,7 @@ const props = defineProps<{
   workflow?: Workflow
   statusChoices?: StatusChoice[]
   recordsActor?: boolean
+  inUse?: ReadonlySet<string>
 }>()
 const emit = defineEmits<{ toggleRow: [id: string, on: boolean]; toggleAll: [on: boolean]; restore: [ids: string[]]; purge: [ids: string[]] }>()
 
@@ -29,7 +30,7 @@ const DAY_MS = 86_400_000
 const nameOf = (item: CollectionTrashItem) => trashName(item, t('common.untitled'), props.fields)
 const deletedOn = (item: CollectionTrashItem) => formatDateTime(item.deletedAt)
 const deletedBy = (item: CollectionTrashItem) => item.deletedBy.name ?? t('trash.deletedByUnknown')
-const expired = (item: CollectionTrashItem) => item.expiresAt <= props.now
+const used = (item: CollectionTrashItem) => props.inUse?.has(item.id) === true
 const expiresIn = (item: CollectionTrashItem) => new Intl.RelativeTimeFormat(lang.value, { numeric: 'auto' }).format(Math.ceil((item.expiresAt - props.now) / DAY_MS), 'day')
 const expiresOn = (item: CollectionTrashItem) => formatDate(item.expiresAt)
 const status = (item: CollectionTrashItem) => {
@@ -67,7 +68,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
             <KestrelUiBadge v-if="status(item)" :variant="status(item)?.live ? 'success' : 'muted'">{{ status(item)?.label }}</KestrelUiBadge>
           </span>
           <span class="collection-trash-table__line collection-trash-table__line--deleted">{{ t('trash.colDeleted') }}: <span class="collection-trash-table__date">{{ deletedOn(item) }}</span><template v-if="recordsActor"> ({{ t('trash.deletedBy', { name: deletedBy(item) }) }})</template></span>
-          <span class="collection-trash-table__line">{{ t('trash.colExpires') }}: <template v-if="expired(item)">{{ t('trash.expiresNext') }}</template><template v-else><span class="collection-trash-table__date">{{ expiresIn(item) }}</span> <span class="collection-trash-table__date">({{ expiresOn(item) }})</span></template></span>
+          <span class="collection-trash-table__line">{{ t('trash.colExpires') }}: <KestrelTrashExpiry :expires-at="item.expiresAt" :now="now" :in-use="used(item)" :label="expiresIn(item)" :date="expiresOn(item)" inline /></span>
         </td>
         <td class="collection-trash-table__col-wide">
           <KestrelUiBadge v-if="item.kind === 'translation'" variant="warning">{{ kindText(item) }}</KestrelUiBadge>
@@ -82,11 +83,7 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
           <span v-if="recordsActor" class="collection-trash-table__by">{{ t('trash.deletedBy', { name: deletedBy(item) }) }}</span>
         </td>
         <td class="collection-trash-table__col-wide ui-table__cell--meta">
-          <template v-if="expired(item)">{{ t('trash.expiresNext') }}</template>
-          <KestrelUiTooltip v-else touch>
-            <time :datetime="new Date(item.expiresAt).toISOString()" class="collection-trash-table__tip" tabindex="0">{{ expiresIn(item) }}</time>
-            <template #content>{{ expiresOn(item) }}</template>
-          </KestrelUiTooltip>
+          <KestrelTrashExpiry :expires-at="item.expiresAt" :now="now" :in-use="used(item)" :label="expiresIn(item)" :date="expiresOn(item)" />
         </td>
         <td class="ui-table__col--actions">
           <div class="ui-table__actions">
@@ -102,18 +99,13 @@ const kindText = (item: CollectionTrashItem) => (item.kind === 'translation' ? t
 <style lang="scss" scoped>
 @use '../assets/scss/mixins';
 
-.collection-trash-table__date,
-.collection-trash-table__tip {
+.collection-trash-table__date {
   white-space: nowrap;
 }
 .collection-trash-table__by {
   display: block;
   font-size: var(--k-text-sm);
   line-height: var(--k-leading-sm);
-}
-.collection-trash-table__tip {
-  text-decoration: underline dotted;
-  text-underline-offset: var(--k-space-4);
 }
 .collection-trash-table tbody tr.is-selected { @include mixins.selected-row; }
 .collection-trash-table__line {

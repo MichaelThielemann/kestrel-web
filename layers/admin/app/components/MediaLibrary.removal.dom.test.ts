@@ -575,7 +575,7 @@ describe('MediaLibrary final delete without the trash', () => {
     const consent = [{ reason: 'reference', step: 'references.guard:media', type: 'pages', id: 'p1', consent: 'breakReferences' }]
     const by = (id: string) => ({ type: 'pages', fields: ['hero'], id })
     unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({
-      referrers: { f1: [by('p1')], f2: [by('p1')], f3: [by('p1'), by('p2')] }, refusals: { f1: consent, f2: consent, f3: consent }, total: { f1: 4, f2: 1, f3: 3 }, hidden: { f1: 3, f2: 0, f3: 1 },
+      referrers: { f1: [by('p1')], f2: [by('p1')], f3: [by('p1'), by('p2')] }, refusals: { f1: consent, f2: consent, f3: consent }, total: { f1: 4, f2: 2, f3: 3 }, hidden: { f1: 3, f2: 1, f3: 1 },
     }) }))
     const sent: Record<string, unknown> = {}
     for (const path of ['media/f1', 'media/folders/docs']) {
@@ -593,6 +593,43 @@ describe('MediaLibrary final delete without the trash', () => {
     dialog()?.querySelector<HTMLElement>('[data-test="remove-confirm"]')?.click()
 
     await vi.waitFor(() => expect(sent).toEqual({ 'media/f1': { breakReferences: '4' }, 'media/folders/docs': { recursive: 'true', breakReferences: '3' } }))
+  })
+
+  it('shows how many entries the server counts for a folder it refused, and sends that number once it was seen', async () => {
+    files = [media('f1', 'a.jpg', 'docs')]
+    folders = ['docs']
+    schema.features = ['references']
+    schema.capabilities.mediaReferrersMany = { method: 'GET', path: '/admin/references/to/media' }
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/media', { method: 'GET', handler: () => ({ referrers: {}, refusals: { f1: [] }, total: {}, hidden: {} }) }))
+    const sent: unknown[] = []
+    unregisterAll.push(registerEndpoint('/api/media/folders/docs', { method: 'DELETE', handler: (event) => {
+      const query = getQuery(event)
+      sent.push(query)
+      if (query.breakReferences === '2') return { path: 'docs' }
+      setResponseStatus(event, 409)
+      return { error: 'media folder docs is referenced', code: 'CONFLICT', retryable: false, details: { reason: 'referenced', consent: 'breakReferences', total: 2, hidden: 2, referrers: [] } }
+    } }))
+    const wrapper = await mountLibrary()
+    await vi.waitFor(() => expect(wrapper.text()).toContain('docs'))
+    await select(wrapper, 'docs')
+    await barButton(wrapper, en['media.selection.delete'])?.trigger('click')
+    const tick = () => dialog()?.querySelector<HTMLElement>('.media-remove__recursive [role="checkbox"], .media-remove__recursive input')
+    const confirm = () => dialog()?.querySelector<HTMLButtonElement>('[data-test="remove-confirm"]')
+    await vi.waitFor(() => expect(tick()).toBeTruthy())
+    tick()?.click()
+    await vi.waitFor(() => expect(confirm()?.disabled).toBe(false))
+    confirm()?.click()
+
+    await vi.waitFor(() => expect(dialogButton('Delete 1 folder anyway')).toBeDefined())
+    dialogButton('Delete 1 folder anyway')?.click()
+    await vi.waitFor(() => expect(tick()).toBeTruthy())
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['media.remove.folderInUse']))
+    expect(dialog()?.textContent).toContain(text('error.referenced_other', { n: 2 }))
+    tick()?.click()
+    await vi.waitFor(() => expect(confirm()?.disabled).toBe(false))
+    confirm()?.click()
+
+    await vi.waitFor(() => expect(sent).toEqual([{ recursive: 'true' }, { recursive: 'true', breakReferences: '2' }]))
   })
 
   it('reports a refusal after a passed check as kept with its pages, without status code or error id', async () => {

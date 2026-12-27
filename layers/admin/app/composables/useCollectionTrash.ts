@@ -5,13 +5,11 @@ import type { CollectionTrashPage } from '#kestrel-admin/types/api'
 import type { SerializedField, Workflow } from '#kestrel-admin/types/kestrel'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
-import { emptyCollectionTrash, purgeTrash, restoreTrash, TRASH_BLOCK_SIZE, type TrashPurgeReport, type TrashRestoreOutcome } from '../actions/collectionTrash'
-import { inBlocks } from '../utils/in-blocks'
+import { restoreTrash, type TrashRestoreOutcome } from '../actions/collectionTrash'
 import { toastUnexpected } from '../actions/steps/notify'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { gapPlaces } from '../utils/gap-places'
 import { liveCount, restoredCount, type TrashComesBack, trashProblems, trashLocales, trashName } from '../utils/collection-trash'
-import type { ReferrersRead } from '../utils/references'
 import { seesServerDetail } from '../utils/reason-text'
 import { trashReturn } from '../utils/trash-draft'
 import { dialogState, type TrashDialogState } from '../utils/trash-dialog'
@@ -26,6 +24,7 @@ import { useListSelection } from '#kestrel-admin/composables/useListSelection'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 import { useTrashFollowUp, type TrashMore } from '#kestrel-admin/composables/useTrashFollowUp'
+import { useTrashPurge } from '#kestrel-admin/composables/useTrashPurge'
 import { useTrashNotices } from '#kestrel-admin/composables/useTrashNotices'
 import { useTrashRestoreJob } from '#kestrel-admin/composables/useTrashRestoreJob'
 
@@ -71,15 +70,12 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const dialog = ref<TrashDialogState | null>(null)
   const totalPages = computed(() => Math.max(1, Math.ceil(total.value / perPage.value)))
   const selection = useListSelection(computed(() => items.value))
-  let pending: string[] = []
   let carry: TrashRestoreOutcome[] = []
   let questions: TrashQuestion[] = []
   let waiting: TrashQuestion[] = []
   const job = useTrashRestoreJob(collection)
   let asked: CollectionTrashPage['items'] = []
-  let controller: AbortController | null = null
   let token = 0
-  let agreed: ReadonlyMap<string, number> = new Map()
   let left: Promise<TrashMore | null> | null = null
 
   const canRestore = computed(() => capabilities.hasVerb(collection.value, 'restoreFromTrash'))
@@ -92,12 +88,25 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const notices = useTrashNotices(collection, { fields: opts.fields, comesBack: opts.comesBack, nameOf, documentOf: (id) => documents.get(id) })
 
   const followUp = useTrashFollowUp(collection, opts.fields, nameOf)
+  const purge = useTrashPurge(collection, { items, total, error, dialog, busy, canPurge, followUp, nameOf, remember, load, onSettled: () => opts.onSettled?.(), unread })
+  const inUse = ref<ReadonlySet<string>>(new Set())
 
   function remember(found: CollectionTrashPage['items'] = []): void {
     for (const item of [...items.value, ...found]) {
       names.set(item.id, trashName(item, untitled(), opts.fields?.value))
       documents.set(item.id, item.documentId)
     }
+  }
+
+  async function markUsed(my: number) {
+    const uses = followUp.tracksUse() ? await followUp.usesOf(items.value) : null
+    if (my === token) inUse.value = new Set(items.value.filter((item) => item.kind === 'document' && (uses?.get(item.documentId)?.total ?? 0) > 0).map((item) => item.id))
+  }
+
+  function unread(e: unknown) {
+    dialog.value = null
+    error.value = apiErrorDisplay(t, e, t('trash.loadError'))
+    opts.onSettled?.()
   }
 
   async function load() {
@@ -110,6 +119,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
       items.value = res.items
       total.value = res.total
       recordsActor.value = res.recordsActor
+      void markUsed(my)
       const listed = new Set(res.items.map((item) => item.id))
       for (const id of [...selection.selected]) if (!listed.has(id)) selection.selected.delete(id)
       if (!res.items.length && page.value > 1) {
@@ -229,7 +239,8 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     await restoringWhile(followUp.restoreFiles(more))
     const ids = more.restorable.translations
     if (ids.length === 0) return opts.onSettled?.()
-    const found = await restoringWhile(followUp.rowsOf(ids, items.value))
+    const found = await restoringWhile(followUp.rowsOf(ids, items.value)).catch(unread)
+    if (found === undefined) return
     remember(found)
     await runRestore(found.map((item) => ({ item, agreed: {} })), [])
   }
@@ -265,79 +276,23 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     return outcomes.some((outcome) => outcome.restored && outcome.kind === 'translation') ? t('trash.restoredLiveTranslation') : t('trash.restoredLive')
   }
 
-  async function askPurge(ids: string[]) {
-    if (!ids.length || !canPurge.value) return
-    remember()
-    pending = ids
-    agreed = new Map()
-    const rowsFor = (found: CollectionTrashPage['items'], uses?: ReadonlyMap<string, ReferrersRead> | null) => found.map((item) => ({ id: item.id, name: nameOf(item.id), locales: trashLocales(item), use: item.kind === 'document' ? uses?.get(item.documentId) : undefined }))
-    const checking = followUp.tracksUse()
-    const asking = dialogState('purge', { rows: rowsFor(items.value.filter((item) => ids.includes(item.id))), total: ids.length, checking })
-    dialog.value = asking
-    const mine = dialog.value
-    if (!checking) return
-    const found = await followUp.rowsOf(ids, items.value)
-    const uses = await followUp.usesOf(found)
-    if (dialog.value !== mine) return
-    remember(found)
-    const rows = rowsFor(found, uses).sort((a, b) => Number((b.use?.total ?? 0) > 0) - Number((a.use?.total ?? 0) > 0))
-    agreed = new Map(rows.flatMap(({ id, use }) => (use !== undefined && use.total > 0 ? [[id, use.total] as const] : [])))
-    dialog.value = { ...asking, rows, checking: false, unverified: uses === null }
-  }
-
-  function askEmpty() {
-    if (!canEmpty.value || !total.value) return
-    dialog.value = dialogState('empty', { total: total.value })
-  }
-
-  function onProgress(done: number, all: number) {
-    if (dialog.value) dialog.value = { ...dialog.value, progress: { done, total: all }, stoppable: all - done > TRASH_BLOCK_SIZE }
-  }
-
   async function confirm() {
     const current = dialog.value
     if (!current || current.checking || current.mode === 'problems' || busy.value) return
-    if (current.mode === 'outcome') return current.used.length ? askPurge(current.used) : undefined
+    if (current.mode === 'outcome') return current.offered ? purge.askPurge(current.used.map(({ id }) => id), current.used) : undefined
     if (current.mode === 'more') return current.more ? restoreLeft(current.more) : undefined
     if (current.finished) return
-    if (current.mode === 'restore') {
-      if (asked.length) return startJob(asked, true)
-      dialog.value = null
-      const settled = agreedTo(carry, questions)
-      carry = []
-      await runRestore(questions, settled)
-      return
-    }
-    busy.value = true
-    const purging = current.mode === 'purge'
-    controller = purging ? new AbortController() : null
-    const entries = purging ? pending.length : current.total
-    dialog.value = { ...current, progress: purging ? { done: 0, total: entries } : null, stoppable: purging && inBlocks(pending, TRASH_BLOCK_SIZE).length > 1 }
-    const reported: { report?: TrashPurgeReport } = {}
-    const report = (rep: TrashPurgeReport) => { reported.report = rep }
-    const r = purging
-      ? await runAction(purgeTrash, { deps, collection: collection.value, ids: pending, agreed, refresh: load, signal: controller?.signal, onProgress, report })
-      : await runAction(emptyCollectionTrash, { deps, collection: collection.value, refresh: load, report })
-    controller = null
-    toastUnexpected(deps, r)
-    busy.value = false
-    const outcome = (r.ok ? r.result : undefined) ?? reported.report
-    if (outcome) settle(outcome, entries)
-  }
-
-  function settle(report: TrashPurgeReport, entries: number) {
-    if (report.failure !== null || report.cancelled || report.used.length > 0) {
-      dialog.value = dialogState('outcome', { total: entries, outcome: { purged: report.purged, remaining: Math.max(0, entries - report.purged - (report.skipped - report.used.length)), failure: report.failure }, used: canPurge.value ? report.used : [], finished: true })
-      return
-    }
-    if (report.purged > 0) toasts.success(report.purged === 1 ? t('trash.purged') : t('trash.purgedPlural', { n: report.purged }))
+    if (current.mode !== 'restore') return purge.run(current)
+    if (asked.length) return startJob(asked, true)
     dialog.value = null
-    opts.onSettled?.()
+    const settled = agreedTo(carry, questions)
+    carry = []
+    await runRestore(questions, settled)
   }
 
   function cancel() {
     if (busy.value) {
-      if (dialog.value?.stoppable) controller?.abort()
+      if (dialog.value?.stoppable) purge.stop()
       return
     }
     asked = []
@@ -364,7 +319,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   useJobReload({ collection: () => collection.value, holding: () => busy.value || dialog.value !== null || selection.selected.size > 0, reload: async () => { await load(); return true } })
 
   return {
-    items, total, recordsActor, page, perPage, maxLimit, totalPages, loading, busy, restoring, error, dialog, selection,
-    canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge, askEmpty, confirm, cancel,
+    items, total, recordsActor, page, perPage, maxLimit, totalPages, loading, busy, restoring, error, dialog, selection, inUse,
+    canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge: purge.askPurge, askEmpty: () => { if (canEmpty.value) purge.askEmpty() }, confirm, cancel,
   }
 }

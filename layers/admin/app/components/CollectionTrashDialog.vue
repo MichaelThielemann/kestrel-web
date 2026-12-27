@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isUnworded } from '../utils/display-text'
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { TrashDialogState } from '../utils/trash-dialog'
 import { countMessage } from '../utils/count-message'
 import { problemText, type TrashListRow, type TrashProblem } from '../utils/collection-trash'
@@ -8,9 +8,9 @@ import { failedRowStatus } from '../utils/progress-row'
 import { RETURN_STATUS, returnWarning } from '../utils/trash-draft'
 import { shareReferrerReads } from '#kestrel-admin/composables/useReferrerLabels'
 import { useT } from '#kestrel-admin/composables/useT'
-import { formatCount } from '../utils/count-format'
-import type { ReferrersRead } from '../utils/references'
-import { pluralRule } from '../utils/validation-text'
+import { usesBeside, type ReferrersRead } from '../utils/references'
+import { isMountReferrer } from '../utils/referrer-label'
+import { PARENT_FIELD } from '#kestrel-admin/composables/usePathPreview'
 
 const PREVIEW = 8
 const props = defineProps<{ state: TrashDialogState | null, busy: boolean }>()
@@ -33,18 +33,25 @@ const offersMore = computed(() => {
 })
 const used = computed(() => props.state?.used.length ?? 0)
 const usedRows = computed(() => (props.state?.rows ?? []).filter((row) => (row.use?.total ?? 0) > 0).length)
-const closes = computed(() => mode.value === 'problems' || (mode.value === 'more' && !offersMore.value) || (mode.value === 'outcome' && used.value === 0))
+const closes = computed(() => mode.value === 'problems' || (mode.value === 'more' && !offersMore.value) || (mode.value === 'outcome' && props.state?.offered !== true))
+const losesAddresses = computed(() => (props.state?.rows ?? []).some((row) => row.use?.refs.some((ref) => ref.fields.includes(PARENT_FIELD) || isMountReferrer(ref))))
+const onlyUsed = computed(() => used.value > 0 && outcome.value?.failure === null && !outcome.value.cancelled)
 const running = computed(() => props.busy && !props.state?.startFailure && (mode.value === 'purge' || mode.value === 'empty'))
 const rowCount = computed(() => props.state?.rows.length ?? 0)
 const title = computed(() => {
   if (mode.value === 'more') return offersMore.value ? t('trash.more.title') : t('trash.more.titleNone')
-  if (mode.value === 'outcome' && !outcome.value?.failure && props.state?.used.length) return t('trash.outcome.usedTitle')
+  if (mode.value === 'outcome' && onlyUsed.value) return notAllTitle()
   if (mode.value === 'outcome') return outcome.value?.failure ? t('trash.outcome.failedTitle') : t('trash.outcome.stoppedTitle')
   if (mode.value === 'problems') return none.value ? t('trash.problems.titleNone') : t('trash.problems.title')
   if (mode.value === 'empty') return t('trash.dialog.emptyTitle')
   if (mode.value === 'restore') return props.state?.total === 1 ? t('trash.restoreDialog.titleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.restoreDialog.title', { n: props.state?.total ?? 0 })
   return rowCount.value === 1 ? t('trash.dialog.purgeTitleNamed', { name: props.state?.rows[0]?.name ?? '' }) : t('trash.dialog.purgeTitle', { n: rowCount.value })
 })
+function notAllTitle(): string {
+  if (outcome.value?.purged !== 0) return t('trash.outcome.usedTitle')
+  const [row, ...others] = props.state?.rows ?? []
+  return row !== undefined && others.length === 0 ? t('media.remove.title.notDeletedNamed', { name: row.name }) : t('media.remove.title.none')
+}
 const returning = computed(() => (props.state?.rows ?? []).map((row) => ({ ...row, comesBack: row.comesBack ?? 'live' as const })))
 const omitting = computed(() => returning.value.some((row) => row.omits))
 const warning = computed(() => (omitting.value ? countMessage(t, returning.value.every((row) => row.translation) ? 'trash.omit.warnTranslation' : 'trash.omit.warn', rowCount.value) : returnWarning(t, returning.value)))
@@ -59,7 +66,7 @@ const rows = computed<TrashListRow[]>(() => {
 })
 function useOf(use: ReferrersRead | undefined): Partial<TrashListRow> {
   if (use === undefined || use.total === 0) return {}
-  const more = use.hidden > 0 ? t(`list.deleteUsedHidden_${pluralRule(lang.value, use.hidden)}`, { n: formatCount(use.hidden, lang.value) }) : undefined
+  const more = usesBeside(t, lang.value, use)
   return { refs: use.refs, refsLabel: t('media.remove.usedOn'), ...(more === undefined ? {} : { more }) }
 }
 function problemRow(problem: TrashProblem, restored: number): TrashListRow {
@@ -95,6 +102,11 @@ const confirmLabel = computed(() => {
   if (onlyDrafts.value) return n === 1 ? t('trash.restoreAsDraft') : t('trash.restoreAsDraftEntries', { n })
   return n === 1 ? t('trash.restore') : t('trash.restoreEntries', { n })
 })
+
+const stayButton = ref<{ focus: () => void } | null>(null)
+watch(() => props.state?.mode, (next, before) => {
+  if (next !== undefined && before !== undefined) void nextTick(() => stayButton.value?.focus())
+})
 </script>
 
 <template>
@@ -121,17 +133,22 @@ const confirmLabel = computed(() => {
       </template>
       <template v-else-if="state.mode === 'outcome' && outcome">
         <KestrelUiAlert v-if="outcome.failure" variant="error"><KestrelUiMessageLines :text="outcome.failure" /></KestrelUiAlert>
-        <KestrelUiAlert v-else-if="!used || outcome.remaining > used" variant="info"><p>{{ t('trash.purgeStopped') }}</p></KestrelUiAlert>
+        <KestrelUiAlert v-else-if="outcome.cancelled" variant="info"><p>{{ t('trash.purgeStopped') }}</p></KestrelUiAlert>
         <KestrelUiAlert v-if="used" variant="warning"><p>{{ countMessage(t, 'trash.outcome.used', used) }}</p></KestrelUiAlert>
-        <p>{{ t('trash.outcome.counts', { purged: outcome.purged, total: state.total, remaining: outcome.remaining }) }}</p>
+        <template v-if="used">
+          <KestrelCollectionTrashRows :rows="rows" />
+          <p v-if="more > 0" class="collection-trash-dialog__more">{{ t('trash.dialog.more', { n: more }) }}</p>
+        </template>
+        <p v-if="!onlyUsed">{{ t('trash.outcome.counts', { purged: outcome.purged, total: state.total, remaining: outcome.remaining }) }}</p>
       </template>
       <KestrelCollectionTrashMore v-else-if="state.mode === 'more' && state.more" :more="state.more" />
       <template v-else>
         <KestrelUiLoadingText v-if="running">{{ progressText }}</KestrelUiLoadingText>
         <p>{{ state.mode === 'empty' ? (state.total === 1 ? t('trash.dialog.emptyWarnOne') : t('trash.dialog.emptyWarn', { n: state.total })) : rowCount === 1 ? t('trash.dialog.purgeWarnOne') : t('trash.dialog.purgeWarn') }} {{ t('common.irreversible') }}</p>
         <KestrelUiAlert variant="warning">
-          <p>{{ (state.mode === 'empty' ? state.total : rowCount) === 1 ? t('trash.dialog.historyOne') : t('trash.dialog.history') }}</p>
           <p v-if="usedRows" data-test="trash-purge-used">{{ countMessage(t, 'trash.dialog.used', usedRows) }}</p>
+          <p v-if="losesAddresses">{{ t('trash.dialog.addresses') }}</p>
+          <p>{{ (state.mode === 'empty' ? state.total : rowCount) === 1 ? t('trash.dialog.historyOne') : t('trash.dialog.history') }}</p>
         </KestrelUiAlert>
         <KestrelUiLoadingText v-if="state.checking">{{ t('trash.dialog.checking') }}</KestrelUiLoadingText>
         <KestrelUiAlert v-else-if="state.unverified" variant="warning"><p>{{ t('trash.dialog.unverified') }}</p></KestrelUiAlert>
@@ -141,10 +158,10 @@ const confirmLabel = computed(() => {
     </div>
     <template #footer>
       <template v-if="closes">
-        <KestrelUiButton variant="secondary" @click="emit('cancel')">{{ t('list.close') }}</KestrelUiButton>
+        <KestrelUiButton ref="stayButton" variant="secondary" @click="emit('cancel')">{{ t('list.close') }}</KestrelUiButton>
       </template>
       <template v-else>
-        <KestrelUiDialogCancel :disabled="busy && !state?.stoppable" :label="stopLabel" @cancel="emit('cancel')" />
+        <KestrelUiDialogCancel ref="stayButton" :disabled="busy && !state?.stoppable" :label="stopLabel" @cancel="emit('cancel')" />
         <KestrelUiButton :variant="(mode === 'restore' && !omitting) || mode === 'more' ? 'primary' : 'danger-primary'" :loading="busy" :disabled="busy || state?.checking" @click="$event.detail > 1 || emit('confirm')">{{ confirmLabel }}</KestrelUiButton>
       </template>
     </template>

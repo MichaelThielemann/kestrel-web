@@ -551,7 +551,7 @@ describe('MediaTrash', () => {
 
     await vi.waitFor(() => expect(wrapper.findAll('tbody tr')[1]?.text()).toContain(en['media.trash.inUse']))
     expect(wrapper.findAll('tbody tr')[1]?.find('time').exists()).toBe(true)
-    expect(wrapper.findAll('tbody tr')[0]?.text()).toContain(en['media.trash.expiresNext'])
+    expect(wrapper.findAll('tbody tr')[0]?.text()).toContain(en['trash.expiresNext'])
     expect(wrapper.findAll('tbody tr')[0]?.text()).not.toContain(new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(0, 'day'))
   })
 })
@@ -564,7 +564,7 @@ describe('MediaTrash with an item whose delete has begun', () => {
 
     expect(wrapper.text()).toContain(en['media.trash.deleteStarted'])
     expect(wrapper.text()).toContain(en['media.trash.deleteStarted.fix'])
-    expect(wrapper.text()).toContain(en['media.trash.expiresNext'])
+    expect(wrapper.text()).toContain(en['trash.expiresNext'])
     expect(wrapper.findAll('tbody time').map((time) => time.attributes('datetime'))).not.toContain(new Date(items[0]!.expiresAt).toISOString())
     expect(wrapper.find(`[aria-label="${text('media.trash.restoreItem', { name: 'a.png' })}"]`).exists()).toBe(false)
     expect(wrapper.find(`[aria-label="${text('media.trash.purgeItem', { name: 'a.png' })}"]`).exists()).toBe(true)
@@ -628,6 +628,28 @@ describe('MediaTrash final delete with files in use', () => {
     await vi.waitFor(() => expect(posted.at(-1)).toEqual({ path: '/media/trash/purge', body: { ids: ['f2'], breakReferences: { f2: 3 } } }))
   })
 
+  it.each([
+    { check: 'finds fewer', handler: () => ({ referrers: {}, refusals: {}, total: {}, hidden: {} }) },
+    { check: 'fails', handler: () => { throw createError({ statusCode: 500, statusMessage: 'down' }) } },
+  ])('shows the number the server names where the check $check, and sends it once that was seen', async ({ handler }) => {
+    use(handler)
+    unregisterAll.push(registerEndpoint('/api/media/trash/empty', { method: 'POST', handler: () => ({ ids: ['f1'], skipped: [{ id: 'f2', reason: 'referenced', total: 3 }] }) }))
+    const wrapper = await mountTrash()
+    await button(wrapper, en['media.trash.emptyAll'])?.trigger('click')
+    await vi.waitFor(() => expect(dialogButton(en['media.remove.confirm.empty'])).toBeDefined())
+    dialogButton(en['media.remove.confirm.empty'])?.click()
+    await vi.waitFor(() => expect(dialogButton('Delete 1 file anyway')).toBeDefined())
+    expect(dialogButton(en['trash.omit.leave'])).toBeDefined()
+    dialogButton('Delete 1 file anyway')?.click()
+
+    await vi.waitFor(() => expect(dialogButton(en['trash.purge'])?.disabled).toBe(false))
+    expect(document.activeElement).toBe(dialogButton(en['common.cancel']))
+    expect(dialog()?.textContent).toContain(text('error.referenced_other', { n: 3 }))
+    expect(dialog()?.textContent).toContain(en['media.remove.usedPurge'])
+    dialogButton(en['trash.purge'])?.click()
+    await vi.waitFor(() => expect(posted.at(-1)).toEqual({ path: '/media/trash/purge', body: { ids: ['f2'], breakReferences: { f2: 3 } } }))
+  })
+
   it('does not delete while the use is checked, and drops an answer that comes after the dialog closed', async () => {
     let answer = () => {}
     const answered = new Promise<void>((resolve) => { answer = resolve })
@@ -669,7 +691,7 @@ describe('MediaTrash with a file in use whose delete has begun', () => {
 
     await vi.waitFor(() => expect(wrapper.text()).toContain(en['media.trash.deleteStarted.fixInUse']))
     expect(wrapper.text()).toContain(en['media.trash.deleteBegun'])
-    expect(wrapper.find('.media-trash-expiry--used').exists()).toBe(false)
+    expect(wrapper.find('.trash-expiry--used').exists()).toBe(false)
   })
 })
 
