@@ -1,6 +1,8 @@
 import { computed, onMounted, onUnmounted, reactive, readonly, ref, watch, type Ref } from 'vue'
 import type { BulkJob } from '#kestrel-admin/types/api'
 import { toastDone } from '../actions/steps/notify'
+import { worksOnFiles } from '../utils/bulk-files'
+import { trashedBeside, trashedFilesUsed, type RestoredEntry } from '../utils/restore-left'
 import { createJobPoll, type JobTrouble } from '../utils/bulk-job-poll'
 import { bulkJobText, hasOutcomeToShow, isUnderWay, troubleText, verbOf } from '../utils/bulk-jobs'
 import { doneText, type BulkVerb } from '../utils/bulk-outcome'
@@ -8,7 +10,9 @@ import { findCollection } from '../utils/collections'
 import { plainText } from '../utils/display-text'
 import { needsLook } from '../utils/restore-notes'
 import { rememberTold, wasTold } from '../utils/told-jobs'
+import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useBulkJobs, type BulkJobs } from '#kestrel-admin/composables/useBulkJobs'
+import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useBulkUndo, type BulkUndo } from '#kestrel-admin/composables/useBulkUndo'
 import { useRestoredCorrections } from '#kestrel-admin/composables/useRestoredCorrections'
 import { useSchema } from '#kestrel-admin/composables/useSchema'
@@ -31,7 +35,7 @@ const writesEntries = ({ kind }: BulkVerb): boolean => kind !== 'delete' && kind
 /**
  * Follows the jobs of the account while the component is there: asks for them on mount, on every change of the page and
  * while one is under way. A job that ended with every entry done is told in a toast and removed, unless it can be undone
- * or restored an entry that needs a look. One that wrote entries leaves the notice with its toast, and stays until it
+ * or restored an entry that needs a look or whose other languages or used files still lie in the trash. One that wrote entries leaves the notice with its toast, and stays until it
  * is read what it corrected in them, which the toast then says too, and how many restored ones need a look. It is brought
  * back for those, and kept with its result while it corrected something.
  * `announcement` says the start, the first failure, every other change of state and a server that is away, but nothing
@@ -54,6 +58,13 @@ export function useBulkJobFollow(): FollowedJobs {
   }
 
   const restored = useRestoredCorrections()
+  const api = useAdminApi()
+  const capabilities = useCapabilities()
+  const leftInTrashBy = async (job: BulkJob, entries: readonly RestoredEntry[]): Promise<boolean> => {
+    const documents = new Map(entries.map(({ id, documentId }) => [documentId, id]))
+    const beside = findCollection(schema.value, job.collection)?.translatable === false ? [] : await trashedBeside(api, capabilities, job.collection, documents)
+    return beside.length > 0 || (await trashedFilesUsed(api, capabilities, job.collection, new Set(documents.keys()))).length > 0
+  }
   const reading = new Set<string>()
   const kept = reactive(new Set<string>())
   const told = reactive(new Map<string, number>())
@@ -84,21 +95,24 @@ export function useBulkJobFollow(): FollowedJobs {
     const shown = wasTold(run) ? null : told.get(job.id) ?? toast.success(done)
     if (shown !== null) told.set(job.id, shown)
     try {
-      const { entries, notes } = await restored.read(job)
+      const { entries, notes, restored: back } = await restored.read(job)
       if (needsLook(notes)) {
         jobs.note({ ...job, notes })
         return
       }
       const corrected = restored.noticeOf(job, entries, jobs.origin(job.id))
-      if (corrected === null) {
+      const rest = job.action === 'restore' && !worksOnFiles(job) && await leftInTrashBy(job, back)
+      if (corrected === null && !rest) {
         void jobs.remove(job)
         return
       }
       kept.add(job.id)
       told.delete(job.id)
       if (shown === null) return
-      toast.dismiss(shown)
-      toastDone({ t, toast }, done, corrected)
+      if (corrected !== null) {
+        toast.dismiss(shown)
+        toastDone({ t, toast }, done, corrected)
+      }
       rememberTold(run)
     } catch {
       return

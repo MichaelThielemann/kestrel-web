@@ -77,6 +77,7 @@ export const INDEPENDENT: Record<string, string> = {
   'composables/useMediaChanges.ts:stateListeners': 'mounted components, removed with them',
   'composables/useMediaLibrary.ts:localStorage(VIEW_KEY)': 'a browser preference',
   'composables/useMediaLibrary.ts:localStorage(lastFolderKey())': 'stored per account',
+  'composables/useJobReload.ts:written': 'collection names, read by mounted lists only',
   'composables/useMediaViewSwitch.ts:handedOver': 'where the focus goes',
   'composables/usePageTree.ts:sessionStorage(STORAGE_PREFIX + collection)': 'ids of opened rows; a row shows only what the account may read',
   'composables/usePointerRelease.ts:down': 'whether a pointer is down',

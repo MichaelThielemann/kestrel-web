@@ -11720,6 +11720,15 @@ export interface operations {
                             }[];
                             total: number;
                         };
+                        /** @description Of a restore only: the entries it brought back, each with its document */
+                        restored?: {
+                            items: {
+                                /** @description The document to lead to */
+                                documentId: string;
+                                id: string;
+                            }[];
+                            total: number;
+                        };
                         /** @description Why no entry of a job under way is started: local-start; an open list */
                         rests?: {
                             code: string;

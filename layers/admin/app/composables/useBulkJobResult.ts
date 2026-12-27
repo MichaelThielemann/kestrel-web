@@ -6,6 +6,7 @@ import { isUnderWay, jobRequestFailure } from '../utils/bulk-jobs'
 import type { DisplayText } from '../utils/display-text'
 import { correctedEntriesOf, type CorrectedEntries } from '../utils/reported-corrections'
 import { notedEntries, restoreNotes, type NotedEntry, type RestoreNotes } from '../utils/restore-notes'
+import type { RestoredEntry } from '../utils/restore-left'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useT } from '#kestrel-admin/composables/useT'
@@ -21,6 +22,8 @@ export interface JobResult {
   corrected: CorrectedEntries['items']
   /** All restored entries that need a look, by why; empty while it is under way. */
   noted: Readonly<Record<keyof RestoreNotes, readonly NotedEntry[]>>
+  /** The entries a restore brought back; empty while it is under way. */
+  restored: readonly RestoredEntry[]
   /** How many failures and entries it did not reach the server has besides. */
   unloaded: number
 }
@@ -53,6 +56,7 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
     const left: string[] = []
     const noted: Record<keyof RestoreNotes, NotedEntry[]> = { incomplete: [], unoffered: [], undeclared: [], replaced: [] }
     const corrected: JobResult['corrected'][number][] = []
+    const restored: RestoredEntry[] = []
     let unloaded = 0
     for (let offset = 0; ; offset += PAGE) {
       const page = await api<BulkJobDetail>(capabilities.route('readBulkJob', { id: current.id }), { query: { limit: PAGE, offset }, background })
@@ -72,9 +76,10 @@ export function useBulkJobResult(job: () => BulkJob | undefined, onRead: (job: B
         noted.unoffered.push(...found.unoffered)
         noted.undeclared.push(...found.undeclared)
         noted.replaced.push(...found.replaced)
+        restored.push(...(page.restored?.items ?? []))
       }
       const { incomplete, unoffered, undeclared = 0, replaced = 0 } = restoreNotes(page)
-      if ((unloaded === 0 || end >= wanted) && (!ended || end >= Math.max(incomplete, unoffered, undeclared, replaced, fixed.total))) return { failures, left, corrected, noted, unloaded, job: page }
+      if ((unloaded === 0 || end >= wanted) && (!ended || end >= Math.max(incomplete, unoffered, undeclared, replaced, fixed.total, page.restored?.total ?? 0))) return { failures, left, corrected, noted, restored, unloaded, job: page }
     }
   }
 

@@ -1141,6 +1141,10 @@
 
 ### Added
 
+- Admin: after a restore of many entries that ran as a job, its result names the other languages and the used files of the
+  restored entries that are still in the trash, each with the day until which it is kept, and offers to restore them. The job
+  stays in the notice while there is something to offer. A restore of a single entry also offers the languages that were
+  removed on their own. Needs a backend whose `bulk.job` answers `restored`.
 - Admin: a file, an entry and a page with subpages can be deleted although they are in use. The question names the entries that use it, how many
   more there are that the account may not read, what visitors see there afterwards, which entries lose their address, and until when
   the trash holds it. The places are listed under "Broken references" at once, and a restore makes them whole. This holds for one entry, a selection,

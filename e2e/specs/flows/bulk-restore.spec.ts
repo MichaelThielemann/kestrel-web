@@ -4,6 +4,7 @@ import { violations } from "../../support/axe.ts";
 import { dropJobs } from "../../support/bulk-jobs.ts";
 import { ADMIN_STATE } from "../../support/env.ts";
 import { expect, test } from "../../support/fixtures.ts";
+import { blankPng } from "../../support/png.ts";
 import { purgeTrashed } from "../../support/trash.ts";
 
 test.use({ storageState: ADMIN_STATE });
@@ -88,6 +89,45 @@ test("a delete of more than 20 entries can be undone, also after the page was lo
     await expect(notice).toHaveCount(0);
     for (const [n, id] of ids.entries()) expect(await adminApi.call("GET", `/admin/pages/${id}?locale=de`)).toMatchObject({ id, status: n < 2 ? "published" : "draft" });
     expect(await adminApi.call("GET", "/admin/bulk-jobs")).toMatchObject({ total: 0 });
+  } finally {
+    await dropJobs(adminApi);
+    await removePages(adminApi, ids);
+    await purgeTrashed(adminApi, ids);
+  }
+});
+
+test("a restore of more than 20 entries offers the languages removed on their own and the deleted files they use", async ({ page, adminApi }) => {
+  test.setTimeout(180_000);
+  const ids = await createPages(adminApi, "Rest", "rest", 0);
+  const file = idOf(await adminApi.upload("rest-titelbild.png", blankPng(20, 20)));
+  const [first = "", second = ""] = ids;
+  try {
+    await adminApi.write("PATCH", `/pages/${first}`, { locale: "de", shareImage: file });
+    for (const [n, id] of [first, second].entries()) {
+      await adminApi.write("PATCH", `/pages/${id}`, { locale: "en", slug: `rest-en-${n}`, title: `Rest ${n}`, status: "draft" });
+      await adminApi.write("DELETE", `/pages/${id}/translations/en`);
+    }
+    await removePages(adminApi, ids);
+    await adminApi.call("POST", "/media/trash", { ids: [file] });
+
+    await page.goto("/admin/pages?locale=de&trash=1&perPage=100");
+    for (let n = 0; n < COUNT; n += 1) await page.getByRole("checkbox", { name: `Rest ${String(n).padStart(2, "0")} auswählen`, exact: true }).check();
+    await page.getByRole("button", { name: "Wiederherstellen", exact: true }).first().click();
+
+    const notice = page.locator(".bulk-notice");
+    await notice.getByRole("button", { name: "Ergebnis ansehen" }).click({ timeout: 60_000 });
+    const result = page.getByRole("dialog");
+    await expect(result.getByRole("heading", { name: "2 weitere Sprachen liegen noch im Papierkorb" })).toBeVisible();
+    await expect(result.getByText("Rest 00 (Englisch)")).toBeVisible();
+    await expect(result.getByText("rest-titelbild.png")).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+    await result.getByRole("button", { name: "Auch wiederherstellen" }).click();
+
+    await expect.poll(async () => (await adminApi.raw("GET", `/admin/pages/${first}?locale=en`)).body.title, { timeout: 30_000 }).toBe("Rest 0");
+    await expect.poll(async () => (await adminApi.raw("GET", `/media/${file}`)).status).toBe(200);
+    await expect(result.getByRole("button", { name: "Auch wiederherstellen" })).toHaveCount(0);
+    await result.getByRole("button", { name: "Schließen", exact: true }).last().click();
+    await expect(page.locator("#admin-main tbody tr").filter({ hasText: /Rest [01](?![0-9])/ })).toHaveCount(0);
   } finally {
     await dropJobs(adminApi);
     await removePages(adminApi, ids);

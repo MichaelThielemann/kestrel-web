@@ -1,10 +1,17 @@
-import { onUnmounted, watch } from 'vue'
+import { onUnmounted, shallowRef, watch } from 'vue'
 import { isUnderWay } from '../utils/bulk-jobs'
 import { useBulkJobs } from '#kestrel-admin/composables/useBulkJobs'
 
 const GAP_MS = 5000
 
 interface Seen { settled: number, underWay: boolean }
+
+const written = shallowRef<{ collections: readonly string[] }>({ collections: [] })
+
+/** Has the lists of `collections` read again, for a write made outside their view. */
+export function noteWrittenBeside(collections: readonly string[]): void {
+  written.value = { collections }
+}
 
 /**
  * Reloads a list while a job works on entries of its collection: at most every five seconds, and once when the job has
@@ -63,11 +70,17 @@ export function useJobReload(opts: {
     plan()
   })
   const stopHolding = watch(opts.holding, plan)
+  const stopWritten = watch(written, ({ collections }) => {
+    if (!collections.includes(opts.collection())) return
+    due = 'end'
+    plan()
+  })
 
   onUnmounted(() => {
     mounted = false
     stopJobs()
     stopHolding()
+    stopWritten()
     if (timer !== null) clearTimeout(timer)
   })
 }

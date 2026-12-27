@@ -21,6 +21,8 @@ vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
   useCapabilities: () => ({
     has: () => true,
     hasVerb: () => true,
+    maxLimit: () => undefined,
+    verbMaxLimit: () => undefined,
     route: (name: string, params?: { id: string }) => ({ method: 'GET', path: params ? `${name}/${params.id}` : name }),
     verbRoute: (collection: string, verb: string, params?: { id: string }) => ({ method: 'GET', path: `${collection}/${verb}/${params?.id ?? ''}` }),
   }),
@@ -29,7 +31,7 @@ vi.mock('#kestrel-admin/composables/useCapabilities', () => ({
 const job = (over: Partial<BulkJob> = {}): BulkJob => ({ id: 'j1', action: 'publish', collection: 'pages', body: {}, query: {}, total: 200, done: 78, failed: 0, open: 122, retryable: 0, state: 'running', ...over })
 const failure = (id: string, over: Partial<BulkJobFailure> = {}): BulkJobFailure => ({ id, code: 'CONFLICT', message: 'content/default: raw text', retryable: false, step: 'content.expect:pages', details: { reason: 'stale', updatedAt: 9 }, ...over })
 
-const server: { jobs: BulkJob[] | ApiError, failures: BulkJobFailure[], left: string[] } = { jobs: [], failures: [], left: [] }
+const server: { jobs: BulkJob[] | ApiError, failures: BulkJobFailure[], left: string[], restored: { id: string, documentId: string }[], trash: object[] } = { jobs: [], failures: [], left: [], restored: [], trash: [] }
 const countsFailures = (options: unknown) => boundaryCast<{ query?: { limit?: number } } | undefined>(options, 'host')?.query?.limit === 100
 const jobPaths = (calls: typeof api.mock.calls) => calls.map(([route]) => route.path).filter((path) => !path.startsWith('pages/') && path !== 'listBulkJobs')
 const sent = () => jobPaths(api.mock.calls.filter(([, options]) => !countsFailures(options)))
@@ -44,12 +46,14 @@ function answer(path: string, options: unknown): unknown {
   if (name === 'readBulkJob') {
     if (found === undefined) throw new ApiError(404, 'no such job', 'NOT_FOUND')
     const { offset } = boundaryCast<{ query: { offset: number } }>(options, 'host').query
-    const detail: BulkJobDetail = { ...found, failures: { items: server.failures.slice(offset, offset + 50), total: server.failures.length }, left: { items: server.left.slice(offset, offset + 50), total: server.left.length }, corrected: { items: [], total: 0 } }
+    const detail: BulkJobDetail = { ...found, failures: { items: server.failures.slice(offset, offset + 50), total: server.failures.length }, left: { items: server.left.slice(offset, offset + 50), total: server.left.length }, corrected: { items: [], total: 0 }, ...(server.restored.length === 0 ? {} : { restored: { items: server.restored, total: server.restored.length } }) }
     return detail
   }
   if (name === 'cancelBulkJob' && found) return { ...found, state: 'cancelling' }
   if (name === 'retryBulkJob' && found) return { ...found, state: 'running', failed: found.failed - found.retryable, open: found.open + found.retryable, retryable: 0 }
   if (name === 'removeBulkJob') return { id }
+  if (path === 'pages/trash/') return { items: server.trash, total: server.trash.length }
+  if (name === 'listMediaTrash') return { items: [], total: 0 }
   if (name === 'pages') return { id: path.split('/')[2], title: `Page ${path.split('/')[2] ?? ''}` }
   throw new Error(`unexpected request ${path}`)
 }
@@ -59,7 +63,7 @@ beforeEach(() => {
   api.mockReset()
   api.mockImplementation((route, options) => Promise.resolve().then(() => answer(route.path, options)))
   useState('kestrel-schema').value = { schema: boundaryCast<AdminSchema>({ locales: { all: ['en'], primary: 'en', prefixPrimary: false }, collections, features: ['bulk'], capabilities: {} }, 'host'), error: null, generation: 0 }
-  Object.assign(server, { jobs: [], failures: [], left: [] })
+  Object.assign(server, { jobs: [], failures: [], left: [], restored: [], trash: [] })
 })
 
 let unmount = () => {}
@@ -137,6 +141,17 @@ describe('the notice of a job', () => {
     expect(useToast().items.map((toast) => [toast.type, toast.message])).toEqual([['success', '2 entries in “Pages” restored']])
     expect(notice()).not.toBeNull()
     expect(document.body.textContent).not.toContain('restored')
+  })
+
+  it('keeps a restore that went through while a language of its entries is still in the trash', async () => {
+    server.jobs = [job({ action: 'restore', state: 'finished', total: 1, done: 1, open: 0, expiresAt: 5 })]
+    server.restored = [{ id: 'row', documentId: 'doc' }]
+    server.trash = [{ id: 'row-german', kind: 'translation', documentId: 'doc', locale: 'de', fields: {}, expiresAt: 9 }]
+    await page()
+    await later(0)
+
+    await vi.waitFor(() => expect(button(en['bulkJob.showResult'])).toBeDefined())
+    expect(sent()).not.toContain('removeBulkJob/j1')
   })
 
   it('says what a restore that went through corrected in the same message, and keeps the job for its result', async () => {

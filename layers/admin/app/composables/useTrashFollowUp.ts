@@ -16,6 +16,7 @@ import { restoreMessages } from '../utils/media-removal'
 import { readReferrers, type ReferrersRead } from '../utils/references'
 import { languageName } from '../utils/stale-messages'
 import { leftInTrash, type TrashLeft } from '../utils/trash-more'
+import { trashedBeside, trashedFilesUsed, type RestoredEntry } from '../utils/restore-left'
 import { findCollection } from '../utils/collections'
 import { routeFrom } from '../utils/capabilities'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -86,8 +87,15 @@ export function useTrashFollowUp(collection: Ref<string>, fields: Ref<Record<str
     return [{ key, text: { message: countMessage(t, `trash.more.${key}`, refs.length), lines, fix: t(`trash.more.${key}.fix`) } }]
   }
 
-  async function moreOf(outcomes: readonly TrashRestoreOutcome[]): Promise<TrashMore | null> {
-    const left = leftInTrash(outcomes)
+  const translatable = () => findCollection(schema.value, collection.value)?.translatable !== false
+
+  async function moreOf(outcomes: readonly TrashRestoreOutcome[], documentOf: (id: string) => string | undefined): Promise<TrashMore | null> {
+    const documents = new Map(outcomes.flatMap((outcome) => {
+      const document = outcome.restored ? documentOf(outcome.id) : undefined
+      return document === undefined ? [] : [[document, outcome.id] as const]
+    }))
+    const beside = translatable() ? await trashedBeside(api, capabilities, collection.value, documents) : []
+    const left = leftInTrash(outcomes, beside.map(({ item, ...entry }) => entry))
     if (left === null) return null
     const trashed = await trashedTargets(api, capabilities, [...left.files.map((id) => ({ to: 'media', id })), ...left.gone])
     const waiting = left.gone.filter((ref) => trashed.has(targetKey(ref)))
@@ -96,21 +104,48 @@ export function useTrashFollowUp(collection: Ref<string>, fields: Ref<Record<str
       if (item === undefined) return undefined
       return 'filename' in item ? item.filename : trashName(item, t('common.untitled'), findCollection(schema.value, ref.to)?.fields)
     }
-    const restorable = {
-      translations: capabilities.hasVerb(collection.value, 'restoreTranslationFromTrash') ? left.translations.map(({ id }) => id) : [],
-      files: capabilities.has('restoreMedia') ? left.files : [],
-    }
-    const refused = (allowed: readonly string[]): Partial<TrashListRow> => (allowed.length > 0 ? {} : { message: t('trash.more.noRight'), tone: 'warning' })
-    const until = (at: number) => t('trash.more.until', { date: formatDate(at) })
+    const offer = offerOf(left.translations, left.files, nameOf)
     return {
-      translations: left.translations.map(({ id, locale, expiresAt, of }) => ({ id, name: `${nameOf(of)} (${languageName(lang.value, locale)})`, meta: until(expiresAt), ...refused(restorable.translations) })),
-      files: left.files.map((id) => {
+      ...offer,
+      files: offer.restorableFiles.map(({ id, refused }) => {
         const target = { to: 'media', id }
         const item = trashed.get(targetKey(target))
-        return { id, name: nameIn(target) ?? t('media.trash.unnamedFile'), ...(item === undefined ? {} : { meta: until(item.expiresAt) }), ...refused(restorable.files) }
+        return { id, name: nameIn(target) ?? t('media.trash.unnamedFile'), ...(item === undefined ? {} : { meta: until(item.expiresAt) }), ...refused }
       }),
       notes: [...noteOf('gone', left.gone.filter((ref) => !waiting.includes(ref)), () => undefined), ...noteOf('waiting', waiting, nameIn)],
+    }
+  }
+
+  const until = (at: number) => t('trash.more.until', { date: formatDate(at) })
+
+  function offerOf(translations: TrashLeft['translations'], files: readonly string[], called: (of: string) => string) {
+    const restorable = {
+      translations: capabilities.hasVerb(collection.value, 'restoreTranslationFromTrash') ? translations.map(({ id }) => id) : [],
+      files: capabilities.has('restoreMedia') ? [...files] : [],
+    }
+    const refused = (allowed: readonly string[]): Partial<TrashListRow> => (allowed.length > 0 ? {} : { message: t('trash.more.noRight'), tone: 'warning' })
+    return {
+      translations: translations.map(({ id, locale, expiresAt, of }) => ({ id, name: `${called(of)} (${languageName(lang.value, locale)})`, meta: until(expiresAt), ...refused(restorable.translations) })),
+      restorableFiles: files.map((id) => ({ id, refused: refused(restorable.files) })),
       restorable,
+    }
+  }
+
+  async function leftOfJob(entries: readonly RestoredEntry[], names: (id: string) => string | undefined, skip: ReadonlySet<string>): Promise<TrashMore | null> {
+    const documents = new Map(entries.map(({ id, documentId }) => [documentId, id]))
+    const beside = translatable() ? (await trashedBeside(api, capabilities, collection.value, documents)).filter(({ id }) => !skip.has(id)) : []
+    const used = await trashedFilesUsed(api, capabilities, collection.value, new Set(documents.keys()))
+    if (beside.length + used.length === 0) return null
+    const titles = new Map(beside.map(({ of, item }) => [of, trashName(item, t('common.untitled'), findCollection(schema.value, collection.value)?.fields)]))
+    const offer = offerOf(beside, used.map(({ id }) => id), (of) => names(of) ?? titles.get(of) ?? t('bulkJob.deletedEntry'))
+    return {
+      translations: offer.translations,
+      files: used.map(({ id, item, uses }, index) => {
+        const where = entries.length === 1 ? {} : { refs: uses, refsLabel: t('media.remove.usedOn') }
+        return { id, name: item.filename, meta: until(item.expiresAt), ...where, ...offer.restorableFiles[index]?.refused }
+      }),
+      notes: [],
+      restorable: offer.restorable,
     }
   }
 
@@ -125,5 +160,5 @@ export function useTrashFollowUp(collection: Ref<string>, fields: Ref<Record<str
     for (const { type, message, timeout } of restoreMessages(t, report, (id) => names.get(id) ?? id)) toasts[type](message, timeout)
   }
 
-  return { rowsOf, usesOf, tracksUse, moreOf, restoreFiles }
+  return { rowsOf, usesOf, tracksUse, moreOf, leftOfJob, restoreFiles }
 }

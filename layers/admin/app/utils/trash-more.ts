@@ -7,12 +7,13 @@ export interface TrashLeft {
   gone: (TrashMissing & { of: string })[]
 }
 
-/** Reads what the restores in `outcomes` left; `null` where nothing is missing. A translation the run already reports as kept is not named twice. */
-export function leftInTrash(outcomes: readonly TrashRestoreOutcome[]): TrashLeft | null {
-  const done = new Set(outcomes.flatMap((outcome) => [...(outcome.restored ? [outcome.id] : []), ...outcome.kept.map(({ id }) => id)]))
+/** Reads what the restores in `outcomes` left, with the other languages in `beside` that the trash holds of their documents; `null` where nothing is missing. A row the run itself wrote or reports as not written is not named again. */
+export function leftInTrash(outcomes: readonly TrashRestoreOutcome[], beside: TrashLeft['translations'] = []): TrashLeft | null {
+  const done = new Set(outcomes.flatMap((outcome) => [outcome.id, ...outcome.kept.map(({ id }) => id)]))
   const translations = new Map<string, TrashLeft['translations'][number]>()
   const files = new Set<string>()
   const lost = new Map<string, TrashLeft['gone'][number]>()
+  for (const entry of beside) if (!done.has(entry.id)) translations.set(entry.id, entry)
   for (const outcome of outcomes) {
     for (const entry of outcome.languagesLeft ?? []) if (!done.has(entry.id)) translations.set(entry.id, { ...entry, of: outcome.id })
     for (const ref of outcome.missing ?? []) {

@@ -223,7 +223,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   }
 
   function finishRestore(outcomes: TrashRestoreOutcome[]) {
-    left = followUp.moreOf(outcomes)
+    left = followUp.moreOf(outcomes, (id) => documents.get(id))
     if (say(outcomes)) void offerLeft()
   }
 
@@ -320,6 +320,6 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
 
   return {
     items, total, recordsActor, page, perPage, maxLimit, totalPages, loading, busy, restoring, error, dialog, selection, inUse,
-    canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, askPurge: purge.askPurge, askEmpty: () => { if (canEmpty.value) purge.askEmpty() }, confirm, cancel,
+    canRestore, canPurge, canEmpty, load, setPage, setPerPage, restore, restoreLeft, askPurge: purge.askPurge, askEmpty: () => { if (canEmpty.value) purge.askEmpty() }, confirm, cancel,
   }
 }

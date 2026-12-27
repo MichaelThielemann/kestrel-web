@@ -1113,7 +1113,7 @@ describe('CollectionTrash after a restore that left something in the trash', () 
   const until = Date.UTC(2031, 0, 15, 12)
   const translation = () => entry('e1-de', 'Start', { kind: 'translation', locale: 'de', documentId: 'd-e1', translations: [] })
   const restored = (more: Record<string, unknown>) => post('/admin/pages/trash/e1/restore', () => {
-    items = [translation()]
+    items = '_translationsInTrash' in more ? [translation()] : []
     return { id: 'd-e1', updatedAt: 10, ...more }
   })
   const trashOfFiles = () => {
@@ -1152,6 +1152,28 @@ describe('CollectionTrash after a restore that left something in the trash', () 
       ['/admin/pages/trash/e1-de/restore-translation', undefined],
     ]))
     await vi.waitFor(() => expect(dialog()).toBeNull())
+  })
+
+  it('offers a language of the entry that was removed on its own before', async () => {
+    const french = () => entry('e1-fr', 'Accueil', { kind: 'translation', locale: 'fr', documentId: 'd-e1', translations: [], expiresAt: until })
+    items = [...items, french(), entry('e3-fr', 'Elsewhere', { kind: 'translation', locale: 'fr', documentId: 'd-e3', translations: [] })]
+    post('/admin/pages/trash/e1/restore', () => {
+      items = items.filter((row) => row.id !== 'e1')
+      return { id: 'd-e1', updatedAt: 10 }
+    })
+    post('/admin/pages/trash/e1-fr/restore-translation', () => ({ id: 'd-e1', updatedAt: 11 }))
+    unregisterAll.push(registerEndpoint('/api/admin/pages/d-e1', { method: 'GET', handler: () => ({ id: 'd-e1', updatedAt: 10, title: 'Home' }) }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['trash.more.title']))
+    const translations = dialog()?.querySelector('[data-test="trash-more-translations"]')?.textContent ?? ''
+    expect(translations).toContain('Home (French)')
+    expect(translations).toContain('2031')
+    expect(translations).not.toContain('Elsewhere')
+    dialogButton(en['trash.more.confirm'])?.click()
+    await vi.waitFor(() => expect(posted.map(({ path }) => path)).toEqual(['/admin/pages/trash/e1/restore', '/admin/pages/trash/e1-fr/restore-translation']))
   })
 
   it('names the entry a reference leads to while that entry can still be restored', async () => {

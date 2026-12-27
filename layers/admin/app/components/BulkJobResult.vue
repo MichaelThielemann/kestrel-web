@@ -29,6 +29,7 @@ onUnmounted(() => {
 const restores = props.verb.kind === 'restore'
 const useRows = worksOnFiles(props.job) ? useFileRows : restores ? useRestoreRows : useEntryRows
 const { rows, left } = useRows({ job: () => props.job, verb: () => props.verb, origin: () => props.origin, result })
+const leftovers = computed(() => restores && !worksOnFiles(props.job) && !isUnderWay(props.job) && props.job.done > 0 && result.value !== null)
 const notices = useRestoreNotices(() => props.job, () => props.origin, () => result.value)
 const spokenLocale = computed(() => (removesEntries(props.verb) ? undefined : jobLocale(props.job) ?? props.origin?.locale))
 
@@ -49,6 +50,7 @@ const line = computed(() => {
         <template #more><KestrelUiButton size="sm" :loading="loading" @click="loadMore">{{ t('inbox.loadMore') }}</KestrelUiButton></template>
       </KestrelBulkResult>
       <KestrelRestoredEntries v-if="notices.length" :heading="doneText(t, verb, job.done)" :notices="notices" />
+      <KestrelBulkRestoreLeft v-if="leftovers && result" :job="job" :origin="origin" :result="result" />
       <KestrelUiAlert v-if="error" variant="error">
         <KestrelUiMessageLines :text="error" />
         <template #actions><KestrelUiButton size="sm" icon="rotate-cw" :loading="loading" @click="reload">{{ t('bulkJob.resultReload') }}</KestrelUiButton></template>

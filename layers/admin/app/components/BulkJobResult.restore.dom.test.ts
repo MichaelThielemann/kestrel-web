@@ -174,3 +174,37 @@ it('names what the restore corrected, with the entry, the field and the language
   expect(notice.text()).toContain('Title (DE): Removed null character, which cannot be stored.')
   await vi.waitFor(() => expect(wrapper.findAll('.restore-notice a').map((link) => link.attributes('href'))).toEqual(['/admin/pages/harbour?locale=de']))
 })
+
+describe('what a restore job left in the trash', () => {
+  const until = Date.UTC(2031, 0, 15, 12)
+  const german = () => item('harbour-de', 'Hafen', { kind: 'translation', locale: 'de', documentId: 'd-harbour', expiresAt: until })
+
+  beforeEach(() => {
+    trash = [german(), item('other-de', 'Andere', { kind: 'translation', locale: 'de', documentId: 'd-other' })]
+    const schema = useState<{ schema: AdminSchema }>('kestrel-schema').value.schema
+    Object.assign(schema.capabilities, { listMediaTrash: { method: 'GET', path: '/media/trash' }, restoreMedia: { method: 'POST', path: '/media/trash/restore' }, mediaReferrersMany: { method: 'GET', path: '/media/referrers' } })
+    Object.assign(schema.collections[0]!.capabilities, { restoreFromTrash: { method: 'POST', path: '/admin/pages/trash/:id/restore' }, restoreTranslationFromTrash: { method: 'POST', path: '/admin/pages/trash/:id/restore-translation' } })
+    api.mockImplementation(({ path }) => {
+      if (path.startsWith('/admin/bulk-jobs/')) return Promise.resolve({ ...restored, failed: 0, done: 1, total: 1, failures: { items: [], total: 0 }, left: { items: [], total: 0 }, restored: { items: [{ id: 'harbour', documentId: 'd-harbour' }], total: 1 } })
+      if (path === '/admin/pages/trash') return Promise.resolve({ items: trash, total: trash.length, recordsActor: false })
+      if (path === '/media/trash') return Promise.resolve({ items: [{ id: 'm1', filename: 'team.jpg', expiresAt: until }, { id: 'm2', filename: 'unused.jpg', expiresAt: until }], total: 2 })
+      if (path === '/media/referrers') return Promise.resolve({ referrers: { m1: [{ type: 'pages', id: 'd-harbour', fields: ['cover'], via: 'field', locales: [] }], m2: [{ type: 'pages', id: 'd-other', fields: ['cover'], via: 'field', locales: [] }] }, total: { m1: 1, m2: 1 }, hidden: {} })
+      return Promise.resolve({})
+    })
+  })
+
+  it('names the languages and the used files of the restored entries with their date, and offers them', async () => {
+    const wrapper = await mountSuspended(BulkJobResult, { props: { job: { ...restored, failed: 0, done: 1, total: 1 }, verb: { kind: 'restore', to: 'Pages' }, origin: { names: { harbour: 'Harbour' }, documents: { harbour: 'd-harbour' } } } })
+    unmount = () => wrapper.unmount()
+
+    await vi.waitFor(() => expect(wrapper.find('[data-test="trash-more-translations"]').exists()).toBe(true))
+    const translations = wrapper.find('[data-test="trash-more-translations"]').text()
+    expect(translations).toContain('Harbour (German)')
+    expect(translations).toContain('2031')
+    expect(translations).not.toContain('Andere')
+    const files = wrapper.find('[data-test="trash-more-files"]').text()
+    expect(files).toContain('team.jpg')
+    expect(files).not.toContain('unused.jpg')
+    expect(wrapper.findAll('button').map((found) => found.text())).toContain(en['trash.more.confirm'])
+  })
+})
