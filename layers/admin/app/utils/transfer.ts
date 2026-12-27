@@ -75,13 +75,23 @@ const concerns = (item: TransferReportItem, reason: 'incomplete' | 'broken-refer
 export const leavesGaps = (item: TransferReportItem): boolean =>
   item.notes.some((note) => note.reason === 'incomplete') || (item.problems.incomplete !== undefined && concerns(item, 'incomplete'))
 
+/** What the entry refers to that neither the file nor the site has, in its fields and in its body. */
+export const brokenTargets = ({ problems }: Pick<TransferReportItem, 'problems'>) => [...(problems.missing ?? []), ...(problems.broken ?? [])]
+
+/** The labels of the fields with such references, where the import writes them or left the entry out for them; empty for an entry that stays as it is. */
+export function brokenPlaces(item: TransferReportItem, labelOf: (field: string) => string | undefined, choice?: ImportOptions): string[] {
+  if (!concerns(item, 'broken-reference')) return []
+  if (item.outcome === null && item.check === 'changed' && choice !== undefined && choice.conflictMode !== 'overwrite') return []
+  return [...new Set(brokenTargets(item).map(({ field }) => fieldLabel(field, labelOf)))]
+}
+
 /** Whether an entry of the report needs the editor's attention: refused by the check, failed or skipped for a reason other than being unchanged. */
 export function isTransferProblem(item: TransferReportItem): boolean {
   if (item.outcome === 'failed' || lostItsRun(item)) return true
   if (item.outcome === 'skipped' && item.reason !== 'changed' && item.reason !== 'conflict') return true
   if (item.outcome === null && (item.check === 'invalid' || item.check === 'conflict')) return true
   if (item.problems.undeclaredInFile !== undefined && (item.outcome === null || item.outcome === 'created' || item.outcome === 'updated')) return true
-  return item.notes.some((note) => !isCorrectedNote(note)) || leavesGaps(item) || ((item.problems.broken?.length ?? 0) > 0 && concerns(item, 'broken-reference'))
+  return item.notes.some((note) => !isCorrectedNote(note)) || leavesGaps(item) || (brokenTargets(item).length > 0 && concerns(item, 'broken-reference'))
 }
 
 /** The options of an overwrite import that decide which entries it replaces. */
@@ -212,7 +222,7 @@ export function plannedOut(item: TransferReportItem, choice: ImportOptions | und
   const off = plan.requires.filter((option) => !choice[option])
   const own = (option: (typeof off)[number]) => {
     if (option === 'removeUndeclared') return item.problems.undeclared?.total ?? item.problems.undeclaredInFile?.total
-    return (option === 'includeBroken' ? item.problems.broken : item.problems.hiddenBlocks)?.length
+    return option === 'includeBroken' ? brokenTargets(item).length : item.problems.hiddenBlocks?.length
   }
   return off.length === 0 || off.some(own) ? null : 'parent-not-imported'
 }
@@ -256,7 +266,7 @@ export function transferEntryReason(item: TransferReportItem, t: Translate, area
   if (out !== null) return entryReasonText(out, item, t, areaLabel, unknown)
   if (item.reason !== null && !(kept && item.reason === 'broken-reference')) return entryReasonText(item.reason, item, t, areaLabel, unknown)
   if (item.check === 'conflict') return t('transfer.reason.conflict')
-  if (!kept && (item.problems.broken?.length ?? 0) > 0) return t('transfer.reason.broken-reference')
+  if (!kept && brokenTargets(item).length > 0) return t('transfer.reason.broken-reference')
   if (kept || item.check === 'changed') return t('transfer.reason.changed')
   return t(unknown)
 }

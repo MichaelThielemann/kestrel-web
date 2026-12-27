@@ -135,10 +135,10 @@ describe('TransferEntryList for the framing of an image', () => {
 })
 
 describe('TransferEntryList for imported entries', () => {
-  it('says that an entry was imported with links that point at nothing', async () => {
-    const imported = item({ outcome: 'created', check: 'new', problems: { broken: [{ field: 'body', id: 'gone', target: 'pages', via: 'body' }] } })
+  it('says that an entry was imported with references that point at nothing, and in which fields', async () => {
+    const imported = item({ outcome: 'created', check: 'new', problems: { missing: [{ field: 'cover', id: 'lost', target: 'media', via: 'field' }], broken: [{ field: 'body', id: 'gone', target: 'pages', via: 'body' }, { field: 'body', id: 'gone too', target: 'pages', via: 'body' }] } })
     const wrapper = await mountSuspended(TransferEntryList, { props: { items: [imported], total: 1, areaOf } })
-    expect(wrapper.findAll('.transfer-entries__reason').map((line) => line.text())).toEqual([en['transfer.entry.brokenImported']])
+    expect(wrapper.findAll('.transfer-entries__reason').map((line) => line.text())).toEqual([en['transfer.entry.brokenImported'], 'Fields: Cover, Body'])
     wrapper.unmount()
   })
 })
@@ -247,6 +247,14 @@ describe('TransferEntryList for entries with empty required fields', () => {
     const found = async (mode: 'skip' | 'overwrite') => (await lines({ outcome: null, check: 'changed', reason: 'broken-reference', overwrite: plan('replace', null, ['includeBroken']), problems: { broken: [{ field: 'related', id: 'gone', target: 'pages', via: 'field' }] } }, mode))[0]
     expect(await found('overwrite')).toBe(en['transfer.reason.broken-reference'])
     expect(await found('skip')).toBe(en['transfer.reason.changed'])
+  })
+
+  it('names the fields that refer to nothing before the import, and nothing of them for an entry that stays', async () => {
+    const missing = { missing: [{ field: 'cover', id: 'lost', target: 'media', via: 'field' as const }] }
+    const found = (check: 'new' | 'changed') => lines({ outcome: null, check, overwrite: plan('write', null, ['includeBroken']), problems: missing }, 'skip')
+    expect(await found('new')).toEqual([en['transfer.reason.broken-reference'], 'Fields: Cover'])
+    expect((await found('changed')).join(' ')).not.toContain('Cover')
+    expect(await lines({ outcome: 'skipped', reason: 'broken-reference', problems: missing })).toEqual([en['transfer.reason.broken-reference'], 'Fields: Cover'])
   })
 
   it('says as which state it was imported instead of the one in the file', async () => {

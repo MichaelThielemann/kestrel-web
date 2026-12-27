@@ -6,7 +6,7 @@ import { useT } from '#kestrel-admin/composables/useT'
 import type { TransferNote, TransferReportItem } from '#kestrel-admin/types/api'
 import { resolveLocalized } from '#kestrel-admin/utils/localized'
 import { useBlocks } from '#kestrel-admin/composables/useBlocks'
-import { type ImportOptions, contentArea, incompleteLine, lostItsRun, lostWhileLinking, plannedOut, transferEntryReason, transferServerText } from '#kestrel-admin/utils/transfer'
+import { type ImportOptions, brokenPlaces, brokenTargets, contentArea, incompleteLine, lostItsRun, lostWhileLinking, plannedOut, transferEntryReason, transferServerText } from '#kestrel-admin/utils/transfer'
 import { statusChoices, statusLabel } from '#kestrel-admin/utils/workflow-status'
 import { withServerTextForManagers } from '#kestrel-admin/utils/api-failure'
 import type { DisplayText } from '#kestrel-admin/utils/display-text'
@@ -35,9 +35,13 @@ function title(item: TransferReportItem): string {
   return item.locale === null ? label : `${label} (${item.locale.toUpperCase()})`
 }
 
-function reasonOf(item: TransferReportItem): DisplayText {
+function labelsOf(item: TransferReportItem) {
   const fields = collections.value.find((entry) => entry.name === item.collection)?.fields
-  const reason = transferEntryReason(item, t, props.areaOf(areaKey(item)), (field) => resolveLocalized(fields?.[field]?.label, lang.value), props.replacing, props.choice)
+  return (field: string) => resolveLocalized(fields?.[field]?.label, lang.value)
+}
+
+function reasonOf(item: TransferReportItem): DisplayText {
+  const reason = transferEntryReason(item, t, props.areaOf(areaKey(item)), labelsOf(item), props.replacing, props.choice)
   return typeof reason === 'string' ? withServerTextForManagers(t, reason, transferServerText(item)) : reason
 }
 
@@ -58,11 +62,16 @@ function hasReason(item: TransferReportItem): boolean {
   if (item.reason === 'hidden-blocks' && hiddenBlocks(item) !== null) return false
   if ((item.reason === 'text-kept' || item.reason === 'framing-kept') && item.notes.length > 0) return false
   if (item.outcome === 'failed' || item.outcome === 'skipped' || lostItsRun(item) || plannedOut(item, props.replacing ? undefined : props.choice) !== null) return true
-  return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || item.check === 'changed' || (item.problems.broken?.length ?? 0) > 0)
+  return item.outcome === null && (item.check === 'invalid' || item.check === 'conflict' || item.check === 'changed' || brokenTargets(item).length > 0)
 }
 
 function importedBroken(item: TransferReportItem): boolean {
-  return (item.outcome === 'created' || item.outcome === 'updated') && (item.problems.broken?.length ?? 0) > 0
+  return (item.outcome === 'created' || item.outcome === 'updated') && brokenTargets(item).length > 0
+}
+
+function brokenAt(item: TransferReportItem): string | null {
+  const places = brokenPlaces(item, labelsOf(item), props.replacing ? undefined : props.choice)
+  return places.length === 0 ? null : t('transfer.entry.brokenPlaces', { places: places.join(', ') })
 }
 
 function hiddenBlocks(item: TransferReportItem): string | null {
@@ -119,6 +128,7 @@ function noteText(item: TransferReportItem, note: TransferNote): string {
       <div v-if="hasReason(item)" class="transfer-entries__reason"><KestrelUiMessageLines :text="reasonOf(item)" :subject="title(item)" /></div>
       <KestrelUiFixLine v-if="lostItsRun(item) && item.outcome !== null" :fix="t(lostWhileLinking(item) ? 'transfer.reason.links-no-outcome.fix' : 'transfer.reason.no-outcome.fix')" as="span" />
       <span v-if="importedBroken(item)" class="transfer-entries__reason">{{ t('transfer.entry.brokenImported') }}</span>
+      <span v-if="brokenAt(item)" class="transfer-entries__reason">{{ brokenAt(item) }}</span>
       <span v-if="undeclaredInFile(item)" class="transfer-entries__reason">{{ undeclaredInFile(item) }}</span>
       <span v-if="hiddenBlocks(item)" class="transfer-entries__reason">{{ hiddenBlocks(item) }}</span>
       <span v-if="incomplete(item)" class="transfer-entries__reason">{{ incomplete(item) }}</span>
