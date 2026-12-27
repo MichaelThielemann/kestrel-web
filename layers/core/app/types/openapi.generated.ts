@@ -43,7 +43,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → List blog → Add _paths (locale → path) to the blog result, every valid path including drafts → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → List blog → Add _paths (locale → path) to the blog result, every valid path including drafts, and _missingAbove, the page above that is not stored → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listAllBlog"];
         put?: never;
         post?: never;
@@ -60,7 +60,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One blog document → Add _paths (locale → path) to the blog result, every valid path including drafts → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → One blog document → Add _paths (locale → path) to the blog result, every valid path including drafts, and _missingAbove, the page above that is not stored → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         get: operations["readAnyBlog"];
         put?: never;
         post?: never;
@@ -114,7 +114,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out, and so are those the caller must not change, which keep the value they have → Run the blog revision a restore put into the body through every migration of blog applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field blog.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.days against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.doors against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.hours against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.period against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.seo against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.zone against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add to the result what the restore of this run left out, as `restore`, where the content model is known, and what it brought back although the site no longer declares it, as `_undeclared`, where the steps that judge the fields ran with origin=revision → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put a blog revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out, and so are those the caller must not change, which keep the value they have → Run the blog revision a restore put into the body through every migration of blog applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field blog.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.days against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.doors against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.hours against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.period against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.seo against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field blog.zone against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Referenced ids of blog from an older version may name what is missing, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document and take the broken mark off those to it → Index external links of blog → Queue event "blog.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add to the result what the restore of this run left out, as `restore`, where the content model is known, and what it brought back although the site no longer declares it, as `_undeclared`, where the steps that judge the fields ran with origin=revision → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["restoreBlogRevision"];
         delete?: never;
         options?: never;
@@ -131,7 +131,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["transitionBlogFinish"];
         delete?: never;
         options?: never;
@@ -148,7 +148,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["transitionBlogPublish"];
         delete?: never;
         options?: never;
@@ -183,7 +183,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["transitionBlogReopen"];
         delete?: never;
         options?: never;
@@ -200,7 +200,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.publish → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored blog still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a blog document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["transitionBlogUnpublish"];
         delete?: never;
         options?: never;
@@ -405,7 +405,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck, and to importLoss what the write would delete of the stored one that the site no longer declares; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Add to restoreOmissions what the steps behind it would refuse of the blog entry content.loadTrash put into the payload: each text in HTML that cleaning refuses and each part its schema refuses, or the whole field when it cannot do without them, so that content.requireRestorable asks about all of them at once → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted blog of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Compare a blog to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck, and to importLoss what the write would delete of the stored one that the site no longer declares; writes nothing else → The public path a blog entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Add to restoreOmissions what the steps behind it would refuse of the blog entry content.loadTrash put into the payload: each text in HTML that cleaning refuses and each part its schema refuses, or the whole field when it cannot do without them, so that content.requireRestorable asks about all of them at once → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of blog from the trash may name what is missing, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted blog of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them, result._translationsInTrash with when they expire → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document and take the broken mark off those to it → Index external links of blog → Queue event "blog.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Name what the blog document of result.id refers to although it is not there, up to 50 references, as result._missingReferences; for a file it says whether it lies in the trash; nothing when all is there → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["restoreBlogFromTrash"];
         delete?: never;
         options?: never;
@@ -422,7 +422,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Add to restoreOmissions what the steps behind it would refuse of the blog entry content.loadTrash put into the payload: each text in HTML that cleaning refuses and each part its schema refuses, or the whole field when it cannot do without them, so that content.requireRestorable asks about all of them at once → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored blog; neither an empty required field nor completeWhen refuses it → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Add to restoreOmissions what the steps behind it would refuse of the blog entry content.loadTrash put into the payload: each text in HTML that cleaning refuses and each part its schema refuses, or the whole field when it cannot do without them, so that content.requireRestorable asks about all of them at once → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field blog.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field blog.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.days against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.doors against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.hours against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.period against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field blog.zone against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of blog from the trash may name what is missing, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a blog entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored blog; neither an empty required field nor completeWhen refuses it → Remove the blog entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them, result._translationsInTrash with when they expire → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document and take the broken mark off those to it → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Name what the blog document of result.id refers to although it is not there, up to 50 references, as result._missingReferences; for a file it says whether it lies in the trash; nothing when all is there → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["restoreBlogTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -439,7 +439,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select every blog trash entry into result.entries for content.purgeTrash → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select every blog trash entry into result.entries for content.purgeTrash → Keep only the blog in result.entries, by documentId, that no more documents refer to than body.breakReferences names for its id, none without it, and add each other one to result.skipped as { id, reason: "referenced", total }, so a following delete leaves it alone; an entry whose document is stored passes → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["emptyBlogTrash"];
         delete?: never;
         options?: never;
@@ -456,7 +456,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select the blog trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Select the blog trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Keep only the blog in result.entries, by documentId, that no more documents refer to than body.breakReferences names for its id, none without it, and add each other one to result.skipped as { id, reason: "referenced", total }, so a following delete leaves it alone; an entry whose document is stored passes → Drop the revisions of the blog documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the blog entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["purgeBlogTrash"];
         delete?: never;
         options?: never;
@@ -1135,7 +1135,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → List pages → Add _paths (locale → path) to the pages result, every valid path including drafts → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → List pages → Add _paths (locale → path) to the pages result, every valid path including drafts, and _missingAbove, the page above that is not stored → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listAllPages"];
         put?: never;
         post?: never;
@@ -1152,7 +1152,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One pages document → Add _paths (locale → path) to the pages result, every valid path including drafts → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → One pages document → Add _paths (locale → path) to the pages result, every valid path including drafts, and _missingAbove, the page above that is not stored → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         get: operations["readAnyPage"];
         put?: never;
         post?: never;
@@ -1206,7 +1206,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put a pages revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out, and so are those the caller must not change, which keep the value they have → Run the pages revision a restore put into the body through every migration of pages applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field pages.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field pages.accent against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field pages.seo against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add to the result what the restore of this run left out, as `restore`, where the content model is known, and what it brought back although the site no longer declares it, as `_undeclared`, where the steps that judge the fields ran with origin=revision → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put a pages revision's snapshot into the body, so the steps behind it save it like any other write and branch the history at that revision; fields the model has dropped since are left out, and so are those the caller must not change, which keep the value they have → Run the pages revision a restore put into the body through every migration of pages applied since that revision was recorded, in config order, and write the result to body and payload → Validate payload field pages.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field pages.accent against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Validate payload field pages.seo against its JSON Schema, where what the schema does not declare any more refuses nothing, since an older version was stored already → Referenced ids of pages from an older version may name what is missing, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document and take the broken mark off those to it → Index external links of pages → Queue event "page.restored" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Add to the result what the restore of this run left out, as `restore`, where the content model is known, and what it brought back although the site no longer declares it, as `_undeclared`, where the steps that judge the fields ran with origin=revision → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["restorePageRevision"];
         delete?: never;
         options?: never;
@@ -1223,7 +1223,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["transitionPageFinish"];
         delete?: never;
         options?: never;
@@ -1240,7 +1240,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["transitionPagePublish"];
         delete?: never;
         options?: never;
@@ -1275,7 +1275,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["transitionPageReopen"];
         delete?: never;
         options?: never;
@@ -1292,7 +1292,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.publish → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Refuse the run unless the stored pages still has the updatedAt the caller read; writes nothing → Run the transition named by ?transition= on a pages document: check staleness, state and conditions, write the state, record the history entry under _workflow → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["transitionPageUnpublish"];
         delete?: never;
         options?: never;
@@ -1497,7 +1497,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck, and to importLoss what the write would delete of the stored one that the site no longer declares; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Add to restoreOmissions what the steps behind it would refuse of the pages entry content.loadTrash put into the payload: each text in HTML that cleaning refuses and each part its schema refuses, or the whole field when it cannot do without them, so that content.requireRestorable asks about all of them at once → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted pages of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the document entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Compare a pages to import with the stored document of params.id, else with the one holding the same value in a unique field, and write the verdict to importCheck, and to importLoss what the write would delete of the stored one that the site no longer declares; writes nothing else → The public path a pages entry to import would get, from its slug, parent and locale as site.previewPath computes it, and what blocks it, written to importCheck.path; a taken, reserved or locale path also sets importCheck.status to conflict (reason path). Writes nothing else → Add to restoreOmissions what the steps behind it would refuse of the pages entry content.loadTrash put into the payload: each text in HTML that cleaning refuses and each part its schema refuses, or the whole field when it cannot do without them, so that content.requireRestorable asks about all of them at once → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of pages from the trash may name what is missing, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Store the deleted pages of the trash entry params.entry again under its id; a required field may be empty, everything else is checked as in content.create → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them, result._translationsInTrash with when they expire → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document and take the broken mark off those to it → Index external links of pages → Queue event "page.restoredFromTrash" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Name what the pages document of result.id refers to although it is not there, up to 50 references, as result._missingReferences; for a file it says whether it lies in the trash; nothing when all is there → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["restorePageFromTrash"];
         delete?: never;
         options?: never;
@@ -1514,7 +1514,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Add to restoreOmissions what the steps behind it would refuse of the pages entry content.loadTrash put into the payload: each text in HTML that cleaning refuses and each part its schema refuses, or the whole field when it cannot do without them, so that content.requireRestorable asks about all of them at once → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored pages; neither an empty required field nor completeWhen refuses it → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Put the translation entry of params.entry into the body and set params.id to its document, so the steps behind it write it back like a save; the entry stays until content.dropTrash. params.entry names it by its id, or a deleted document as <document id>@<updatedAt>, the version it was deleted in, and holds the id of the entry from here on. A value that cannot come back, because the site has no place for it, another entry holds it where only one may or its field takes another kind, stays out and goes to restoreOmissions → Add to restoreOmissions what the steps behind it would refuse of the pages entry content.loadTrash put into the payload: each text in HTML that cleaning refuses and each part its schema refuses, or the whole field when it cannot do without them, so that content.requireRestorable asks about all of them at once → Refuse to write back the entry of params.entry when importCheck names a conflict (a taken or reserved public path, a value that must be unique), for a deleted document when it exists again, or when restoreOmissions names a value that cannot come back, unless the request names exactly these in omitFields, which takes them out of the body; with the argument liveField and live, also a document, or a translation of a document, whose liveField holds live, and with always every document and translation, unless the request carries confirmed; with initial it says which entry comes back in that state, because a required field is empty, and with address, the slug field, also because a language would stand live under it without its texts → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Sanitize HTML at format:"html" positions of payload field pages.body, keeping the addresses of links as the trash holds them, leaving alone what the schema does not declare any more → Validate payload field pages.body against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.accent against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Validate payload field pages.seo against its JSON Schema, whose bounds and choice options refuse nothing here, nor does what the schema does not declare any more, since an entry of the trash was stored already → Referenced ids of pages from the trash may name what is missing, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Judge a pages entry that comes back from the trash and refuse nothing: one that would stand live with an empty required field comes back in the state draft, and content.dropTrash names the empty fields in the answer → Put the translation of the trash entry params.entry back into the stored pages; neither an empty required field nor completeWhen refuses it → Remove the pages entry of params.entry once it is written back, and put back the translation state the locale had when it was trashed and what the entry held in fields the site does not declare; the entries of a restored document's other locales stay as translations to restore, and detachedTranslations names them, result._translationsInTrash with when they expire → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document and take the broken mark off those to it → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Name what the pages document of result.id refers to although it is not there, up to 50 references, as result._missingReferences; for a file it says whether it lies in the trash; nothing when all is there → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["restorePageTranslationFromTrash"];
         delete?: never;
         options?: never;
@@ -1531,7 +1531,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Select every pages trash entry into result.entries for content.purgeTrash → Drop the revisions of the pages documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the pages entries a select step put in result.entries for good, and answer their ids in result.ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Select every pages trash entry into result.entries for content.purgeTrash → Keep only the pages in result.entries, by documentId, that no more documents refer to than body.breakReferences names for its id, none without it, and add each other one to result.skipped as { id, reason: "referenced", total }, so a following delete leaves it alone; an entry whose document is stored passes → Drop the revisions of the pages documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the pages entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["emptyPagesTrash"];
         delete?: never;
         options?: never;
@@ -1548,7 +1548,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Select the pages trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Drop the revisions of the pages documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the pages entries a select step put in result.entries for good, and answer their ids in result.ids */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Select the pages trash entries of body.ids, and those of the other locales of each deleted document among them, into result.entries for content.purgeTrash, reporting the unknown ids in result.skipped → Keep only the pages in result.entries, by documentId, that no more documents refer to than body.breakReferences names for its id, none without it, and add each other one to result.skipped as { id, reason: "referenced", total }, so a following delete leaves it alone; an entry whose document is stored passes → Drop the revisions of the pages documents and locales a select step of the content trash put in result.entries, each unless the document, in that locale, is stored again → Delete the pages entries a select step put in result.entries for good, and answer their ids in result.ids */
         post: operations["purgePagesTrash"];
         delete?: never;
         options?: never;
@@ -1784,7 +1784,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing each of up to 200 blog ids and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing each of up to 200 blog ids and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers, and how many documents lose their address with the delete as result.losingAddress; a result without refusals stays without */
         get: operations["blogReferrersMany"];
         put?: never;
         post?: never;
@@ -1801,7 +1801,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing a blog and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers; a result without refusals stays without → With ?locale=, start result.translation: what deleteBlogTranslation refuses the removal of that blog translation for → Add "live" to result.translation where the blog translation is live, so workflow.guard of deleteBlogTranslation refuses to remove it → Add to result.translation what site.indexPath of deleteBlogTranslation refuses once that blog translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.manage → Documents referencing a blog and what the guard of deleteBlog refuses over → Add what site.indexPath of deleteBlog refuses over, a child page or a mounted collection, to result.refusals of the blog referrers, and how many documents lose their address with the delete as result.losingAddress; a result without refusals stays without → With ?locale=, start result.translation: what deleteBlogTranslation refuses the removal of that blog translation for → Add "live" to result.translation where the blog translation is live, so workflow.guard of deleteBlogTranslation refuses to remove it → Add to result.translation what site.indexPath of deleteBlogTranslation refuses once that blog translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
         get: operations["blogReferrers"];
         put?: never;
         post?: never;
@@ -1852,7 +1852,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 pages ids and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing each of up to 200 pages ids and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers, and how many documents lose their address with the delete as result.losingAddress; a result without refusals stays without */
         get: operations["pageReferrersMany"];
         put?: never;
         post?: never;
@@ -1869,7 +1869,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a pages and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers; a result without refusals stays without → With ?locale=, start result.translation: what deletePageTranslation refuses the removal of that pages translation for → Add "live" to result.translation where the pages translation is live, so workflow.guard of deletePageTranslation refuses to remove it → Add to result.translation what site.indexPath of deletePageTranslation refuses once that pages translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.manage → Documents referencing a pages and what the guard of deletePage refuses over → Add what site.indexPath of deletePage refuses over, a child page or a mounted collection, to result.refusals of the pages referrers, and how many documents lose their address with the delete as result.losingAddress; a result without refusals stays without → With ?locale=, start result.translation: what deletePageTranslation refuses the removal of that pages translation for → Add "live" to result.translation where the pages translation is live, so workflow.guard of deletePageTranslation refuses to remove it → Add to result.translation what site.indexPath of deletePageTranslation refuses once that pages translation is gone: published pages below without a path, a published default locale without a slug, a published locale without its required translated fields, a refused parent, or a path that cannot be used */
         get: operations["pageReferrers"];
         put?: never;
         post?: never;
@@ -2177,7 +2177,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Start the import of the checked job params.id, which is planned and run in the background once the step has answered; only the user who created the job may. conflictMode skip (default) leaves changed and conflicting entries alone, overwrite writes over them, stop refuses to start while the check found any; includeBroken imports entries whose links or media ids point at nothing; removeHiddenBlocks, only with overwrite, lets it write over stored documents whose hidden blocks the file lacks, which it otherwise skips (reason hidden-blocks); removeUndeclared imports an entry of the file without what the site does not declare, and lets overwrite delete such parts of stored documents; it otherwise skips these entries (reasons undeclared-in-file, undeclared-content) → Queue event "transfer.confirmed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission transfer.import → Require that the session's password was checked within the last 300 seconds, at login or through authn.confirmPassword; otherwise 403 REAUTH_REQUIRED → Start the import of the checked job params.id, which is planned and run in the background once the step has answered; only the user who created the job may. conflictMode skip (default) leaves changed and conflicting entries alone, overwrite writes over them, stop refuses to start while the check found any; includeBroken imports entries whose ref fields, links or media ids point at nothing; removeHiddenBlocks, only with overwrite, lets it write over stored documents whose hidden blocks the file lacks, which it otherwise skips (reason hidden-blocks); removeUndeclared imports an entry of the file without what the site does not declare, and lets overwrite delete such parts of stored documents; it otherwise skips these entries (reasons undeclared-in-file, undeclared-content) → Queue event "transfer.confirmed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["confirmTransferJob"];
         delete?: never;
         options?: never;
@@ -2450,7 +2450,7 @@ export interface paths {
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission blog.read → List blog → Leave every hidden block (hidden: true) and its subtree out of body of the blog result, one document or each item of a list; everything else passes through → Leave out of the blog result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Add _paths (locale → path) to the blog result, reachable paths only → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listBlog"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, except one the stored document holds in the same field and language, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Create a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document and take the broken mark off those to it → Index external links of blog → Queue event "blog.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         post: operations["createBlog"];
         delete?: never;
         options?: never;
@@ -2469,11 +2469,11 @@ export interface paths {
         get: operations["readBlog"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Refuse the run unless the stored blog still has the updatedAt the caller read; a run without expectedUpdatedAt passes; writes nothing → Refuse deletion while blog is referenced → Keep the stored blog document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a blog → After a blog document or translation was removed: drop its history and schedules → Drop indexed references of a blog document → Drop indexed links of blog → Queue event "blog.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Refuse the run unless the stored blog still has the updatedAt the caller read; a run without expectedUpdatedAt passes; writes nothing → Refuse deletion while blog is referenced by more documents than breakReferences agrees to → Keep the stored blog document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a blog → After a blog document or translation was removed: drop its history and schedules → Drop indexed references of a blog document and mark those to it as broken → Drop indexed links of blog → Queue event "blog.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteBlog"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.write → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field blog.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field blog.body → Validate payload field blog.body against its JSON Schema → Validate payload field blog.days against its JSON Schema → Validate payload field blog.doors against its JSON Schema → Validate payload field blog.hours against its JSON Schema → Validate payload field blog.period against its JSON Schema → Validate payload field blog.seo against its JSON Schema → Validate payload field blog.zone against its JSON Schema → Referenced ids of blog must exist, except one the stored document holds in the same field and language, and a referenced media file must have a type its field accepts → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of blog after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a blog → Record the saved blog document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a blog document and take the broken mark off those to it → Index external links of blog → Queue event "blog.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         patch: operations["updateBlog"];
         trace?: never;
     };
@@ -2505,7 +2505,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored blog document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a blog (locale from the route or ?locale=); the document stays in its other locales → After a blog document or translation was removed: drop its history and schedules → Index the references of a blog document → Index external links of blog → Queue event "blog.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission blog.delete → Name the fields of blog the caller may change, those authz.fields:blog lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Before a content write of blog: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored blog document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a blog (locale from the route or ?locale=); the document stays in its other locales → After a blog document or translation was removed: drop its history and schedules → Index the references of a blog document and take the broken mark off those to it → Index external links of blog → Queue event "blog.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved blog (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the blog fields the caller may see: anonymousFields.blog without an identity or a configured role; otherwise everything when one of its roles has no field grant for blog, else the union of its roles' grants and the anonymous one */
         delete: operations["deleteBlogTranslation"];
         options?: never;
         head?: never;
@@ -2728,7 +2728,7 @@ export interface paths {
         get: operations["getMedia"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Refuse deletion while media is referenced → Delete file and metadata: end the item's readiness, then remove copy, blob and row, then a final sweep → Delete one media item's variants and retired paths (blob + rows) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Refuse deletion while media is referenced by more documents than breakReferences agrees to → Delete file and metadata: end the item's readiness, then remove copy, blob and row, then a final sweep → Mark the references to the media of result.ids, else of result.id or params.id, as broken or intact, by whether it exists; a file in the trash does not → Delete one media item's variants and retired paths (blob + rows) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteMedia"];
         options?: never;
         head?: never;
@@ -2833,7 +2833,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Item ids in a folder, for use with references.guardAll:media before removeFolder → Refuse while any of result.ids of media is referenced → Delete a folder and everything in it (each item as media.remove) → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Item ids in a folder, for use with references.guardAll:media before removeFolder → Refuse while more documents than breakReferences agrees to refer to the media ids in result.ids → Delete a folder and everything in it (each item as media.remove) → Mark the references to the media of result.ids, else of result.id or params.id, as broken or intact, by whether it exists; a file in the trash does not → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deleteMediaFolder"];
         options?: never;
         head?: never;
@@ -2851,7 +2851,7 @@ export interface paths {
         /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → The trashed items and those whose delete is not finished, most recently trashed first, with trashedAt and expiresAt and no public path; with texts, q also matches the alt text, title and description → Keep only the media fields the caller may see: anonymousFields.media without an identity or a configured role; otherwise everything when one of its roles has no field grant for media, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listMediaTrash"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped; a store failure for one id does not stop the others: an id that is trashed but whose public copy stayed is in result.copyFailed, and a repeated request removes the copy, an id that could not be moved stays as it was and is in result.failed, and only when no id was trashed and one failed does the step answer with the error → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move the items in body.ids to the trash: the library no longer shows them, their names are free and their public copies are removed, while media@1 still reads them as ready until media.purge; per-id answer: result.ids holds every id that is trashed afterwards, an already trashed one also in result.unchanged (its public copy is removed again), an unknown one is skipped; a store failure for one id does not stop the others: an id that is trashed but whose public copy stayed is in result.copyFailed, and a repeated request removes the copy, an id that could not be moved stays as it was and is in result.failed, and only when no id was trashed and one failed does the step answer with the error → Mark the references to the media of result.ids, else of result.id or params.id, as broken or intact, by whether it exists; a file in the trash does not → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["trashMedia"];
         delete?: never;
         options?: never;
@@ -2869,7 +2869,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Refuse deletion while media is referenced → Delete one trashed item for good, as media.remove does, and finish a delete that stopped halfway; an item that is not in the trash, such as one restored meanwhile, is refused and stays as it is, and one that is gone counts as deleted → Delete one media item's variants and retired paths (blob + rows) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Refuse deletion while media is referenced by more documents than breakReferences agrees to → Delete one trashed item for good, as media.remove does, and finish a delete that stopped halfway; an item that is not in the trash, such as one restored meanwhile, is refused and stays as it is, and one that is gone counts as deleted → Mark the references to the media of result.ids, else of result.id or params.id, as broken or intact, by whether it exists; a file in the trash does not → Delete one media item's variants and retired paths (blob + rows) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["purgeMediaItem"];
         options?: never;
         head?: never;
@@ -2885,7 +2885,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select every trashed item, and every one whose delete is not finished, into result.ids for media.purge → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped; an item the store refuses to delete is in result.failed and the others are deleted, and the step stops when the store refuses two in a row or can answer later; when it deleted nothing and one failed, the error has result.failed and result.skipped as details.failed and details.skipped → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select every trashed item, and every one whose delete is not finished, into result.ids for media.purge → Keep only the media in result.ids that no more documents refer to than body.breakReferences names for its id, none without it, and add each other one to result.skipped as { id, reason: "referenced", total }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped; an item the store refuses to delete is in result.failed and the others are deleted, and the step stops when the store refuses two in a row or can answer later; when it deleted nothing and one failed, the error has result.failed and result.skipped as details.failed and details.skipped → Mark the references to the media of result.ids, else of result.id or params.id, as broken or intact, by whether it exists; a file in the trash does not → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["emptyMediaTrash"];
         delete?: never;
         options?: never;
@@ -2902,7 +2902,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move every ready item in a folder's subtree to the trash, delete its failed and abandoned uploads, and drop the folder rows of that subtree; an upload still under way keeps its folder listed; media.restore recreates the folders of the items it restores; result.ids also holds the items of the subtree already in the trash, named in result.unchanged, so a repeated request reaches them again after the folder is gone; an item that could not be moved stays in the library, keeps the folder listed and is in result.failed, an item whose public copy stayed is in result.copyFailed, as for media.trash → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Move every ready item in a folder's subtree to the trash, delete its failed and abandoned uploads, and drop the folder rows of that subtree; an upload still under way keeps its folder listed; media.restore recreates the folders of the items it restores; result.ids also holds the items of the subtree already in the trash, named in result.unchanged, so a repeated request reaches them again after the folder is gone; an item that could not be moved stays in the library, keeps the folder listed and is in result.failed, an item whose public copy stayed is in result.copyFailed, as for media.trash → Mark the references to the media of result.ids, else of result.id or params.id, as broken or intact, by whether it exists; a file in the trash does not → Hide the variants of every id in result.ids (from media.trash or media.trashFolder): their public copies are removed and their paths are neither served, exported nor copied again until images.showMany, while rows and stored variants stay; raises no images.variantsChanged; with result.trashVersions (from the same steps), an id whose variants a later move already showed is left alone → Queue event "media.trashed" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["trashMediaFolder"];
         delete?: never;
         options?: never;
@@ -2919,7 +2919,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select the trashed items among body.ids, and those whose purge stopped halfway, into result.ids for media.purge, reporting the others in result.skipped → Keep only the media ids in result.ids that nothing references and add each referenced one to result.skipped as { id, reason: "referenced" }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped; an item the store refuses to delete is in result.failed and the others are deleted, and the step stops when the store refuses two in a row or can answer later; when it deleted nothing and one failed, the error has result.failed and result.skipped as details.failed and details.skipped → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.delete → Select the trashed items among body.ids, and those whose purge stopped halfway, into result.ids for media.purge, reporting the others in result.skipped → Keep only the media in result.ids that no more documents refer to than body.breakReferences names for its id, none without it, and add each other one to result.skipped as { id, reason: "referenced", total }, so a following delete leaves it alone → Delete trashed items for good, each as media.remove: the ids in result.ids when an earlier step selected them (its result.skipped is kept), otherwise body.ids (at most 200); an item whose purge stopped halfway is finished, any other id that is not trashed is skipped; an item the store refuses to delete is in result.failed and the others are deleted, and the step stops when the store refuses two in a row or can answer later; when it deleted nothing and one failed, the error has result.failed and result.skipped as details.failed and details.skipped → Mark the references to the media of result.ids, else of result.id or params.id, as broken or intact, by whether it exists; a file in the trash does not → Delete variants for every id in result.ids (from media.listFolderItems, media.removeFolder or media.purge) → Queue event "media.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["purgeMedia"];
         delete?: never;
         options?: never;
@@ -2936,7 +2936,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Bring the trashed items in body.ids back with the same id, key, path, folder and texts; a display name taken meanwhile becomes <stem>-<n>.<ext> (listed in renamed); per-id answer: result.ids holds every id that is ready afterwards, an already ready one also in result.unchanged (its public copy is ensured), an unknown one is skipped; a store failure for one id does not stop the others: an id that is back but whose public copy was not written is in result.copyFailed, and a repeated request writes the copy, an id that could not be brought back stays in the trash and is in result.failed, and only when no id came back and one failed does the step answer with the error → Show the variants of every id in result.ids again (from media.restore) and write their public copies; raises no images.variantsChanged; with result.trashVersions, an id whose variants a later move already hid stays hidden → Queue event "media.restored" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission media.write → Bring the trashed items in body.ids back with the same id, key, path, folder and texts; a display name taken meanwhile becomes <stem>-<n>.<ext> (listed in renamed); per-id answer: result.ids holds every id that is ready afterwards, an already ready one also in result.unchanged (its public copy is ensured), an unknown one is skipped; a store failure for one id does not stop the others: an id that is back but whose public copy was not written is in result.copyFailed, and a repeated request writes the copy, an id that could not be brought back stays in the trash and is in result.failed, and only when no id came back and one failed does the step answer with the error → Mark the references to the media of result.ids, else of result.id or params.id, as broken or intact, by whether it exists; a file in the trash does not → Show the variants of every id in result.ids again (from media.restore) and write their public copies; raises no images.variantsChanged; with result.trashVersions, an id whose variants a later move already hid stays hidden → Queue event "media.restored" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         post: operations["restoreMedia"];
         delete?: never;
         options?: never;
@@ -2954,7 +2954,7 @@ export interface paths {
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission pages.read → List pages → Leave every hidden block (hidden: true) and its subtree out of body of the pages result, one document or each item of a list; everything else passes through → Leave out of the pages result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Add _paths (locale → path) to the pages result, reachable paths only → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one; a caller kept to a grant may sort only by a field it names whole or by id, createdAt and updatedAt, and may search only the fields it names whole when the listing before this step reports the fields it searched */
         get: operations["listPages"];
         put?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Create a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, except one the stored document holds in the same field and language, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Create a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document and take the broken mark off those to it → Index external links of pages → Queue event "page.created" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         post: operations["createPage"];
         delete?: never;
         options?: never;
@@ -2973,11 +2973,11 @@ export interface paths {
         get: operations["readPage"];
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Refuse the run unless the stored pages still has the updatedAt the caller read; a run without expectedUpdatedAt passes; writes nothing → Refuse deletion while pages is referenced → Keep the stored pages document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a pages → After a pages document or translation was removed: drop its history and schedules → Drop indexed references of a pages document → Drop indexed links of pages → Queue event "page.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Refuse the run unless the stored pages still has the updatedAt the caller read; a run without expectedUpdatedAt passes; writes nothing → Refuse deletion while pages is referenced by more documents than breakReferences agrees to → Keep the stored pages document of params.id, every locale of it, in the trash; the document stays until a step removes it → Delete a pages → After a pages document or translation was removed: drop its history and schedules → Drop indexed references of a pages document and mark those to it as broken → Drop indexed links of pages → Queue event "page.deleted" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) */
         delete: operations["deletePage"];
         options?: never;
         head?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.write → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field pages.body against its JSON Schema → Sanitize HTML at format:"html" positions of payload field pages.body → Validate payload field pages.body against its JSON Schema → Validate payload field pages.accent against its JSON Schema → Validate payload field pages.seo against its JSON Schema → Referenced ids of pages must exist, except one the stored document holds in the same field and language, and a referenced media file must have a type its field accepts → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Refuse a write of pages after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Update a pages → Record the saved pages document from the result as a revision; its parent is the head, or the revision a restore put on the context → Index the references of a pages document and take the broken mark off those to it → Index external links of pages → Queue event "page.updated" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         patch: operations["updatePage"];
         trace?: never;
     };
@@ -3009,7 +3009,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored pages document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a pages (locale from the route or ?locale=); the document stays in its other locales → After a pages document or translation was removed: drop its history and schedules → Index the references of a pages document → Index external links of pages → Queue event "page.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission pages.delete → Name the fields of pages the caller may change, those authz.fields:pages lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Before a content write of pages: refuse a change of the workflow state, keep the stored state on a restore or an import, start a migrated document in the file's state only where the job's creator may move it there and report every state not kept, put a document or translation back from the trash in its state only where the caller may move it there, and refuse to remove a live translation → Keep one locale of the stored pages document of params.id in the trash; a locale that holds nothing keeps nothing → Remove one translation of a pages (locale from the route or ?locale=); the document stays in its other locales → After a pages document or translation was removed: drop its history and schedules → Index the references of a pages document and take the broken mark off those to it → Index external links of pages → Queue event "page.translationRemoved" for the subscribed handler pipelines; the worker delivers it after this run → Recompute the public paths of the saved pages (result.id, else params.id) and of every document whose path depends on it; last step of the write's atomic group. A delete needs breakAddresses for the documents that lose their address with it; a document from the trash gives them back → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the pages fields the caller may see: anonymousFields.pages without an identity or a configured role; otherwise everything when one of its roles has no field grant for pages, else the union of its roles' grants and the anonymous one */
         delete: operations["deletePageTranslation"];
         options?: never;
         head?: never;
@@ -3025,7 +3025,7 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission redirects.read → One redirects document → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
         get: operations["getRedirects"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Name the fields of redirects the caller may change, those authz.fields:redirects lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field redirects.rules against its JSON Schema → Correct the from and to of the redirect rules in the payload (control characters, white space at the edges, the slash at the start and at the end), note each correction for the answer of the write, and compile the rules; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Refuse a write of redirects after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the redirects document → Index the references of a redirects document → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result); with waitForDelivery an automatic redirect leads to the address its page is delivered at, and stays out while there is none or it is the old one → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission redirects.write → Name the fields of redirects the caller may change, those authz.fields:redirects lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Validate payload field redirects.rules against its JSON Schema → Correct the from and to of the redirect rules in the payload (control characters, white space at the edges, the slash at the start and at the end), note each correction for the answer of the write, and compile the rules; VALIDATION names the offending row, also for a rule that redirects into an active automatic redirect and for rules that redirect in a loop → Refuse a write of redirects after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the redirects document → Index the references of a redirects document and take the broken mark off those to it → Queue event "redirects.updated" for the subscribed handler pipelines; the worker delivers it after this run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Let the steps after it ask where the files of a page are stored at that moment, so that a redirect is published only once its target is delivered; run it in front of them, and trigger their pipeline on delivery.pathsChanged → Write redirects.json to the blobstore: editor rules first, then automatic ones (adds `redirects: { rules, skipped, skippedRules }` to the result); with waitForDelivery an automatic redirect leads to the address its page is delivered at, and stays out while there is none or it is the old one → Keep only the redirects fields the caller may see: anonymousFields.redirects without an identity or a configured role; otherwise everything when one of its roles has no field grant for redirects, else the union of its roles' grants and the anonymous one */
         put: operations["setRedirects"];
         post?: never;
         delete?: never;
@@ -3112,7 +3112,7 @@ export interface paths {
         };
         /** Identify the caller if a valid token is present; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires permission settings.read → One settings document → Leave out of the settings result, one document or each item of a list, what the schemas of its json fields no longer declare: blocks of a type that is gone, and members taken out of a block, a row or a slot. For what visitors read, never for a read somebody edits from: a save would delete what it left out → Replace internal kestrel:<type>:<id> references in the settings document with public paths (_links map added) → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
         get: operations["getSettings"];
-        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Name the fields of settings the caller may change, those authz.fields:settings lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Correct the link addresses that the JSON Schema of payload field settings.navigation marks, then validate the field against it → Validate payload field settings.mounts against its JSON Schema → Referenced ids of settings must exist, and a referenced media file must have a type its field accepts → Refuse a write of settings after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the settings document → Index the references of a settings document → Queue event "settings.updated" for the subscribed handler pipelines; the worker delivers it after this run → Validate the stored mount assignment and move every document of each collection whose mount page changed; last step of the settings write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
+        /** Require a valid session; a state-changing request authenticated by the session cookie must come from the same origin, and with x-kestrel-account a session of that account → Requires a signed-in caller holding at least one configured role; an account without one may only run the pipelines rolelessPipelines names → Requires permission settings.write → Name the fields of settings the caller may change, those authz.fields:settings lets it read whole, so that the write behind this step leaves every other field as it is and refuses a request that sends one; a caller kept to no grant may change every field → Correct the link addresses that the JSON Schema of payload field settings.navigation marks, then validate the field against it → Validate payload field settings.mounts against its JSON Schema → Referenced ids of settings must exist, except one the stored document holds in the same field and language, and a referenced media file must have a type its field accepts → Refuse a write of settings after which a document stands live with an empty required field, its own or one inside a field; a draft and a document taken offline pass → Replace the settings document → Index the references of a settings document and take the broken mark off those to it → Queue event "settings.updated" for the subscribed handler pipelines; the worker delivers it after this run → Validate the stored mount assignment and move every document of each collection whose mount page changed; last step of the settings write's atomic group → After the write's atomic group: patches the in-memory path table from the committed rows and raises site.pathsMoved; never fails the run → Deliver the events this run queued, before the response; whatever is left over stays for the worker (adds `_events` to the result) → Keep only the settings fields the caller may see: anonymousFields.settings without an identity or a configured role; otherwise everything when one of its roles has no field grant for settings, else the union of its roles' grants and the anonymous one */
         put: operations["setSettings"];
         post?: never;
         delete?: never;
@@ -4000,6 +4000,11 @@ export interface components {
                 _locales?: {
                     [key: string]: string;
                 };
+                /** @description the page the address hangs on, a parent, a mount page or one above it, that is not stored, so there is no address; null when all are there */
+                _missingAbove?: {
+                    id: string;
+                    type: string;
+                } | null;
                 /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
                 _paths: {
                     [key: string]: string | null;
@@ -4061,6 +4066,11 @@ export interface components {
                 _locales?: {
                     [key: string]: string;
                 };
+                /** @description the page the address hangs on, a parent, a mount page or one above it, that is not stored, so there is no address; null when all are there */
+                _missingAbove?: {
+                    id: string;
+                    type: string;
+                } | null;
                 /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
                 _paths: {
                     [key: string]: string | null;
@@ -4545,6 +4555,11 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
+            /** @description the page the address hangs on, a parent, a mount page or one above it, that is not stored, so there is no address; null when all are there */
+            _missingAbove?: {
+                id: string;
+                type: string;
+            } | null;
             /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
             _paths: {
                 [key: string]: string | null;
@@ -4600,6 +4615,11 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
+            /** @description the page the address hangs on, a parent, a mount page or one above it, that is not stored, so there is no address; null when all are there */
+            _missingAbove?: {
+                id: string;
+                type: string;
+            } | null;
             /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
             _paths: {
                 [key: string]: string | null;
@@ -5289,6 +5309,17 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
+            _missingReferences?: {
+                references: {
+                    field: string;
+                    id: string;
+                    /** @description whether it is a file that can be restored from the trash */
+                    inTrash: boolean;
+                    /** @description the target, such as media */
+                    to: string;
+                }[];
+                total: number;
+            };
             /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
             _replaced?: {
                 locale?: string;
@@ -5303,6 +5334,14 @@ export interface components {
             _translations?: {
                 [key: string]: boolean;
             };
+            /** @description the translations of the restored document that are still in the trash; missing when there is none */
+            _translationsInTrash?: {
+                /** @description when it is removed for good */
+                expiresAt: number;
+                /** @description the trash entry */
+                id: string;
+                locale: string | null;
+            }[];
             /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
             _undeclared?: {
                 locale?: string;
@@ -5534,6 +5573,17 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
+            _missingReferences?: {
+                references: {
+                    field: string;
+                    id: string;
+                    /** @description whether it is a file that can be restored from the trash */
+                    inTrash: boolean;
+                    /** @description the target, such as media */
+                    to: string;
+                }[];
+                total: number;
+            };
             /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
             _replaced?: {
                 locale?: string;
@@ -5548,6 +5598,14 @@ export interface components {
             _translations?: {
                 [key: string]: boolean;
             };
+            /** @description the translations of the restored document that are still in the trash; missing when there is none */
+            _translationsInTrash?: {
+                /** @description when it is removed for good */
+                expiresAt: number;
+                /** @description the trash entry */
+                id: string;
+                locale: string | null;
+            }[];
             /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
             _undeclared?: {
                 locale?: string;
@@ -5665,6 +5723,17 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
+            _missingReferences?: {
+                references: {
+                    field: string;
+                    id: string;
+                    /** @description whether it is a file that can be restored from the trash */
+                    inTrash: boolean;
+                    /** @description the target, such as media */
+                    to: string;
+                }[];
+                total: number;
+            };
             /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
             _replaced?: {
                 locale?: string;
@@ -5679,6 +5748,14 @@ export interface components {
             _translations?: {
                 [key: string]: boolean;
             };
+            /** @description the translations of the restored document that are still in the trash; missing when there is none */
+            _translationsInTrash?: {
+                /** @description when it is removed for good */
+                expiresAt: number;
+                /** @description the trash entry */
+                id: string;
+                locale: string | null;
+            }[];
             /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
             _undeclared?: {
                 locale?: string;
@@ -5900,6 +5977,17 @@ export interface components {
             _locales?: {
                 [key: string]: string;
             };
+            _missingReferences?: {
+                references: {
+                    field: string;
+                    id: string;
+                    /** @description whether it is a file that can be restored from the trash */
+                    inTrash: boolean;
+                    /** @description the target, such as media */
+                    to: string;
+                }[];
+                total: number;
+            };
             /** @description the choices of the restored entry that the site no longer offers and that came back as another one, such as a state its workflow no longer has; missing when there is none */
             _replaced?: {
                 locale?: string;
@@ -5914,6 +6002,14 @@ export interface components {
             _translations?: {
                 [key: string]: boolean;
             };
+            /** @description the translations of the restored document that are still in the trash; missing when there is none */
+            _translationsInTrash?: {
+                /** @description when it is removed for good */
+                expiresAt: number;
+                /** @description the trash entry */
+                id: string;
+                locale: string | null;
+            }[];
             /** @description what the restored entry holds although the site no longer declares it: blocks of a type that is gone (kind type) and members that were taken out (kind member); visitors do not get it, a save that leaves it out asks first; missing when there is none */
             _undeclared?: {
                 locale?: string;
@@ -8524,6 +8620,7 @@ export interface operations {
     restoreBlogRevision: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
@@ -8601,7 +8698,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8635,6 +8732,7 @@ export interface operations {
     transitionBlogFinish: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -8698,7 +8796,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8732,6 +8830,7 @@ export interface operations {
     transitionBlogPublish: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -8795,7 +8894,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9025,6 +9124,7 @@ export interface operations {
     transitionBlogReopen: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -9088,7 +9188,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9122,6 +9222,7 @@ export interface operations {
     transitionBlogUnpublish: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -9185,7 +9286,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9670,6 +9771,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -9760,7 +9865,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -9840,6 +9945,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -9930,7 +10039,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10010,6 +10119,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -10100,7 +10213,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10180,6 +10293,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -10270,7 +10387,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10350,6 +10467,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -10440,7 +10561,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10520,6 +10641,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -10610,7 +10735,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -10906,6 +11031,7 @@ export interface operations {
     restoreBlogFromTrash: {
         parameters: {
             query?: {
+                breakAddresses?: number;
                 confirmed?: boolean;
                 locale?: string;
                 omitFields?: string;
@@ -10982,7 +11108,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11016,6 +11142,7 @@ export interface operations {
     restoreBlogTranslationFromTrash: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 confirmed?: boolean;
                 dropUndeclared?: number;
                 expectedUpdatedAt: number;
@@ -11094,7 +11221,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11112,7 +11239,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11132,7 +11259,15 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    breakReferences?: {
+                        [key: string]: number;
+                    };
+                };
+            };
+        };
         responses: {
             /** @description ok */
             200: {
@@ -11145,11 +11280,13 @@ export interface operations {
                         skipped: {
                             id: string;
                             reason: string;
+                            /** @description how many documents refer to it, with the reason referenced */
+                            total?: number;
                         }[];
                     };
                 };
             };
-            /** @description no selection before it */
+            /** @description body.breakReferences does not name a whole number for each id; no selection before it */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11194,7 +11331,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -11217,6 +11354,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    breakReferences?: {
+                        [key: string]: number;
+                    };
                     ids: string[];
                 };
             };
@@ -11233,11 +11373,13 @@ export interface operations {
                         skipped: {
                             id: string;
                             reason: string;
+                            /** @description how many documents refer to it, with the reason referenced */
+                            total?: number;
                         }[];
                     };
                 };
             };
-            /** @description body.ids must list 1 to 200 entry ids; no selection before it */
+            /** @description body.ids must list 1 to 200 entry ids; body.breakReferences does not name a whole number for each id; no selection before it */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -11282,7 +11424,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -14743,6 +14885,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -14833,7 +14979,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -14916,6 +15062,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -15006,7 +15156,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -16280,6 +16430,7 @@ export interface operations {
     restorePageRevision: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
@@ -16355,7 +16506,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the revision carries no snapshot; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16389,6 +16540,7 @@ export interface operations {
     transitionPageFinish: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -16452,7 +16604,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16486,6 +16638,7 @@ export interface operations {
     transitionPagePublish: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -16549,7 +16702,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16779,6 +16932,7 @@ export interface operations {
     transitionPageReopen: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -16842,7 +16996,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16876,6 +17030,7 @@ export interface operations {
     transitionPageUnpublish: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -16939,7 +17094,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); stale, the state does not allow the transition, or a condition blocks it; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17424,6 +17579,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -17514,7 +17673,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17594,6 +17753,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -17684,7 +17847,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17764,6 +17927,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -17854,7 +18021,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -17934,6 +18101,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -18024,7 +18195,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18104,6 +18275,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -18194,7 +18369,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18274,6 +18449,10 @@ export interface operations {
                     requestKey: string;
                     selection: {
                         entries?: {
+                            /** @description how many documents may lose their address with the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakAddresses?: number;
+                            /** @description how many documents may be left with a broken reference by the delete of this entry at most, as the refusal names it in details.total; with more of them the delete is refused again */
+                            breakReferences?: number;
                             id: string;
                             /** @description For an entry of the trash that is a translation taken out of a stored document: the id of that document */
                             translationOf?: string;
@@ -18364,7 +18543,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`) in the query of the entries */
+            /** @description a malformed body, or a selection of a kind the action does not know (`details.reason` `selection-kind`), one that names a job and entries (`selection-mixed`), of a job the caller does not have (`job-gone`) or that deleted no documents of the collection (`job-not-reversible`), without an entry (`no-entries`), with more than maxEntries (`too-many-entries`), with an entry twice (`duplicate-entry`) or without the version the action compares (`version-missing`), with a translation for an action that restores none (`translation-not-taken`), a move without a folder (`folder-missing`) or to one whose name is too long (`too-long`), a comment the transition does not take (`comment-not-taken`), a body that names a field the action sets with another value (`body-fixed`), or `dropUndeclared` (`undeclared-consent`) or `omitFields` (`omit-consent`, `reference-consent`) in the query of the entries */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18660,6 +18839,7 @@ export interface operations {
     restorePageFromTrash: {
         parameters: {
             query?: {
+                breakAddresses?: number;
                 confirmed?: boolean;
                 locale?: string;
                 omitFields?: string;
@@ -18734,7 +18914,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; the id is taken (`details.reason` `exists`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18768,6 +18948,7 @@ export interface operations {
     restorePageTranslationFromTrash: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 confirmed?: boolean;
                 dropUndeclared?: number;
                 expectedUpdatedAt: number;
@@ -18844,7 +19025,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the entry is a translation into a language the site no longer has (`details.reason` `language-removed`); details.reason names why: path, unique, exists, confirm, or the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; with confirm, `details.gaps` lists the empty required fields and `details.written` the state the entry comes back in instead of the live one; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); the entry holds a value that cannot come back: the first `reason` of `details.omit` (no-field, value-mismatch, value-taken, markup-too-deep, frames-too-complex, formatting-too-complex), which lists the parts that cannot come back; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -18862,7 +19043,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the revision could not be written; the event could not be persisted; the store is unavailable, or the stored paths are being replaced after a change of the configuration (`details.reason` `site-paths-building`); the store is unavailable; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18882,7 +19063,15 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    breakReferences?: {
+                        [key: string]: number;
+                    };
+                };
+            };
+        };
         responses: {
             /** @description ok */
             200: {
@@ -18895,11 +19084,13 @@ export interface operations {
                         skipped: {
                             id: string;
                             reason: string;
+                            /** @description how many documents refer to it, with the reason referenced */
+                            total?: number;
                         }[];
                     };
                 };
             };
-            /** @description no selection before it */
+            /** @description body.breakReferences does not name a whole number for each id; no selection before it */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -18944,7 +19135,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -18967,6 +19158,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    breakReferences?: {
+                        [key: string]: number;
+                    };
                     ids: string[];
                 };
             };
@@ -18983,11 +19177,13 @@ export interface operations {
                         skipped: {
                             id: string;
                             reason: string;
+                            /** @description how many documents refer to it, with the reason referenced */
+                            total?: number;
                         }[];
                     };
                 };
             };
-            /** @description body.ids must list 1 to 200 entry ids; no selection before it */
+            /** @description body.ids must list 1 to 200 entry ids; body.breakReferences does not name a whole number for each id; no selection before it */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -19032,7 +19228,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description could not be carried out for a reason outside the request; repeat it only when retryable is true, after the Retry-After header; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -19067,6 +19263,11 @@ export interface operations {
                         live: {
                             [key: string]: boolean;
                         };
+                        /** @description the page the address hangs on, a parent, a mount page or one above it, that is not stored, so there is no address; null when all are there */
+                        missingAbove: {
+                            id: string;
+                            type: string;
+                        } | null;
                         parent: string | null;
                         /** @description public path per locale; null where the document is not reachable (site.attachPaths without ?reachable: not valid) */
                         paths: {
@@ -20323,6 +20524,13 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        hidden: {
+                            [key: string]: number;
+                        };
+                        /** @description one number, or one per id when the referrers are listed per id */
+                        losingAddress?: number | {
+                            [key: string]: number;
+                        };
                         referrers: {
                             [key: string]: {
                                 fields: string[];
@@ -20338,6 +20546,8 @@ export interface operations {
                             [key: string]: {
                                 /** @description the mounted collection; present for a mount only */
                                 collection?: string;
+                                /** @description the query parameter by which the delete can agree to it, with the number of documents concerned; absent when the refusal is final */
+                                consent?: string;
                                 /** @description how many documents of this type the refusal stands for */
                                 count?: number;
                                 /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
@@ -20353,6 +20563,9 @@ export interface operations {
                                 /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
                                 type: string;
                             }[];
+                        };
+                        total: {
+                            [key: string]: number;
                         };
                     };
                 };
@@ -20435,6 +20648,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description how many of them the caller may not read; referrers leaves them out */
+                        hidden: number;
+                        /** @description one number, or one per id when the referrers are listed per id */
+                        losingAddress?: number | {
+                            [key: string]: number;
+                        };
                         referrers: {
                             fields: string[];
                             id: string;
@@ -20447,6 +20666,8 @@ export interface operations {
                         refusals: {
                             /** @description the mounted collection; present for a mount only */
                             collection?: string;
+                            /** @description the query parameter by which the delete can agree to it, with the number of documents concerned; absent when the refusal is final */
+                            consent?: string;
                             /** @description how many documents of this type the refusal stands for */
                             count?: number;
                             /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
@@ -20462,12 +20683,16 @@ export interface operations {
                             /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
                             type: string;
                         }[];
+                        /** @description how many documents refer to it, those the caller may not read included */
+                        total: number;
                         /** @description what the delete of this translation is refused for; absent means unknown */
                         translation?: {
                             locale: string;
                             refusals: {
                                 /** @description the mounted collection; present for a mount only */
                                 collection?: string;
+                                /** @description the query parameter by which the delete can agree to it, with the number of documents concerned; absent when the refusal is final */
+                                consent?: string;
                                 /** @description how many documents of this type the refusal stands for */
                                 count?: number;
                                 /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
@@ -20563,6 +20788,9 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        hidden: {
+                            [key: string]: number;
+                        };
                         referrers: {
                             [key: string]: {
                                 fields: string[];
@@ -20578,6 +20806,8 @@ export interface operations {
                             [key: string]: {
                                 /** @description the mounted collection; present for a mount only */
                                 collection?: string;
+                                /** @description the query parameter by which the delete can agree to it, with the number of documents concerned; absent when the refusal is final */
+                                consent?: string;
                                 /** @description how many documents of this type the refusal stands for */
                                 count?: number;
                                 /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
@@ -20593,6 +20823,9 @@ export interface operations {
                                 /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
                                 type: string;
                             }[];
+                        };
+                        total: {
+                            [key: string]: number;
                         };
                     };
                 };
@@ -20673,6 +20906,8 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description how many of them the caller may not read; referrers leaves them out */
+                        hidden: number;
                         referrers: {
                             fields: string[];
                             id: string;
@@ -20685,6 +20920,8 @@ export interface operations {
                         refusals: {
                             /** @description the mounted collection; present for a mount only */
                             collection?: string;
+                            /** @description the query parameter by which the delete can agree to it, with the number of documents concerned; absent when the refusal is final */
+                            consent?: string;
                             /** @description how many documents of this type the refusal stands for */
                             count?: number;
                             /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
@@ -20700,6 +20937,8 @@ export interface operations {
                             /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
                             type: string;
                         }[];
+                        /** @description how many documents refer to it, those the caller may not read included */
+                        total: number;
                     };
                 };
             };
@@ -20779,6 +21018,13 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        hidden: {
+                            [key: string]: number;
+                        };
+                        /** @description one number, or one per id when the referrers are listed per id */
+                        losingAddress?: number | {
+                            [key: string]: number;
+                        };
                         referrers: {
                             [key: string]: {
                                 fields: string[];
@@ -20794,6 +21040,8 @@ export interface operations {
                             [key: string]: {
                                 /** @description the mounted collection; present for a mount only */
                                 collection?: string;
+                                /** @description the query parameter by which the delete can agree to it, with the number of documents concerned; absent when the refusal is final */
+                                consent?: string;
                                 /** @description how many documents of this type the refusal stands for */
                                 count?: number;
                                 /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
@@ -20809,6 +21057,9 @@ export interface operations {
                                 /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
                                 type: string;
                             }[];
+                        };
+                        total: {
+                            [key: string]: number;
                         };
                     };
                 };
@@ -20891,6 +21142,12 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description how many of them the caller may not read; referrers leaves them out */
+                        hidden: number;
+                        /** @description one number, or one per id when the referrers are listed per id */
+                        losingAddress?: number | {
+                            [key: string]: number;
+                        };
                         referrers: {
                             fields: string[];
                             id: string;
@@ -20903,6 +21160,8 @@ export interface operations {
                         refusals: {
                             /** @description the mounted collection; present for a mount only */
                             collection?: string;
+                            /** @description the query parameter by which the delete can agree to it, with the number of documents concerned; absent when the refusal is final */
+                            consent?: string;
                             /** @description how many documents of this type the refusal stands for */
                             count?: number;
                             /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
@@ -20918,12 +21177,16 @@ export interface operations {
                             /** @description the type of the blocking document; for a mount, the single type that stores the assignment */
                             type: string;
                         }[];
+                        /** @description how many documents refer to it, those the caller may not read included */
+                        total: number;
                         /** @description what the delete of this translation is refused for; absent means unknown */
                         translation?: {
                             locale: string;
                             refusals: {
                                 /** @description the mounted collection; present for a mount only */
                                 collection?: string;
+                                /** @description the query parameter by which the delete can agree to it, with the number of documents concerned; absent when the refusal is final */
+                                consent?: string;
                                 /** @description how many documents of this type the refusal stands for */
                                 count?: number;
                                 /** @description the id of the blocking document; absent for a mount and for a refusal that stands for several documents */
@@ -21832,18 +22095,18 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -22024,18 +22287,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -22254,18 +22517,18 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -22446,18 +22709,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -22698,18 +22961,18 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -22890,18 +23153,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -23601,18 +23864,18 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -23793,18 +24056,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -24045,18 +24308,18 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -24237,18 +24500,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -24484,18 +24747,18 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -24676,18 +24939,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -24938,18 +25201,18 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -25130,18 +25393,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -25584,18 +25847,18 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -25776,18 +26039,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -26015,18 +26278,18 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -26207,18 +26470,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -26551,18 +26814,18 @@ export interface operations {
                         };
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -26743,18 +27006,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -26990,18 +27253,18 @@ export interface operations {
                     "application/json": {
                         /** @description In phase checked: how many entries the check pass found conflicting, changed or invalid; null in every other phase and for an export */
                         blocking: number | null;
-                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                        /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                         broken: {
                             areas: {
                                 [key: string]: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
                                 };
                             };
                             total: {
-                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                 skipped: number;
                                 /** @description the same with conflictMode overwrite */
                                 skippedOverwrite: number;
@@ -27182,18 +27445,18 @@ export interface operations {
                         } | null;
                         /** @description After the check pass of an import: what an import with removeUndeclared loses because the site does not declare it. entries, parts and unhidden count what conflictMode overwrite deletes of stored documents, inFile what the import leaves out of the entries of the file, for skip (stop counts like it) and overwrite. Without removeUndeclared it leaves all these entries as they are, and overwrite, broken and incomplete of the job count without them; the same three in here count with removeUndeclared. null before the check, for an export and when nothing is lost. The entry's problems.undeclared and problems.undeclaredInFile name the places */
                         undeclared: {
-                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (links or media ids that point at nothing), in total and per area of summary; null before it and for an export */
+                            /** @description After the check pass of an import: how many entries an import without includeBroken skips with reason broken-reference (ref fields, links or media ids that point at nothing) or missing-target (ref fields that point at such an entry), in total and per area of summary; null before it and for an export */
                             broken: {
                                 areas: {
                                     [key: string]: {
-                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                        /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                         skipped: number;
                                         /** @description the same with conflictMode overwrite */
                                         skippedOverwrite: number;
                                     };
                                 };
                                 total: {
-                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference */
+                                    /** @description entries an import with conflictMode skip or stop skips with reason broken-reference or missing-target */
                                     skipped: number;
                                     /** @description the same with conflictMode overwrite */
                                     skippedOverwrite: number;
@@ -28432,6 +28695,7 @@ export interface operations {
     createBlog: {
         parameters: {
             query?: {
+                breakAddresses?: number;
                 locale?: string;
             };
             header?: never;
@@ -28496,7 +28760,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; a document with that id already exists; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; a document with that id already exists; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -28619,6 +28883,8 @@ export interface operations {
     deleteBlog: {
         parameters: {
             query?: {
+                breakAddresses?: number;
+                breakReferences?: number;
                 expectedUpdatedAt?: number;
                 locale?: string;
             };
@@ -28654,7 +28920,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id for a given expectedUpdatedAt; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id for a given expectedUpdatedAt; missing id, or breakReferences is not a whole number; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -28690,7 +28956,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); still referenced; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); more documents refer to it than breakReferences agrees to (`details.reason` `referenced`, with `total`, `hidden` and the `referrers` the caller may read); another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -28724,6 +28990,7 @@ export interface operations {
     updateBlog: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
@@ -28800,7 +29067,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -28994,6 +29261,7 @@ export interface operations {
     deleteBlogTranslation: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -29051,7 +29319,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; last translation – remove the document; or expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; last translation – remove the document; or expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -30284,7 +30552,9 @@ export interface operations {
     };
     deleteMedia: {
         parameters: {
-            query?: never;
+            query?: {
+                breakReferences?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -30317,7 +30587,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id */
+            /** @description missing id, or breakReferences is not a whole number; missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -30344,7 +30614,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; still referenced */
+            /** @description the session belongs to another account than the one the request names; more documents refer to it than breakReferences agrees to (`details.reason` `referenced`, with `total`, `hidden` and the `referrers` the caller may read) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -30362,7 +30632,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable; the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -31169,6 +31439,7 @@ export interface operations {
     deleteMediaFolder: {
         parameters: {
             query?: {
+                breakReferences?: number;
                 recursive?: boolean;
             };
             header?: never;
@@ -31206,7 +31477,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing or invalid path; invalid path */
+            /** @description missing or invalid path; breakReferences is not a whole number; invalid path */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -31242,7 +31513,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; folder not empty (without `recursive`; `details.field` `path`, `details.reason` `not-empty`); still referenced; folder not empty or still referenced */
+            /** @description the session belongs to another account than the one the request names; folder not empty (without `recursive`; `details.field` `path`, `details.reason` `not-empty`); more documents refer to it than breakReferences agrees to (`details.reason` `referenced`, with `total`, `hidden` and the `referrers` the caller may read); folder not empty or still referenced */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31260,7 +31531,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable; the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -31586,7 +31857,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the store is unavailable; the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -31601,7 +31872,9 @@ export interface operations {
     };
     purgeMediaItem: {
         parameters: {
-            query?: never;
+            query?: {
+                breakReferences?: number;
+            };
             header?: never;
             path: {
                 id: string;
@@ -31634,7 +31907,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id */
+            /** @description missing id, or breakReferences is not a whole number; missing id */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -31661,7 +31934,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; still referenced; the item is not in the trash (`details.reason` `not-trashed`) */
+            /** @description the session belongs to another account than the one the request names; more documents refer to it than breakReferences agrees to (`details.reason` `referenced`, with `total`, `hidden` and the `referrers` the caller may read); the item is not in the trash (`details.reason` `not-trashed`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -31679,7 +31952,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable; the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -31702,6 +31975,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    breakReferences?: {
+                        [key: string]: number;
+                    };
                     ids?: string[];
                 };
             };
@@ -31747,7 +32023,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no ids selected and no body.ids, or more than 200 body.ids */
+            /** @description body.breakReferences does not name a whole number for each id; no ids selected and no body.ids, or more than 200 body.ids */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -31792,7 +32068,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable; the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -31911,7 +32187,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted */
+            /** @description the store is unavailable; the event could not be persisted */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -31934,6 +32210,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    breakReferences?: {
+                        [key: string]: number;
+                    };
                     ids: string[];
                 };
             };
@@ -31979,7 +32258,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description no ids or more than 200; no ids selected and no body.ids, or more than 200 body.ids */
+            /** @description no ids or more than 200; body.breakReferences does not name a whole number for each id; no ids selected and no body.ids, or more than 200 body.ids */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -32024,7 +32303,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the reference index is being built after an update, a change of its configuration or a call of `references.rebuild` (`details.reason` `reference-index-building`, with `done` and `total`), another process on the same store has changed it (the same reason, with `cause`), or a migration is not applied (`reference-index-migration-pending`, with the ids in `migrations`); the store is unavailable; the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -32149,7 +32428,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
+            /** @description the store is unavailable; the event could not be persisted; details.reason "body-budget": the bodies of other requests use up the memory set aside for uploads (details.pot "files") or for JSON and form fields ("json"), and nothing has run */
             503: {
                 headers: {
                     /** @description seconds until the client may retry */
@@ -32255,6 +32534,7 @@ export interface operations {
     createPage: {
         parameters: {
             query?: {
+                breakAddresses?: number;
                 locale?: string;
             };
             header?: never;
@@ -32317,7 +32597,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; a document with that id already exists; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; a document with that id already exists; another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -32440,6 +32720,8 @@ export interface operations {
     deletePage: {
         parameters: {
             query?: {
+                breakAddresses?: number;
+                breakReferences?: number;
                 expectedUpdatedAt?: number;
                 locale?: string;
             };
@@ -32475,7 +32757,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description missing id for a given expectedUpdatedAt; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
+            /** @description missing id for a given expectedUpdatedAt; missing id, or breakReferences is not a whole number; missing id; the path is reserved or starts with a locale code, or the written locale is published without a slug of its own */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -32511,7 +32793,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); still referenced; another document holds the path */
+            /** @description the session belongs to another account than the one the request names; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); more documents refer to it than breakReferences agrees to (`details.reason` `referenced`, with `total`, `hidden` and the `referrers` the caller may read); another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -32545,6 +32827,7 @@ export interface operations {
     updatePage: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 dropUndeclared?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
@@ -32619,7 +32902,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); or the write would delete parts of the stored document that the site no longer declares, which `dropUndeclared` with that number allows (`details.reason` `undeclared`, with `places`, `total` and, for the blocks that visitors then see, `unhidden`); another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -32813,6 +33096,7 @@ export interface operations {
     deletePageTranslation: {
         parameters: {
             query: {
+                breakAddresses?: number;
                 expectedUpdatedAt: number;
                 locale?: string;
             };
@@ -32870,7 +33154,7 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; last translation – remove the document; or expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path */
+            /** @description the session belongs to another account than the one the request names; the write would change the workflow state, the document is in a locked state, or the translation is live; last translation – remove the document; or expectedUpdatedAt is stale (details.reason "stale", details.updatedAt); another document holds the path, or more documents lose their address with a delete than breakAddresses agrees to (`details.reason` `addressesLost`) */
             409: {
                 headers: {
                     [name: string]: unknown;

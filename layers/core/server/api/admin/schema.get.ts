@@ -13,7 +13,7 @@ import { reportScopesOf } from "../../utils/report-scope";
 import { fieldSchemasOf } from "../../utils/bundled-schemas";
 import { bootFailure } from "../../utils/boot-failure";
 import { logSchemaOutcome, SCHEMA_PIPELINE } from "../../utils/schema-log";
-import { anonymousOf, bulkMaxEntriesOf, dataFallbackOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "../../utils/admin-schema";
+import { anonymousOf, bulkMaxEntriesOf, dataFallbackOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf, trashRetentionOf } from "../../utils/admin-schema";
 import { workflowsOf, workingCopyRulesOf } from "../../utils/workflows";
 import config from "~~/kestrel.config";
 
@@ -63,6 +63,7 @@ export default defineEventHandler((event) => {
       maxCascade: maxCascadeOf(config.modules),
       bulkMaxEntries: bulkMaxEntriesOf(config.modules),
       revisionsKept: revisionsKeptOf(config.modules),
+      trashRetention: trashRetentionOf(config.modules),
       llmsFull: llmsFullOf(config.modules),
       search: searchOf(config.modules),
       data: dataOf(config.modules),

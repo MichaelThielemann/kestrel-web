@@ -68,6 +68,8 @@ export const ATOMIC_SAFE_STEPS: ReadonlySet<string> = new Set([
   "references.check",
   "references.index",
   "references.unindex",
+  "references.recheck",
+  "references.nameMissing",
   "references.guard",
   "references.referrers",
   "references.referrersMany",

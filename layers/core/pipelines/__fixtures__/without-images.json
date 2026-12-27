@@ -317,6 +317,7 @@
       "authz.require:media.delete",
       "references.guard:media",
       "media.remove",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -327,6 +328,7 @@
       "media.listFolderItems",
       "references.guardAll:media",
       "media.removeFolder",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -464,6 +466,7 @@
       "authz.requireRole",
       "authz.require:blog.delete",
       "content.selectAllTrash:blog",
+      "references.dropReferenced:blog",
       {
         "atomic": [
           "revisions.removeTrashed:blog",
@@ -476,6 +479,7 @@
       "authz.requireRole",
       "authz.require:departments.delete",
       "content.selectAllTrash:departments",
+      "references.dropReferenced:departments",
       {
         "atomic": [
           "revisions.removeTrashed:departments",
@@ -490,6 +494,7 @@
       "media.selectAllTrash",
       "references.dropReferenced:media",
       "media.purge",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -498,6 +503,7 @@
       "authz.requireRole",
       "authz.require:pages.delete",
       "content.selectAllTrash:pages",
+      "references.dropReferenced:pages",
       {
         "atomic": [
           "revisions.removeTrashed:pages",
@@ -510,6 +516,7 @@
       "authz.requireRole",
       "authz.require:team.delete",
       "content.selectAllTrash:team",
+      "references.dropReferenced:team",
       {
         "atomic": [
           "revisions.removeTrashed:team",
@@ -1038,6 +1045,7 @@
       "authz.requireRole",
       "authz.require:blog.delete",
       "content.selectTrash:blog",
+      "references.dropReferenced:blog",
       {
         "atomic": [
           "revisions.removeTrashed:blog",
@@ -1050,6 +1058,7 @@
       "authz.requireRole",
       "authz.require:departments.delete",
       "content.selectTrash:departments",
+      "references.dropReferenced:departments",
       {
         "atomic": [
           "revisions.removeTrashed:departments",
@@ -1059,8 +1068,8 @@
     ],
     "purgeExpiredMedia": [
       "media.selectExpiredTrash",
-      "references.dropReferenced:media",
       "media.purge",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -1101,6 +1110,7 @@
       "media.selectTrash",
       "references.dropReferenced:media",
       "media.purge",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -1110,6 +1120,7 @@
       "authz.require:media.delete",
       "references.guard:media",
       "media.removeTrashed",
+      "references.recheck:media",
       "events.emit:media.deleted",
       "events.relay"
     ],
@@ -1118,6 +1129,7 @@
       "authz.requireRole",
       "authz.require:pages.delete",
       "content.selectTrash:pages",
+      "references.dropReferenced:pages",
       {
         "atomic": [
           "revisions.removeTrashed:pages",
@@ -1130,6 +1142,7 @@
       "authz.requireRole",
       "authz.require:team.delete",
       "content.selectTrash:team",
+      "references.dropReferenced:team",
       {
         "atomic": [
           "revisions.removeTrashed:team",
@@ -1446,7 +1459,7 @@
       "validate.check:blog.zone?origin=trash",
       {
         "atomic": [
-          "references.check:blog",
+          "references.check:blog?origin=trash",
           "content.complete:blog?status=published&initial=draft&origin=trash&address=slug",
           "content.createWithId:blog?origin=trash",
           "content.dropTrash:blog",
@@ -1457,6 +1470,7 @@
         ]
       },
       "site.announcePaths",
+      "references.nameMissing:blog",
       "events.emit:blog.restoredFromTrash",
       "events.relay",
       "authz.fields:blog?shape=item"
@@ -1478,7 +1492,7 @@
       "validate.check:blog.zone?origin=revision",
       {
         "atomic": [
-          "references.check:blog",
+          "references.check:blog?origin=revision",
           "content.complete:blog?status=published&initial=draft&origin=revision",
           "content.update:blog?expectedUpdatedAt=required",
           "revisions.record:blog",
@@ -1512,7 +1526,7 @@
       "validate.check:blog.zone?origin=trash",
       {
         "atomic": [
-          "references.check:blog",
+          "references.check:blog?origin=trash",
           "content.complete:blog?status=published&initial=draft&origin=trash&address=slug",
           "content.update:blog?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:blog",
@@ -1523,6 +1537,7 @@
         ]
       },
       "site.announcePaths",
+      "references.nameMissing:blog",
       "events.emit:blog.updated",
       "events.relay",
       "authz.fields:blog?shape=item"
@@ -1539,7 +1554,7 @@
       "validate.check:departments.floor?origin=trash",
       {
         "atomic": [
-          "references.check:departments",
+          "references.check:departments?origin=trash",
           "content.complete:departments?origin=trash",
           "content.createWithId:departments?origin=trash",
           "content.dropTrash:departments",
@@ -1547,6 +1562,7 @@
           "references.index:departments"
         ]
       },
+      "references.nameMissing:departments",
       "events.emit:departments.restoredFromTrash",
       "events.relay",
       "authz.fields:departments?shape=item"
@@ -1560,7 +1576,7 @@
       "validate.check:departments.floor?origin=revision",
       {
         "atomic": [
-          "references.check:departments",
+          "references.check:departments?origin=revision",
           "content.complete:departments?origin=revision",
           "content.update:departments?expectedUpdatedAt=required",
           "revisions.record:departments",
@@ -1583,7 +1599,7 @@
       "validate.check:departments.floor?origin=trash",
       {
         "atomic": [
-          "references.check:departments",
+          "references.check:departments?origin=trash",
           "content.complete:departments?origin=trash",
           "content.update:departments?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:departments",
@@ -1591,6 +1607,7 @@
           "references.index:departments"
         ]
       },
+      "references.nameMissing:departments",
       "events.emit:departments.updated",
       "events.relay",
       "authz.fields:departments?shape=item"
@@ -1600,6 +1617,7 @@
       "authz.requireRole",
       "authz.require:media.write",
       "media.restore",
+      "references.recheck:media",
       "events.emit:media.restored",
       "events.relay"
     ],
@@ -1620,7 +1638,7 @@
       "validate.check:pages.seo?origin=trash",
       {
         "atomic": [
-          "references.check:pages",
+          "references.check:pages?origin=trash",
           "content.complete:pages?status=published&initial=draft&origin=trash&address=slug",
           "content.createWithId:pages?origin=trash",
           "content.dropTrash:pages",
@@ -1631,6 +1649,7 @@
         ]
       },
       "site.announcePaths",
+      "references.nameMissing:pages",
       "events.emit:page.restoredFromTrash",
       "events.relay",
       "authz.fields:pages?shape=item"
@@ -1648,7 +1667,7 @@
       "validate.check:pages.seo?origin=revision",
       {
         "atomic": [
-          "references.check:pages",
+          "references.check:pages?origin=revision",
           "content.complete:pages?status=published&initial=draft&origin=revision",
           "content.update:pages?expectedUpdatedAt=required",
           "revisions.record:pages",
@@ -1678,7 +1697,7 @@
       "validate.check:pages.seo?origin=trash",
       {
         "atomic": [
-          "references.check:pages",
+          "references.check:pages?origin=trash",
           "content.complete:pages?status=published&initial=draft&origin=trash&address=slug",
           "content.update:pages?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:pages",
@@ -1689,6 +1708,7 @@
         ]
       },
       "site.announcePaths",
+      "references.nameMissing:pages",
       "events.emit:page.updated",
       "events.relay",
       "authz.fields:pages?shape=item"
@@ -1706,7 +1726,7 @@
       "validate.check:team.bio?origin=trash",
       {
         "atomic": [
-          "references.check:team",
+          "references.check:team?origin=trash",
           "content.complete:team?status=published&initial=draft&origin=trash",
           "content.createWithId:team?origin=trash",
           "content.dropTrash:team",
@@ -1714,6 +1734,7 @@
           "references.index:team"
         ]
       },
+      "references.nameMissing:team",
       "events.emit:team.restoredFromTrash",
       "events.relay",
       "authz.fields:team?shape=item"
@@ -1728,7 +1749,7 @@
       "validate.check:team.bio?origin=revision",
       {
         "atomic": [
-          "references.check:team",
+          "references.check:team?origin=revision",
           "content.complete:team?status=published&initial=draft&origin=revision",
           "content.update:team?expectedUpdatedAt=required",
           "revisions.record:team",
@@ -1752,7 +1773,7 @@
       "validate.check:team.bio?origin=trash",
       {
         "atomic": [
-          "references.check:team",
+          "references.check:team?origin=trash",
           "content.complete:team?status=published&initial=draft&origin=trash",
           "content.update:team?expectedUpdatedAt=required&origin=trash",
           "content.dropTrash:team",
@@ -1760,6 +1781,7 @@
           "references.index:team"
         ]
       },
+      "references.nameMissing:team",
       "events.emit:team.updated",
       "events.relay",
       "authz.fields:team?shape=item"
@@ -2091,6 +2113,7 @@
       "authz.requireRole",
       "authz.require:media.delete",
       "media.trash",
+      "references.recheck:media",
       "events.emit:media.trashed",
       "events.relay"
     ],
@@ -2099,6 +2122,7 @@
       "authz.requireRole",
       "authz.require:media.delete",
       "media.trashFolder",
+      "references.recheck:media",
       "events.emit:media.trashed",
       "events.relay"
     ],

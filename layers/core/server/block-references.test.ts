@@ -108,7 +108,8 @@ describe("deleting what a content block still uses, over HTTP", () => {
   it("guards a file a block used before its field was marked, without a manual rebuild", async () => {
     const refused = await call("DELETE", `/media/${legacyFile}`);
     expect(refused.status).toBe(409);
-    expect(objectField(refused.json, "error")).toBe(`media/${legacyFile} is referenced by pages/${legacyPage} (body)`);
+    expect(objectField(refused.json, "error")).toBe(`media/${legacyFile} was not deleted, because 1 document refers to it`);
+    expect(refused.json).toMatchObject({ details: { referrers: [{ type: "pages", id: legacyPage, fields: ["body"] }] } });
   });
 
   afterAll(async () => {
@@ -125,7 +126,7 @@ describe("deleting what a content block still uses, over HTTP", () => {
 
     const refused = await call("DELETE", `/media/${file}`);
     expect(refused.status).toBe(409);
-    expect(objectField(refused.json, "error")).toBe(`media/${file} is referenced by pages/${id} (body)`);
+    expect(objectField(refused.json, "error")).toBe(`media/${file} was not deleted, because 1 document refers to it`);
 
     const preview = await call("GET", `/admin/references/to/media?ids=${file}`);
     expect(objectField(objectField(preview.json, "referrers"), file)).toEqual([{ type: "pages", fields: ["body"], id, via: "body", locales: ["de"] }]);

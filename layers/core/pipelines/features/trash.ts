@@ -82,9 +82,14 @@ function withInGroup(entries: readonly PresetEntry[], replace: string, steps: re
 const SANITIZE_HTML = "validate.sanitizeHtml:";
 
 function judgedAsStored(entries: readonly PresetEntry[], name: string): PresetEntry[] {
+  const judged = [`workflow.guard:${name}`, `references.check:${name}`];
   const asStored = [`validate.check:${name}.`, `validate.sanitize:${name}.`, SANITIZE_HTML];
-  const swap = (step: string): string => (step === `workflow.guard:${name}` || asStored.some((prefix) => step.startsWith(prefix)) ? `${step}?origin=trash` : step);
+  const swap = (step: string): string => (judged.includes(step) || asStored.some((prefix) => step.startsWith(prefix)) ? `${step}?origin=trash` : step);
   return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
+}
+
+function missingNamed(name: string, body: readonly PresetEntry[]): PresetEntry[] {
+  return pipelineSteps(body).includes(`references.check:${name}?origin=trash`) ? [`references.nameMissing:${name}`] : [];
 }
 
 type LiveRule = { field: string; value: string; initial: string; address: readonly string[] } | "always" | undefined;
@@ -117,7 +122,7 @@ function restoreDocument(name: string, create: readonly PresetEntry[], routed: b
   ];
   const written = entriesWithout(`create${singular}`, create, ["authn.requireUser", `authz.require:${name}.write`, created]);
   const body = judgedAsStored(withInGroup(written, `content.create:${name}`, [`content.createWithId:${name}?origin=trash`, `content.dropTrash:${name}`]), name);
-  return [...head, ...body, `events.emit:${event}.${RESTORED_FROM_TRASH_CHANGE}`];
+  return [...head, ...body, ...missingNamed(name, body), `events.emit:${event}.${RESTORED_FROM_TRASH_CHANGE}`];
 }
 
 function restoreTranslation(name: string, update: readonly PresetEntry[], live: LiveRule): PresetEntry[] {
@@ -131,7 +136,7 @@ function restoreTranslation(name: string, update: readonly PresetEntry[], live: 
   const target = pipelineSteps(written).find((step) => step.startsWith(`content.update:${name}`));
   if (target === undefined) throw new Error(`preset: feature "trash" expects pipeline "update${singular}" to run "content.update:${name}"`);
   const body = judgedAsStored(withInGroup(written, target, [`${target}${target.includes("?") ? "&" : "?"}origin=trash`, `content.dropTrash:${name}`]), name);
-  return [...head, ...body, updated];
+  return [...head, ...body, ...missingNamed(name, body), updated];
 }
 
 export default function trash(context: PresetContext): FeatureModule {
@@ -151,6 +156,10 @@ export default function trash(context: PresetContext): FeatureModule {
     pipelines[names.purge] = ["authn.requireUser", `authz.require:${name}.delete`, `content.selectTrash:${name}`, purgeGroup(name, revisions)];
     pipelines[names.empty] = ["authn.requireUser", `authz.require:${name}.delete`, `content.selectAllTrash:${name}`, purgeGroup(name, revisions)];
     purgeExpired.push(`content.selectExpiredTrash:${name}`, purgeGroup(name, revisions));
+    patches.push(
+      { pipeline: names.purge, steps: [`references.dropReferenced:${name}`], when: "references", at: "after", anchor: `content.selectTrash:${name}` },
+      { pipeline: names.empty, steps: [`references.dropReferenced:${name}`], when: "references", at: "after", anchor: `content.selectAllTrash:${name}` },
+    );
     patches.push({ pipeline: `delete${singular}`, steps: [`content.trash:${name}`], at: "before", anchor: `content.remove:${name}` });
     if (hasLocalizedField(model)) {
       patches.push({ pipeline: `delete${singular}Translation`, steps: [`content.trashTranslation:${name}`], at: "before", anchor: `content.removeTranslation:${name}` });

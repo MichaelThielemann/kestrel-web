@@ -102,10 +102,23 @@ describe("trash feature", () => {
     expect(presets.length).toBeGreaterThan(0);
     for (const { pipelines } of presets) {
       const checksOf = (name: string) => pipelineSteps(pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []).filter((step) => /^(?:validate\.(?!findUnrestorable:)|sanitize|references\.check)/.test(step));
-      const unbounded = (steps: string[]) => steps.map((step) => (step.startsWith("validate.") ? `${step}?origin=trash` : step));
+      const unbounded = (steps: string[]) => steps.map((step) => (/^(?:validate|references)\./.test(step) ? `${step}?origin=trash` : step));
       expect(checksOf("restorePageFromTrash")).toEqual(unbounded(checksOf("createPage")));
       expect(checksOf("restorePageTranslationFromTrash")).toEqual(unbounded(checksOf("updatePage")));
     }
+  });
+
+  it("names what a restored entry refers to although it is gone, and leaves what is used in the trash when somebody empties it", () => {
+    const references = { use: "@michaelthielemann/kestrel-references-default" };
+    const stepsWith = (features: Feature[], name: string) => pipelineSteps(presetOf(features, { modules: modulesFor(undefined, [references]) }).pipelines.find((pipeline) => pipeline.name === name)?.steps ?? []);
+    const restoring = stepsWith(["references", "trash"], "restorePageFromTrash");
+    expect(restoring.indexOf("references.nameMissing:pages")).toBeGreaterThan(restoring.indexOf("content.dropTrash:pages"));
+    expect(stepsWith(["trash"], "restorePageFromTrash")).not.toContain("references.nameMissing:pages");
+    for (const [name, select] of [["purgePagesTrash", "content.selectTrash:pages"], ["emptyPagesTrash", "content.selectAllTrash:pages"]] as const) {
+      const steps = stepsWith(["references", "trash"], name);
+      expect(steps[steps.indexOf(select) + 1], name).toBe("references.dropReferenced:pages");
+    }
+    expect(stepsWith(["references", "trash"], "purgeExpiredTrash")).not.toContain("references.dropReferenced:pages");
   });
 
   it("cleans what the trash holds as stored content, so that no link address in it is corrected", () => {

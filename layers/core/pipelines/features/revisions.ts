@@ -43,7 +43,7 @@ function revisionTriggers(name: string): TriggerConfig[] {
 }
 
 function judgedAsVersion(entries: readonly PresetEntry[], name: string): PresetEntry[] {
-  const swap = (step: string): string => (step.startsWith(`validate.check:${name}.`) || step.startsWith(`validate.sanitize:${name}.`) ? `${step}?origin=revision` : step);
+  const swap = (step: string): string => (step === `references.check:${name}` || step.startsWith(`validate.check:${name}.`) || step.startsWith(`validate.sanitize:${name}.`) ? `${step}?origin=revision` : step);
   return entries.map((entry): PresetEntry => (isAtomicGroup(entry) ? { atomic: entry.atomic.map(swap) } : typeof entry === "string" ? swap(entry) : entry));
 }
 

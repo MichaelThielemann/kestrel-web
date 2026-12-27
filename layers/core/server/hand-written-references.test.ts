@@ -122,7 +122,7 @@ describe("a hand-written module list with the references feature", () => {
 
     const refused = await call("DELETE", `/media/${file}`);
     expect(refused.status).toBe(409);
-    expect(objectField(refused.json, "error")).toBe(`media/${file} is referenced by pages/${id} (body)`);
+    expect(objectField(refused.json, "error")).toBe(`media/${file} was not deleted, because 1 document refers to it`);
     expect((await call("GET", `/media/${file}`)).status).toBe(200);
   });
 
@@ -146,7 +146,8 @@ describe("a hand-written module list with the references feature", () => {
 
     for (const file of [used, alsoUsed]) {
       expect(outcomes.get(file)?.status, file).toBe(409);
-      expect(objectField(outcomes.get(file)?.json, "error")).toBe(`media/${file} is referenced by pages/${id} (body)`);
+      expect(objectField(outcomes.get(file)?.json, "error")).toBe(`media/${file} was not deleted, because 1 document refers to it`);
+      expect(outcomes.get(file)?.json).toMatchObject({ details: { referrers: [{ type: "pages", id, fields: ["body"] }] } });
       expect((await call("GET", `/media/${file}`)).status, file).toBe(200);
     }
     for (const file of [spare, alsoSpare]) {
@@ -162,7 +163,7 @@ describe("a hand-written module list with the references feature", () => {
 
     const refused = await call("DELETE", "/media/folders/coast?recursive=true");
     expect(refused.status).toBe(409);
-    expect(objectField(refused.json, "error")).toBe(`1 media item(s) are still referenced: media/${used}`);
+    expect(objectField(refused.json, "error")).toBe("none of 2 media item(s) was deleted, because 1 document refers to them");
     for (const file of [used, spare]) expect((await call("GET", `/media/${file}`)).status, file).toBe(200);
   });
 

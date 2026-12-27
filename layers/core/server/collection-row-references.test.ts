@@ -123,7 +123,7 @@ describe("what a row of a collection's repeater refers to", () => {
     const { id } = await exhibit(instance, headers, [{ picture: single, files: [listed] }, { steps: [{ icon: nested }] }]);
     for (const file of [single, listed, nested]) {
       const refused = await instance.call("deleteMedia", "DELETE /media/:id", { headers, params: { id: file } });
-      expect([refused.status, refused.error]).toEqual([409, `media/${file} is referenced by exhibits/${id} (panels)`]);
+      expect([refused.status, refused.error]).toEqual([409, `media/${file} was not deleted, because 1 document refers to it`]);
       expect(await referrers(instance, headers, "media", file)).toEqual([{ type: "exhibits", id, fields: ["panels"], via: "body", locales: [] }]);
     }
   }, 60_000);
@@ -145,7 +145,7 @@ describe("what a row of a collection's repeater refers to", () => {
     const { id } = await exhibit(instance, headers, [{ office: held.id, offices: [listed.id] }, { steps: [{ office: nested.id }] }]);
     for (const entry of [held, listed, nested]) {
       const refused = await instance.call("deleteDepartments", "DELETE /departments/:id", { headers, params: { id: entry.id }, query: { expectedUpdatedAt: String(entry.updatedAt) } });
-      expect([refused.status, refused.error]).toEqual([409, `departments/${entry.id} is referenced by exhibits/${id} (panels)`]);
+      expect([refused.status, refused.error]).toEqual([409, `departments/${entry.id} was not deleted, because 1 document refers to it`]);
       expect(await referrers(instance, headers, "departments", entry.id)).toEqual([{ type: "exhibits", id, fields: ["panels"], via: "body", locales: [] }]);
     }
   }, 60_000);

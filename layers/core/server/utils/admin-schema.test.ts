@@ -10,7 +10,7 @@ import { checkPreset, definePreset, presetBulkConfig, presetSchemas, resolveWork
 import type { Feature, Preset } from "#kestrel/pipelines";
 import { envRobots } from "../../config";
 import { presetModuleConfig } from "../../pipelines/config";
-import { buildAdminSchema, type AdminSchemaSources, bulkMaxEntriesOf, anonymousOf, dataFallbackOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf } from "./admin-schema";
+import { buildAdminSchema, type AdminSchemaSources, bulkMaxEntriesOf, anonymousOf, dataFallbackOf, dataOf, llmsFullOf, maxCascadeOf, revisionsKeptOf, robotsOf, robotsPolicyOf, schemaFromRun, searchOf, sitemapOf, siteRoutesOf, trashRetentionOf } from "./admin-schema";
 import type { HttpTriggerEntry } from "./admin-capabilities";
 import { fieldSchemasOf } from "./bundled-schemas";
 import { contentModel, contentTypes, defaultLocale, features, locales, prefixPrimary } from "../../../../playground/shared/model";
@@ -402,6 +402,19 @@ describe("revisionsKeptOf", () => {
     expect(revisionsKeptOf([])).toBeUndefined();
     expect(buildAdminSchema({ ...sources, revisionsKept: 1 }).revisionsKept).toBe(1);
     expect(buildAdminSchema(sources)).not.toHaveProperty("revisionsKept");
+  });
+});
+
+describe("trashRetentionOf", () => {
+  const content = (config?: unknown) => ({ use: "@michaelthielemann/kestrel-content-default", config });
+  const media = (config?: unknown) => ({ use: "@michaelthielemann/kestrel-media-default", config });
+
+  it("reports the days of the trash of entries and of files, and nothing for one the site does not have", () => {
+    expect(trashRetentionOf([content({ trashRetentionDays: 14 }), media({ trashRetentionDays: 7 })])).toEqual({ entries: 14, files: 7 });
+    expect(trashRetentionOf([content({}), media({ trashRetentionDays: 7 })])).toEqual({ files: 7 });
+    expect(trashRetentionOf([content(), media()])).toBeUndefined();
+    expect(buildAdminSchema({ ...sources, trashRetention: { entries: 14 } }).trashRetention).toEqual({ entries: 14 });
+    expect(buildAdminSchema(sources)).not.toHaveProperty("trashRetention");
   });
 });
 

@@ -23,6 +23,9 @@ export const MEDIA_TRASH_PIPELINES = {
 /** The trash pipelines that delete many items for good, each a selection step followed by `media.purge`. */
 export const MEDIA_PURGE_PIPELINES = [MEDIA_TRASH_PIPELINES.purge, MEDIA_TRASH_PIPELINES.empty, MEDIA_TRASH_PIPELINES.purgeExpired] as const;
 
+/** Those of them an editor runs, which leave what is still used; the nightly one deletes whatever has expired. */
+export const MEDIA_PURGE_BY_HAND_PIPELINES = [MEDIA_TRASH_PIPELINES.purge, MEDIA_TRASH_PIPELINES.empty] as const;
+
 /** Whether `modules` configure media-default with `trashRetentionDays`, which is what composes the trash pipelines. */
 export function mediaTrashEnabled(modules: readonly { use: string; config?: unknown }[] | undefined): boolean {
   const entry = modules?.find((candidate) => candidate.use === MEDIA_TRASH_MODULE);

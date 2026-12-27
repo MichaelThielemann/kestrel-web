@@ -289,12 +289,12 @@ describe("a restore from the trash brings an entry back as it was stored, agains
     expect((await patch({ status: "draft" })).status).toBe(200);
   });
 
-  it("still refuses a missing file, a file of another type and a taken address, and keeps the entry in the trash", async () => {
+  it("brings back an entry whose file is gone and names it, and still refuses a file of another type and a taken address, which keeps the entry in the trash", async () => {
     const refusals: [string, Json][] = [
-      ["deleted file", { status: 400, json: { code: "DANGLING_REF" } }],
       ["other type", { status: 400, json: { code: "MEDIA_TYPE_NOT_ACCEPTED" } }],
       ["taken address", { status: 409, json: { details: { reason: "path" } } }],
     ];
+    expect(await restore(keptOf("deleted file").id)).toMatchObject({ status: 200, json: { _missingReferences: { total: 1, references: [{ to: "media", inTrash: false }] } } });
     for (const [name, refusal] of refusals) {
       expect(await restore(keptOf(name).id), name).toMatchObject(refusal);
       await expect(entryOf(keptOf(name).id), name).resolves.not.toBe("");

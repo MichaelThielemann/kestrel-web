@@ -35,7 +35,7 @@ describe("files and entries stored content points at", () => {
     await db.ensureCollection("exhibits", { name: "string", panels: "json", notes__de: "json", notes__en: "json", raw: "json" });
     await db.ensureCollection("offices", { name: "string" });
     await db.ensureCollection("settings", { navigation: "json" });
-    await db.ensureCollection("media_items", { contentType: "string" });
+    await db.ensureCollection("media_items", { contentType: "string", status: "string" });
     await db.createOne("media_items", { id: "file", contentType: "image/png" });
     await db.createOne("offices", { id: "office", name: "Archive" });
   });
@@ -50,8 +50,8 @@ describe("files and entries stored content points at", () => {
     await db.createOne("exhibits", { id: "e2", panels: [{ steps: [{ files: ["file", "gone"], offices: ["office", "closed"] }] }], notes__en: [{ office: "closed" }] });
     const findings = await missingReferenceFindings(db, root, model, collectionsUi);
     expect(findings.map((f) => [f.id, f.severity, f.tier, f.where.path, f.message])).toEqual([
-      ["data/missing-reference:exhibits.panels (picture)", "warning", "data", "exhibits.panels", '2 stored reference(s) in "exhibits.panels (picture)" point at a file that does not exist: e1'],
-      ["data/missing-reference:exhibits.panels (steps.files)", "warning", "data", "exhibits.panels", '1 stored reference(s) in "exhibits.panels (steps.files)" point at a file that does not exist: e2'],
+      ["data/missing-reference:exhibits.panels (picture)", "warning", "data", "exhibits.panels", '2 stored reference(s) in "exhibits.panels (picture)" point at a file that is in the trash or does not exist: e1'],
+      ["data/missing-reference:exhibits.panels (steps.files)", "warning", "data", "exhibits.panels", '1 stored reference(s) in "exhibits.panels (steps.files)" point at a file that is in the trash or does not exist: e2'],
       ["data/missing-reference:exhibits.panels (steps.offices)", "warning", "data", "exhibits.panels", '1 stored reference(s) in "exhibits.panels (steps.offices)" point at an entry of "offices" that does not exist: e2'],
       ["data/missing-reference:exhibits.notes (office)", "warning", "data", "exhibits.notes", '1 stored reference(s) in "exhibits.notes (office)" point at an entry of "offices" that does not exist: e2 (en)'],
     ]);
@@ -63,6 +63,12 @@ describe("files and entries stored content points at", () => {
     await db.createOne("settings", { id: "settings", navigation: [{ picture: "gone" }] });
     expect(await missingReferenceFindings(db, root, model, collectionsUi)).toEqual([]);
     expect(await missingReferenceFindings(db, root, model, undefined)).toEqual([]);
+  });
+
+  it("counts a file in the trash as missing", async () => {
+    await db.createOne("media_items", { id: "binned", contentType: "image/png", status: "trashed" });
+    await db.createOne("exhibits", { id: "e1", panels: [{ picture: "binned" }] });
+    expect((await missingReferenceFindings(db, root, model, collectionsUi)).map((f) => f.id)).toEqual(["data/missing-reference:exhibits.panels (picture)"]);
   });
 
   const HERO = `<script setup lang="ts">
@@ -96,21 +102,21 @@ defineBlock({ label: 'Hero', slots: ['default'] })
     });
   }
 
-  it("reports the fields of an entry, fields of a declared type and the props of blocks, and tells which ones refuse a save", async () => {
+  it("reports the fields of an entry, fields of a declared type and the props of blocks", async () => {
     write("app/blocks/Hero.vue", HERO);
     write("shared/field-types.ts", CARD);
     await storePage();
     const findings = await missingReferenceFindings(db, root, pages, pagesUi);
-    expect(findings.map((f) => [f.id.replace("data/missing-reference:", ""), f.suggestion?.includes("refuses every save that carries the field")])).toEqual([
-      ["pages.cover", true],
-      ["pages.office", true],
-      ["pages.files", false],
-      ["pages.logo", false],
-      ["pages.stamp", false],
-      ["pages.teaser (cover)", false],
-      ["pages.panels (card.cover)", false],
-      ["pages.body (hero.image)", false],
-      ["pages.body (hero.slides.office)", false],
+    expect(findings.map((f) => f.id.replace("data/missing-reference:", ""))).toEqual([
+      "pages.cover",
+      "pages.office",
+      "pages.files",
+      "pages.logo",
+      "pages.stamp",
+      "pages.teaser (cover)",
+      "pages.panels (card.cover)",
+      "pages.body (hero.image)",
+      "pages.body (hero.slides.office)",
     ]);
     expect(findings.at(-1)?.message).toBe('1 stored reference(s) in "pages.body (hero.slides.office)" point at an entry of "offices" that does not exist: p1 (en)');
   });

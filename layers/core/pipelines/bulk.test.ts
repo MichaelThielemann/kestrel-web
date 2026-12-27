@@ -347,7 +347,7 @@ describe("withBulkPipelines", () => {
     const result = wired(FEATURES);
     const stepsOf = (name: string) => result.pipelines.find((pipeline) => pipeline.name === name)?.steps;
     expect(stepsOf("bulkUpdateMedia")).toEqual(["bulk.loadEntry:bulkUpdateMedia", "authn.identifyActor", "authz.requireRole", "authz.require:media.write", "authz.keepFields:media", "media.expectTexts", "media.update", "events.emit:media.updated", "bulk.recordCorrectedWrite", "events.relay", "authz.fields:media?shape=item"]);
-    expect(stepsOf("bulkPurgeMediaItem")).toEqual(["bulk.loadEntry:bulkPurgeMediaItem", "authn.identifyActor", "authz.requireRole", "authz.require:media.delete", "references.guard:media", "media.removeTrashed", "events.emit:media.deleted", "bulk.recordWrite", "events.relay"]);
+    expect(stepsOf("bulkPurgeMediaItem")).toEqual(["bulk.loadEntry:bulkPurgeMediaItem", "authn.identifyActor", "authz.requireRole", "authz.require:media.delete", "references.guard:media", "media.removeTrashed", "references.recheck:media", "events.emit:media.deleted", "bulk.recordWrite", "events.relay"]);
     expect(madeUpFor(result)).toMatchObject({ bulkUpdateMedia: ["events.relay"], bulkPurgeMediaItem: ["events.relay"] });
     expect(madeUpFor(wired(["bulk"]))).toMatchObject({ bulkUpdateMedia: undefined, bulkPurgeMediaItem: undefined });
   });

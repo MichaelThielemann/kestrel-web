@@ -52,6 +52,7 @@ const collectionsUi: Record<string, CollectionUi> = {
 const ROLES = { roles: { admin: ["*"] }, anonymous: ["media.read"] };
 const PDF = new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52]);
 const GONE = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
 
 describe("the references of a single collection", () => {
   let appRoot: string;
@@ -125,13 +126,14 @@ describe("the references of a single collection", () => {
     expect(await state(single)).toMatchObject({ cover, panels: [{ photo: cover }] });
   }, 60_000);
 
-  it.each(SINGLES)("keeps a stored reference to nothing in $name readable, and refuses the next save until the field is changed", async (single) => {
+  it.each(SINGLES)("keeps a stored reference to nothing in $name through a save, and refuses another one", async (single) => {
     const asText = { cover: { type: "text" }, office: { type: "text" } } as const;
     await start({ collections: { offices, cabinet: { ...cabinet, fields: { ...cabinet.fields, ...asText } }, settings: { ...settings, fields: { ...settings.fields, ...asText } } } });
     await answered(set(single, { cover: GONE, office: GONE }));
     await start();
     expect(await state(single)).toMatchObject({ cover: GONE, office: GONE });
-    expect(await set(single, { cover: GONE, office: GONE })).toMatchObject({ status: 400, code: "DANGLING_REF", details: { fields: [{ field: "cover" }, { field: "office" }] } });
+    await answered(set(single, { cover: GONE, office: GONE }));
+    expect(await set(single, { cover: OTHER, office: GONE })).toMatchObject({ status: 400, code: "DANGLING_REF", details: { fields: [{ field: "cover" }] } });
     await answered(set(single, { cover: await photo(), office: null }));
   }, 60_000);
 
@@ -247,7 +249,7 @@ describe("a reference in a single collection", () => {
 
   it("checks them in the import of a transfer file too", () => {
     const steps = site.kestrel.describe().pipelines.find((pipeline) => pipeline.name === "importSetFooter")?.steps ?? [];
-    expect(JSON.stringify(steps)).toContain('"references.check:footer"');
+    expect(JSON.stringify(steps)).toContain('"references.check:footer?origin=import"');
   });
 
   it("starts without a warning about a save that does not check its references", () => {

@@ -616,6 +616,8 @@ const WRITE_COMPANIONS: Readonly<Record<string, string>> = {
   "content.trashTranslation": "removing a translation through it keeps nothing in the trash",
   "references.index": "the reference index keeps the references from before a save, so the delete guard decides on stale entries until the index is rebuilt",
   "references.unindex": "the reference index keeps the references of a deleted item until it is rebuilt",
+  "references.recheck": "the report of broken references misses the change until the nightly scan",
+  "references.dropReferenced": "what is still used is deleted for good along with the rest",
   "links.extract": "the link index misses the links a save adds or removes until it is rebuilt",
   "links.unextract": "the link index keeps the links of a deleted item until it is rebuilt",
 };

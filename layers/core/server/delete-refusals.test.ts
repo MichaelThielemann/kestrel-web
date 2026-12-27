@@ -28,6 +28,7 @@ interface Refusal {
   type: string;
   id?: string;
   collection?: string;
+  consent?: string;
 }
 
 interface Variant {
@@ -108,7 +109,7 @@ describe.each(variants)("what the referrer answer refuses, $name", (variant) => 
     return String(boundaryCast<{ id: string }>(await response.json(), "json").id);
   }
 
-  async function verdict(collection: string, id: string): Promise<Refusal[]> {
+  async function verdict(collection: string, id: string, agree = false): Promise<Refusal[]> {
     const single = boundaryCast<{ referrers: unknown[]; refusals?: Refusal[] }>(await saved("GET", `/admin/references/to/${collection}/${id}`), "json");
     const many = boundaryCast<{ referrers: Record<string, unknown[]>; refusals?: Record<string, Refusal[]> }>(await saved("GET", `/admin/references/to/${collection}?ids=${id}`), "json");
     expect(many.referrers[id]).toEqual(single.referrers);
@@ -117,7 +118,14 @@ describe.each(variants)("what the referrer answer refuses, $name", (variant) => 
     const refusals = single.refusals ?? [];
     const deletion = await request("DELETE", `/${collection}/${id}`);
     expect(refusals.length === 0, `refusals ${JSON.stringify(refusals)}, DELETE ${deletion.status}: ${JSON.stringify(deletion.json)}`).toBe(deletion.status === 200);
-    if (deletion.status !== 200) expect(deletion.status).toBe(409);
+    if (deletion.status !== 200) {
+      expect(deletion.status).toBe(409);
+      const answer = boundaryCast<{ total?: Record<string, number>; losingAddress?: Record<string, number> }>(await saved("GET", `/admin/references/to/${collection}?ids=${id}`), "json");
+      const counts: Record<string, number> = { breakReferences: answer.total?.[id] ?? 0, breakAddresses: answer.losingAddress?.[id] ?? 0 };
+      const agreed = `/${collection}/${id}?${new URLSearchParams(Object.entries(counts).map(([name, count]) => [name, String(count)])).toString()}`;
+      if (refusals.some(({ consent = "" }) => (counts[consent] ?? 0) > 0)) expect((await request("DELETE", agreed.replace(/=\d+/g, "=0"))).status).toBe(409);
+      if (agree) await saved("DELETE", agreed);
+    }
     return refusals;
   }
   const reasons = (refusals: Refusal[]): string[] => refusals.map((refusal) => refusal.reason).sort();
@@ -167,14 +175,14 @@ describe.each(variants)("what the referrer answer refuses, $name", (variant) => 
   it("names a page only the navigation links while the delete runs the guard", async () => {
     const target = await create("pages");
     const settings = await assign([target], null);
-    expect(await verdict("pages", target)).toEqual(variant.guarded ? [{ reason: "reference", step: "references.guard:pages", type: "settings", id: settings }] : []);
+    expect(await verdict("pages", target, true)).toEqual(variant.guarded ? [{ consent: "breakReferences", reason: "reference", step: "references.guard:pages", type: "settings", id: settings }] : []);
     await assign([], null);
   });
 
   it("names a child page", async () => {
     const parent = await create("pages");
     const child = await create("pages", { parent });
-    const refusals = await verdict("pages", parent);
+    const refusals = await verdict("pages", parent, true);
     expect(reasons(refusals)).toEqual(variant.guarded ? ["child", "reference"] : ["child"]);
     expect(refusals.find((refusal) => refusal.reason === "child")).toMatchObject({ type: "pages", id: child });
   });
@@ -182,7 +190,7 @@ describe.each(variants)("what the referrer answer refuses, $name", (variant) => 
   it("names a mounted collection, also when the navigation links the page too", async () => {
     const alone = await create("pages");
     await assign([], alone);
-    const refusals = await verdict("pages", alone);
+    const refusals = await verdict("pages", alone, true);
     expect(reasons(refusals)).toEqual(variant.guarded ? ["mount", "reference"] : ["mount"]);
     expect(refusals.find((refusal) => refusal.reason === "mount")).toMatchObject({ type: "settings", collection: "blog" });
     await assign([], null);
@@ -202,7 +210,7 @@ describe.each(variants)("what the referrer answer refuses, $name", (variant) => 
     const post = await create("blog");
     const writer = await author();
     const holder = await create("pages", { body: teaser({ post, writer }) });
-    const expected = (step: string) => (variant.guarded ? [{ reason: "reference", step, type: "pages", id: holder }] : []);
+    const expected = (step: string) => (variant.guarded ? [{ consent: "breakReferences", reason: "reference", step, type: "pages", id: holder }] : []);
     expect(await verdict("blog", post)).toEqual(expected("references.guard:blog"));
     expect(await verdict("authors", writer)).toEqual(expected("references.guard:authors"));
   });
@@ -210,7 +218,7 @@ describe.each(variants)("what the referrer answer refuses, $name", (variant) => 
   it("names the page that holds a file, and nothing for an unused file", async () => {
     const used = await upload();
     const holder = await create("pages", { shareImage: used });
-    expect(await verdict("media", used)).toEqual([{ reason: "reference", step: "references.guard:media", type: "pages", id: holder }]);
+    expect(await verdict("media", used, true)).toEqual([{ consent: "breakReferences", reason: "reference", step: "references.guard:media", type: "pages", id: holder }]);
     expect(await verdict("media", await upload(1))).toEqual([]);
   });
 });

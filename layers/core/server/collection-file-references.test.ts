@@ -140,7 +140,7 @@ describe("the files that a json field of a collection holds", () => {
     await start();
     const file = await picture(4);
     const id = await created({ [field]: holding(file) });
-    expect(await run("deleteMedia", { params: { id: file } })).toMatchObject({ status: 409, error: `media/${file} is referenced by exhibits/${id} (${field})` });
+    expect(await run("deleteMedia", { params: { id: file } })).toMatchObject({ status: 409, error: `media/${file} was not deleted, because 1 document refers to it` });
     expect(await referrers(file)).toEqual([{ type: "exhibits", id, fields: [field], via: "body", locales: field === "poster" ? ["de"] : [] }]);
   }, 60_000);
 

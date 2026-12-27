@@ -13,7 +13,8 @@ import type { CollectionRouting, CollectionUi, ContentType, CustomFieldTypes } f
 import { serializeCollections } from "../../collections-ui";
 import type { HttpTriggerEntry, PipelineVerdict } from "./admin-capabilities";
 import { buildCapabilities, isPipelineVerdict } from "./admin-capabilities";
-import { MEDIA_TRASH_PIPELINES } from "../../pipelines/media-trash";
+import { MEDIA_TRASH_MODULE, MEDIA_TRASH_PIPELINES, MEDIA_TRASH_RETENTION_KEY } from "../../pipelines/media-trash";
+import { TRASH_RETENTION_KEY } from "../../pipelines/features/trash";
 import { parsedConfigOf, valueOf } from "../../pipelines/module-config";
 import { storesJson } from "../../body-schema";
 import { hiddenBlockVerdicts, readsCollection } from "../../pipelines/hidden-blocks";
@@ -47,6 +48,8 @@ export interface AdminSchemaSources {
   bulkMaxEntries?: number | undefined;
   /** `revisions-default`'s `keep`, reported to the admin for what it says about restoring a version. */
   revisionsKept?: number | undefined;
+  /** The retention of both trashes (`trashRetentionOf`), reported to the admin for the date in its delete dialogs. */
+  trashRetention?: AdminSchema["trashRetention"];
   /** Whether delivery-static writes llms-full.txt (`llmsFullOf`), so System → Delivery lists its export. */
   llmsFull?: boolean;
   /** Whether delivery-static writes the search index files (`searchOf`), so System → Delivery lists their export. */
@@ -209,7 +212,7 @@ function bulkOf(collection: string, actions: readonly BulkAction[], of: (pipelin
   return bulk === undefined ? {} : { bulk };
 }
 
-export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, fieldSchemas = {}, triggers, access, collections: declared, maxCascade, bulkMaxEntries, revisionsKept, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies, dataFallback, anonymous }: AdminSchemaSources): AdminSchema {
+export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary, siteRoutes = {}, locales, defaultLocale, customTypes, fieldSchemas = {}, triggers, access, collections: declared, maxCascade, bulkMaxEntries, revisionsKept, trashRetention, llmsFull, search, data, robots, robotsPolicy, sitemap, reports, pipelines, workflows, workingCopies, dataFallback, anonymous }: AdminSchemaSources): AdminSchema {
   const verbs: Record<string, Partial<Record<CollectionVerb, string>>> = {};
   const routing: Record<string, CollectionRouting> = {};
   const models: Record<string, CollectionModel> = {};
@@ -252,6 +255,7 @@ export function buildAdminSchema({ model, collectionsUi, features, prefixPrimary
     ...(maxCascade === undefined ? {} : { maxCascade }),
     ...(bulkMaxEntries === undefined ? {} : { bulkMaxEntries }),
     ...(revisionsKept === undefined ? {} : { revisionsKept }),
+    ...(trashRetention === undefined ? {} : { trashRetention }),
     ...(mediaTrash ? { mediaTrash: true } : {}),
     ...(mediaBulk === undefined ? {} : { mediaBulk }),
     ...(acceptsMediaTextOrigin(pipelines ?? []) ? { mediaTextOrigin: true } : {}),
@@ -339,6 +343,20 @@ export function revisionsKeptOf(modules: readonly { use: string; config?: unknow
   const config = parsedConfigOf(modules, REVISIONS_MODULE);
   const keep = config === undefined ? undefined : valueOf(config, "keep");
   return typeof keep === "number" ? keep : undefined;
+}
+
+const CONTENT_DEFAULT_MODULE = "@michaelthielemann/kestrel-content-default";
+
+/** The days a deleted entry and a deleted file stay in the trash, `trashRetentionDays` of `content-default` and `media-default`; without the trash the part is absent, without either `undefined`. */
+export function trashRetentionOf(modules: readonly { use: string; config?: unknown }[]): AdminSchema["trashRetention"] {
+  const daysOf = (use: string, key: string): number | undefined => {
+    const entry = modules.find((candidate) => candidate.use === use);
+    const config = entry === undefined ? undefined : effectiveModuleConfig(entry);
+    const days = isRecord(config) ? config[key] : undefined;
+    return typeof days === "number" ? days : undefined;
+  };
+  const [entries, files] = [daysOf(CONTENT_DEFAULT_MODULE, TRASH_RETENTION_KEY), daysOf(MEDIA_TRASH_MODULE, MEDIA_TRASH_RETENTION_KEY)];
+  return entries === undefined && files === undefined ? undefined : { ...(entries === undefined ? {} : { entries }), ...(files === undefined ? {} : { files }) };
 }
 
 const DELIVERY_STATIC_MODULE = "@michaelthielemann/kestrel-delivery-static";

@@ -305,8 +305,8 @@
     "reason": "the preset relays media.deleted",
     "preset": [
       "media.selectExpiredTrash",
-      "references.dropReferenced:media",
       "media.purge",
+      "references.recheck:media",
       "images.removeMany",
       "events.emit:media.deleted",
       "events.relay"
@@ -315,8 +315,8 @@
       {
         "steps": [
           "media.selectExpiredTrash",
-          "references.dropReferenced:media",
           "media.purge",
+          "references.recheck:media",
           "images.removeMany",
           "events.emit:media.deleted"
         ]
@@ -387,7 +387,7 @@
       "validate.check:pages.body?origin=revision",
       "validate.check:pages.accent?origin=revision",
       "validate.check:pages.seo?origin=revision",
-      "references.check:pages",
+      "references.check:pages?origin=revision",
       "content.complete:pages?status=published&initial=draft&origin=revision",
       "content.update:pages?expectedUpdatedAt=required",
       "revisions.record:pages",
@@ -411,7 +411,7 @@
           "validate.check:pages.body?origin=revision",
           "validate.sanitize:pages.body?origin=revision",
           "validate.check:pages.body?origin=revision",
-          "references.check:pages",
+          "references.check:pages?origin=revision",
           "content.complete:pages?status=published&initial=draft&origin=revision",
           "content.update:pages",
           "revisions.record:pages",

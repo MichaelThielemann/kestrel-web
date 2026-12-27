@@ -93,7 +93,7 @@ describe("references of a collection that is not mounted, over HTTP", () => {
     const id = await page("with-byline", [{ type: "byline", props: { writer: author } }]);
     const refused = await call("DELETE", `/authors/${author}`);
     expect(refused.status).toBe(409);
-    expect(objectField(refused.json, "error")).toBe(`authors/${author} is referenced by pages/${id} (body)`);
+    expect(objectField(refused.json, "error")).toBe(`authors/${author} was not deleted, because 1 document refers to it`);
     expect(objectField(objectField((await call("GET", `/admin/references/to/authors?ids=${author}`)).json, "referrers"), author)).toEqual([{ type: "pages", fields: ["body"], id, via: "body", locales: ["de"] }]);
   });
 
