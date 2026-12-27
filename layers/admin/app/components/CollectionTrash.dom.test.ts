@@ -400,7 +400,7 @@ describe('CollectionTrash', () => {
     await button(wrapper, en['trash.restore'])?.trigger('click')
 
     await vi.waitFor(() => expect(useToast().items.map((toast) => [toast.type, messageOf(toast.message), fixOf(toast.message)])).toEqual([[
-      'warning', `${en['trash.restored']}. There is no field any more for: Card (position 1) › Picture. These values are still stored and go with the next save. Files used only there are no longer protected from being deleted.`, en['trash.undeclared.fix'],
+      'warning', `${en['trash.restored']}. There is no field any more for: Card (position 1) › Picture. These values are still stored and go with the next save. Files used only there count as unused: there is no warning before deleting them, and in the trash they are removed when their time is over.`, en['trash.undeclared.fix'],
     ]]))
   })
 
@@ -939,5 +939,120 @@ describe('CollectionTrash', () => {
     expect(top.find('.ui-field-help').exists()).toBe(true)
     expect(top.element.lastElementChild).toBe(button(wrapper, en['trash.emptyAll'])?.element)
     expect(wrapper.find('.ui-table-scroll table').exists()).toBe(true)
+  })
+})
+
+describe('CollectionTrash with entries that are in use', () => {
+  const consent = (refs: unknown[], total: number) => ({ referrers: { 'd-e2': refs }, total: { 'd-e2': total }, hidden: { 'd-e2': total - refs.length } })
+  const tracked = (answer: () => unknown) => {
+    const [pages] = schema.collections
+    const before = pages?.capabilities
+    Object.assign(pages ?? {}, { capabilities: { ...verbs, referrersMany: { method: 'GET', path: '/admin/references/to/pages' } } })
+    onTestFinished(() => { Object.assign(pages ?? {}, { capabilities: before }) })
+    unregisterAll.push(registerEndpoint('/api/admin/references/to/pages', { method: 'GET', handler: answer }))
+  }
+
+  it('names before a delete for good which entries use it, also those the account may not read, and sends their number', async () => {
+    tracked(() => consent([{ type: 'pages', id: 'd-e1', fields: ['body'] }], 3))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.purge'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('[data-test="trash-purge-used"]')?.textContent).toBe(en['trash.dialog.used']))
+    expect(dialog()?.textContent).toContain(text('list.deleteUsedHidden_other', { n: 2 }))
+    expect(dialog()?.querySelectorAll('.ui-reference-list__item')).toHaveLength(1)
+    dialogButton(en['trash.purge'])?.click()
+
+    await vi.waitFor(() => expect(posted.at(-1)).toMatchObject({ path: '/admin/pages/trash/purge', body: { ids: ['e2'], breakReferences: { e2: 3 } } }))
+  })
+
+  it('says that the use could not be checked and agrees to nothing then', async () => {
+    tracked(() => { throw new Error('down') })
+    const wrapper = await mountTrash()
+    await select(wrapper, 'About')
+    await button(wrapper, en['trash.purge'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.dialog.unverified']))
+    dialogButton(en['trash.purge'])?.click()
+    await vi.waitFor(() => expect(posted.at(-1)?.body).toEqual({ ids: ['e2'] }))
+  })
+
+  it('says after emptying how many entries stayed because they are in use, and offers exactly those', async () => {
+    tracked(() => consent([], 2))
+    post('/admin/pages/trash/empty', () => {
+      items = items.filter((row) => row.id === 'e2')
+      return { ids: ['e1'], skipped: [{ id: 'e2', reason: 'referenced', total: 2 }] }
+    })
+    const wrapper = await mountTrash()
+    await button(wrapper, en['trash.emptyAll'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(text('trash.dialog.emptyWarn', { n: 2 })))
+    dialogButton(en['trash.emptyAll'])?.click()
+
+    await vi.waitFor(() => expect(dialog()?.textContent).toContain(en['trash.outcome.used']))
+    expect(dialog()?.textContent).toContain(text('trash.outcome.counts', { purged: 1, total: 2, remaining: 1 }))
+    dialogButton(en['trash.purgeUsed'])?.click()
+    await vi.waitFor(() => expect(dialog()?.querySelector('[data-test="trash-purge-used"]')).not.toBeNull())
+    expect(dialog()?.textContent).toContain('About')
+    dialogButton(en['trash.purge'])?.click()
+
+    await vi.waitFor(() => expect(posted.at(-1)).toMatchObject({ path: '/admin/pages/trash/purge', body: { ids: ['e2'], breakReferences: { e2: 2 } } }))
+  })
+})
+
+describe('CollectionTrash after a restore that left something in the trash', () => {
+  const until = Date.UTC(2031, 0, 15, 12)
+  const translation = () => entry('e1-de', 'Start', { kind: 'translation', locale: 'de', documentId: 'd-e1', translations: [] })
+  const restored = (more: Record<string, unknown>) => post('/admin/pages/trash/e1/restore', () => {
+    items = [translation()]
+    return { id: 'd-e1', updatedAt: 10, ...more }
+  })
+  const trashOfFiles = () => {
+    schema.capabilities = boundaryCast({ listMediaTrash: { method: 'GET', path: '/media/trash' }, restoreMedia: { method: 'POST', path: '/media/trash/restore' } }, 'json')
+    onTestFinished(() => { schema.capabilities = {} })
+    unregisterAll.push(registerEndpoint('/api/media/trash', { method: 'GET', handler: () => ({ items: [{ id: 'm1', filename: 'team.jpg', expiresAt: until }], total: 1 }) }))
+    post('/media/trash/restore', (body) => ({ ids: boundaryCast<{ ids: string[] }>(body, 'json').ids, unchanged: [], skipped: [], renamed: [] }))
+  }
+
+  beforeEach(() => { items = [entry('e1', 'Home', { translations: [], fields: { title: 'Home', status: 'draft' } })] })
+
+  it('names the other languages and the files with their date, what is gone for good, and restores both in the same step', async () => {
+    trashOfFiles()
+    unregisterAll.push(registerEndpoint('/api/admin/pages/d-e1', { method: 'GET', handler: () => ({ id: 'd-e1', updatedAt: 10, title: 'Home' }) }))
+    restored({
+      _translationsInTrash: [{ id: 'e1-de', locale: 'de', expiresAt: until }],
+      _missingReferences: { references: [{ field: 'cover', to: 'media', id: 'm1', inTrash: true }, { field: 'cover', to: 'media', id: 'm2', inTrash: false }], total: 2 },
+    })
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['trash.more.title']))
+    const part = (key: string) => dialog()?.querySelector(`[data-test="trash-more-${key}"]`)?.textContent ?? ''
+    expect(part('translations')).toContain('Home (German)')
+    expect(part('translations')).toContain('2031')
+    expect(part('files')).toContain('team.jpg')
+    expect(part('files')).toContain('2031')
+    expect(part('gone')).toContain(text('trash.more.gone', { places: 'Cover' }))
+    dialogButton(en['trash.more.confirm'])?.click()
+
+    await vi.waitFor(() => expect(posted.map(({ path, body }) => [path, body])).toEqual([
+      ['/admin/pages/trash/e1/restore', undefined],
+      ['/media/trash/restore', { ids: ['m1'] }],
+      ['/admin/pages/trash/e1-de/restore-translation', undefined],
+    ]))
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+  })
+
+  it('offers nothing where only something is gone, and leaves the rest in the trash on the way out', async () => {
+    restored({ _missingReferences: { references: [{ field: 'cover', to: 'pages', id: 'x' }], total: 1 } })
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(en['trash.more.titleNone']))
+    expect(dialogButton(en['trash.more.confirm'])).toBeUndefined()
+    dialogButton(en['list.close'])?.click()
+    await vi.waitFor(() => expect(dialog()).toBeNull())
+    expect(posted).toHaveLength(1)
   })
 })

@@ -20,7 +20,7 @@ export function useMediaPrecheck(actionDeps: () => ActionDeps) {
     const tracked = tracksUse()
     const r = await runAction(previewDeleteItems, { ...chosen, deps, many: caps?.mediaReferrersMany, one: caps?.mediaReferrers, tracked })
     toastUnexpected(deps, r)
-    return r.ok && r.result ? r.result : { references: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], read: false, folders: null, checked: false, unchecked: 0, tracked, failure: null, pause: null }
+    return r.ok && r.result ? r.result : { references: new Map(), uses: new Map(), refused: new Set(), undecided: new Set(), folderFiles: [], read: false, folders: null, checked: false, unchecked: 0, tracked, failure: null, pause: null }
   }
 
   return { tracksUse, precheck }

@@ -548,7 +548,16 @@ describe('purgeTrash', () => {
     expect(calls.map((c) => c.route.path)).toEqual(['/admin/pages/trash/purge', '/admin/pages/trash/purge'])
     expect(calls[1]?.body).toEqual({ ids: ['e200'] })
     expect(progress.mock.calls).toEqual([[200, 201], [201, 201]])
-    expect(result.ok && result.result).toEqual({ purged: 201, skipped: 0, failure: null, cancelled: false })
+    expect(result.ok && result.result).toEqual({ purged: 201, skipped: 0, used: [], failure: null, cancelled: false })
+  })
+
+  it('sends with each block how many entries may lose what it deletes', async () => {
+    const ids = Array.from({ length: 201 }, (_, i) => `e${i}`)
+    const { deps, calls } = fakeDeps([{ ids: [], skipped: [] }, { ids: [], skipped: [] }])
+
+    await runAction(purgeTrash, { deps, collection: 'pages', ids, agreed: new Map([['e3', 4]]), refresh: vi.fn(() => undefined) })
+
+    expect(calls.map((call) => call.body)).toEqual([{ ids: ids.slice(0, 200), breakReferences: { e3: 4 } }, { ids: ['e200'] }])
   })
 
   it('stops at the first failing block and reports it', async () => {
@@ -575,13 +584,13 @@ describe('purgeTrash', () => {
 })
 
 describe('emptyCollectionTrash', () => {
-  it('empties the trash with one request and reports the count', async () => {
-    const { deps, calls } = fakeDeps([{ ids: ['a', 'b'], skipped: [{ id: 'c' }] }])
+  it('empties the trash with one request and reports the count and the rows that stayed because they are in use', async () => {
+    const { deps, calls } = fakeDeps([{ ids: ['a', 'b'], skipped: [{ id: 'c', reason: 'referenced', total: 2 }] }])
 
     const result = await runAction(emptyCollectionTrash, { deps, collection: 'pages', refresh: vi.fn(() => undefined) })
 
     expect(calls[0]?.route).toEqual({ method: 'POST', path: '/admin/pages/trash/empty' })
-    expect(result.ok && result.result).toEqual({ purged: 2, skipped: 1, failure: null, cancelled: false })
+    expect(result.ok && result.result).toEqual({ purged: 2, skipped: 1, used: ['c'], failure: null, cancelled: false })
   })
 })
 

@@ -21,9 +21,12 @@ const agreeing = (before: RestoreAgreement, { refusal, omit }: Pick<TrashRestore
 const translationOf = (item: CollectionTrashItem, id: string, locale: string): CollectionTrashItem => ({ ...item, id, locale, kind: 'translation', fields: {}, translations: [] })
 
 function joined(parent: TrashRestoreOutcome, part: TrashRestoreOutcome): TrashRestoreOutcome {
-  const { gaps, unoffered, undeclared, replaced, live, offline, draftCauses } = part
+  const { gaps, unoffered, undeclared, replaced, live, offline, draftCauses, languagesLeft, missing } = part
+  const { languagesLeft: _before, ...entry } = parent
   return {
-    ...parent,
+    ...entry,
+    ...(languagesLeft ? { languagesLeft } : {}),
+    ...(missing ? { missing: [...(parent.missing ?? []), ...missing] } : {}),
     locales: [...parent.locales, ...part.locales],
     ...(gaps ? { gaps: [...(parent.gaps ?? []), ...gaps] } : {}),
     ...(unoffered ? { unoffered: [...(parent.unoffered ?? []), ...unoffered] } : {}),

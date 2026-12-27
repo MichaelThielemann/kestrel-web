@@ -28,6 +28,7 @@ import { defineUiStep } from './define'
 import { localizedPathProblems } from './path-problems'
 import { inBlocks } from '../utils/in-blocks'
 import { placesOf, sayCorrections, type NamedAnswer } from './steps/corrected'
+import { purgeBody, type BulkSkip } from './mediaTrash'
 import { dataReload } from './steps/route'
 import type { ActionDeps, RefreshPort, WithDeps } from './types'
 
@@ -86,7 +87,17 @@ export interface TrashRestoreOutcome extends Partial<Omit<TrashRefused, 'lines'>
   undeclared?: GapGroup[]
   /** The choices that came back as another one, because the site no longer has what the entry held. */
   replaced?: ReplacedChoice[]
+  /** The other languages of the entry that still lie in the trash once it came back. */
+  languagesLeft?: readonly TrashedLanguage[]
+  /** What the entry refers to and is gone; `inTrash` marks a file that lies in the trash. */
+  missing?: readonly TrashMissing[]
 }
+
+/** A language of an entry in the trash, under the id of its row there. */
+export interface TrashedLanguage { id: string, locale: string, expiresAt: number }
+
+/** A reference of a restored entry to something that is gone. */
+export interface TrashMissing { field: string, to: string, id: string, inTrash?: boolean }
 
 export interface TrashRestoreReport { outcomes: TrashRestoreOutcome[] }
 
@@ -108,6 +119,8 @@ export interface TrashRestoreInput extends WithDeps {
 export interface TrashPurgeReport {
   purged: number
   skipped: number
+  /** The rows that stayed because more entries use them than the request agreed to. */
+  used: string[]
   /** The message of the first request that failed; null when none did. */
   failure: DisplayText | null
   cancelled: boolean
@@ -116,6 +129,8 @@ export interface TrashPurgeReport {
 export interface TrashPurgeInput extends WithDeps {
   collection: string
   ids: readonly string[]
+  /** How many entries may lose each document, by the id of its row; one that more use stays. */
+  agreed?: ReadonlyMap<string, number>
   refresh?: RefreshPort
   signal?: AbortSignal
   /** Called after each block with the entries handled so far and the entries in all. */
@@ -129,7 +144,7 @@ export interface TrashEmptyInput extends WithDeps {
   report?: (report: TrashPurgeReport) => void
 }
 
-interface PurgeAnswer { ids: string[], skipped?: unknown[] }
+interface PurgeAnswer { ids: string[], skipped?: BulkSkip[] }
 
 interface Refused {
   collection: string
@@ -324,6 +339,8 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   const undeclared = new Map<string, GapGroup>()
   const replaced: ReplacedChoice[] = []
   const name = trashName(item, deps.t('common.untitled'), names.fields)
+  const missing = new Map<string, TrashMissing>()
+  let left: readonly TrashedLanguage[] | undefined
   let hidden = false
   let followed = false
   const note = (answer: Document, locale: string | null) => {
@@ -335,6 +352,8 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
     noteGroups(unoffered, unofferedGroups(answer), answer, locale)
     noteGroups(undeclared, undeclaredGroups(answer), answer, locale)
     replaced.push(...replacedChoices(answer))
+    left = answer._translationsInTrash
+    for (const ref of answer._missingReferences?.references ?? []) missing.set(`${ref.field} ${ref.to} ${ref.id}`, ref)
   }
   note(back, item.locale)
   const state = workflow === undefined ? undefined : back[workflow.field]
@@ -360,6 +379,8 @@ async function restoreRow(deps: ActionDeps, collection: string, item: Collection
   if (unoffered.size > 0) outcome.unoffered = [...unoffered.values()]
   if (undeclared.size > 0) outcome.undeclared = [...undeclared.values()]
   if (replaced.length > 0) outcome.replaced = replaced
+  if (left !== undefined && left.length > 0) outcome.languagesLeft = left
+  if (missing.size > 0) outcome.missing = [...missing.values()]
   if (outcome.offline) {
     const emptied: TrashDraftCause[] = [...(gaps.size > 0 ? ['fields' as const] : []), ...(hidden ? ['hiddenFields' as const] : []), ...(followed ? ['translations' as const] : [])]
     outcome.draftCauses = emptied.length > 0 ? emptied : [typeof entryState === 'string' && entryState !== workflow?.live ? 'entry' : 'permission']
@@ -386,20 +407,21 @@ export const restoreTrash = defineAction<TrashRestoreInput, TrashRestoreReport>(
 })
 
 function emptyPurge(): TrashPurgeReport {
-  return { purged: 0, skipped: 0, failure: null, cancelled: false }
+  return { purged: 0, skipped: 0, used: [], failure: null, cancelled: false }
 }
 
 function take(report: TrashPurgeReport, answer: PurgeAnswer): void {
   report.purged += answer.ids.length
   report.skipped += answer.skipped?.length ?? 0
+  report.used.push(...(answer.skipped ?? []).filter(({ reason }) => reason === 'referenced').map(({ id }) => id))
 }
 
-/** Deletes the chosen rows for good, in blocks of 200, with the translation entries and the version history that belong to them. */
+/** Deletes the chosen rows for good, in blocks of 200, except what more entries use than `agreed` says, with the translation entries and the version history that belong to them. */
 export const purgeTrash = defineAction<TrashPurgeInput, TrashPurgeReport>({
   name: 'purgeTrash',
   steps: [
     defineUiStep<TrashPurgeInput, TrashPurgeReport>('trash.purge', async (ctx) => {
-      const { deps, collection, ids, signal, onProgress } = ctx.input
+      const { deps, collection, ids, agreed, signal, onProgress } = ctx.input
       const report = emptyPurge()
       ctx.result = report
       const blocks = inBlocks(ids, TRASH_BLOCK_SIZE)
@@ -409,7 +431,7 @@ export const purgeTrash = defineAction<TrashPurgeInput, TrashPurgeReport>({
           break
         }
         try {
-          take(report, await deps.api<PurgeAnswer>(deps.capabilities.verbRoute(collection, 'purgeTrash'), { body: { ids: block } }))
+          take(report, await deps.api<PurgeAnswer>(deps.capabilities.verbRoute(collection, 'purgeTrash'), { body: purgeBody(block, agreed) }))
         } catch (e) {
           report.failure = apiErrorDisplay(deps.t, e, deps.t('trash.purgeFailed'), outcomeWords(deps.t, 'trashPurge'))
           break
@@ -422,7 +444,7 @@ export const purgeTrash = defineAction<TrashPurgeInput, TrashPurgeReport>({
   ],
 })
 
-/** Deletes everything in the trash of the collection for good. */
+/** Deletes everything in the trash of the collection for good, except what other entries still use. */
 export const emptyCollectionTrash = defineAction<TrashEmptyInput, TrashPurgeReport>({
   name: 'emptyCollectionTrash',
   steps: [

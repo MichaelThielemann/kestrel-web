@@ -229,6 +229,10 @@ export interface Document extends PublicDocument {
   updatedAt: number
   /** The empty required fields of a restored entry that stood live, one group per language. */
   _incomplete?: { gaps: { locale?: string, paths: string[], total: number }[] }
+  /** The other languages of a restored entry that still lie in the trash, each under the id of its row there. */
+  _translationsInTrash?: { id: string, locale: string, expiresAt: number }[]
+  /** What a restored entry refers to and is gone; `inTrash` is said of files. */
+  _missingReferences?: { references: { field: string, to: string, id: string, inTrash?: boolean }[], total: number }
 }
 
 /** Where each locale of a record stands against the primary language, as `translationState` answers it. */

@@ -190,7 +190,8 @@ export interface PurgeItemsInput extends TrashIdsInput {
   agreed?: ReadonlyMap<string, number>
 }
 
-function purgeBody(ids: readonly string[], agreed: PurgeItemsInput['agreed']): Record<string, unknown> {
+/** The body of a purge of `ids`, with the number of entries that may lose each one `agreed` names. */
+export function purgeBody(ids: readonly string[], agreed: PurgeItemsInput['agreed']): Record<string, unknown> {
   const numbers = Object.fromEntries(ids.flatMap((id) => (agreed?.has(id) === true ? [[id, agreed.get(id)]] : [])))
   return Object.keys(numbers).length === 0 ? { ids } : { ids, breakReferences: numbers }
 }

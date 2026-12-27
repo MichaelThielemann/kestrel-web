@@ -44,7 +44,7 @@ describe('redirect rule hints', () => {
   })
 
   it('lists at most five pages of a wildcard rule and counts the rest', () => {
-    const many: PageTreeNode[] = Array.from({ length: 8 }, (_, n) => ({ id: `p${n}`, label: `Page ${n}`, parent: null, paths: { en: `/s/${n}` }, live: { en: true } }))
+    const many: PageTreeNode[] = Array.from({ length: 8 }, (_, n) => ({ id: `p${n}`, label: `Page ${n}`, parent: null, missingAbove: null, paths: { en: `/s/${n}` }, live: { en: true } }))
     const rule = { row: 1, from: '/s/*', to: '/x', status: 301 as const }
     const notes = ruleNotes(t, livePages(many, 'en'), answer(many.map((_, n) => ({ path: `/s/${n}`, rule }))))
     expect(notes[0]?.items).toHaveLength(5)

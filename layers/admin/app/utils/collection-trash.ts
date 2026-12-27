@@ -43,8 +43,8 @@ export function trashStatus(item: Pick<CollectionTrashItem, 'kind' | 'fields'>, 
 /** A row that was not written back, in words an editor can act on; `refs` is the entry that now holds the public path or the unique value of a refused row, under `refsLabel`. A row that came back without some of its translations has them as `parts`. */
 export interface TrashProblem extends Pick<ResultPart, 'refs' | 'refsLabel'> { id: string, name: string, text: DisplayText, lines: string[], fix?: string, parts?: readonly ResultPart[], server?: boolean, named?: boolean }
 
-/** One row of a trash dialog's list. */
-export interface TrashListRow extends Pick<ResultPart, 'refs' | 'refsLabel'> { id: string, name: string, meta?: string, message?: DisplayText, status?: ProgressRowStatus, tone?: ProgressRowTone, parts?: readonly ResultPart[] }
+/** One row of a trash dialog's list; `more` counts what `refs` leaves out. */
+export interface TrashListRow extends Pick<ResultPart, 'refs' | 'refsLabel'> { id: string, name: string, meta?: string, more?: string, message?: DisplayText, status?: ProgressRowStatus, tone?: ProgressRowTone, parts?: readonly ResultPart[] }
 
 type Refused = Pick<TrashRestoreOutcome, 'kind' | 'path' | 'field' | 'message' | 'named' | 'lines' | 'fix'>
 

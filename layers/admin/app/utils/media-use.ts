@@ -1,9 +1,7 @@
-import type { ReferrersManyAnswer } from '#kestrel-admin/types/api'
 import type { ApiClient } from '../actions/types'
 import type { ApiRoute } from './capabilities'
-import { inBlocks } from './in-blocks'
 import type { LibraryItem } from './library'
-import { uniquePages } from './media-removal'
+import { readReferrers } from './references'
 
 /** Which files the library shows by their use: every file, only those something uses, or only those nothing uses. */
 export type MediaUsageFilter = 'all' | 'used' | 'unused'
@@ -22,10 +20,5 @@ export function keepsForUsage(item: LibraryItem, filter: MediaUsageFilter, count
 
 /** How many entries use each file of `ids`, those the account may not read included, asked in one request per block of 200. Rejects with the error of a request that failed or that `signal` stopped. */
 export async function readUse(api: ApiClient, route: ApiRoute, ids: readonly string[], signal?: AbortSignal): Promise<Map<string, number>> {
-  const found = new Map<string, number>()
-  for (const block of inBlocks(ids)) {
-    const { referrers, total } = await api<ReferrersManyAnswer>(route, { query: { ids: block.join(',') }, ...(signal === undefined ? {} : { signal }) })
-    for (const id of block) found.set(id, total?.[id] ?? uniquePages(referrers[id] ?? []).length)
-  }
-  return found
+  return new Map([...await readReferrers(api, route, ids, signal)].map(([id, { total }]) => [id, total]))
 }

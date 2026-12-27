@@ -1,7 +1,7 @@
 import type { DisplayText } from '../utils/display-text'
 import { readPages } from '../utils/list-reader'
 import { computed, onMounted, ref } from 'vue'
-import type { MediaTrashItem, MediaTrashPage, ReferrersManyAnswer } from '#kestrel-admin/types/api'
+import type { MediaTrashItem, MediaTrashPage } from '#kestrel-admin/types/api'
 import { DEFAULT_PER_PAGE, clampPerPage } from '#kestrel-admin/utils/kestrel'
 import { runAction } from '#kestrel-core/app/utils/actions'
 import { inBlocks } from '../utils/in-blocks'
@@ -12,6 +12,7 @@ import { toastUnexpected } from '../actions/steps/notify'
 import type { ApiClient } from '../actions/types'
 import type { CapabilityResolver } from '../utils/capabilities'
 import { countMessage } from '../utils/count-message'
+import { readUse } from '../utils/media-use'
 import { countIsKnown, hasProblems, removalState, reportProblems, restoreMessages, type RemovalDialogState, type RemovalEntry } from '../utils/media-removal'
 import { apiErrorDisplay } from '../utils/api-failure'
 import { askingAs } from '../utils/asking-as'
@@ -100,10 +101,7 @@ export async function referencedIds(api: ApiClient, capabilities: CapabilityReso
   const used = new Set<string>()
   if (!ids.length || !capabilities.has('mediaReferrersMany')) return { used, pause: null }
   try {
-    for (const block of inBlocks(ids)) {
-      const { referrers, total } = await api<ReferrersManyAnswer>(capabilities.route('mediaReferrersMany'), { query: { ids: block.join(',') } })
-      for (const id of block) if ((total?.[id] ?? referrers[id]?.length ?? 0) > 0) used.add(id)
-    }
+    for (const [id, count] of await readUse(api, capabilities.route('mediaReferrersMany'), ids)) if (count > 0) used.add(id)
   } catch (e) {
     used.clear()
     return { used, pause: pauseOf(toApiError(e)) }
@@ -152,7 +150,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
   const knownName = (id: string) => names.get(id) ?? items.value.find((item) => item.id === id)?.filename
   const nameOf = (id: string) => (id === WHOLE_TRASH ? t('media.trash.title') : (knownName(id) ?? id))
 
-  async function readUse(ids: readonly string[], my: number, background?: boolean) {
+  async function markUsed(ids: readonly string[], my: number, background?: boolean) {
     const found = await referencedIds(askingAs(api, background), capabilities, ids)
     if (my !== token) return
     inUse.value = found.used
@@ -161,7 +159,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
 
   function askUseAgain(background?: boolean) {
     refusedPause.value = null
-    return readUse(items.value.map((item) => item.id), token, background)
+    return markUsed(items.value.map((item) => item.id), token, background)
   }
 
   async function load() {
@@ -176,7 +174,7 @@ export function useMediaTrash(opts: { onSettled?: () => void } = {}) {
       refusedPause.value = null
       items.value = res.items
       total.value = res.total
-      void readUse(res.items.map((item) => item.id), my)
+      void markUsed(res.items.map((item) => item.id), my)
       const listed = new Set(res.items.map((item) => item.id))
       for (const id of [...selection.selected]) if (!listed.has(id)) selection.selected.delete(id)
       if (!res.items.length && page.value > 1) {
