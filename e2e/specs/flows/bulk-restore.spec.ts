@@ -107,25 +107,41 @@ test("a restore of more than 20 entries offers the languages removed on their ow
       await adminApi.write("PATCH", `/pages/${id}`, { locale: "en", slug: `rest-en-${n}`, title: `Rest ${n}`, status: "draft" });
       await adminApi.write("DELETE", `/pages/${id}/translations/en`);
     }
+    await adminApi.write("PATCH", `/pages/${first}`, { status: "published" });
     await removePages(adminApi, ids);
     await adminApi.call("POST", "/media/trash", { ids: [file] });
 
     await page.goto("/admin/pages?locale=de&trash=1&perPage=100");
     for (let n = 0; n < COUNT; n += 1) await page.getByRole("checkbox", { name: `Rest ${String(n).padStart(2, "0")} auswählen`, exact: true }).check();
     await page.getByRole("button", { name: "Wiederherstellen", exact: true }).first().click();
+    await button(page, `${COUNT} Einträge wiederherstellen`).click();
 
     const notice = page.locator(".bulk-notice");
+    await expect(notice).toContainText("liegen noch im Papierkorb", { timeout: 60_000 });
     await notice.getByRole("button", { name: "Ergebnis ansehen" }).click({ timeout: 60_000 });
-    const result = page.getByRole("dialog");
+    const result = page.locator('[role="dialog"]').first();
     await expect(result.getByRole("heading", { name: "2 weitere Sprachen liegen noch im Papierkorb" })).toBeVisible();
     await expect(result.getByText("Rest 00 (Englisch)")).toBeVisible();
     await expect(result.getByText("rest-titelbild.png")).toBeVisible();
     expect(await violations(page)).toEqual([]);
-    await result.getByRole("button", { name: "Auch wiederherstellen" }).click();
+    const offer = result.locator(".ui-dialog__footer").getByRole("button", { name: "Auch wiederherstellen" });
+    await offer.click();
+
+    const question = page.getByRole("dialog").filter({ hasText: "Rest 00 (Englisch)" }).last();
+    await expect(page.locator('[role="dialog"]')).toHaveCount(2);
+    await expect(question.locator(":focus")).toHaveCount(1);
+    await page.keyboard.press("Escape");
+    await expect(page.locator('[role="dialog"]')).toHaveCount(1);
+    await expect(result.locator(":focus")).toHaveCount(1);
+
+    await offer.click();
+    await page.locator('[role="dialog"]').last().getByRole("button", { name: "Wiederherstellen", exact: true }).click();
+    await expect(page.locator('[role="dialog"]')).toHaveCount(1);
+    await expect(offer).toHaveCount(0);
+    await expect(result.locator(":focus")).toHaveCount(1);
 
     await expect.poll(async () => (await adminApi.raw("GET", `/admin/pages/${first}?locale=en`)).body.title, { timeout: 30_000 }).toBe("Rest 0");
     await expect.poll(async () => (await adminApi.raw("GET", `/media/${file}`)).status).toBe(200);
-    await expect(result.getByRole("button", { name: "Auch wiederherstellen" })).toHaveCount(0);
     await result.getByRole("button", { name: "Schließen", exact: true }).last().click();
     await expect(page.locator("#admin-main tbody tr").filter({ hasText: /Rest [01](?![0-9])/ })).toHaveCount(0);
   } finally {

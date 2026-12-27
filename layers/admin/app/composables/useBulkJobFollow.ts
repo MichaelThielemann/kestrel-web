@@ -11,7 +11,7 @@ import { plainText } from '../utils/display-text'
 import { needsLook } from '../utils/restore-notes'
 import { rememberTold, wasTold } from '../utils/told-jobs'
 import { useAdminApi } from '#kestrel-admin/composables/useAdminApi'
-import { useBulkJobs, type BulkJobs } from '#kestrel-admin/composables/useBulkJobs'
+import { useBulkJobs, type BulkJobs, type TrashLeftState } from '#kestrel-admin/composables/useBulkJobs'
 import { useCapabilities } from '#kestrel-admin/composables/useCapabilities'
 import { useBulkUndo, type BulkUndo } from '#kestrel-admin/composables/useBulkUndo'
 import { useRestoredCorrections } from '#kestrel-admin/composables/useRestoredCorrections'
@@ -26,7 +26,7 @@ export interface FollowedJobs extends BulkJobs {
   /** What a job does, in the words of its collection. */
   verb: (job: BulkJob) => BulkVerb
   undo: BulkUndo
-  /** Whether the job is kept for its result, because it stored a corrected value. */
+  /** Whether the job is kept for its result: it stored a corrected value, or the trash may still hold something of what it restored. */
   corrected: (job: BulkJob) => boolean
 }
 
@@ -35,9 +35,10 @@ const writesEntries = ({ kind }: BulkVerb): boolean => kind !== 'delete' && kind
 /**
  * Follows the jobs of the account while the component is there: asks for them on mount, on every change of the page and
  * while one is under way. A job that ended with every entry done is told in a toast and removed, unless it can be undone
- * or restored an entry that needs a look or whose other languages or used files still lie in the trash. One that wrote entries leaves the notice with its toast, and stays until it
- * is read what it corrected in them, which the toast then says too, and how many restored ones need a look. It is brought
- * back for those, and kept with its result while it corrected something.
+ * or restored an entry that needs a look. One that wrote entries leaves the notice with its toast until it is read what it
+ * corrected in them, which the toast then says too, how many restored ones need a look, and whether the trash still holds
+ * other languages or used files of them. It is brought back for those, and kept with its result while it corrected
+ * something or the trash holds something or could not be checked.
  * `announcement` says the start, the first failure, every other change of state and a server that is away, but nothing
  * about what the first answer already holds.
  */
@@ -60,12 +61,27 @@ export function useBulkJobFollow(): FollowedJobs {
   const restored = useRestoredCorrections()
   const api = useAdminApi()
   const capabilities = useCapabilities()
-  const leftInTrashBy = async (job: BulkJob, entries: readonly RestoredEntry[]): Promise<boolean> => {
+  const leftInTrashBy = async (job: BulkJob, entries: readonly RestoredEntry[]): Promise<TrashLeftState | null> => {
     const documents = new Map(entries.map(({ id, documentId }) => [documentId, id]))
-    const beside = findCollection(schema.value, job.collection)?.translatable === false ? [] : await trashedBeside(api, capabilities, job.collection, documents)
-    return beside.length > 0 || (await trashedFilesUsed(api, capabilities, job.collection, new Set(documents.keys()))).length > 0
+    try {
+      const rows = findCollection(schema.value, job.collection)?.translatable === false ? { found: [], partial: false } : await trashedBeside(api, capabilities, job.collection, documents)
+      if (rows.found.length > 0) return 'left'
+      const files = await trashedFilesUsed(api, capabilities, job.collection, new Set(documents.keys()))
+      if (files.found.length > 0) return 'left'
+      return rows.partial || files.partial ? 'unchecked' : null
+    } catch {
+      return 'unchecked'
+    }
   }
   const reading = new Set<string>()
+  const lookedBehind = new Set<string>()
+  async function lookBehind(job: BulkJob): Promise<void> {
+    const run = `${job.id}:${job.expiresAt ?? ''}`
+    if (lookedBehind.has(run)) return
+    lookedBehind.add(run)
+    const rest = await restored.read(job).then(({ restored: back }) => leftInTrashBy(job, back), () => 'unchecked' as const)
+    if (rest !== null) jobs.noteTrashLeft(job.id, rest)
+  }
   const kept = reactive(new Set<string>())
   const told = reactive(new Map<string, number>())
   let answered = false
@@ -101,8 +117,9 @@ export function useBulkJobFollow(): FollowedJobs {
         return
       }
       const corrected = restored.noticeOf(job, entries, jobs.origin(job.id))
-      const rest = job.action === 'restore' && !worksOnFiles(job) && await leftInTrashBy(job, back)
-      if (corrected === null && !rest) {
+      const rest = job.action === 'restore' && !worksOnFiles(job) ? await leftInTrashBy(job, back) : null
+      if (rest !== null) jobs.noteTrashLeft(job.id, rest)
+      if (corrected === null && rest === null) {
         void jobs.remove(job)
         return
       }
@@ -125,6 +142,7 @@ export function useBulkJobFollow(): FollowedJobs {
     jobs.apply(listed)
     for (const job of jobs.jobs.value) {
       if (hasOutcomeToShow(job) && told.delete(job.id)) say(job)
+      if (hasOutcomeToShow(job) && job.action === 'restore' && !worksOnFiles(job) && !isUnderWay(job)) void lookBehind(job)
       if (isUnderWay(job) || hasOutcomeToShow(job) || undo.offered(job) || kept.has(job.id)) continue
       if (writesEntries(verb(job))) void tellWritten(job)
       else tellDone(job)

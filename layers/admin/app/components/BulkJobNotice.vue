@@ -21,7 +21,12 @@ const running = computed(() => listed.value.filter(isUnderWay))
 const away = computed(() => (running.value.length > 0 ? trouble.value : null))
 const line = computed(() => {
   if (away.value !== null) return { tone: 'warning' as const, text: troubleText(t, away.value, running.value.length) }
-  return only.value === undefined ? severalText(t, listed.value) : bulkJobText(t, only.value, jobs.verb(only.value), jobs.notRun(only.value))
+  if (only.value === undefined) return severalText(t, listed.value)
+  const said = bulkJobText(t, only.value, jobs.verb(only.value), jobs.notRun(only.value))
+  const rest = jobs.trashLeft(only.value.id)
+  if (rest === undefined) return said
+  const more = t(rest === 'left' ? 'bulkJob.leftInTrash' : 'bulkJob.trashUnchecked')
+  return { tone: 'warning' as const, text: { ...said.text, message: `${said.text.message} ${more}` } }
 })
 const progress = computed(() => (running.value.length > 0 && away.value === null ? jobProgress(t, running.value) : null))
 const progressLabel = computed(() => (only.value === undefined ? t('bulkJob.title.list') : actionLabel(t, jobs.verb(only.value))))

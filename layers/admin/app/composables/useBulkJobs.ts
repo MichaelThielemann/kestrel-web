@@ -19,6 +19,9 @@ import { useToast } from '#kestrel-admin/composables/useToast'
 /** What the person asked of a job that the server has not answered yet. */
 export type JobRequest = 'cancel' | 'retry' | 'remove'
 
+/** What is known of the trash behind a restore: it still holds `left`overs, or it was `unchecked`. */
+export type TrashLeftState = 'left' | 'unchecked'
+
 /** What this page knows of a job started here; the server does not tell it. */
 export interface JobOrigin {
   /** The names of the entries, by id, as the list showed them. */
@@ -43,11 +46,12 @@ interface Held {
   countedFor: Readonly<Record<string, string>>
   notes: Readonly<Record<string, { run: string, found: RestoreNotes }>>
   removed: readonly string[]
+  left: Readonly<Record<string, TrashLeftState>>
   changes: number
 }
 
 const JOBS_READ = 100
-const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: {}, seen: {}, origins: {}, counted: {}, counting: {}, countedFor: {}, notes: {}, removed: [], changes: 0 })
+const empty = (): Held => ({ jobs: [], trouble: null, asked: {}, hidden: {}, seen: {}, origins: {}, counted: {}, counting: {}, countedFor: {}, notes: {}, removed: [], left: {}, changes: 0 })
 const held = reactive<Held>(empty())
 
 const settledOf = (jobs: readonly BulkJob[]): Map<string, number> => new Map(jobs.map((job) => [job.id, job.done + job.failed]))
@@ -64,6 +68,7 @@ function hold(jobs: readonly HeldJob[]): void {
   held.counted = only(held.counted, (id) => runs.has(id))
   held.countedFor = only(held.countedFor, (id) => runs.has(id))
   held.notes = only(held.notes, (id) => runs.has(id))
+  held.left = only(held.left, (id) => runs.has(id))
 }
 
 const FAILURES_READ = 100
@@ -149,6 +154,9 @@ export interface BulkJobs {
   /** Takes over a job the server just answered, with what the page knows of one started here. */
   note: (job: HeldJob, origin?: JobOrigin) => void
   origin: (id: string) => JobOrigin | undefined
+  /** What the trash still holds of what a restore job brought back, as far as it was looked at. */
+  trashLeft: (id: string) => TrashLeftState | undefined
+  noteTrashLeft: (id: string, state: TrashLeftState | null) => void
   /** How many of the failed entries of an ended job the server did not run; 0 while that is not counted. */
   notRun: (job: BulkJob) => number
   /** What the failed entries of the job hold; undefined while they are not read. */
@@ -272,6 +280,8 @@ export function useBulkJobs(): BulkJobs {
     report: (trouble) => { held.trouble = trouble },
     note,
     origin: (id) => held.origins[id],
+    trashLeft: (id) => held.left[id],
+    noteTrashLeft: (id, state) => { held.left = state === null ? without(held.left, id) : { ...held.left, [id]: state } },
     notRun: (job) => (isUnderWay(job) ? 0 : countedOf(job)?.notRun ?? 0),
     counted: countedOf,
     count: (job, background) => countFailures(api, capabilities, job, background),

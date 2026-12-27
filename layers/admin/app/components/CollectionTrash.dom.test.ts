@@ -1176,6 +1176,48 @@ describe('CollectionTrash after a restore that left something in the trash', () 
     await vi.waitFor(() => expect(posted.map(({ path }) => path)).toEqual(['/admin/pages/trash/e1/restore', '/admin/pages/trash/e1-fr/restore-translation']))
   })
 
+  it('says that the check failed where the trash cannot be read after a restore', async () => {
+    let restoredNow = false
+    unregisterAll.push(registerEndpoint('/api/admin/pages/trash', { method: 'GET', handler: (event) => {
+      if (restoredNow && getQuery(event).limit === '100') {
+        setResponseStatus(event, 500)
+        return { error: 'down', code: 'INTERNAL', retryable: false }
+      }
+      return { items, total: items.length, recordsActor }
+    } }))
+    post('/admin/pages/trash/e1/restore', () => {
+      restoredNow = true
+      items = []
+      return { id: 'd-e1', updatedAt: 10 }
+    })
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+
+    await vi.waitFor(() => expect(useToast().items.map((toast) => messageOf(toast.message))).toContainEqual(expect.stringContaining(en['trash.more.unread'])))
+  })
+
+  it('asks about a language it offered under the name the offer used', async () => {
+    const french = entry('e1-fr', 'Accueil', { kind: 'translation', locale: 'fr', documentId: 'd-e1', translations: [], expiresAt: until })
+    items = [...items, french]
+    post('/admin/pages/trash/e1/restore', () => {
+      items = items.filter((row) => row.id !== 'e1')
+      return { id: 'd-e1', updatedAt: 10 }
+    })
+    post('/admin/pages/trash/e1-fr/restore-translation', (_body, event) => {
+      setResponseStatus(event, 409)
+      return { error: 'confirm', code: 'CONFLICT', retryable: false, details: { reason: 'confirm' } }
+    })
+    unregisterAll.push(registerEndpoint('/api/admin/pages/d-e1', { method: 'GET', handler: () => ({ id: 'd-e1', updatedAt: 10, title: 'Home' }) }))
+    const wrapper = await mountTrash()
+    await select(wrapper, 'Home')
+    await button(wrapper, en['trash.restore'])?.trigger('click')
+    await vi.waitFor(() => expect(dialog()?.querySelector('[data-test="trash-more-translations"]')).toBeTruthy())
+    dialogButton(en['trash.more.confirm'])?.click()
+
+    await vi.waitFor(() => expect(dialog()?.querySelector('.ui-dialog__title')?.textContent).toBe(text('trash.restoreDialog.titleNamed', { name: 'Home (French)' })))
+  })
+
   it('names the entry a reference leads to while that entry can still be restored', async () => {
     post('/admin/pages/trash/e1/restore', () => {
       items = [entry('e9', 'Contact')]

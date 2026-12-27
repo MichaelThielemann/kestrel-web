@@ -77,6 +77,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   let asked: CollectionTrashPage['items'] = []
   let token = 0
   let left: Promise<TrashMore | null> | null = null
+  let offering = false
 
   const canRestore = computed(() => capabilities.hasVerb(collection.value, 'restoreFromTrash'))
   const canPurge = computed(() => capabilities.hasVerb(collection.value, 'purgeTrash'))
@@ -84,7 +85,8 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   const untitled = () => t('common.untitled')
   const names = new Map<string, string>()
   const documents = new Map<string, string>()
-  const nameOf = (id: string) => names.get(id) ?? id
+  const offeredNames = new Map<string, string>()
+  const nameOf = (id: string) => offeredNames.get(id) ?? names.get(id) ?? id
   const notices = useTrashNotices(collection, { fields: opts.fields, comesBack: opts.comesBack, nameOf, documentOf: (id) => documents.get(id) })
 
   const followUp = useTrashFollowUp(collection, opts.fields, nameOf)
@@ -138,6 +140,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
 
   function restore(ids: string[]) {
     if (!ids.length || busy.value || !canRestore.value) return Promise.resolve()
+    offeredNames.clear()
     const chosen = items.value.filter((item) => ids.includes(item.id))
     return job.asJob(chosen) ? askJob(chosen) : runRestore(chosen.map((item) => ({ item, agreed: {} })), [])
   }
@@ -184,6 +187,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
     const outcomes = (r.ok ? r.result?.outcomes : undefined) ?? reported.outcomes
     if (!outcomes) {
       waiting = []
+      if (offering) settle()
       return
     }
     for (const outcome of outcomes) if (outcome.restored) selection.selected.delete(outcome.id)
@@ -223,8 +227,17 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
   }
 
   function finishRestore(outcomes: TrashRestoreOutcome[]) {
-    left = followUp.moreOf(outcomes, (id) => documents.get(id))
+    offering = false
+    left = followUp.moreOf(outcomes, (id) => documents.get(id)).catch((e: unknown) => {
+      toasts.warning(apiErrorDisplay(t, e, t('trash.more.unread')), 0)
+      return null
+    })
     if (say(outcomes)) void offerLeft()
+  }
+
+  function settle() {
+    offering = false
+    opts.onSettled?.()
   }
 
   async function offerLeft() {
@@ -236,12 +249,15 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
 
   async function restoreLeft(more: TrashMore) {
     dialog.value = null
+    offering = true
     await restoringWhile(followUp.restoreFiles(more))
     const ids = more.restorable.translations
-    if (ids.length === 0) return opts.onSettled?.()
+    if (ids.length === 0) return settle()
     const found = await restoringWhile(followUp.rowsOf(ids, items.value)).catch(unread)
     if (found === undefined) return
+    if (found.length === 0) return settle()
     remember(found)
+    for (const row of more.translations) offeredNames.set(row.id, row.name)
     await runRestore(found.map((item) => ({ item, agreed: {} })), [])
   }
 
@@ -312,7 +328,7 @@ export function useCollectionTrash(collection: Ref<string>, opts: { onSettled?: 
       return
     }
     if (left) void offerLeft()
-    else if (settled) opts.onSettled?.()
+    else if (settled || offering) settle()
   }
 
   onMounted(load)

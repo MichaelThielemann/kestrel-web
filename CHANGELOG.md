@@ -1143,16 +1143,16 @@
 
 - Admin: after a restore of many entries that ran as a job, its result names the other languages and the used files of the
   restored entries that are still in the trash, each with the day until which it is kept, and offers to restore them. The job
-  stays in the notice while there is something to offer. A restore of a single entry also offers the languages that were
-  removed on their own. Needs a backend whose `bulk.job` answers `restored`.
+  stays in the notice while there is something to offer, and its line there says so. A restore of a single entry also offers
+  the languages that were removed on their own. A trash that cannot be read, or holds more than 1,000 rows, is reported as not
+  checked. Needs a backend whose `bulk.job` answers `restored`.
 - Admin: a file, an entry and a page with subpages can be deleted although they are in use. The question names the entries that use it, how many
   more there are that the account may not read, what visitors see there afterwards, which entries lose their address, and until when
   the trash holds it. The places are listed under "Broken references" at once, and a restore makes them whole. This holds for one entry, a selection,
   a folder, a job on the server and the trash.
 - Admin: emptying the trash leaves what is in use, says how many that are and offers exactly those for deletion.
 - Admin: a restore names the other languages of the entry and the files it uses that are still in the trash, with their date, and
-  brings them back in the same step; what is gone for good is named with its field. A restore that ran as a job on the server does not offer this;
-  the places are listed under "Broken references".
+  brings them back in the same step; what is gone for good is named with its field.
 - Admin: a page whose parent page is deleted, and an entry of a collection whose page is deleted, are marked in the tree and the list, with the cause and what to do, and so is
   the choice in the settings.
 - Admin: an entry that refers to something deleted can be saved. A duplicate leaves such a field empty and names it. A restored version keeps the reference,

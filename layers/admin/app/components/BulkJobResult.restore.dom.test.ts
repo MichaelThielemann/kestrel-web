@@ -5,6 +5,7 @@ import { boundaryCast } from '#kestrel/cast'
 import { en } from '#kestrel-admin/i18n/en'
 import type { AdminSchema, BulkJob, BulkJobFailure, CollectionTrashItem } from '#kestrel-admin/types/api'
 import type { JobOrigin } from '../composables/useBulkJobs'
+import { ApiError } from '#kestrel-core/app/utils/api-error'
 import BulkJobResult from './BulkJobResult.vue'
 
 const { api } = vi.hoisted(() => ({ api: vi.fn<(route: { path: string }, options?: { query?: Record<string, unknown> }) => Promise<unknown>>() }))
@@ -205,6 +206,96 @@ describe('what a restore job left in the trash', () => {
     const files = wrapper.find('[data-test="trash-more-files"]').text()
     expect(files).toContain('team.jpg')
     expect(files).not.toContain('unused.jpg')
-    expect(wrapper.findAll('button').map((found) => found.text())).toContain(en['trash.more.confirm'])
+    expect(offered(wrapper)).toMatchObject({ busy: false })
+  })
+
+  const mount = async (over: Partial<BulkJob> = {}, origin?: JobOrigin) => {
+    const wrapper = await mountSuspended(BulkJobResult, { props: { job: { ...restored, failed: 0, done: 1, total: 1, ...over }, verb: { kind: 'restore', to: 'Pages' }, ...(origin === undefined ? {} : { origin }) }, attachTo: document.body })
+    unmount = () => wrapper.unmount()
+    return wrapper
+  }
+  const offered = (wrapper: VueWrapper) => wrapper.emitted<[{ busy: boolean, run: () => void } | null]>('offer')?.at(-1)?.[0] ?? null
+  const failing = (path: string) => {
+    const answering = api.getMockImplementation()!
+    const broken = { on: true }
+    api.mockImplementation((route, options) => (broken.on && route.path === path ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : answering(route, options)))
+    return broken
+  }
+
+  it.each([['/admin/pages/trash'], ['/media/referrers']])('says that the trash could not be checked where %s fails, and reads it again', async (path) => {
+    const broken = failing(path)
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="trash-left-unread"]').text()).toContain(en['trash.more.unread']))
+    expect(offered(wrapper)).toBeNull()
+    broken.on = false
+    await wrapper.find('[data-test="trash-left-unread"] button').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="trash-more-translations"]').exists()).toBe(true))
+    expect(wrapper.find('[data-test="trash-left-unread"]').exists()).toBe(false)
+  })
+
+  it('says of a trash too long to be read whole that not all of it was checked, and leads there', async () => {
+    trash = Array.from({ length: 1001 }, (_, n) => item(`row-${n}`, `Row ${n}`))
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="trash-left-partial"]').exists()).toBe(true))
+    expect(wrapper.find('[data-test="trash-left-partial"] a').attributes('href')).toBe('/admin/pages?trash=1')
+  })
+
+  it('offers what is left also where every entry of the job failed behind its document', async () => {
+    const wrapper = await mount({ done: 0 })
+    await vi.waitFor(() => expect(offered(wrapper)).not.toBeNull())
+  })
+
+  const paged = () => {
+    const answering = api.getMockImplementation()!
+    api.mockImplementation((route, options) => {
+      if (route.path === '/media/trash') return Promise.resolve({ items: [], total: 0 })
+      if (route.path !== '/admin/pages/trash') return answering(route, options)
+      const from = Number(options?.query?.offset ?? 0)
+      return Promise.resolve({ items: trash.slice(from, from + Number(options?.query?.limit ?? 25)), total: trash.length, recordsActor: false })
+    })
+  }
+
+  it('reads the trash again where the offered language is gone by the time it is restored', async () => {
+    trash = [...Array.from({ length: 30 }, (_, n) => item(`row-${n}`, `Row ${n}`)), german()]
+    paged()
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(offered(wrapper)).not.toBeNull())
+    trash = []
+    offered(wrapper)?.run()
+    await vi.waitFor(() => expect(wrapper.find('[data-test="trash-more-translations"]').exists()).toBe(false))
+    expect(offered(wrapper)).toBeNull()
+  })
+
+  it('reads the trash again where the restore of the offered language was refused and the report is closed', async () => {
+    paged()
+    const answering = api.getMockImplementation()!
+    api.mockImplementation((route, options) => {
+      if (route.path.endsWith('/restore-translation')) return Promise.reject(new ApiError(409, 'confirm', 'CONFLICT', false, undefined, undefined, { reason: 'confirm' }))
+      if (route.path === '/admin/pages/d-harbour') return Promise.resolve({ id: 'd-harbour', updatedAt: 3, title: 'Harbour' })
+      return answering(route, options)
+    })
+    const wrapper = await mount()
+    await vi.waitFor(() => expect(offered(wrapper)).not.toBeNull())
+    offered(wrapper)?.run()
+    const question = () => Array.from(document.body.querySelectorAll<HTMLButtonElement>('.ui-dialog__content button')).find((found) => found.textContent?.trim() === en['common.close'])
+    await new Promise((r) => setTimeout(r, 1000))
+    const reads = () => api.mock.calls.filter(([route]) => route.path === '/admin/bulk-jobs/j1' || route.path === '/media/referrers' || route.path === '/media/trash').length
+    const before = reads()
+    question()?.click()
+    await vi.waitFor(() => expect(reads()).toBeGreaterThan(before))
+  })
+
+  it('does not offer a language that a failure beyond the first page names', async () => {
+    const answering = api.getMockImplementation()!
+    const many = Array.from({ length: 60 }, (_, n) => failure(n === 55 ? 'harbour-de' : `gone-${n}`, { code: 'NOT_FOUND' }))
+    api.mockImplementation((route, options) => {
+      if (!route.path.startsWith('/admin/bulk-jobs/')) return answering(route, options)
+      const from = Number(options?.query?.offset ?? 0)
+      const limit = Number(options?.query?.limit ?? 50)
+      return Promise.resolve({ ...restored, failures: { items: many.slice(from, from + limit), total: many.length }, left: { items: [], total: 0 }, restored: { items: [{ id: 'harbour', documentId: 'd-harbour' }], total: 1 } })
+    })
+    const wrapper = await mount({ failed: 60 })
+    await vi.waitFor(() => expect(wrapper.find('[data-test="trash-more-files"]').exists()).toBe(true))
+    expect(wrapper.find('[data-test="trash-more-translations"]').exists()).toBe(false)
   })
 })

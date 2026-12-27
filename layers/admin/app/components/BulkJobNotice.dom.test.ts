@@ -151,6 +151,30 @@ describe('the notice of a job', () => {
     await later(0)
 
     await vi.waitFor(() => expect(button(en['bulkJob.showResult'])).toBeDefined())
+    expect(notice()?.textContent).toContain(en['bulkJob.leftInTrash'])
+    expect(sent()).not.toContain('removeBulkJob/j1')
+  })
+
+  it('says also of a restore with failed entries that a language of the restored ones is still in the trash', async () => {
+    server.jobs = [job({ action: 'restore', state: 'finished', total: 2, done: 1, failed: 1, open: 0, expiresAt: 5 })]
+    server.restored = [{ id: 'row', documentId: 'doc' }]
+    server.trash = [{ id: 'row-german', type: 'pages', documentId: 'doc', kind: 'translation', locale: 'de', fields: { title: 'Hafen' }, deletedAt: 1, deletedBy: null, expiresAt: 2, translations: [] }]
+    await page()
+    await later(0)
+
+    await vi.waitFor(() => expect(notice()?.textContent).toContain(en['bulkJob.leftInTrash']))
+  })
+
+  it('keeps a restore that went through where the trash cannot be read, and says that it was not checked', async () => {
+    server.jobs = [job({ action: 'restore', state: 'finished', total: 1, done: 1, open: 0, expiresAt: 5 })]
+    server.restored = [{ id: 'row', documentId: 'doc' }]
+    const own = api.getMockImplementation()!
+    api.mockImplementation((route, options) => (route.path === 'pages/trash/' ? Promise.reject(new ApiError(500, 'broken', 'INTERNAL')) : own(route, options)))
+    await page()
+    await later(0)
+
+    await vi.waitFor(() => expect(notice()?.textContent).toContain(en['bulkJob.trashUnchecked']))
+    expect(button(en['bulkJob.showResult'])).toBeDefined()
     expect(sent()).not.toContain('removeBulkJob/j1')
   })
 

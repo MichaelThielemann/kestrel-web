@@ -16,7 +16,7 @@ import { restoreMessages } from '../utils/media-removal'
 import { readReferrers, type ReferrersRead } from '../utils/references'
 import { languageName } from '../utils/stale-messages'
 import { leftInTrash, type TrashLeft } from '../utils/trash-more'
-import { trashedBeside, trashedFilesUsed, type RestoredEntry } from '../utils/restore-left'
+import { SCANNED, trashedBeside, trashedFilesUsed, type RestoredEntry } from '../utils/restore-left'
 import { findCollection } from '../utils/collections'
 import { routeFrom } from '../utils/capabilities'
 import { useActionDeps } from '#kestrel-admin/composables/useActionDeps'
@@ -27,7 +27,6 @@ import { useSchema } from '#kestrel-admin/composables/useSchema'
 import { useT } from '#kestrel-admin/composables/useT'
 import { useToast } from '#kestrel-admin/composables/useToast'
 
-const SCANNED = 1000
 const LINES = 10
 
 /** What a restore left in the trash, named for the dialog that offers it: `restorable` are the rows this account may bring back. */
@@ -37,6 +36,8 @@ export interface TrashMore {
   /** What the entries refer to and a restore from here does not bring back: `gone` for good, or `waiting` in the trash of its own collection. */
   notes: { key: 'gone' | 'waiting', text: DisplayText }[]
   restorable: { translations: string[], files: string[] }
+  /** The trash views to look in where a trash was too long to be read whole. */
+  unchecked?: { key: 'entries' | 'files', to: string }[]
 }
 
 /** Reads and restores what the rows of a collection's trash do not show by themselves: rows on other pages, what uses the deleted entries, and what else belongs to a restored one. */
@@ -94,8 +95,9 @@ export function useTrashFollowUp(collection: Ref<string>, fields: Ref<Record<str
       const document = outcome.restored ? documentOf(outcome.id) : undefined
       return document === undefined ? [] : [[document, outcome.id] as const]
     }))
-    const beside = translatable() ? await trashedBeside(api, capabilities, collection.value, documents) : []
-    const left = leftInTrash(outcomes, beside.map(({ item, ...entry }) => entry))
+    const beside = translatable() ? await trashedBeside(api, capabilities, collection.value, documents) : { found: [], partial: false }
+    if (beside.partial) toasts.warning({ message: t('trash.more.partial', { n: SCANNED }), fix: t('trash.more.partial.fix') }, 0)
+    const left = leftInTrash(outcomes, beside.found.map(({ item, ...entry }) => entry))
     if (left === null) return null
     const trashed = await trashedTargets(api, capabilities, [...left.files.map((id) => ({ to: 'media', id })), ...left.gone])
     const waiting = left.gone.filter((ref) => trashed.has(targetKey(ref)))
@@ -133,9 +135,15 @@ export function useTrashFollowUp(collection: Ref<string>, fields: Ref<Record<str
 
   async function leftOfJob(entries: readonly RestoredEntry[], names: (id: string) => string | undefined, skip: ReadonlySet<string>): Promise<TrashMore | null> {
     const documents = new Map(entries.map(({ id, documentId }) => [documentId, id]))
-    const beside = translatable() ? (await trashedBeside(api, capabilities, collection.value, documents)).filter(({ id }) => !skip.has(id)) : []
-    const used = await trashedFilesUsed(api, capabilities, collection.value, new Set(documents.keys()))
-    if (beside.length + used.length === 0) return null
+    const rows = translatable() ? await trashedBeside(api, capabilities, collection.value, documents) : { found: [], partial: false }
+    const beside = rows.found.filter(({ id }) => !skip.has(id))
+    const files = await trashedFilesUsed(api, capabilities, collection.value, new Set(documents.keys()))
+    const used = files.found
+    const unchecked: NonNullable<TrashMore['unchecked']> = [
+      ...(rows.partial ? [{ key: 'entries' as const, to: `/admin/${collection.value}?trash=1` }] : []),
+      ...(files.partial ? [{ key: 'files' as const, to: '/admin/media?trash=1' }] : []),
+    ]
+    if (beside.length + used.length + unchecked.length === 0) return null
     const titles = new Map(beside.map(({ of, item }) => [of, trashName(item, t('common.untitled'), findCollection(schema.value, collection.value)?.fields)]))
     const offer = offerOf(beside, used.map(({ id }) => id), (of) => names(of) ?? titles.get(of) ?? t('bulkJob.deletedEntry'))
     return {
@@ -146,6 +154,7 @@ export function useTrashFollowUp(collection: Ref<string>, fields: Ref<Record<str
       }),
       notes: [],
       restorable: offer.restorable,
+      ...(unchecked.length === 0 ? {} : { unchecked }),
     }
   }
 

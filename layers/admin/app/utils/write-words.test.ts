@@ -51,6 +51,8 @@ function unnamed(): string[] {
 }
 
 const READS_OR_CHANGES_NOTHING = [
+  'components/BulkRestoreLeft.vue: trash.more.unread',
+  'composables/useCollectionTrash.ts: trash.more.unread',
   "actions/mediaPrecheck.ts: deps.t, e, countMessage(deps.t, 'media.remove.unread', paths.length)",
   "actions/mediaPrecheck.ts: deps.t, e, answered === 0 ? deps.t(paths.length || ids.length > 1 ? 'media.remove.unverifiedPlural' : 'media.remove.unverified') : countMessage(deps.t, 'media.remove.unverifiedCount', report.unchecked)",
   'actions/mediaReplace.ts: mediaReplace.unchecked',
