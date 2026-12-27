@@ -18,6 +18,12 @@ describe('toSiteSettings', () => {
     expect(toSiteSettings(settings({ description: null })).description).toBe('')
   })
 
+  it('keeps the language a borrowed title or navigation comes from', () => {
+    const mapped = toSiteSettings(settings({ _locales: { title: 'de', navigation: 'de', description: 'en' } }))
+    expect(mapped).toMatchObject({ titleLocale: 'de', navigationLocale: 'de' })
+    expect(toSiteSettings(settings())).not.toHaveProperty('titleLocale')
+  })
+
   it('keeps title, separator, position and navigation', () => {
     const mapped = toSiteSettings(settings({
       title: 'Site',

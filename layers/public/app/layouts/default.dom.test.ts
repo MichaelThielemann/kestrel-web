@@ -140,4 +140,18 @@ describe('the site layout main content', () => {
       config.kestrelMainLinks = before
     }
   })
+
+  it('marks a title and navigation labels taken from another language with that language, and its own with none', async () => {
+    const answer = (origin: string) => ({ id: 's1', title: 'Werft', navigation: [{ label: 'Start', link: { type: 'url', url: '/' }, children: [{ label: 'Boote', link: { type: 'url', url: '/b' } }] }], _locales: { title: origin, navigation: origin } })
+    const marked = async (origin: string) => {
+      unregisterAll.push(registerEndpoint('/api/settings', { method: 'GET', handler: () => answer(origin) }))
+      const wrapper = await mountSuspended(DefaultLayout, { route: '/en' })
+      const langs = ['.site__title a', 'footer p', '.site__nav-list'].map((selector) => wrapper.find(selector).attributes('lang'))
+      wrapper.unmount()
+      clearNuxtData()
+      return langs
+    }
+    expect(await marked('de')).toEqual(['de', 'de', 'de'])
+    expect(await marked('en')).toEqual([undefined, undefined, undefined])
+  })
 })

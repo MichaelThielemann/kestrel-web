@@ -1107,6 +1107,12 @@
 
 ### Added
 
+- `definePreset({ singlesWithFallback: ['settings'] })` lets the public read of the named single collections show the
+  default language's content where a further language holds `null`. Off by default; editor reads and exports are
+  unaffected.
+
+- The default layout marks a site title and navigation labels taken from the default language with that language.
+
 - `rules` on `textField`, `richtextField` and on text and rich text fields of a collection (`fieldOverrides`):
   `noEmptyContent`, `email`, `url` and, for text, `{ pattern, description }` in RE2 syntax with `maxLength`. The admin and
   the server check them; `kestrel upgrade data` lists stored values that break one.

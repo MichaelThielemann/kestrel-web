@@ -8,6 +8,10 @@ export interface SiteSettings {
   navigation: NavigationItem[]
   titleSeparator: string | null
   titlePosition: string | null
+  /** The language the title comes from, where the settings were read with fallback. */
+  titleLocale?: string
+  /** The language the navigation comes from, where the settings were read with fallback. */
+  navigationLocale?: string
 }
 
 function toNavigationLink(value: unknown): NavigationItem['link'] | null {
@@ -50,7 +54,11 @@ export function emptySiteSettings(): SiteSettings {
 }
 
 export function toSiteSettings(doc: SettingsDocument): SiteSettings {
+  const titleLocale = doc._locales?.title
+  const navigationLocale = doc._locales?.navigation
   return {
+    ...(titleLocale === undefined ? {} : { titleLocale }),
+    ...(navigationLocale === undefined ? {} : { navigationLocale }),
     title: doc.title ?? '',
     description: typeof doc.description === 'string' ? doc.description : '',
     navigation: toNavigation(doc.navigation),

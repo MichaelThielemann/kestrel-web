@@ -2635,7 +2635,7 @@ use it, and that the new file must be of the same type; only then does it ask fo
 
 ### Options
 
-`definePreset({ modules, features, collections?, collectionsUi?, patches?, overrides?, dropGuards?, unlimitedLogin?, migrateOnRestore?, audit?, lastWriteWins?, exclude?, schedules?, exportDir?, homeSlug? })`:
+`definePreset({ modules, features, collections?, collectionsUi?, patches?, overrides?, dropGuards?, unlimitedLogin?, migrateOnRestore?, audit?, lastWriteWins?, exclude?, schedules?, exportDir?, homeSlug?, singlesWithFallback? })`:
 
 - `collections` — your `contentTypes` record (or a reduced one with just `kind` and field names per
   type). Omitted, it defaults to a single `pages` entry. Pass your real `contentTypes` so every
@@ -2793,6 +2793,15 @@ use it, and that the new file must be of the same type; only then does it ask fo
 - `homeSlug` — the slug resolved at `/`. Default: the `routes.pages.home` of the `site-default` entry in
   `modules`, which `presetModuleConfig({ homeSlug })` sets, else `"home"`. A value that differs from that entry
   throws `preset/home-slug`.
+- `singlesWithFallback` — the single collections, `settings` among them, whose public read (`get<Name>`,
+  `getSettings`) runs with `?fallback=true`: where a further language holds `null`, it answers the default
+  language's content ("Emptied texts", §5). Editor reads (`getAny<Name>`, `getAnySettings`) and exports never do.
+  Not set or `[]`, a text never entered stays empty. It throws `preset/single-fallback` for a name that is no
+  collection (`settings` too, where `collections` does not hold it), a list collection, `redirects`, a single with a
+  workflow (its public read is filtered by the publication state, and a filtered read takes no fallback) and a single
+  whose public read `exclude` removes. An `overrides` entry replaces the read, with or without the option. A settings
+  text read with fallback names its language in `_locales`; `useSiteSettings` gives it as `titleLocale` and
+  `navigationLocale`, and a layout of your own sets `lang` where it differs from the page's language.
 
 An unknown name in `overrides`, `exclude` or `schedules` throws, as does a name in both `overrides` and
 `exclude`, or both `exclude` and `schedules`.
@@ -3928,7 +3937,8 @@ In two cases the field of a collection keeps `""`, because `null` says something
 
 - In a language other than the default one, an emptied localized text stays `""` and the page shows nothing, while `null`
   shows the text of the default language. A program that wants the default language's text back sends `null`. A single
-  entry such as the settings is read without that fallback, so both show nothing there.
+  entry such as the settings is read without that fallback, so both show nothing there, unless `definePreset()`'s
+  `singlesWithFallback` names it (§7, "Options"): then `null` shows the default language's text and `""` still nothing.
 - In the default language, `""` stays in the localized required texts, which decide whether an entry exists in it, and in
   a text a declared condition such as `liveWhen` reads and answers differently for `""` than for `null`.
 

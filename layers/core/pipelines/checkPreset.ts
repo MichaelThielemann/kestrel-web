@@ -11,6 +11,7 @@ import type { FieldTypes } from "../field-types";
 import { appendRelay, applyFeaturePatches, emitEntryIndex, foldTrailingEmit, groupSignatureOf, mergePipelines, placeIndexStepsLast } from "./compose";
 import type { GroupSignature, Patch, PresetEntry } from "./compose";
 import { basePipelines } from "./base";
+import { withSinglesFallingBack } from "./single-fallback";
 import { anonymousHolds, appendFieldCut, fieldCutSteps } from "./field-grants";
 import { withFieldGrantsKept } from "./kept-fields";
 import type { PresetContext } from "./base";
@@ -240,6 +241,12 @@ export interface PresetOptions<C extends Record<string, CollectionModel> = Recor
    * `modules`, else `"home"`; a value that differs from that entry is reported as `preset/home-slug`.
    */
   homeSlug?: string;
+  /**
+   * Single collections, `settings` among them, whose public read shows the default language's content where another
+   * language holds `null`. Editor reads and exports never do. A name that is no single collection is reported as
+   * `preset/single-fallback`.
+   */
+  singlesWithFallback?: readonly (Extract<keyof C, string> | "settings")[];
 }
 
 export interface Preset {
@@ -1076,6 +1083,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
     }
   }
 
+  pipelines = withSinglesFallingBack(pipelines, options.singlesWithFallback ?? [], collections, { collectionsUi: options.collectionsUi, excluded: new Set(options.exclude) }, sink);
   pipelines = withLiveWritesJudged(pipelines, { collections, collectionsUi: options.collectionsUi, modules: options.modules });
 
   const definitions = enabledFeatures.has("workflow") && configuredModules.has(WORKFLOW_MODULE) ? checkWorkflow(options.modules, collections, options.collectionsUi, sink) : {};

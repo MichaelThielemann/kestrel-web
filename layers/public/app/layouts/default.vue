@@ -16,6 +16,7 @@ const { data: settings } = await useSiteSettings(locale)
 const pageLinks = useSiteLocaleLinks()
 
 const texts = useSiteTexts(locale)
+const foreign = (origin: string | undefined): string | undefined => (origin === locale.value ? undefined : origin)
 const labelled = (key: 'navigationLabel' | 'languageLabel', id: string): Record<string, string> =>
   texts.lang(key) === undefined ? { 'aria-label': texts.text(key) } : { 'aria-labelledby': id }
 const mainLinks = useRuntimeConfig().public.kestrelMainLinks === true
@@ -50,12 +51,12 @@ const localeName = (code: string): string => {
 
     <header class="site__header">
       <p class="site__title">
-        <NuxtLink :to="homePath">{{ settings.title || 'Kestrel' }}</NuxtLink>
+        <NuxtLink :to="homePath" :lang="foreign(settings.titleLocale)">{{ settings.title || 'Kestrel' }}</NuxtLink>
       </p>
 
       <nav v-if="settings.navigation.length" class="site__nav" v-bind="labelled('navigationLabel', 'site-nav-label')">
         <span v-if="texts.lang('navigationLabel')" id="site-nav-label" class="site__label" :lang="texts.lang('navigationLabel')">{{ texts.text('navigationLabel') }}</span>
-        <ul class="site__nav-list">
+        <ul class="site__nav-list" :lang="foreign(settings.navigationLocale)">
           <li v-for="(item, itemIndex) in settings.navigation" :key="`${item.label}-${itemIndex}`" class="site__nav-item">
             <NuxtLink
               v-if="navHref(item)"
@@ -100,7 +101,7 @@ const localeName = (code: string): string => {
     </main>
 
     <footer class="site__footer">
-      <p>{{ settings.title }}</p>
+      <p :lang="foreign(settings.titleLocale)">{{ settings.title }}</p>
     </footer>
   </div>
 </template>
