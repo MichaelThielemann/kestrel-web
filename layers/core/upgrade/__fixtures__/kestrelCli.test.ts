@@ -81,9 +81,9 @@ describe("the kestrel CLI's view of the playground's project, through the plugin
       expect(after).not.toBe(before);
       writeFileSync(path, after);
     };
-    edited("model.ts", 'phone: { type: "text" },', 'phone: { type: "text" }, panels: { type: "json" },');
-    edited("collections-ui.ts", 'fields: ["profile", "phone"], tracks: [1, 1]', 'fields: ["profile", "phone", "panels"], tracks: [1, 1, 1]');
-    edited("collections-ui.ts", 'phone: { en: "Internal phone", de: "Interne Telefonnummer" }, status: "Status" },\n    fieldOverrides: {', 'phone: { en: "Internal phone", de: "Interne Telefonnummer" }, status: "Status" },\n    fieldOverrides: { panels: { type: "repeater", options: { fields: { card: { type: "card" } } } },');
+    edited("model.ts", "phone: { type: 'text' },", "phone: { type: 'text' }, panels: { type: 'json' },");
+    edited("collections-ui.ts", "fields: ['profile', 'phone'], tracks: [1, 1]", "fields: ['profile', 'phone', 'panels'], tracks: [1, 1, 1]");
+    edited("collections-ui.ts", "status: 'Status',\n      },\n      fieldOverrides: {\n        status: {", "status: 'Status',\n      },\n      fieldOverrides: { panels: { type: 'repeater', options: { fields: { card: { type: 'card' } } } },\n        status: {");
     edited("field-types.ts", "defineFieldTypes({", 'defineFieldTypes({ card: { storage: "json", schema: { type: "object", properties: { cover: { $ref: "#/$defs/file" } }, $defs: { file: { type: "string", "x-kestrel-ref": "media" } } }, empty: {} },');
     const { issues } = await checkLikeTheCli(root);
     expect(issues.map((issue) => issue.file)).toEqual(["kestrel.config.ts"]);

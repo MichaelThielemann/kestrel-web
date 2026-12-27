@@ -498,10 +498,10 @@ const showsRawMessage = (code: string): boolean =>
   )
 
 const putsDisclosureInline = (code: string): boolean =>
-  /<(p|span)\b(?:[^>"]|"[^"]*")*(?<!\/)>(?:(?!<\/\1>)[\s\S])*?<KestrelUiMessageLines\b/.test(code) ||
+  /<(p|span)\b(?:[^>"]|"[^"]*")*(?<!\/)>(?:(?!<\/\1\s*>)[\s\S])*?<KestrelUiMessageLines\b/.test(code) ||
   [
     ...code.matchAll(
-      /<KestrelUiNoteLine\b((?:[^>"]|"[^"]*")*)>(?:(?!<\/KestrelUiNoteLine>)[\s\S])*?<KestrelUiMessageLines\b/g,
+      /<KestrelUiNoteLine\b((?:[^>"]|"[^"]*")*)>(?:(?!<\/KestrelUiNoteLine\s*>)[\s\S])*?<KestrelUiMessageLines\b/g,
     ),
   ].some(([, attributes = '']) => !/\bas="div"/.test(attributes))
 
@@ -524,8 +524,8 @@ const BARE_LEADS: Readonly<Record<string, string>> = {
 }
 
 const bareFailureBox = (code: string): boolean =>
-  [...code.matchAll(/<KestrelUiAlert\b(?:[^>"]|"[^"]*")*>([\s\S]*?)<\/KestrelUiAlert>/g)].some(([, body = '']) =>
-    /^\{\{ t\('[\w.]*(?:fail|loadError|unreachable)[\w.]*'(?:, \{[^{}]*\})?\) \}\}$/i.test(
+  [...code.matchAll(/<KestrelUiAlert\b(?:[^>"]|"[^"]*")*>([\s\S]*?)<\/KestrelUiAlert\s*>/g)].some(([, body = '']) =>
+    /^\{\{\s*t\(\s*'[\w.]*(?:fail|loadError|unreachable)[\w.]*'(?:,\s*\{[^{}]*\})?,?\s*\)\s*\}\}$/i.test(
       body.replace(/<template #actions>[\s\S]*?<\/template>|<\/?p\b[^>]*>/g, '').trim(),
     ),
   )

@@ -46,7 +46,7 @@ function unnamed(): string[] {
         if (carried.some(([from, to]) => found.index > from && found.index < to)) return []
         const call = callAt(source, found.index + found[0].length - 1)
         if (NAMES_THE_WRITE.test(call)) return []
-        return [`${file}: ${/\bt\('([\w.-]+)'/.exec(call)?.[1] ?? call.replace(/\s+/g, ' ')}`]
+        return [`${file}: ${/\bt\('([\w.-]+)'/.exec(call)?.[1] ?? call.replace(/\s+/g, ' ').trim().replace(/,$/, '')}`]
       })
     })
     .sort()
