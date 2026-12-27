@@ -304,6 +304,7 @@
 - The admin strings `users.delete` is removed: closing the dialog with an uncopied enrollment
   code asks the question of `ask.enrollmentCode`, as leaving the page does. A text of your own for a removed key is not
   shown any more. Upgrade rule: none, by hand.
+- The admin string `media.trash.expiresNext` is now `trash.expiresNext`; both trashes use it.
 - The admin strings `media.trash.trashFailed`, `media.trash.purgeFailed` and `media.trash.emptyFailed` are removed:
   the dialog says above its rows that something failed, and each row names the cause, as a delete without a trash does.
   A text of your own for one of them is not shown any more. Upgrade rule: none, by hand; delete the override.
