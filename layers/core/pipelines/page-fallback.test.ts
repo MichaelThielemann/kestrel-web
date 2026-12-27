@@ -54,6 +54,20 @@ describe("the languages of a page in the preset", () => {
     expect(() => definePreset({ ...options, overrides })).toThrow(/preset: "resolvePage" runs/);
   });
 
+  it.each(["content.list:blog?fallback=true", "content.get:blog?status=published&fallback=true", "content.list:pages?status=published&fallback=true"])("refuses an override that reads with %s for visitors, and leaves one behind a login", (step) => {
+    const steps = (signIn: string) => [signIn, "authz.require:blog.read", step];
+    const [problem, ...more] = found({ overrides: { listBlog: steps("authn.identifyUser") } });
+    expect(more).toEqual([]);
+    expect(problem).toMatchObject({ pipeline: "listBlog", hint: "remove fallback=true from the step" });
+    expect(problem?.message).toContain(`"listBlog" runs "${step}", which asks for the values of the default language`);
+    expect(found({ overrides: { listBlog: steps("authn.requireUser") } })).toEqual([]);
+  });
+
+  it("leaves the settings that singlesWithFallback names", () => {
+    expect(definePreset({ ...options, singlesWithFallback: ["settings"] }).pipelines.flatMap((pipeline) => pipelineSteps(pipeline.steps))).toContain("content.get:settings?fallback=true");
+    expect(found({ singlesWithFallback: ["settings"] })).toEqual([]);
+  });
+
   it("refuses a patch of a mounted collection's read, and leaves a step on another collection alone", () => {
     const patch = (step: string): Pick<Options, "patches"> => ({ patches: [{ pipeline: "resolveBlog", steps: [step], at: "end" }] });
     expect(found(patch("site.resolveLinks:blog?status=published&fallback=true"))).toMatchObject([{ pipeline: "resolveBlog" }]);

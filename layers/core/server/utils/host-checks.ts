@@ -13,6 +13,7 @@ import { projectLinkCheckFailure } from "./link-checks";
 import { dateRangeSchemaFailure } from "./date-range-checks";
 import { collectionZoneFieldProblems, type FieldTypes, type FieldTypesModel } from "../../field-types";
 import { unjudgedPipelineWarnings } from "../../pipelines/live-writes";
+import { bootedPageFallbackProblems } from "../../pipelines/page-fallback";
 
 const OWNER = "kestrel-web";
 
@@ -61,7 +62,7 @@ function guarded(code: string, check: () => HostProblem[]): HostProblem[] {
 /**
  * What the layer's server checks at boot beyond kestrel's own `boot()`, computed from a boot check instead
  * of a running server: the preset's composition problems and warnings, `shared/model` against `site-default`, `shared/data.ts` against `delivery-static`, the admin
- * bootstrap routes, the collections' and blocks' field layouts, the block schema against its lock file, the `zoneField` options of the collections, the date range schemas against the served collection UI, the public status filters, the media paths, and the fix for an uncut field grant.
+ * bootstrap routes, the collections' and blocks' field layouts, the block schema against its lock file, the `zoneField` options of the collections, the date range schemas against the served collection UI, the public status filters, the pages read with values of the default language, the media paths, and the fix for an uncut field grant.
  */
 export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
   const problems: HostProblem[] = input.presetProblems.map((problem) => error(problem.code, problem.message, { ...(problem.pipeline === undefined ? {} : { pipeline: problem.pipeline }), ...(problem.hint === undefined ? {} : { hint: problem.hint }) }));
@@ -122,6 +123,12 @@ export function layerHostProblems(input: LayerHostCheckInput): HostProblem[] {
         ];
       }),
     );
+    if (contentTypes !== undefined) {
+      const reported = new Set(input.presetProblems.filter(({ code }) => code === "preset/page-fallback").map(({ pipeline }) => pipeline));
+      for (const { code, pipeline, message, hint } of bootedPageFallbackProblems(input.pipelines, manifest.triggers.http.map((trigger) => trigger.pipeline), contentTypes)) {
+        if (!reported.has(pipeline)) problems.push(error(code, message, { pipeline, hint }));
+      }
+    }
     if (input.complete) {
       problems.push(...guarded("media-paths", () => projectMediaPathProblems(manifest, owner, input.modules, input.configModules).map((reason) => error("media-paths", reason))));
     }

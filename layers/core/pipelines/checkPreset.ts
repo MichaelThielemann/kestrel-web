@@ -1680,7 +1680,7 @@ export function buildPreset<C extends Record<string, CollectionModel> = Record<s
   for (const problem of [...hiddenBlocks.problems, ...undeclaredContent.problems]) sink.report(problem);
   for (const warning of [...hiddenBlocks.warnings, ...undeclaredContent.warnings]) sink.warn(warning);
   for (const note of hiddenBlocks.notes) sink.note(note);
-  checkPageFallback(flatPipelines, routedCollections(collections), options.modules, sink);
+  checkPageFallback(Object.entries(pipelines).map(([name, steps]) => ({ name, steps })), collections, options.modules, sink);
 
   checkCollectionData({
     modules: options.modules,

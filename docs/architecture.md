@@ -3666,7 +3666,9 @@ document once the user has navigated inside the iframe.
 `GET /site<path>` finds a page only through the requested locale's own slug and answers the values of that locale
 alone: no pipeline of the preset resolves a page or an entry of a mounted collection with `fallback=true`,
 `delivery-static` renders without a fallback, and `checkPageFallback` (`layers/core/pipelines/page-fallback.ts`)
-refuses either in the composed preset, so the live answer, the static export and the preview of a translation hold the
+refuses either in the composed preset; `bootedPageFallbackProblems` judges the booted pipelines an HTTP trigger reaches by
+the same rule, for the server at its start and for `layerHostProblems`. Only a read behind `authn.requireUser` may ask for
+the default language. So the live answer, the static export and the preview of a translation hold the
 same values. The response carries `_translations` (which locales have all required localized fields). A translation
 with a slug of its own that lacks another required field resolves, but does not exist in the locale
 (`isUntranslated` in `layers/public/app/utils/untranslated.ts`), and `[...slug].vue`

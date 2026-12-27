@@ -2846,10 +2846,12 @@ stay checked alongside your addition.
 - An `overrides` entry that drops a write companion of the composed pipeline (`revisions.record`,
   `revisions.remove`, `references.index`, `references.unindex`, `links.extract`, `links.unextract`) → throws
   `preset/override-drops-write-companion`, naming the pipeline and the step.
-- A pipeline of the composed preset, an override and a patch included, that runs `site.resolve`, `site.resolveLinks` or
-  `site.route` for `pages` or a mounted collection with `fallback=true`, or a `delivery-static` with `fallback: true` →
+- A pipeline of the composed preset, an override and a patch included, that runs `site.resolve`, `site.resolveLinks`,
+  `site.route`, `content.get` or `content.list` for `pages` or a mounted collection with `fallback=true` and without
+  `authn.requireUser` before it, or a `delivery-static` with `fallback: true` →
   throws `preset/page-fallback`, naming the pipeline and the step: a page holds only the values of its own language
-  ("Untranslated pages", §2). `fallback` of a data file (§8.5) and `singlesWithFallback` are not concerned.
+  ("Untranslated pages", §2). The server refuses to start, and `kestrel check` reports the same code, for such a step in a
+  pipeline of your own that an HTTP trigger reaches. `fallback` of a data file (§8.5) and `singlesWithFallback` are not concerned.
 - A list with `kestrel-persistence-sqlite` in which no entry was built by `presetModuleConfig()` →
   `preset/hand-written-modules`, a warning (§3, "What the builder expands to"). A list without that module is not
   judged.
@@ -3949,11 +3951,11 @@ In two cases the field of a collection keeps `""`, because `null` says something
   entered is `null`. A page, an entry of a mounted collection and a single entry such as the settings show nothing for
   both. The two differ only where a site asks for the default language's content: in a data file with `fallback: true`
   (§8.5), in a single entry that `definePreset()`'s `singlesWithFallback` names (§4, "Options"), and in a read of your own
-  with `fallback=true`. There `null` shows the default language's text and `""` nothing, and a program that wants the
+  with `fallback=true`, which a page and an entry of a mounted collection allow behind `authn.requireUser` only. There `null` shows the default language's text and `""` nothing, and a program that wants the
   default language's text back sends `null`.
   Where a public read and the data files of a collection differ, the line the admin shows under an empty field
   describes the output that takes the default language's content: the read if it has a fallback, otherwise the data
-  files, for the fields they list. On a page there is none, unless a read of your own asks for the default language.
+  files, for the fields they list. On a page there is none.
 - In the default language, `""` stays in the localized required texts, which decide whether an entry exists in it, and in
   a text a declared condition such as `liveWhen` reads and answers differently for `""` than for `null`.
 
@@ -5891,8 +5893,9 @@ default language is hidden from search engines, was hidden with it and is open t
 update, run `pnpm exec kestrel upgrade data` on a copy of the database. It names these translations
 (`data/inherited-noindex`) and those with other fields that only the default language fills (`data/inherited-values`).
 Switch on "Hide from search engines" in each translation that is to stay hidden, fill the fields that are to be on
-the page, and save both before the update. An override or a patch with `fallback=true` in `site.resolve`,
-`site.resolveLinks` or `site.route` of a page or a mounted collection, and `fallback: true` of a `delivery-static` entry,
+the page, and save both before the update. `fallback=true` in `site.resolve`, `site.resolveLinks`,
+`site.route`, `content.get` or `content.list` of a page or a mounted collection, where visitors reach it, in an override,
+a patch or a pipeline of your own, and `fallback: true` of a `delivery-static` entry,
 stop the start with `preset/page-fallback`; take the option out. A new build renders every page again, so the static
 files follow with the first start.
 

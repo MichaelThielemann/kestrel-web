@@ -9,7 +9,8 @@
   language; the entries of mounted collections alike. **A translation without SEO details of its own, whose default
   language is hidden from search engines, was hidden with it and is open to them after the update:** switch on "Hide from
   search engines" in the translation before. No option brings the old behaviour back for pages: `fallback=true` in
-  `site.resolve`, `site.resolveLinks` or `site.route` of a page or a mounted collection, in an override or a patch too,
+  `site.resolve`, `site.resolveLinks`, `site.route`, `content.get` or `content.list` of a page or a mounted collection,
+  where visitors reach it, in an override, a patch or a pipeline of your own,
   and `fallback: true` of a `delivery-static` entry stop the start with `preset/page-fallback`. Fix: remove it. Links, the
   language switcher and `untranslatedPages` work as before, and so do `fallback` of a data file and `singlesWithFallback`.
   See "3.x → 4.0" in `docs/consuming-kestrel-web.md`.

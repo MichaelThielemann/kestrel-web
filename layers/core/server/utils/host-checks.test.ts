@@ -116,6 +116,30 @@ describe("layerHostProblems", () => {
     expect(problems).toEqual([]);
   });
 
+  describe("a pipeline of your own that asks for the default language's values of a page", () => {
+    const contentTypes = { pages: { kind: "multi" as const, fields: {} }, team: { kind: "multi" as const, fields: {} } };
+    const http = [...bootstrapTriggers, { method: "GET", path: "/teaser", pipeline: "teaser" }];
+    const run = (steps: string[], triggers = http, presetProblems: LayerHostCheckInput["presetProblems"] = []) =>
+      layerHostProblems(input({ contentTypes, presetProblems, pipelines: [{ name: "teaser", steps }], manifest: manifest({ triggers: { http: triggers, events: [], crons: [] } }) })).filter(({ code }) => code === "preset/page-fallback");
+
+    it.each(["site.resolve:pages?fallback=true", "content.get:pages?fallback=true"])("reports %s as an error with its fix", (step) => {
+      const [problem, ...more] = run(["authn.identifyUser", step]);
+      expect(more).toEqual([]);
+      expect(problem).toMatchObject({ severity: "error", owner: "kestrel-web", pipeline: "teaser", hint: "remove fallback=true from the step" });
+      expect(problem?.reason).toContain(`"teaser" runs "${step}"`);
+    });
+
+    it("leaves one behind a login, one no HTTP trigger reaches and a collection without pages", () => {
+      expect(run(["authn.requireUser", "content.get:pages?fallback=true"])).toEqual([]);
+      expect(run(["content.get:pages?fallback=true"], bootstrapTriggers)).toEqual([]);
+      expect(run(["content.list:team?fallback=true"])).toEqual([]);
+    });
+
+    it("reports a pipeline once that the preset has reported", () => {
+      expect(run(["site.resolve:pages?fallback=true"], http, [{ code: "preset/page-fallback", pipeline: "teaser", message: "named by the preset" }])).toHaveLength(1);
+    });
+  });
+
   describe("the status filter of a pipeline of your own", () => {
     const content = { name: "content/default" };
     const news = { kind: "multi", fields: { title: { type: "text" }, status: { type: "enum", options: ["draft", "published"] } } };

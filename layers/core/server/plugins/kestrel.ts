@@ -20,6 +20,7 @@ import { shippedFieldBounds } from "../../field-bounds";
 import { collectionZoneFieldProblems } from "../../field-types";
 import { collectedHostWarnings } from "../../config/host-warnings";
 import { unjudgedPipelineWarnings } from "../../pipelines/live-writes";
+import { bootedPageFallbackProblems } from "../../pipelines/page-fallback";
 import { siteDataOf, siteDataProblem } from "../utils/site-data";
 import { siteModelProblem } from "../utils/site-model";
 import { inlineTypesFor } from "../utils/inline-types";
@@ -53,11 +54,13 @@ const CONTENT_LIST_STEP = "content.list";
 
 export type { KestrelState, KestrelStatus };
 
-function assertStatusFilters(kestrel: Kestrel): void {
+function assertPipelineReads(kestrel: Kestrel): void {
   const httpPipelines = kestrel.describe().triggers.http.map((trigger) => trigger.pipeline);
   const { failure, warning } = projectStatusFilter(modules, config.modules, kestrel.steps.owner(CONTENT_LIST_STEP), collectionsUi, pipelines, httpPipelines);
   if (failure !== undefined) throw new Error(failure);
   if (warning !== undefined) logger.warn?.(warning);
+  const fallbacks = bootedPageFallbackProblems(pipelines, httpPipelines, contentTypes);
+  if (fallbacks.length > 0) throw new Error(fallbacks.map(({ code, message, hint }) => `${code}: ${message}; fix: ${hint}`).join("\n"));
   const links = projectLinkCheckFailure(modules, config.modules, kestrel.steps.owner(CONTENT_LIST_STEP), collectionsUi, pipelines);
   if (links !== undefined) throw new Error(links);
   const dateRanges = dateRangeSchemaFailure(config.modules, () => contentTypes, fieldTypes, collectionsUi);
@@ -152,7 +155,7 @@ export function getKestrel(): Promise<Kestrel> {
       booted = true;
       kestrel = await bootWithAdminBootstrapCheck(input);
       writeBootReport(kestrel);
-      assertStatusFilters(kestrel);
+      assertPipelineReads(kestrel);
       assertMediaPaths(kestrel, modules, config.modules);
       assertBufferedBodyRoom(runningBodyLimits, uploadLimits(kestrel, modules, config.modules).maxBodyBytes);
       await kestrel.start();
