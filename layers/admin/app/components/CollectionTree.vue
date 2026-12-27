@@ -256,7 +256,7 @@ defineExpose({
                 <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === row.node.id" :disabled="busy" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDuplicate', { name: labelOf(row) })" @click="emit('duplicate', row.node.id)" />
                 <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
                 <KestrelUiDisabledHint v-if="canDelete" :reason="deleteBlocked" :tabindex="row.node.id === activeId ? 0 : -1">
-                  <KestrelUiButton variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === row.node.id" :disabled="!!deleteBlocked || (busy && checkingId !== row.node.id)" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
+                  <KestrelUiButton variant="icon-danger" size="sm" icon="trash" :loading="checkingId === row.node.id" :disabled="!!deleteBlocked || (busy && checkingId !== row.node.id)" :tabindex="row.node.id === activeId ? 0 : -1" :aria-label="t('list.rowDelete', { name: labelOf(row) })" @click="emit('delete', [row.node.id], labelOf(row))" />
                 </KestrelUiDisabledHint>
               </template>
             </div>

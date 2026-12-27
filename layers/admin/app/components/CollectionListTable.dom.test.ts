@@ -76,6 +76,7 @@ describe('CollectionListTable', () => {
     const wrapper = await mountSuspended(CollectionListTable, { props: { ...props, rows, deleteBlocked }, attachTo: document.body })
     onTestFinished(() => wrapper.unmount())
     const button = wrapper.get(`[aria-label="${en['list.rowDelete'].replace('{name}', 'Hello')}"]`)
+    expect(button.classes()).toContain('ui-button--icon-danger')
     expect(button.attributes('disabled')).toBeDefined()
     await keyboardFocus(wrapper.get('.ui-disabled-hint[tabindex="0"]'))
     await vi.waitFor(() => expect(document.querySelector('.ui-tooltip')?.textContent).toContain(deleteBlocked))

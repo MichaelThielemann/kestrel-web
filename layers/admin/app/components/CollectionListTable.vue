@@ -196,7 +196,7 @@ defineExpose({ countOpen: (ids: readonly string[]) => presence.countOpen(props.c
               <KestrelUiButton v-if="canDuplicateRow(row)" variant="ghost" size="sm" icon="copy" :loading="duplicatingId === String(row.id)" :disabled="busy" :aria-label="t('list.rowDuplicate', { name: rowLabel(row) })" @click="emit('duplicate', String(row.id))" />
               <KestrelUiButton v-else-if="canDuplicate" variant="ghost" size="sm" icon="copy" disabled aria-hidden="true" tabindex="-1" class="ui-table__action-gap" />
               <KestrelUiDisabledHint v-if="canDelete" :reason="deleteBlocked">
-                <KestrelUiButton variant="danger-ghost" size="sm" icon="trash" :loading="checkingId === String(row.id)" :disabled="!!deleteBlocked || (busy && checkingId !== String(row.id))" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
+                <KestrelUiButton variant="icon-danger" size="sm" icon="trash" :loading="checkingId === String(row.id)" :disabled="!!deleteBlocked || (busy && checkingId !== String(row.id))" :aria-label="t('list.rowDelete', { name: rowLabel(row) })" @click="emit('delete', [String(row.id)])" />
               </KestrelUiDisabledHint>
             </template>
           </div>
