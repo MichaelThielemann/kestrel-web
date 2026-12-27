@@ -80,34 +80,34 @@ describe('useHeaderFold', () => {
   })
 
   it.each([
-    ['folds until the title shows whole', 200, 3],
-    ['reserves no more than 16rem for a long title', 400, 4],
+    ['folds until the title shows whole', 200, 1],
+    ['reserves no more than 16rem for a long title', 400, 2],
     ['leaves a short title its minimum', 40, 0],
   ])('%s', async (_name, title, expected) => {
-    const { level } = await mountBar({ bar: 1000, title, actions: (step) => 900 - 40 * step })
+    const { level } = await mountBar({ bar: 1000, title, actions: (step) => 900 - 100 * step })
 
     await vi.waitFor(() => expect(level()).toBe(expected))
   })
 
   it('makes room for the language of a borrowed title beside the title', async () => {
-    const { level } = await mountBar({ bar: 1000, title: 200, language: 45, actions: (step) => 900 - 40 * step })
+    const { level } = await mountBar({ bar: 1000, title: 200, language: 45, actions: (step) => 900 - 100 * step })
 
-    await vi.waitFor(() => expect(level()).toBe(4))
+    await vi.waitFor(() => expect(level()).toBe(2))
   })
 
   it('keeps the room of that language when it goes, as it does once a title is typed', async () => {
-    const geometry = { bar: 1000, title: 200, language: 45, actions: (step: number) => 900 - 40 * step }
+    const geometry = { bar: 1000, title: 200, language: 45, actions: (step: number) => 900 - 100 * step }
     const { level, resize, borrowed } = await mountBar(geometry)
-    await vi.waitFor(() => expect(level()).toBe(4))
+    await vi.waitFor(() => expect(level()).toBe(2))
 
     borrowed.value = false
     await nextTick()
     await resize()
 
-    expect(level()).toBe(4)
+    expect(level()).toBe(2)
   })
 
-  it('takes no sixth step for the title: from there on its minimum is enough', async () => {
+  it('takes no fourth step for the title: from there on its minimum is enough', async () => {
     const { level } = await mountBar({ bar: 1000, title: 400, actions: (step) => 1000 - 20 * step })
 
     await vi.waitFor(() => expect(level()).toBe(5))
@@ -120,26 +120,26 @@ describe('useHeaderFold', () => {
   })
 
   it('keeps what it reserved when the title changes, as it does at a save, while the bar keeps its width', async () => {
-    const geometry = { bar: 1000, title: 200, actions: (step: number) => 900 - 40 * step }
+    const geometry = { bar: 1000, title: 200, actions: (step: number) => 900 - 100 * step }
     const { level, heading, resize } = await mountBar(geometry)
-    await vi.waitFor(() => expect(level()).toBe(3))
+    await vi.waitFor(() => expect(level()).toBe(1))
 
     geometry.title = 250
     heading().textContent = 'A longer title'
     await resize()
 
-    expect(level()).toBe(3)
+    expect(level()).toBe(1)
   })
 
   it('measures the title again once the bar changes its width', async () => {
-    const geometry = { bar: 1000, title: 200, actions: (step: number) => 900 - 40 * step }
+    const geometry = { bar: 1000, title: 200, actions: (step: number) => 900 - 100 * step }
     const { level, resize } = await mountBar(geometry)
-    await vi.waitFor(() => expect(level()).toBe(3))
+    await vi.waitFor(() => expect(level()).toBe(1))
 
     geometry.title = 250
     geometry.bar = 1001
     await resize()
 
-    await vi.waitFor(() => expect(level()).toBe(4))
+    await vi.waitFor(() => expect(level()).toBe(2))
   })
 })

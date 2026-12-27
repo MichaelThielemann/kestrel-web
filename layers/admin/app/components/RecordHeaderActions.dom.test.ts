@@ -331,14 +331,14 @@ describe('RecordHeaderActions', () => {
       await vi.waitFor(() => expect(wrapper.emitted('cancel')).toEqual([[]]))
     })
 
-    it('leads the row with the labelled menu, ahead of undo and redo, and leaves only save and publish as buttons', async () => {
+    it('leads the row with the icon menu, ahead of undo and redo, and leaves only save and publish as buttons', async () => {
       stubMatchMedia('compact')
       const wrapper = await mountSuspended(RecordHeaderActions, { props: baseProps, attachTo: document.body })
       onTestFinished(() => wrapper.unmount())
       await nextTick()
 
       const more = wrapper.get('.record-actions__more')
-      expect(more.text()).toBe(en['editor.moreShort'])
+      expect(more.text()).toBe('')
       expect(more.attributes('aria-label')).toBe(en['editor.moreActions'])
       expect(wrapper.get('.record-actions').element.querySelector('button')).toBe(more.element)
       const labels = wrapper.get('.record-actions__main').findAll('button').map((el) => el.attributes('aria-label') ?? el.text())
@@ -365,7 +365,7 @@ describe('RecordHeaderActions', () => {
     await nextTick()
     const trigger = wrapper.get(`[aria-label="${en['editor.moreActions']}"]`)
     expect(trigger.attributes('aria-busy')).toBe('true')
-    expect(trigger.text()).toBe(en['editor.moreShort'])
+    expect(trigger.text()).toBe('')
   })
 
   it.each<[Viewport, Record<string, unknown>]>([['compact', { duplicating: true }], ['compact', { deleting: true }], ['phone', { deleting: true }], ['phone', { stepping: 'publish' as const }]])('keeps the menu closed at %s width while the record is busy: %o', async (width, props) => {

@@ -73,7 +73,7 @@ test("reaches the folded actions by keyboard and keeps focus when an action fold
   await expect(more).toBeFocused();
   await settled(page);
   await page.keyboard.press("Enter");
-  for (const name of ["Duplizieren", "Löschen", "Versionen", "Abbrechen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
+  for (const name of ["Duplizieren", "Löschen", "Versionen"]) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
   await expect(page.locator('.record-actions button[aria-label="Versionen"]')).toBeHidden();
   const remove = page.getByRole("menuitem", { name: "Löschen", exact: true });
   await expect(remove).toHaveClass(/ui-menu__item--danger/);

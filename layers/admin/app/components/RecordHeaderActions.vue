@@ -84,22 +84,22 @@ const moreRef = shallowRef<Menu | null>(null)
 const phoneMoreRef = shallowRef<Menu | null>(null)
 const { level } = useHeaderFold(
   root,
-  computed(() => (!isPhone.value && narrow.value ? 5 : 0)),
+  computed(() => (!isPhone.value && narrow.value ? 3 : 0)),
   computed(() => (isPhone.value || narrow.value ? 'wraps' : 'beside')),
   computed(() => moreRef.value?.isOpen() === true || phoneMoreRef.value?.isOpen() === true),
 )
 const folded = computed(() => ({
   duplicate: level.value >= 1,
-  delete: level.value >= 2,
-  history: level.value >= 3,
-  open: level.value >= 4,
-  cancel: level.value >= 5,
-  secondary: level.value >= 6,
-  steps: level.value >= 7,
-  tight: level.value >= 8,
-  quiet: level.value >= 9,
-  applyIcon: level.value >= 10,
-  saveIcon: level.value >= 11,
+  delete: level.value >= 1,
+  history: level.value >= 1,
+  moreIcon: level.value >= 1,
+  open: level.value >= 2,
+  cancel: level.value >= 3,
+  secondary: level.value >= 4,
+  steps: level.value >= 5,
+  quiet: level.value >= 7,
+  applyIcon: level.value >= 8,
+  saveIcon: level.value >= 9,
 }))
 
 const copyReserved = ref(false)
@@ -171,11 +171,11 @@ const hasLeading = computed(() => (props.showHistory && !folded.value.history) |
           @select="onOverflowSelect"
         >
           <template #trigger>
-            <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more"><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+            <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" :loading="moreBusy" :aria-label="t('editor.moreActions')" :aria-busy="moreBusy || undefined" class="record-actions__more"><template v-if="!folded.moreIcon" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
           </template>
         </KestrelUiActionMenu>
         <span v-else-if="reservesApply" class="record-actions__room" aria-hidden="true" inert>
-          <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" tabindex="-1" disabled><template v-if="!folded.tight" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
+          <KestrelUiButton type="button" variant="secondary" size="md" icon="more-horizontal" tabindex="-1" disabled><template v-if="!folded.moreIcon" #default>{{ t('editor.moreShort') }}</template></KestrelUiButton>
         </span>
 
         <KestrelUiSeparator v-if="!isPhone && canWrite && !folded.steps && (moreMenu.length > 0 || hasLeading)" class="record-actions__sep" />

@@ -168,6 +168,24 @@ for (const locale of ["de-DE", "en-US"]) {
       });
     });
 
+    test("folds versions, duplicate and delete together behind a button without text", async ({ page, csp }) => {
+      test.setTimeout(300_000);
+      const names = locale === "de-DE" ? ["Versionen", "Duplizieren", "Löschen"] : ["Versions", "Duplicate", "Delete"];
+      await onPages(page, csp, ["published", "live"] as const, async (page, kind) => {
+        await site.signIn(page, []);
+        const path = await site.create({ kind, type: kind === "published" ? "pages" : "blog", title: LONG });
+        await page.setViewportSize({ width: 1920, height: 900 });
+        await open(page, path);
+        for (let width = 1100; width <= 1920; width += 20) {
+          await page.setViewportSize({ width, height: 900 });
+          const shown = (await settled(page)).actions;
+          const inBar = names.filter((name) => shown.includes(name));
+          expect([0, names.length], `${kind} at ${width}: ${inBar.join(", ")}`).toContain(inBar.length);
+          if (inBar.length === 0) await expect(page.locator(".record-actions__more"), `${kind} at ${width}`).toHaveText("");
+        }
+      });
+    });
+
     test("moves no action when somebody else arrives on the page", async ({ page, csp }) => {
       test.setTimeout(180_000);
       const path = await site.create({ kind: "live", type: "blog", title: LONG });

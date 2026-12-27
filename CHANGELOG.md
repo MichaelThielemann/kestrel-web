@@ -2573,8 +2573,9 @@
 
 ### Changed
 
-- The head of the record editor shows deleting as an icon button, named "Delete" and with that tooltip. The kit's
-  `Button` has the variant `icon-danger` for it.
+- The head of the record editor and the rows of a list show deleting as a red icon button; the one in the head is
+  named "Delete" and has that tooltip. The kit's `Button` has the variant `icon-danger` for it. Where the head is short
+  of room, versions, duplicate and delete fold together into a "…" button without text.
 - Taking a block away is called "Delete" instead of "Remove", and so are the other places where content is gone for
   good afterwards: the question before stored content is lost, the version comparison, translations, hidden blocks in
   an import, orphaned image sizes, notifications, jobs and automatic redirects. "Remove" stays where only an

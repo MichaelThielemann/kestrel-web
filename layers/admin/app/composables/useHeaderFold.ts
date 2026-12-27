@@ -2,11 +2,11 @@ import { nextTick, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { overflows } from '../utils/row-fit'
 
 /** The number of steps the record header can give way in, from nothing folded to the tightest form. */
-export const FOLD_STEPS = 11
+export const FOLD_STEPS = 9
 
-const TIGHT_STEP = 8
+const TIGHT_STEP = 6
 
-const TITLE_STEPS = 5
+const TITLE_STEPS = 3
 const TITLE_CAP_REM = 16
 
 /** Which room a record header's actions have: beside the title, or one that wraps by itself. */
@@ -52,10 +52,10 @@ function hideSeparatorsBeforeAWrap(root: HTMLElement): void {
 /**
  * The fold step of a record header: the lowest one from `floor` up at which the actions, at their natural width, fit
  * their `room`; `floor` itself where the row wraps. Beside the title, the bar first carries `data-short-back`, for which the way back
- * to the list is an arrow without its text. The bar carries `data-tight` from step 8 on, and focus on an
+ * to the list is an arrow without its text. The bar carries `data-tight` from step 6 on, and focus on an
  * element that folds away, or leaves the header when `floor` or `room` changes, moves to the menu trigger. While
  * `open` is true, as for an open menu whose entries follow the fold, nothing is measured; it happens once it is false.
- * The first five steps make room for the whole title, up to 16rem of it, and every step for the language a title is
+ * The first three steps make room for the whole title, up to 16rem of it, and every step for the language a title is
  * borrowed from. Both widths are read when the header opens and again only when the bar changes its width, so a title
  * that is typed or saved moves no control.
  */
